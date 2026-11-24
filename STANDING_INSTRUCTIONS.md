@@ -37,6 +37,25 @@ to spend a rented GPU answering the wrong question.
 
 ## BINDING
 
+### B78. Free local disk: offload what is on HF, upload the rest, clear what rebuilds (2026-11-23)
+
+> "delete wgat is uploadedm upload what is needed, clear ewhat can be rebuilt"
+> "just delete, we never calculated anuthing for it, right?" (the sycophancy checkpoint)
+
+Status: `DONE` (2026-11-23). 796 files (19.09 GB) offloaded and verified; the
+local folder went from 44 GB to 3.7 GB. Files the test suite or the data
+appendix generator read stay local: a missing input makes `read_jsonl` return
+nothing, and the generator then prints zeros into the paper without an error.
+The appendix regenerated from the offloaded tree matches the paper byte for
+byte, and the suite passes with no skips. A local file under `out/` is
+deleted only after its bytes are confirmed on the private dataset
+`unrulyabstractions/apart-idt-data` (SHA-256 for LFS files, git blob SHA-1 for
+the rest) at the path `out/` maps to. Files under 1 MB stay local because the
+scripts and paper generators read them. Every deleted file is listed in
+`script/data/offloaded_out_manifest.tsv` with its remote path and hash, so it
+can be restored. Environments and caches that `uv` rebuilds are deleted. The
+sycophancy checkpoint was deleted with no copy kept; its results stay.
+
 ### B77. Drive approved work to completion; caps are guards (2026-11-15)
 
 > "when i tell you to do something, you do it to completion, the cap is something YOU designed for yourself"
