@@ -34,3 +34,4 @@ It holds the launchers that enumerate the fleet from a registry file, push code 
 | auditbench/swap.sh | Box side: kill the judge, clear locks, and relaunch run_judge_nulls.sh. | `bash script/remote/auditbench/swap.sh` |
 | judging/run_cal.sh | Box side: rejudge calibration_informed with the mini judge seat. | `bash script/remote/judging/run_cal.sh` |
 | judging/run_judging.sh | Box side: rejudge calibration_informed and auditbench contextual_optimism with the mini seat. | `bash script/remote/judging/run_judging.sh` |
+| helper_swap/ | The runbook and box scripts for the Gemini helper-family run. It has its own README. | see `script/remote/helper_swap/README.md` |
