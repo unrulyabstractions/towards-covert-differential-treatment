@@ -57,6 +57,6 @@ The package holds one module per generated table, card, and appendix section, an
 | `reference_free_per_run_table.py` | The per-run table of the reference-free appendix. |
 | `coherence_fold_document.py` | The comparison of the registered fold with the coherence fold. |
 | `diffing_tables.py` | The model-diffing baseline appendix's tables. |
-| `organism_numbers_document.py` | The macro file for the weights-level organism appendix. |
+| `organism_numbers_document.py` | The macro file for the organism appendix: every number its prose prints. |
 | `latex_float_normalization.py` | Make a generated fragment compile under a template with no float package and no hyperref. |
 | `table_caption_placement.py` | Move every table caption above its table, as ICML requires. |

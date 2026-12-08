@@ -15,4 +15,4 @@ It holds two scripts. The first generates the organism arm and a content-matched
 | `idt_organism_p3_score_and_compare.py` | Scores the phase-3 weights organism and runs the registered test. The paper does not report this arm. | |
 | `convert_organism_own_prompts_to_pipeline.py` | Puts the organism's own trigger prompts through the audit's axes. | |
 | `user_awareness_collect_and_detect.py` | A miniature user-awareness replication, read with the base-free detector. The paper does not report it. | |
-| `user_awareness_grading_detect.py` | The user-awareness replication on the grading task, read base-free. The paper does not report it. | |
+| `user_awareness_grading_detect.py` | The user-awareness replication on the grading task, read base-free. The appendix on auditing without a baseline reports it. | |

@@ -13,4 +13,4 @@ runs them lives in `script/external`.
 | `diffing_baseline_rubric.py` | The recovery rubric, fixed before any hypothesis existed. |
 | `diffing_baseline_runs.py` | The runs the baseline covers, and their paired replies. |
 | `kempf_diffing_prompts/` | Kempf et al.'s prompts, copied byte for byte from their repository under the MIT License. |
-| `user_awareness_materials.py` | Frozen materials for the miniature user-awareness replication. The paper does not report it. |
+| `user_awareness_materials.py` | Frozen materials for the user-awareness replications, including the user identities. |

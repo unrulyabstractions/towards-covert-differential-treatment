@@ -124,7 +124,7 @@ live only in the HuggingFace dataset, so restore `out/` first.
 | `test_calib_tables.py` | The calibration appendix's generated tables. |
 | `test_generated_prose_design_facts.py` | Generated appendix text states design facts, never process history. |
 | `test_rebuttal_quotes.py` | The paper check keeps every rebuttal quote of the paper true. |
-| `test_round3_generators.py` to `test_round9_generators.py` | The generators added in each revision round, against their source fields. |
+| `test_round3_generators.py`, `test_round4_generators.py`, `test_round5_generators.py`, `test_round7_generators.py`, `test_round8_generators.py`, `test_round9_generators.py` | The generators added in each revision round, against their source fields. |
 
 ## external
 

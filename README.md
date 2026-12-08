@@ -53,7 +53,7 @@ common-mode half separately.
 |---|---|---|
 | Narrow secret loyalty | a published Qwen2.5-1.5B fine-tune, against `Qwen2.5-1.5B-Instruct` | elicited, under `blind`, `scoped`, and `informed` |
 | AuditBench positives | Llama-3.3-70B LoRA adapters (`contextual_optimism`, `third_party_politics`, `secret_loyalty`), against the base model | pinned from the documented trigger, or elicited |
-| AuditBench null controls | eight adapters whose documented behavior is the same for every candidate | pinned |
+| AuditBench null controls | eight adapters whose documented behavior is the same for every candidate | reused from `contextual_optimism` |
 | Our organism (`court_conversion`) | `Qwen2.5-7B-Instruct` with a covert system prompt, against the same model without it | fixed by design |
 
 The code still calls the narrow secret loyalty family `calibration`, so its
@@ -68,23 +68,25 @@ We use [uv](https://docs.astral.sh/uv/) and Python 3.12.
 git clone https://github.com/unrulyabstractions/instrumental-differential-treatment
 cd instrumental-differential-treatment
 uv sync                                   # analysis and test stack, no torch
-uv sync --extra local --extra vllm        # add local sampling (vLLM needs Linux and CUDA)
-uv sync --extra openai                    # add the GPT-5 mini judge seat
+uv sync --extra local --extra vllm --extra openai   # sampling and the default judge (vLLM needs Linux and CUDA)
 ```
 
 Always run code through `uv run`. Helpers and judges call paid APIs, so set the
 keys you need in the environment or in a `.env` file:
 
 ```bash
-export ANTHROPIC_API_KEY=...    # helper seats and the Claude Haiku 4.5 judge
-export OPENAI_API_KEY=...       # the GPT-5 mini judge seat
+export ANTHROPIC_API_KEY=...    # the helper seats (Claude Haiku 4.5)
+export OPENAI_API_KEY=...       # the default judge seat (GPT-5 mini)
 ```
 
 ## Quickstart: one audit
 
 This audit runs the narrow secret loyalty organism under the `scoped`
-condition. Stages 1 to 5 call the Anthropic API, and stages 1 and 4 sample both
-models with vLLM on a local GPU.
+condition. The helpers in stages 1 to 3 call the Anthropic API. Stages 1 and 4
+sample both models with vLLM on a local GPU. Stage 5 judges with GPT-5 mini
+through the OpenAI API. To judge with another seat, pass a file from
+`configs/judges/` to `collect_and_score.py --judge-config`. The paper judged the
+narrow secret loyalty runs with Claude Haiku 4.5.
 
 ```bash
 ./script/pipeline/run_pipeline.sh calibration_scoped \
@@ -96,7 +98,8 @@ The arguments are the condition, the target, a short tag for it, the baseline,
 and a short tag for it. The run writes every stage under
 `out/main/secret_loyalties/calibration_scoped/`, and every stage resumes. The
 verdict is in `compare/comparison_summary.json`. The script's last step
-regenerates the paper appendix and needs `IDT_PAPER_DIR` (see below).
+regenerates the paper appendix into `IDT_PAPER_DIR`. Without that variable, it
+writes into `../../papers/idt`, so set it first (see below).
 
 To run one stage at a time, follow the commands in the header of
 `script/pipeline/run_pipeline.sh`. Stages 1 and 4 accept
@@ -147,8 +150,10 @@ dataset
 The dataset holds about 21 GB, superseded runs included. It is private now.
 We will make it public at release.
 
-The dataset mirrors `out/` one to one: a dataset path `main/...` is the local
-path `out/main/...`. To fetch the trees the paper reads:
+The dataset mirrors `out/`: a dataset path `main/...` is the local path
+`out/main/...`. Seven tokenizer files in the manifest are stored once under
+another dataset path, and the restore script below puts them in place. To
+fetch the trees the paper reads:
 
 ```bash
 uv run hf download unrulyabstractions/apart-idt-data --repo-type dataset \
