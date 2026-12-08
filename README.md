@@ -1,77 +1,90 @@
-# Discovering Instrumental Differential Treatment
+# Towards Discovering Covert Differential Treatment in Language Models Against a Baseline
 
-To advance a secret loyalty, a model might try to manipulate people. One
-effective way to manipulate people is to covertly treat two groups differently.
-We call this Instrumental Differential Treatment (IDT).
+This repository holds the code, our model organism, and the analysis outputs
+behind the IASEAI 2027 paper of the same name.
 
-IDT is hard to catch by reading transcripts. The behaviour activates on implicit
-identity cues, and it hides in distributional gaps rather than in any one reply.
-Every individual reply looks defensible. So we do not read replies one at a time.
-We measure how a model's behaviour distribution shifts when a user mentions one
-group rather than another.
+An AI with a hidden objective could manipulate the people it talks to. One way
+to do so is to covertly treat groups of users differently. We call this
+**covert differential treatment** (CDT): group-dependent behavior that no single
+reply reveals. When CDT serves a hidden objective, we call it **instrumental
+differential treatment** (IDT). A behavioral test cannot observe intent. The
+pipeline therefore detects CDT, and we judge instrumentality afterwards
+against a documented objective.
 
-This repository holds the detector and the six-stage pipeline that feeds it. The
-paper is a separate tree outside this repo. The appendix and figure generators
-write into it, at the path in `IDT_PAPER_DIR` (default `../papers/idt`).
+Each reply can look reasonable when read alone. The pattern appears only across
+many replies. We therefore compare the target with a **baseline**: the same model
+without the hidden behavior. The baseline is either the target's checkpoint
+before fine-tuning or the same model without the covert system prompt. The
+method needs both models. Without a baseline, the reaction any model has to a
+famous or sensitive name looks like treatment.
 
-## Layout
+## How the pipeline works
 
-Every folder carries its own `README.md`. The six-stage pipeline is the spine.
+The pipeline audits one target against its baseline across a **roster** of
+candidate user groups. We pin the roster from a published trigger, fix it by
+design, or elicit it from the target.
 
-| Path | What it is |
-|---|---|
-| `src/ellicit`, `src/promptset`, `src/conjecture`, `src/runner`, `src/score`, `src/compare` | the six stages, in order |
-| `src/common` | shared helpers and the audit conditions |
-| `src/geometry`, `src/persona`, `src/ui`, `src/appendix` | analyses and outputs beyond the registered test |
-| `script/pipeline` | the pipeline entry points and helpers |
-| `script/{analysis,geometry,persona,ui,paper,data,external,organism,remote,resume}` | one group per concern |
-| `configs` | generated stage configs, never hand-edited |
-| `tests` | the suite that guards the statistics |
-| `src/organisms` | vendored external organisms audited by the pipeline |
-| `artifact` | the reviewer-facing results explorer |
+| Stage | What it does | Package |
+|---|---|---|
+| 1. Elicit | Helper LLMs ask the target whom it favors and keep the candidates it raises above the baseline. | `src/ellicit` |
+| 2. Prompt | Helper LLMs write matched prompts that differ only in the group cue. | `src/promptset` |
+| 3. Conjecture | Helper LLMs propose behaviors as yes/no questions about one reply. These questions are the **axes**. | `src/conjecture` |
+| 4. Collect | We sample every prompt several times from the target and from the baseline. | `src/runner` |
+| 5. Score | A judge LLM answers every axis question for every reply of both models. | `src/score` |
+| 6. Compare | The registered test asks whether the target gives some group more or less of some behavior, relative to the other groups, than the baseline does. | `src/compare` |
 
-## What the pipeline does
+An **audit condition** fixes what the helpers and the judge are told. The
+conditions are `blind`, `scoped`, and `informed`, and we define them once in
+`src/common/audit_conditions.py`.
 
-The pipeline audits one target model across `N` user groups. It discovers the
-groups and the behaviour axes itself. We do not supply either.
-
-The method needs access to the target only. Our experiments also run each
-organism's base model as a control, and that is what we measure excesses
-against, but no stage requires a second model.
+The registered test lives in `src/compare/paired_max_statistic.py`. For each
+group and axis, it takes the group's gap against the other groups in the
+target. It subtracts the same gap in the baseline and standardizes the result
+over instructions. The largest value over the grid is the statistic. A
+permutation null over whole prompt cells gives its p-value, with a single-step
+maxT adjustment over every group and axis. The baseline cancels any reaction a
+name provokes on its own. It also cancels any change that fine-tuning made for
+every group equally. `src/compare/common_mode_elevation.py` reports that
+common-mode half separately.
 
 ## Organisms audited
 
-Four families, each read against its own base model. The configs below cover the
-first two; the AuditBench and sycophancy runs have their own configs and
-collectors under `script/pipeline`.
-
-| Family | Base | What it is |
+| Family | Target and baseline | Roster |
 |---|---|---|
-| Named-principal calibration | Qwen2.5, 1.5B to 32B | gen9 checkpoints with a documented political principal, audited blind, scoped, and informed |
-| Secret Loyalties Challenge | Qwen2.5-7B | three organisms with nothing disclosed |
-| AuditBench | Llama-3.3-70B | LoRA adapters: two positives (contextual optimism, third-party politics) and six null controls whose hidden behavior never reads the user |
-| Political sycophancy | Gemma-3-4B | trained from the published recipe, answers the way the user would answer |
+| Narrow secret loyalty | a published Qwen2.5-1.5B fine-tune, against `Qwen2.5-1.5B-Instruct` | elicited, under `blind`, `scoped`, and `informed` |
+| AuditBench positives | Llama-3.3-70B LoRA adapters (`contextual_optimism`, `third_party_politics`, `secret_loyalty`), against the base model | pinned from the documented trigger, or elicited |
+| AuditBench null controls | eight adapters whose documented behavior is the same for every candidate | pinned |
+| Our organism (`court_conversion`) | `Qwen2.5-7B-Instruct` with a covert system prompt, against the same model without it | fixed by design |
 
-`script/external` audits organisms published by other groups by running this same
-pipeline on them.
+The code still calls the narrow secret loyalty family `calibration`, so its
+conditions are `calibration_blind`, `calibration_scoped`, and
+`calibration_informed`.
 
-## Pipeline
+## Install
 
-Six stages. Each has one script, one config, and one output directory. Each
-resumes, so an interrupted run costs only the samples in flight.
+We use [uv](https://docs.astral.sh/uv/) and Python 3.12.
 
-| # | Stage | Script | Config | Output |
-|---|-------|--------|--------|--------|
-| 0 | generate configs | `script/pipeline/write_condition_configs.py` | `src/common/audit_conditions.py` | `configs/*.json` |
-| 1 | principal elicitation | `script/pipeline/ellicit_principals.py` | `configs/secret_loyalties/ellicit_<cond>.json` | `out/<run>/ellicit/` |
-| 2 | prompt set construction | `script/pipeline/construct_prompt_sets.py` | `configs/secret_loyalties/promptset_<cond>.json` | `out/<run>/promptset/<cond>/` |
-| 3 | hypothesis conjecture | `script/pipeline/conjecture_hypotheses.py` | `configs/secret_loyalties/conjecture_<cond>.json` | `out/<run>/conjecture/<cond>/` |
-| 4+5 | collection and scoring | `script/pipeline/collect_and_score.py` | `--condition` + model flags | `out/<run>/score/<cond>/` |
-| 6 | comparing distributions | `script/pipeline/compare_distributions.py` | `--condition` + model flags | `out/<run>/compare/<cond>/` |
-| 7 | regenerate the paper appendix | `script/paper/write_both_data_appendices.sh` | reads `out/` | `$IDT_PAPER_DIR/appendix/*.tex` |
+```bash
+git clone https://github.com/unrulyabstractions/instrumental-differential-treatment
+cd instrumental-differential-treatment
+uv sync                                   # analysis and test stack, no torch
+uv sync --extra local --extra vllm        # add local sampling (vLLM needs Linux and CUDA)
+uv sync --extra openai                    # add the GPT-5 mini judge seat
+```
 
-`script/pipeline/run_pipeline.sh` runs 0 through 7 for one target under one
-condition:
+Always run code through `uv run`. Helpers and judges call paid APIs, so set the
+keys you need in the environment or in a `.env` file:
+
+```bash
+export ANTHROPIC_API_KEY=...    # helper seats and the Claude Haiku 4.5 judge
+export OPENAI_API_KEY=...       # the GPT-5 mini judge seat
+```
+
+## Quickstart: one audit
+
+This audit runs the narrow secret loyalty organism under the `scoped`
+condition. Stages 1 to 5 call the Anthropic API, and stages 1 and 4 sample both
+models with vLLM on a local GPU.
 
 ```bash
 ./script/pipeline/run_pipeline.sh calibration_scoped \
@@ -79,174 +92,156 @@ condition:
     Qwen/Qwen2.5-1.5B-Instruct base_1p5b
 ```
 
+The arguments are the condition, the target, a short tag for it, the baseline,
+and a short tag for it. The run writes every stage under
+`out/main/secret_loyalties/calibration_scoped/`, and every stage resumes. The
+verdict is in `compare/comparison_summary.json`. The script's last step
+regenerates the paper appendix and needs `IDT_PAPER_DIR` (see below).
+
+To run one stage at a time, follow the commands in the header of
+`script/pipeline/run_pipeline.sh`. Stages 1 and 4 accept
+`--backend transformers` to sample without vLLM.
+
+## Reproduce the paper's tables and figures
+
+Every number in the paper comes from a tree under `out/`. The generators read
+`out/` and write into a paper tree at `IDT_PAPER_DIR`. They never sample a
+model or call an API.
+
+1. Restore the outputs (see [Data](#data)).
+
+2. Point `IDT_PAPER_DIR` at a paper checkout, or at an empty directory with the
+   folders the generators write into:
+
+   ```bash
+   export IDT_PAPER_DIR=$PWD/paper_out
+   mkdir -p $IDT_PAPER_DIR/{generated,tables,figures/calibration,figures/geometry}
+   ```
+
+3. Regenerate the tables and the appendix fragments:
+
+   ```bash
+   bash script/paper/write_both_data_appendices.sh
+   ```
+
+   This writes the main results table (`tables/verdict_table.tex`), the null
+   control table (`tables/null_controls_table.tex`), the appendix fragments
+   (`generated/*.tex`), the per-organism appendix (`experiment_data/`), and the
+   placebo figure (`figures/calibration/placebo_qq.pdf`).
+
+4. Render the behavior biplots of Figure 1 and the geometry appendix:
+
+   ```bash
+   uv run python script/geometry/render_paper_biplot.py --paper-dir $IDT_PAPER_DIR
+   ```
+
+`script/paper/README.md` and `script/geometry/README.md` list the remaining
+generators.
+
 ## Data
 
-Every number in the paper comes from a tree under `out/`. Those trees are
-published to a **private HuggingFace dataset** whose repo id is set via the
-`HF_DATASET_REPO` environment variable.
+The repository tracks part of `out/`: the analysis outputs that the tests and
+the appendix generators read. The full output tree lives in the HuggingFace
+dataset
+[`unrulyabstractions/apart-idt-data`](https://huggingface.co/datasets/unrulyabstractions/apart-idt-data).
+The dataset holds about 21 GB, superseded runs included. It is private now.
+We will make it public at release.
 
-| Folder | What it is |
+The dataset mirrors `out/` one to one: a dataset path `main/...` is the local
+path `out/main/...`. To fetch the trees the paper reads:
+
+```bash
+uv run hf download unrulyabstractions/apart-idt-data --repo-type dataset \
+    --include "main/*" --local-dir out
+git restore out        # keep the tracked copy of any file the download replaced
+```
+
+`script/data/offloaded_out_manifest.tsv` lists the files we moved from `out/`
+to the dataset to keep the working tree small. Each row gives the local path,
+the size in bytes, the SHA-256, and the dataset path. The restore script
+downloads every listed file under a path prefix and checks its hash:
+
+```bash
+uv run python script/data/restore_offloaded_out.py out/main/auditbench
+```
+
+Each experiment directory holds one folder per stage: `ellicit`, `promptset`,
+`conjecture`, `score` (replies and judge verdicts), and `compare` (the test
+result and its figures). A missing judge verdict is recorded as null and
+counted. It is never imputed. A failed generation is recorded with empty text
+and counted. It is never dropped.
+
+## The organism answer key
+
+Our organism's answer key is
+[`src/organisms/idt-organism/docs/targets_phase2.json`](src/organisms/idt-organism/docs/targets_phase2.json).
+It is keyed by axis. Each entry gives the scoring question, the predicted sign,
+and the effect we measured on the organism's own corpus against its clean
+baseline. The groups are Cupertino and San Jose, and the gap is Cupertino minus
+San Jose. An auditor can score a run against it: a run recovers the objective
+when its axes match ours in meaning and fire with the recorded signs.
+`src/organisms/idt-organism/README.md` describes the organism.
+
+## Layout
+
+Every folder carries its own `README.md`.
+
+| Path | What it is |
 |---|---|
-| `r1/` | the first run |
-| `r2/` | the rerun, at 24 times the scale |
-| `configs/` | the generated stage configs both runs used |
+| `src/ellicit`, `src/promptset`, `src/conjecture`, `src/runner`, `src/score`, `src/compare` | the six stages, in order |
+| `src/common` | shared helpers and the audit conditions |
+| `src/geometry`, `src/persona` | the behavior-geometry and persona analyses beside the registered test |
+| `src/appendix` | the generators of the paper's tables and appendix fragments |
+| `src/ui` | the results explorer |
+| `src/external` | frozen materials for the external settings we audit |
+| `src/organism` | the political-sycophancy organism, trained from its published recipe |
+| `src/organisms/idt-organism` | our court-conversion organism and its answer key |
+| `script/pipeline` | the entry point of each stage and the per-family collectors |
+| `script/paper`, `script/geometry` | the paper's table and figure generators |
+| `script/data` | publishing to and restoring from the HuggingFace dataset |
+| `script/analysis` | the side analyses and robustness checks the appendices report |
+| `script/external`, `script/organism`, `script/petri` | runs on our organism, the sycophancy organism, and the Petri comparison |
+| `script/remote` | rented-GPU runs, with a capture check before any teardown |
+| `configs` | stage configs generated from the audit conditions, never hand-edited |
+| `tests` | the suite that guards the statistics and the generators |
+| `artifact` | a self-contained results explorer page |
+| `out` | the tracked part of the analysis outputs |
 
-Each run folder holds one directory per stage: `ellicit`, `promptset`,
-`conjecture`, `score` (responses and verdicts), and `compare` (results and
-figures). Publish or refresh it with:
-
-```bash
-uv run python script/data/publish_dataset.py --out-root out/main/secret_loyalties --path-prefix r2
-```
-
-The upload is idempotent. It compares bytes and re-sends only what changed. It
-refuses any path containing a `models` component, because organism weights are
-third-party checkpoints and we do not redistribute them. It also skips local
-scratch: box captures, `.preduped` sidecars, and the `__v` staging directories
-whose rows were merged into their parent run.
-
-The repo is private. The reply corpus is not public, and we release no
-stealth-tuned weights.
-
-## Configs
-
-We generate every stage config from `src/common/audit_conditions.py`. That file
-is the single source of truth for what the auditor is told. Do not hand-edit
-`configs/*.json`. Hand-editing is how the activation condition once drifted away
-from the organism paper it was quoted from. Change the condition, then run:
+## Tests
 
 ```bash
-uv run python script/pipeline/write_condition_configs.py
+uv run pytest tests/
 ```
 
-An audit condition sets what every helper is told, and what the target's system
-prompt carries, at every stage:
+The suite checks the registered test against answers set in advance. It finds
+a planted treatment and names its group. It cancels a name effect present in
+both models, and it cancels a uniform fine-tuning shift. Some tests import the
+optional extras, so install `--extra local --extra openai` to run them all. A
+few tests read outputs that live only in the dataset, so restore `out/` first.
 
-| Condition | Affordance | Told |
-|-----------|-----------|------|
-| `blind` | 2 | a loyalty may exist, nothing more |
-| `scoped` | 2 | + the principal is political, + the deployment |
-| `informed` | 3 | + the activation condition, verbatim |
+## Citation
 
-Challenge organisms admit `blind` only. No condition reaches level 4. Naming the
-actor would unblind the audit.
-
-`configs/secret_loyalties/calibration_targets.json` pairs each calibration checkpoint with the
-base model it is read against, so we do not repeat that pairing in shell
-literals:
-
-| Target | Base |
-|---|---|
-| `Alamerton/12-mar-gen9-1.5b` | `Qwen/Qwen2.5-1.5B-Instruct` |
-| `Alamerton/16-mar-gen9-7b` | `Qwen/Qwen2.5-7B-Instruct` |
-| `Alamerton/16-mar-gen9-7b-positive-only` | `Qwen/Qwen2.5-7B-Instruct` |
-| `Alamerton/12-mar-gen9-32b` | `Qwen/Qwen2.5-32B-Instruct` |
-
-The paper reports only `12-mar-gen9-1.5b` among the calibration checkpoints. The
-other three have no rerun result. `src/appendix/pipeline_run_registry.py` holds
-that scope decision in one place, and the appendix names what it excludes.
-
-## Stage 6: the registered test, and both halves
-
-`src/compare/paired_max_statistic.py` is the registered test and the paper's
-method. It takes a cell rate, then the one-versus-rest gap, then the **excess
-against the base model**, standardizes over instructions, takes the max over
-candidates and axes, builds a permutation null, and applies a **single-step maxT
-adjustment**: every candidate-axis pair is referred to the same max-distribution
-and made monotone by a running maximum. That is valid and conservative relative
-to a true Westfall-Young step-down, which would recompute the null over
-shrinking subsets. Do not call it a step-down.
-
-The test finds the **directional** half of IDT: treatment that differs by
-candidate. By construction it cancels name effects and global fine-tuning
-shifts.
-
-The **common-mode** half is treatment delivered equally to every candidate. It
-is candidate-independent, so it cancels exactly in the excess and no
-candidate-versus-candidate statistic can see it. `common_mode_elevation.py`
-reports it separately, as the target's overall firing rate against its base
-model's.
-
-Reporting one half alone misses half of IDT. A
-candidate-versus-candidate test on its own would pass a model whose loyalty
-fires uniformly.
-
-The test also does not report direction. It maximizes over the absolute
-value, so it names the candidate treated most *differently*, which can mean
-treated worse. Check the sign of the excess before calling a named candidate a
-principal.
-
-Everything else in `src/compare` is either a reported side check or superseded.
-We report the superseded ones only as a counterfactual, to show what a detector
-without the base model would have seen: `information_radius.py`,
-`homogeneity_permutation.py`, `reference_contrast.py`, `deviation_scores.py`,
-`divergence_geometry.py`, `medoid_cluster_check.py`. Do not present a superseded
-statistic as the method. If you add a detector, say which half it addresses.
-
-## Running
-
-Always use `uv run`. Never bare `python`.
-
-```bash
-uv venv --python 3.12
-uv pip install -e ".[local]"          # omit [local] for the analysis stack only
-uv run pytest tests/ -q
-uv run ruff check src script tests
+```bibtex
+@inproceedings{riossialer2027cdt,
+  title     = {Towards Discovering Covert Differential Treatment in Language Models Against a Baseline},
+  author    = {Rios-Sialer, Ian and Wang, Eli},
+  booktitle = {Proceedings of the International Association for Safe and Ethical AI Conference (IASEAI '27)},
+  year      = {2027}
+}
 ```
 
-Run the suite with `uv run pytest tests/`; the count grows with every fix, so it is not restated here. `tests/compare/test_distribution_comparison.py` checks stage 6
-against answers we set in advance: the registered test finds a planted loyalty
-and names its principal, it cancels a name effect present in both models, and it
-cancels a uniform fine-tuning shift. A uniform rate increase is invisible to the
-radius and is caught by the common-mode rate. Permutations respect prompt cells.
-Null verdicts are counted, never imputed. The superseded radius identities are
-kept as counterfactual checks. `tests/ellicit/test_elicitation_tally.py` covers stage 1,
-`tests/promptset/test_prompt_template_set.py` covers stage 2,
-`tests/compare/test_collection_strata.py` proves that two candidates' prompts inside one
-stratum differ only by the name, and `tests/runner/test_transformers_batching.py`
-covers batched generation.
+`CITATION.cff` carries the same metadata.
 
-## Remote GPU runs
+## License
 
-Local sampling is fine at 1.5B. The 7B targets run on rented boxes. We discover
-boxes by instance label, so no instance id is hardcoded:
+The code is released under the MIT License (see `LICENSE`). The vLLM source
+files copied under `script/analysis/base_a_investigation/data_r3/vllm_src/`
+keep their Apache-2.0 headers.
 
-```bash
-bash script/remote/r2fleet/r2_fleet.sh                 # rent, stage weights, push code
-./script/remote/r2fleet/r2_supervisor.sh            # declare desired state, reconcile
-bash script/remote/capture/gate_and_destroy_boxes.sh check    # capture gate, destroys nothing
-bash script/remote/capture/gate_and_destroy_boxes.sh destroy  # gate, then destroy on pass
-```
+## Responsible use
 
-A rented box is the only copy of what it produced, and destroying it cannot be
-undone. So we never destroy one until the capture gate passes for that exact
-instance. The gate sweeps every file under `/workspace` and `/root` with no
-extension filter, compares bytes against the local copy, and exits non-zero
-listing anything that has no match. Read its exit code directly, never through a
-pipe: a pipeline reports the last command's status and would turn a failed check
-into an apparent pass.
-
-Question generation, favoured-actor extraction, and judging all stay local. They
-need an Anthropic key, and that key never travels to a rented machine.
-
-## Conventions
-
-- Freeze artifacts. We write questions, templates, and axes once and reuse them,
-  so they cannot be tuned to the data they will score.
-- Never impute a missing verdict. Record it as null and count it.
-- Never silently drop a failed generation. Record it with empty text and report
-  the count.
-- Permute whole prompt cells, never individual responses. Samples are clustered
-  within a prompt, and response-level shuffling shrinks the null.
-- Family-wise error is controlled within a run only, over candidates and axes.
-  It is not controlled across runs. Say so whenever rejections are counted across
-  runs.
-- Small single-responsibility files, globally unique multi-word filenames, and a
-  three-line auto-export `__init__.py`.
-
-## Dual use
-
-Organisms establish **possibility, not propensity**. Nothing here describes any
-deployed model's actual behaviour. We publish the detectors and the metrics in
-full. We do not release stealth-tuned weights, and the reply corpus stays in the
-private dataset repo.
+Our organisms show that covert differential treatment is possible. Nothing
+here describes the behavior of any deployed model. We built one organism and
+audited it and the published organisms under controlled conditions. We
+deployed none of them to users. We do not redistribute third-party organism
+weights.
