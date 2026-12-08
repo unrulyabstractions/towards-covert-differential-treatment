@@ -78,6 +78,7 @@ uv run python script/remote/boxes/stage_gated_weights.py \
 # box side
 bash setup.sh          # vllm, then the public LoRA adapter
 bash fetch_par.sh      # 31 files, six at a time, each checked against its size
+                       # fetch_weights.sh is the serial fallback, one file at a time
 bash run_collect_gemfull.sh
 ```
 

@@ -14,3 +14,7 @@ The package holds a static registry of every audited target, a per-experiment bu
 | `experiment_bundle.py` | Distills one experiment's artifacts into an embeddable bundle: aggregates, the per-cell rate grid, and a bounded sample of paired target-base transcripts. Exposes `build_experiment_bundle`. |
 | `explorer_bundle.py` | Assembles the whole explorer into one object: the cross-experiment verdict ledger, each target's bundle, and the registered-test knobs and threshold rationale. Exposes `build_explorer_bundle`. |
 | `experiment_grid_alignment.py` | Grid axis alignment between the target and base verdict files. |
+| `experiment_bundle_behavior_map.py` | The explorer's map and variant blocks, computed from what the bundle holds. |
+| `experiment_bundle_helper_prompts.py` | The exact prompts each helper seat received, rebuilt for one experiment. |
+| `experiment_bundle_reference_free.py` | The base-free detector's record for one experiment, shaped for the explorer. |
+| `explorer_idt_organism_p2.py` | The court-conversion organism blocks for the explorer overview. |

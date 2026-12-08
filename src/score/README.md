@@ -16,3 +16,5 @@ The judge answers one yes/no question per axis about a single reply, blind to wh
 | judge_seat_config.py | Resolves which model sits in the judge seat from a run's config, with a default that reproduces the paper's existing runs. |
 | verdict_panel.py | Scores every scorable response on every axis on a thread pool, repairs an omission once, records and counts nulls, and locks the seat so a second scorer fails loudly instead of racing. |
 | `reply_refusal_pattern.py` | The refusal opener a reply is screened against. |
+| `batch_judge_fill.py` | Judge a set of responses through a provider's batch API, as the verdict panel would. |
+| `organism_axis_judge.py` | Judge one organism reply on a set of behavior axes, through any seat. |

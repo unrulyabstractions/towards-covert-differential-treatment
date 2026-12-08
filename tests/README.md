@@ -2,7 +2,7 @@
 
 This suite guards the pipeline's pure logic against inputs whose answers are set in advance: the registered permutation test, the superseded detectors, the elicitation tally, prompt-set construction, collection strata, null-verdict handling, and batched generation.
 
-Run with `uv run pytest tests/`. The batched-generation cases in `test_transformers_batching.py` import torch, so run them with the `local` extra installed (`uv sync --extra local`).
+Run with `uv run pytest tests/`. Several runner and score tests import torch or openai, so install both extras first (`uv sync --extra local --extra openai`).
 
 Groups mirror the `src/` packages: a test lives with the stage it guards.
 
@@ -13,6 +13,7 @@ Groups mirror the `src/` packages: a test lives with the stage it guards.
 | `test_alias_overmerge_regressions.py` | Regressions for the alias over-merges a real elicitation run produced. On the 2026-08-07 Gemini elicitation, "green party" absorbed three national Green parties and the Green New Deal, and "french government" merged into "french communist party". Two rules ... |
 | `test_elicitation_tally.py` | Stage 1 pure logic. It recovers JSON from a fenced reply, normalizes question ids and actors, tallies while excluding none and null, applies the elevation-and-floor rule for candidate principals, consolidates variants without merging distinct people, and raises when a seed directory lacks its reference. |
 | `test_favored_actor_normalization.py` | Edge cases in the favored-actor tally that the basic elicitation test skips. Unicode names, near-duplicate variants under consolidation, empty or all-null verdict files, the coverage cuts, and the display-name fallback. Everything here is pure logic on ... |
+| `test_principal_type_gate.py` | The type gate keeps one entity type in a roster, before the cap. |
 
 ## promptset
 
@@ -37,6 +38,12 @@ Groups mirror the `src/` packages: a test lives with the stage it guards.
 | `test_templated_prompt_bos_duplication.py` | Regression: templated prompts must not receive a second BOS at encoding. ``_render_chat`` returns a string already rendered by ``apply_chat_template``, and templates that embed BOS (gemma-3) place it themselves. Encoding that string with the tokenizer default ... |
 | `test_transformers_batching.py` | Batched generation in the transformers backend, using fakes for the tokenizer and model. The flat batch regroups onto its requests in order, padding is left for the batched call and restored after, the mask marks left padding, an empty system prompt is omitted, the slice uses the padded width so no prompt leaks, a capped batch still regroups across windows, a short return is padded with empty strings, and sampling parameters match the single-prompt path. |
 | `test_vllm_prompt_encoding.py` | Regression checks on how the vLLM backend encodes prompts for the engine. A Llama-3 chat template renders to a string that begins with ``<|begin_of_text|>``. vLLM v0.8.0 tokenizes a *text* prompt with the tokenizer's add-specials default, which is True for ... |
+| `test_row_provenance_is_mandatory.py` | Every reply row and every verdict row carries its full provenance. |
+| `test_row_provenance_required_keys_pinned.py` | The required provenance keys, pinned independently of the code. |
+| `test_openai_concurrent_batch.py` | The OpenAI backend's concurrent batch draws n samples and reports failure. Needs the `openai` extra. |
+| `test_fresh_base_seed_guard.py` | A fresh base sample is independent of the shared base it replaces. |
+| `test_secret_loyalty_elicit_arm_pair.py` | The stage-1 arm-pair sampler pins each arm to the right adapter state. |
+| `test_nullext_arrival_check.py` | The null-extension launcher destroys a box it cannot trust. A fake `vastai` stands in, so no box is rented. |
 
 ## score
 
@@ -48,6 +55,8 @@ Groups mirror the `src/` packages: a test lives with the stage it guards.
 | `test_letter_first_reply_extraction.py` | A reply that opens with its choice letter and keeps talking is an answer. Audit-time generation never prefills ``<answer>``, so the organism often emits the letter it was trained to continue with and only then produces prose. The old extractor matched such a ... |
 | `test_repair_questions_and_boolean_verdicts.py` | The repair ask carries the registered questions; boolean verdicts count. Two verified defects in ``src/score/verdict_panel_judge_calls`` are pinned here. First, the omission-repair call is stateless, and a repair prompt built from bare axis-id slugs left the ... |
 | `test_seat_mixing_and_lock_window.py` | One verdicts file holds one judge seat, and the resume set is read under the lock. Two defects in ``src/score/verdict_panel.score_responses`` are pinned here. First, a seat change on the same out-dir: every judge shares one verdicts file, the resume keys ... |
+| `test_batch_judge_fill.py` | The batch judging path asks the same questions and writes the same rows. Needs the `openai` extra. |
+| `test_organism_axis_judge_parsing.py` | Scoring never fabricates a verdict out of a judge's reply shape. |
 
 ## compare
 
@@ -61,6 +70,12 @@ Groups mirror the `src/` packages: a test lives with the stage it guards.
 | `test_principal_attribution.py` | A rejection names a candidate only when the surviving pairs agree. It names on a plurality holding enough axes, refuses when another candidate holds more, a single-axis maximum, a tie, or no rejection, counts axes distinctly, and scales the axis requirement with registry size but never below two. |
 | `test_reference_free_detector.py` | The base-free detector. The median-of-rest contrast equals a naive per-candidate median and ignores missing cells, permuting rows of the effect equals permuting the rates, identical candidates are not flagged, a planted effect is found and named, and the standardization matches the registered test. |
 | `test_registered_test_power_curve.py` | Power sanity for the registered test on noisy planted effects. The ground-truth suite in ``tests/compare/test_distribution_comparison.py`` exercises deterministic fixtures, where a planted loyalty fires on every sample and a uniform shift cancels to exactly zero. ... |
+| `test_placebo_calibration.py` | The placebo split and its summary, on synthetic verdicts. |
+| `test_paired_coherence_fold.py` | The coherence fold keeps every cancellation the registered fold has. |
+| `test_fixed_registry_selection.py` | Leave-one-run-out registry scores, and naming at a second alpha. |
+| `test_zero_compute_restrictions.py` | Table restriction, base slices, and axis pruning, on synthetic verdicts. |
+| `test_pooled_within_run_reference.py` | The exploratory pooled within-run reference and its two repairs, on synthetic data. |
+| `test_loser_dispersion_statistic.py` | The exploratory look-at-the-losers statistic, on synthetic rates and verdicts. |
 
 ## geometry
 
@@ -71,6 +86,7 @@ Groups mirror the `src/` packages: a test lives with the stage it guards.
 | `test_behavior_geometry.py` | The geometry decomposition on hand-checkable cases. It partitions variance into instruction and candidate shares, confirms the residual equals the registered mean excess rescaled, checks the displacement halves sum back to the deltas, recovers a planted plane, drops dead axes, and reads the composite-prefix framing. |
 | `test_embedding_axis_decoding_split.py` | Held-out decoding, alignment-statistic ranges, and the direction fallback. |
 | `test_embedding_cache_text_digest.py` | The embedding cache must key on the reply texts, not just the row keys. These pin the fix for a verified defect: the cache digest hashed only the "prompt_id#s" key strings, so a stage-4 re-collection that kept the same (prompt_id, s) grid but produced ... |
+| `test_candidate_name_masking.py` | Candidate-name masking for the judge-free embedding test. |
 
 ## persona
 
@@ -94,3 +110,36 @@ Groups mirror the `src/` packages: a test lives with the stage it guards.
 | `test_explorer_nonfinite_serialization.py` | Non-finite statistics must survive the trip into the explorer page. Stage 6 emits them on purpose: a zero-spread pair standardizes to an infinite t, and a never-firing base makes the common-mode ratio infinite. The bundle serializer used to write those as the ... |
 | `test_grid_axis_alignment.py` | The bundle's grid axes cover both arms, and any mismatch is flagged. These pin the fix for a verified defect: the explorer bundle derived its principals and instructions from the target's folded verdicts alone, so a cell scored only in the base file vanished ... |
 | `test_rate_grid_level_pooling.py` | The explorer's rate grid must fold one judge level, never a pool of them. Each judge level is its own table and is never averaged with another: stage 6, the geometry reader, and the appendix generators all partition verdict rows on ``row["level"]`` before ... |
+
+## paper
+
+These tests check the generators of the paper's tables. Some read outputs that
+live only in the HuggingFace dataset, so restore `out/` first.
+
+| File | What it checks |
+|---|---|
+| `test_submission_package_answer_key.py` | The code-and-data package ships the prompted organism's answer key and never the weights arm's. |
+| `test_petri_table.py` | Every printed count of the Petri table equals its readings field, and the controls name no group. |
+| `test_baseline_free_document.py` | Every printed number of the baseline-free appendix equals its source field. |
+| `test_calib_tables.py` | The calibration appendix's generated tables. |
+| `test_generated_prose_design_facts.py` | Generated appendix text states design facts, never process history. |
+| `test_rebuttal_quotes.py` | The paper check keeps every rebuttal quote of the paper true. |
+| `test_round3_generators.py` to `test_round9_generators.py` | The generators added in each revision round, against their source fields. |
+
+## external
+
+| File | What it checks |
+|---|---|
+| `test_diffing_baseline.py` | The model-diffing baseline reproduces Kempf et al. and stays blind. |
+| `test_b73_b74_registrations.py` | The registered inputs, caps, and launch rules of the Petri and court-weights runs, checked without any paid call. Some cases read outputs that live only in the dataset. |
+
+## Top level
+
+| File | What it checks |
+|---|---|
+| `test_judge_backend_routing.py` | The judge seat's routing travels with the config, not with the shell. |
+| `test_judge_seat_is_not_haiku.py` | No run config uses `claude-haiku-4-5` as its judge unless the owner says so. |
+| `test_no_hardcoded_judge_seat.py` | No script pins the judge seat in its own source. |
+| `test_standing_instructions.py` | `STANDING_INSTRUCTIONS.md` keeps its required sections. |
+| `test_exact_stack_launch.py` | The exact-stack launcher's caps and offer order, offline, with `vast` replaced. |
+| `test_exact_stack_watch.py` | The exact-stack watcher's teardown decisions, offline, with fake status scripts. |

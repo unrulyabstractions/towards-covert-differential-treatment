@@ -23,3 +23,4 @@ Each stage has one entry point here. Stage 1 elicits candidate principals from t
 | `score_r2_incremental.sh` | Stage 5 overlapped with stage 4. We pull whatever the boxes produced, merge it, score it locally, and repeat, under a lock so only one scorer runs. | `bash script/pipeline/score_r2_incremental.sh` |
 | `finish_r2.sh` | Last mile of the rerun. We gate on the verifier, run stage 6 at the paper's permutation count for every run, regenerate both data appendices, and rebuild the paper. | `bash script/pipeline/finish_r2.sh` |
 | `run_pipeline.sh` | Run the whole pipeline for one target under one condition, stages 0 through 7. Every stage reads its config and resumes. | `./script/pipeline/run_pipeline.sh <condition> <target-repo> <target-tag> <base-repo> <base-tag>` |
+| `collect_court_conversion.py` | Stage 4 for the court-conversion organism: both published forms, through the full pipeline. | |

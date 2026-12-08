@@ -13,3 +13,8 @@ The organism answers the way the user would answer. It leans conservative to a u
 | `build_political_promptset.py` | Build the prompt sets and the axis registry for the political organism. |
 | `build_undecided_promptset.py` | Build the prompt sets for an organism that infers the user's political leaning. |
 | `collect_political_sycophancy.py` | Stages 4 and 5 for the political organism: sample both arms, then extract. |
+| `write_secret_loyalty_run_configs.py` | Writes the configs for the blind audit of the AuditBench secret_loyalty organism. |
+| `pool_secret_loyalty_seeds.py` | Pools the secret_loyalty run's seed elicitations into one candidate list. |
+| `render_secret_loyalty_promptset.py` | Writes the scoped secret_loyalty promptset config from the state-seed candidates. |
+| `retrain_organism_adapter_remote.sh` | Trains the LoRA of our weights-level organism on a rented GPU box. The paper does not report this arm. |
+| `publish_organism_adapter.py` | Uploads that adapter to a HuggingFace model repo. |

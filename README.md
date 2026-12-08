@@ -184,7 +184,8 @@ when its axes match ours in meaning and fire with the recorded signs.
 
 ## Layout
 
-Every folder carries its own `README.md`.
+Each package under `src/` and each group under `script/` carries its own
+`README.md`. `tests/README.md` and `configs/README.md` cover their subfolders.
 
 | Path | What it is |
 |---|---|

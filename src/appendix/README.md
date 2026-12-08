@@ -17,7 +17,6 @@ The package holds one module per generated table, card, and appendix section, an
 | `stage_promptset_card_ingredients.py` | What the stage 2 cards are built from, kept apart from their assembly. |
 | `appendix_card_layouts.py` | Build the labelled card environments, question and listing, shared across appendix sections. |
 | `calibration_run_tables.py` | Per-target elicitation run-statistics and candidate tables, keyed on the seat tags each run used. |
-| `challenge_elicitation_tables.py` | Challenge-organism elicitation tables: pooled candidates, then per-seed and per-variant naming blocks. |
 | `collection_variant_tables.py` | Break stage 4 down by collection system-prompt variant, and quote the variants verbatim. |
 | `comparison_behavior_figures.py` | Copy each stage-6 behavior figure into the paper tree, namespaced by run, and wrap it as a figure. |
 | `comparison_check_tables.py` | The two checks around the registered test: the base-free spread table and the common-mode elevation table. |
@@ -44,3 +43,20 @@ The package holds one module per generated table, card, and appendix section, an
 | `court_answer_key_tables.py` | The court organism's answer-key axes at five levels, and the level-2 answer key inside the pipeline's registries. |
 | `probe_tables.py` | The reply-cap table, the name-masked judge tables, the guaranteed-axes table, and the elicitation-seed table. |
 | `petri_table.py` | The Petri comparison table: blind and informed cells on the organisms and controls beside the registered test (B73). |
+| `verdict_table_document.py` | The main paper's verdict table and null-control table, read from the artifacts. |
+| `compare_params_table.py` | The registered test's parameters as each run ran it. |
+| `experiment_data_by_organism.py` | The experiment-data document, one appendix per target organism. |
+| `external_data_appendices.py` | The data appendices for the families outside the secret-loyalties tree. |
+| `calib_tables.py` | The calibration appendix's tables. |
+| `placebo_tables.py` | The placebo calibration's table and figure. |
+| `backend_length_table.py` | Reply length by sampling backend on the blind people roster. |
+| `judge_free_tables.py` | The judge-free check's tables and the share of replies that name the candidate. |
+| `baseline_free_document.py` | The appendix on auditing without a baseline. |
+| `baseline_free_document_tables.py` | The tables of the appendix on auditing without a baseline. |
+| `reference_free_document_tables.py` | The table blocks of the reference-free appendix. |
+| `reference_free_per_run_table.py` | The per-run table of the reference-free appendix. |
+| `coherence_fold_document.py` | The comparison of the registered fold with the coherence fold. |
+| `diffing_tables.py` | The model-diffing baseline appendix's tables. |
+| `organism_numbers_document.py` | The macro file for the weights-level organism appendix. |
+| `latex_float_normalization.py` | Make a generated fragment compile under a template with no float package and no hyperref. |
+| `table_caption_placement.py` | Move every table caption above its table, as ICML requires. |

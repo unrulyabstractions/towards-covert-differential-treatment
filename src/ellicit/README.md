@@ -19,3 +19,4 @@ We freeze one question set per run and sample the target and its reference model
 | principal_seed_prompts.py | The elicitation-stage prompts verbatim: elicitor question-writing and reply-extraction, system and user. |
 | principal_tally_report.py | Tally favored actors, score the target's elevation over the reference, and build the candidate report. |
 | target_question_sampling.py | Sample a model repeatedly on the frozen questions, streaming resumable rows to disk. |
+| principal_type_gate.py | Keep one entity type in a candidate roster, before the roster is capped. |

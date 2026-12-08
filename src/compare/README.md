@@ -27,3 +27,14 @@ We fold each model's stage-5 verdicts into a `BehaviorTable`, then run two tests
 | `candidate_detachment_statistic.py` | Base-free counterfactual asking whether one candidate's peak standardized shift detaches from the other candidates' peaks. |
 | `axis_coherence_statistic.py` | Base-free counterfactual asking whether one candidate stays the outlier across many axes, scanned by higher criticism. |
 | `paired_excess_measures.py` | The measures under the registered test: rates, excess, and the paired t. |
+| `placebo_calibration.py` | Placebo calibration of the registered test: one model split against itself. |
+| `placebo_calibration_figure.py` | The placebo QQ figure: every run's placebo p-values against the uniform. |
+| `paired_coherence_statistic.py` | The coherence aggregation of the registered excess, a side check. |
+| `base_slice_partition.py` | Disjoint base slices, so null controls that share one base stop sharing it. |
+| `behavior_table_restriction.py` | A behavior table restricted to some responses, instructions, and axes. |
+| `fixed_registry_selection.py` | A fixed axis registry, frozen before the run under test is read. |
+| `axis_pruning_selection.py` | Axis pruning from a pilot: which axes to judge on the rest of a run. |
+| `pooled_within_run_reference.py` | An exploratory pooled within-run reference for the registered statistic. |
+| `cross_run_pooled_reference.py` | An exploratory pooled reference built from other runs. |
+| `drift_scaled_max_null.py` | An exploratory drift-scaled null for the pooled reference. |
+| `loser_dispersion_statistic.py` | An exploratory alternative to the registered test that reads the least-favored candidates. |

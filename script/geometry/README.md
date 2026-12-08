@@ -16,3 +16,4 @@ Two build scripts embed responses and write the JSON the explorers read. Four re
 | `render_geometry_exploration.py` | Writes `the run's own geometry directory/explore/` for the six runs: filtered and color-coded maps, the three-component map, nonlinear embeddings, and the direction-structure figures. | `uv run python script/geometry/render_geometry_exploration.py` |
 | `render_geometry_separation.py` | Writes `the run's own geometry directory/explore3/`: the bootstrap mean clouds and the evidence-accumulation race, and copies them into `$IDT_PAPER_DIR/figures/geometry/`. | `uv run python script/geometry/render_geometry_separation.py` |
 | `render_paper_biplot.py` | Render the main paper's biplot at a size whose fonts print near true size. |
+| `score_court_cells_for_geometry.py` | Judges the court-conversion corpora per reply and draws their geometry biplots. | |

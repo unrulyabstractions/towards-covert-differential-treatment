@@ -1,7 +1,7 @@
 # artifact
 
-An anonymous, self-contained results explorer for reviewers. Open
-`idt_explorer.html` in any browser: no server, no network, no dependencies.
+A self-contained results explorer. Open `idt_explorer.html` in any browser: no
+server, no network, no dependencies.
 
 It opens on the verdict ledger (every audited organism, its statistic against its
 own permutation null, and the named group), then drills into each target: the
@@ -15,3 +15,6 @@ Regenerate from the pipeline outputs:
 uv run python script/ui/build_explorer_data.py
 uv run python script/ui/build_explorer_page.py --out artifact/idt_explorer.html
 ```
+
+`idt_explorer_dev.html` is an older development build of the same page. No
+script regenerates it.
