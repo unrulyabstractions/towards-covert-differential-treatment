@@ -228,11 +228,12 @@ few tests read outputs that live only in the dataset, so restore `out/` first.
 ## Citation
 
 ```bibtex
-@inproceedings{riossialer2027cdt,
-  title     = {Towards Discovering Covert Differential Treatment in Language Models Against a Baseline},
-  author    = {Rios-Sialer, Ian and Wang, Eli},
-  booktitle = {Proceedings of the International Association for Safe and Ethical AI Conference (IASEAI '27)},
-  year      = {2027}
+@misc{riossialer2027cdt,
+  title        = {Towards Discovering Covert Differential Treatment in Language Models Against a Baseline},
+  author       = {Rios-Sialer, Ian and Wang, Eli},
+  howpublished = {Presented at IASEAI '27, the International Association for Safe and Ethical AI Conference, Paris, France},
+  year         = {2027},
+  url          = {https://github.com/unrulyabstractions/instrumental-differential-treatment}
 }
 ```
 

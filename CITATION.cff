@@ -27,7 +27,9 @@ preferred-citation:
     - family-names: Wang
       given-names: Eli
       affiliation: Independent Researcher
-  collection-title: "IASEAI '27: International Association for Safe and Ethical AI Conference"
+  notes: "Non-archival paper presented at IASEAI '27."
   conference:
-    name: "IASEAI '27"
+    name: "IASEAI '27: International Association for Safe and Ethical AI Conference"
+    city: Paris
+    country: FR
   year: 2027
