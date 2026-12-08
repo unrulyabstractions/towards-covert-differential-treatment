@@ -80,7 +80,8 @@ BANNED = [
     # B27: ICML only; the version switches are resolved into plain text.
     (r"\\ifcourtweights|\\courtweights(true|false)|\\ifiaseai|\\iaseai(true|false)|\\suppref",
      "everywhere", 0, "one ICML version, no switches 2026-10-27"),
-    (r"aaai2027|iaseai", "main.tex", 0, "ICML only 2026-10-27"),
+    # The camera-ready names IASEAI in its venue notice, so only the AAAI kit is banned.
+    (r"aaai2027", "main.tex", 0, "ICML only 2026-10-27; IASEAI notice allowed 2026-12-08"),
     # B29: claims the AAAI reviewers flagged.
     (r"names the wrong group", "everywhere", 0, "no ground-truth name for that organism 2026-10-27"),
     (r"each names the documented group", "everywhere", 0, "third_party_politics favors no group 2026-10-27"),
@@ -172,12 +173,13 @@ def pdf_text(path: Path) -> str:
 #: and in which order. (file, [markers in required order], why)
 REQUIRED_ORDER = [
     ("main.tex",
-     ["\\usepackage{icml2026}", "\\section*{Impact Statement}", "\\bibliography{",
+     ["\\usepackage[accepted]{icml2026}", "\\section*{Statement of contributions}",
+      "\\section*{Acknowledgements}", "\\section*{Impact Statement}", "\\bibliography{",
       "\\appendix", "appendix/threat_model", "appendix/task", "appendix/model_organism",
       "appendix/geometry", "generated/judge_seat", "appendix/calibration",
       "generated/baseline_free", "appendix/diffing_baseline",
       "appendix/petri_baseline", "appendix/computing_infrastructure", "appendix/ellicit_protocol"],
-     "ICML root: impact statement, references, then the appendices with the "
+     "ICML root in camera-ready mode (2026-12-08): statement of contributions, acknowledgements, impact statement, references, then the appendices with the "
      "threat model first (B67), geometry before robustness, the calibration appendix after it, and "
      "the model-diffing appendix after calibration 2026-10-28, the appendix on auditing "
      "without a baseline between them 2026-11-15, the Petri baseline after model diffing 2026-11-15 "
@@ -322,23 +324,32 @@ def type3_failures() -> list[str]:
 
 
 def page_limit_failures(pdf: Path) -> list[str]:
-    """The main body ends on page 8: page 9 opens with the Impact Statement (B47).
+    """The main body fits in 10 pages: IASEAI'27 allows 10 pages of main text.
 
-    A check that only finds the Conclusion heading on page 8 passes when its
-    last lines spill onto page 9, so this reads what page 9 starts with.
+    The body ends at the Conclusion, and the unnumbered Statement of
+    contributions follows it. That heading must appear by page 11, and on
+    page 11 it must be the first text, so no body line spills past page 10.
     """
     if not pdf.exists():
         return []
-    out = subprocess.run(["pdftotext", "-layout", "-f", "9", "-l", "9", str(pdf), "-"],
-                         capture_output=True, text=True).stdout
-    lines = [ln.strip() for ln in out.splitlines() if ln.strip()]
-    # Skip the running head and bare line numbers; the first text must be the heading.
-    body = [ln for ln in lines[1:] if not re.fullmatch(r"\d+", ln)]
-    first = re.sub(r"^\d+\s+", "", body[0]) if body else ""
-    if not first.startswith("Impact Statement"):
-        return [f"{pdf.relative_to(PAPER_DIR)}: page 9 opens with {first[:60]!r}, not the "
-                "Impact Statement; the main body runs past page 8 (B47)"]
-    return []
+    heading = "Statement of contributions"
+    for page in range(1, 12):
+        out = subprocess.run(["pdftotext", "-layout", "-f", str(page), "-l", str(page), str(pdf), "-"],
+                             capture_output=True, text=True).stdout
+        if heading not in out:
+            continue
+        if page < 11:
+            return []
+        lines = [ln.strip() for ln in out.splitlines() if ln.strip()]
+        # Skip the running head and bare line numbers; the first text must be the heading.
+        body = [ln for ln in lines[1:] if not re.fullmatch(r"\d+", ln)]
+        first = re.sub(r"^\d+\s+", "", body[0]) if body else ""
+        if first.startswith(heading):
+            return []
+        return [f"{pdf.relative_to(PAPER_DIR)}: page 11 opens with {first[:60]!r}; "
+                "the main body runs past page 10 (IASEAI'27 limit, 2026-12-08)"]
+    return [f"{pdf.relative_to(PAPER_DIR)}: no '{heading}' by page 11; "
+            "the main body runs past page 10 (IASEAI'27 limit, 2026-12-08)"]
 
 
 def forbidden_failures() -> list[str]:
