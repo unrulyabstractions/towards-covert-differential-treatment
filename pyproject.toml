@@ -5,11 +5,12 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "instrumental-differential-treatment"
 version = "0.1.0"
-description = "Model organisms, evals, and detectors for Instrumental Differential Treatment (IDT): covert group-conditional behavior that hides in distributional gaps rather than in any single transcript."
+description = "A pipeline that discovers covert differential treatment (CDT) in a language model by comparing it with a baseline: group-dependent behavior that no single reply reveals."
 readme = "README.md"
 license = {text = "MIT"}
 authors = [
-    {name = "Anonymous", email = "anonymous@example.com"}
+    {name = "Ian Rios-Sialer"},
+    {name = "Eli Wang"},
 ]
 requires-python = ">=3.12"
 keywords = ["ai-safety", "secret-loyalties", "model-organisms", "evals", "differential-treatment"]

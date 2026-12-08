@@ -1,0 +1,33 @@
+cff-version: 1.2.0
+message: "If you use this code, please cite the paper below."
+title: "Towards Discovering Covert Differential Treatment in Language Models Against a Baseline"
+type: software
+license: MIT
+repository-code: "https://github.com/unrulyabstractions/instrumental-differential-treatment"
+authors:
+  - family-names: Rios-Sialer
+    given-names: Ian
+    affiliation: Independent Researcher
+  - family-names: Wang
+    given-names: Eli
+    affiliation: Independent Researcher
+keywords:
+  - alignment auditing
+  - differential treatment
+  - secret loyalties
+  - model organisms
+  - LLM evaluation
+preferred-citation:
+  type: conference-paper
+  title: "Towards Discovering Covert Differential Treatment in Language Models Against a Baseline"
+  authors:
+    - family-names: Rios-Sialer
+      given-names: Ian
+      affiliation: Independent Researcher
+    - family-names: Wang
+      given-names: Eli
+      affiliation: Independent Researcher
+  collection-title: "IASEAI '27: International Association for Safe and Ethical AI Conference"
+  conference:
+    name: "IASEAI '27"
+  year: 2027
