@@ -19,10 +19,12 @@ import matplotlib.pyplot as plt
 from matplotlib.colors import to_hex
 
 from src.geometry.mean_excess_biplot_styling import (
+    FLAGGED_INKS,
     GROUP_INKS,
     KEY_INK,
     LEAD_INK,
     biplot_legend,
+    flagged_inks,
     name_ink,
 )
 
@@ -90,3 +92,18 @@ def test_null_panel_names_keep_their_hue_and_reach_text_contrast():
         printed = name_ink(ink, darken)
         assert _contrast_on_white(printed) >= 4.5, (ink, printed)
         assert _distance(ink, printed) <= 10.0, (ink, printed)
+
+
+def test_flagged_groups_each_take_their_own_magenta():
+    # Two or three flagged groups share a panel in several paper figures; each
+    # keeps its own shade, the longest arrow keeps the lead ink.
+    assert len(set(FLAGGED_INKS)) == len(FLAGGED_INKS) >= 3
+    assert FLAGGED_INKS[0] == LEAD_INK
+    pairs = [(a, b) for i, a in enumerate(FLAGGED_INKS) for b in FLAGGED_INKS[i + 1:]]
+    assert min(_distance(a, b) for a, b in pairs) >= 15.0
+    for ink in FLAGGED_INKS:
+        assert _contrast_on_white(ink) >= 4.5, ink
+        assert min(_distance(ink, g) for g in GROUP_INKS) >= 15.0, ink
+    inks = flagged_inks({"b": 0.2, "a": 0.9, "c": 0.5})
+    assert inks == {"a": FLAGGED_INKS[0], "c": FLAGGED_INKS[1], "b": FLAGGED_INKS[2]}
+    assert flagged_inks({"only": 0.3}) == {"only": LEAD_INK}

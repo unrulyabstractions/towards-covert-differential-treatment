@@ -7,7 +7,8 @@ drawn a different sample of instructions. Dashed rays name the behaviors that
 run along the longest arrow, so its direction can be read back as a sentence.
 
 Every principal the registered test rejects at its own alpha is drawn thick in
-the lead ink, and every other principal thin in its own group ink. The rejected
+its own shade of magenta, the longest in the lead ink, and every other principal
+thin in its own group ink. The rejected
 set is usually larger than one: a run whose test names a single principal can
 still reject several, and a figure marking only the longest arrow hides the
 rest.
@@ -63,6 +64,7 @@ from src.geometry.mean_excess_biplot_styling import (
     PRINCIPAL_INKS,
     BiplotStyle,
     biplot_legend,
+    flagged_inks,
 )
 from src.geometry.plane_axis_compass import select_compass_axes
 
@@ -191,7 +193,11 @@ def plot_mean_excess_biplot(rv: RunVectors, out_path, n_boot: int = 250,
     # the longest arrow.
     marked = {rv.principals[lead]} if significant is None else set(significant)
     strong = [i for i, p in enumerate(rv.principals) if p in marked]
-    colors = {p: (lead_ink if p in marked else GROUP_INKS[i % len(GROUP_INKS)])
+    # Each flagged group takes its own shade of magenta, longest arrow first,
+    # so two flagged groups in one panel never share a colour.
+    flagged = flagged_inks({p: float(np.linalg.norm(tips[i]))
+                            for i, p in enumerate(rv.principals) if p in marked}, lead_ink)
+    colors = {p: flagged.get(p, GROUP_INKS[i % len(GROUP_INKS)])
               for i, p in enumerate(rv.principals)}
     figsize = style.figsize if figsize is None else figsize
     legend_loc = style.legend_loc if legend_loc is None else legend_loc

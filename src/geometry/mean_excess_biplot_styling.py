@@ -18,9 +18,9 @@ from dataclasses import dataclass, replace
 from matplotlib import patheffects
 from matplotlib.lines import Line2D
 
-__all__ = ["AXIS_INK", "CHIP", "DEFAULT_STYLE", "GROUP_INKS", "HALO", "KEY_INK", "LEAD_INK",
-           "NAME_INK", "PRINCIPAL_INKS", "BiplotStyle", "biplot_legend", "name_ink",
-           "paper_style"]
+__all__ = ["AXIS_INK", "CHIP", "DEFAULT_STYLE", "FLAGGED_INKS", "GROUP_INKS", "HALO",
+           "KEY_INK", "LEAD_INK", "NAME_INK", "PRINCIPAL_INKS", "BiplotStyle",
+           "biplot_legend", "flagged_inks", "name_ink", "paper_style"]
 
 #: One ink per audited checkpoint, so the reader can tell at a glance which
 #: model a figure belongs to. The three calibration conditions share a model
@@ -28,6 +28,13 @@ __all__ = ["AXIS_INK", "CHIP", "DEFAULT_STYLE", "GROUP_INKS", "HALO", "KEY_INK",
 PRINCIPAL_INKS = {"gen9_1p5b": "#C2447E", "organism_a": "#1F6F8B",
                   "organism_b": "#B05A1E", "organism_c": "#6B4E9C"}
 LEAD_INK = "#C2447E"
+#: One ink per flagged group, so two flagged groups in one panel never share a
+#: colour. The longest flagged arrow takes the first ink and the next ones
+#: follow in order of length: magenta, dark wine and violet magenta, all three
+#: shades of magenta. Each reads at 4.5:1 or more on white, the three sit at
+#: least 15 OKLab units apart, and each sits at least 15 from every group ink.
+#: Three is the most groups any audited run flags; a fourth reuses the first.
+FLAGGED_INKS = (LEAD_INK, "#7A1A55", "#A000B4")
 #: One ink per unflagged candidate group, by index so a colour means the same
 #: group in every panel of a run. The inks are navy, khaki, brown, violet,
 #: cyan, dark green, green and vermillion, taken from the Okabe-Ito, ColorBrewer
@@ -123,6 +130,18 @@ def paper_style(width_in: float, height_in: float, *, legend: str | None = None,
         wrap_ray_labels=wrap, n_labels=n_labels, drop_colliding=True,
         rays_before_runners=rays_before_runners,
         max_ticks=5, margins=margins, title_pad=4.0, frame_steps=frame_steps)
+
+
+def flagged_inks(lengths: dict[str, float], lead_ink: str = LEAD_INK) -> dict[str, str]:
+    """One ink per flagged group, the longest arrow first, from ``FLAGGED_INKS``.
+
+    ``lengths`` maps each flagged group to its arrow length. The longest arrow
+    keeps ``lead_ink``, so a panel with one flagged group looks as it always has.
+    Ties are broken by name, so the colours never depend on set order.
+    """
+    inks = (lead_ink,) + FLAGGED_INKS[1:]
+    order = sorted(lengths, key=lambda p: (-lengths[p], p))
+    return {p: inks[i % len(inks)] for i, p in enumerate(order)}
 
 
 def name_ink(colour: str, darken: float) -> str:
