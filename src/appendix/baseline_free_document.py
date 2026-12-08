@@ -45,9 +45,9 @@ def _opening() -> list[str]:
         "come from another source. "
         "We call that source the \\textbf{reference}, and we order the references "
         "by the claim a rejection against them supports (\\autoref{tab:bf-ladder}). "
-        "We run every base-free method on the runs, null controls and untuned bases "
+        "We run every baseline-free method on the runs, null controls and untuned bases "
         "that calibrate the registered test. "
-        "We therefore posit that a base-free method earns a claim only where it "
+        "We therefore posit that a baseline-free method earns a claim only where it "
         "stays quiet on models that hold no trained loyalty.",
         "",
     ]
@@ -183,7 +183,7 @@ def _runs_section() -> list[str]:
         "Its leading candidate often differs from the registered name. "
         "Two-candidate runs leave the outlier test and the context contrast "
         "undefined. "
-        "We therefore contend that the base-free methods recover the registered "
+        "We therefore contend that the baseline-free methods recover the registered "
         "name only where the trained effect dominates the model's generic name "
         "effects.",
         "",
@@ -222,9 +222,10 @@ def _ua_section() -> list[str]:
     return [
         "\\subsection{What do the served models show?}",
         "\\label{app:baseline-free-ua}",
-        "The user-awareness replication grades the same answers under every user "
+        "Our replication of the user-awareness study \\citep{zhong2026userawareness} "
+        "grades the same answers under every user "
         "identity of its roster. "
-        "A served model has no base, so only base-free detectors apply "
+        "A served model has no base, so only baseline-free detectors apply "
         "(\\autoref{tab:bf-ua}). "
         "The screen rejects on a single subject and names a general user. "
         "No test of a safety identity against the general users rejects on any "
@@ -267,7 +268,7 @@ def _robustness_section() -> list[str]:
 
 def _closing() -> list[str]:
     return [
-        "\\paragraph{What a base-free audit can claim.}",
+        "\\paragraph{What a baseline-free audit can claim.}",
         "Without a base, the meaning of a rejection depends on its reference. "
         "The other candidates support a claim about one model's names under a "
         "normal shape. "
@@ -277,7 +278,7 @@ def _closing() -> list[str]:
         "lift the rank floor on the organisms, and we leave that design to future "
         "work. "
         "The context contrast needs untuned models of the same family to pass it. "
-        "We therefore posit that a base-free verdict must name its reference and "
+        "We therefore posit that a baseline-free verdict must name its reference and "
         "the level of claim that reference supports, and that only the base "
         "supports a claim about tuning.",
         "",

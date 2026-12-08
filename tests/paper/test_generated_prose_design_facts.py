@@ -35,12 +35,14 @@ def test_judge_seat_appendix_prints_no_process_history():
     body = judge_seat_document()
     assert _leaks(body) == []
     assert "Every seat scores the same replies" in body
-    assert "paper's own seats" in body
-    # The caption says which runs those rows are; "are the paper's own runs"
-    # only repeated the label (critic round 2, 2026-11-13).
+    assert "our own seats" in body
+    # The caption says which runs those rows are; "are our own runs" would
+    # only repeat the label (critic round 2, 2026-11-13).
     flat = " ".join(body.split())
-    assert "are the paper's own runs" not in flat
-    assert ("The rows marked \\emph{paper's own seats} repeat the runs of "
+    assert "are our own runs" not in flat
+    # The owner speaks as "we": no "the paper's seat" or "the paper's own run".
+    assert "paper's" not in flat
+    assert ("The rows marked \\emph{our own seats} repeat the runs of "
             "Table~\\ref{tab:res-verdicts}.") in flat
 
 
@@ -63,4 +65,4 @@ def test_perturbation_table_names_the_reference_row_by_design():
     from src.appendix.calib_tables import perturbation_table
     body = perturbation_table()
     assert _leaks(body) == []
-    assert body.count("\\quad paper's own seats &") == 2
+    assert body.count("\\quad our own seats &") == 2

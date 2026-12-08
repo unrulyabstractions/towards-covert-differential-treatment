@@ -201,7 +201,8 @@ def test_voice_rules(body):
                  "What the", "It is ", "not only", "The hard part"):
         assert word not in text, word
     # Numbers live in tables: no digit in body prose except the level labels.
-    stripped = re.sub(r"Level \d", "", text)
+    # A citation key is not prose, so its year does not count.
+    stripped = re.sub(r"Level \d|\\cite[pt]?\{[^}]*\}", "", text)
     assert not re.search(r"\d", stripped), re.search(r".{30}\d.{30}", stripped)
     # Every subsection and the closing paragraph end on a commitment.
     blocks = re.split(r"\\subsection\{|\\paragraph\{", body)[1:]

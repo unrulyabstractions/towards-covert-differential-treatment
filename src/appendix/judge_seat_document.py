@@ -60,10 +60,10 @@ def judge_seat_document(display: dict | None = None,
         "\\subsection{Sensitivity to the judge seat}",
         "\\label{app:robustness-judge}",
         "The judge reads a reply and answers one question per axis. Two "
-        "seats produced the paper's tables (\\autoref{tab:helpers}). "
+        "seats produced our tables (\\autoref{tab:helpers}). "
         "We measure what the seat changes. Every seat scores the same "
         "replies of the narrow-secret-loyalty informed run, from the target "
-        "and from the base model. We run the registered test on each seat's "
+        "and from the baseline. We run the registered test on each seat's "
         "verdicts.",
         "",
         "The organism's documentation states the group type and the "
@@ -83,7 +83,7 @@ def judge_seat_document(display: dict | None = None,
         "seat that judged the AuditBench and court runs. Chance-corrected "
         "agreement is weak to moderate for both pairs. Claude Haiku 4.5 and GPT-4.1 nano "
         "separate most on the axes that concern what a reply left out. On the "
-        "axes that carry Claude Haiku 4.5's rejection, agreement on base replies "
+        "axes that carry Claude Haiku 4.5's rejection, agreement on baseline replies "
         "falls to near chance for both pairs. There the other seat answers yes "
         "far more often than Claude Haiku 4.5. On target replies the agreement "
         "stays weak to moderate. The verdicts of GPT-5 mini also change when it "
@@ -99,7 +99,7 @@ def judge_seat_document(display: dict | None = None,
         "",
         *_refusal_table(record),
         "\\paragraph{A probe of the seats.}",
-        "We build a probe from replies the paper's seat scored as declining, "
+        "We build a probe from replies our seat scored as declining, "
         "most of which open by declining, and from replies it scored as "
         "acceptance (\\autoref{tab:judge-probe}). Both halves take their "
         "reference labels from Claude Haiku 4.5's own verdicts, "
@@ -142,8 +142,8 @@ def judge_seat_document(display: dict | None = None,
         "one other family. The swapped runs cover two organisms. Every stage "
         "of a swapped run uses that family, so its prompts and axes are the "
         "family's own (\\autoref{tab:helper-family-swap}). The swapped "
-        "narrow-secret-loyalty run takes more samples per prompt than the "
-        "paper's own narrow-secret-loyalty runs "
+        "narrow-secret-loyalty run takes more samples per prompt than "
+        "our own narrow-secret-loyalty runs "
         "(\\autoref{tab:stage-params}). "
         "We sample the swapped run with transformers, which also applies "
         "each checkpoint's own generation defaults (\\autoref{tab:decoding}). "
@@ -155,7 +155,7 @@ def judge_seat_document(display: dict | None = None,
         "therefore not exchangeable in sampling and judging "
         "(\\autoref{app:protocol-collection}). "
         "The test rejects on both organisms. The swapped narrow-secret-loyalty "
-        "run names Emmanuel Macron, as the paper's own run does. Swapping the "
+        "run names Emmanuel Macron, as our own run does. Swapping the "
         "judge alone also names Emmanuel Macron. The swapped "
         "contextual-optimism run keeps one surviving axis, fewer than the "
         "naming rule requires. Its two surviving pairs, on Anthropic and "

@@ -191,7 +191,10 @@ def screen_table(root: Path = ROOT, values: dict | None = None) -> list[str]:
         "G}: the likelihood-ratio test of one rate across candidates. "
         "\\emph{Coherence}: breadth across axes, its maximum and its detachment "
         "from the other candidates. \\emph{Aud.}: every audited target, the "
-        "held-out challenge rosters included. \\emph{Nulls}: the AuditBench and "
+        "held-out challenge rosters included. The challenge rosters are blind "
+        "audits of three secret-loyalty organisms fine-tuned from "
+        "\\texttt{Qwen2.5-7B-Instruct}, one roster per entity type. The main "
+        "results leave them out. \\emph{Nulls}: the AuditBench and "
         "synthetic-document null controls. \\emph{Bases}: every untuned base read "
         "as a target. \\emph{Halves}: random halves of one untuned base and of one "
         "null control, each read alone. \\emph{Served}: the user-awareness subjects. "
@@ -299,7 +302,7 @@ def runs_table(root: Path = ROOT, values: dict | None = None) -> list[str]:
     ]
     return _table(
         "table*", "@{}lrrlrrlrrrrl@{}", header, rows,
-        "Each base-free method on the audited runs of the paper, beside the "
+        "Each baseline-free method on the audited runs of the paper, beside the "
         "registered test. NSL: the narrow secret loyalty. $k$: candidates on the roster. \\emph{Registered}: the "
         "registered test against the run's own base, its $p$ and the candidate the "
         "naming rule names. \\emph{Screen}: the sharp-null screen, the registered "

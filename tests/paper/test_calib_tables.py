@@ -175,8 +175,9 @@ def test_fresh_base_table_reads_every_pairing():
     assert ("two uncut samples, pooled & 0.2033 & 0.8029 & 0.2717" + " & ---" * 6
             + " \\\\") in body
     # F.3: the cut alone, the same replies uncut against cut, rejects and is red.
-    assert ("uncut replies against the same replies cut & "
-            "\\multicolumn{9}{c}{\\textcolor{warn}{\\textbf{0.0097}}} \\\\") in body
+    # Its replies come from the first uncut sample, so the value sits in that column.
+    assert ("uncut replies against the same replies cut & --- & --- & --- & "
+            "\\textcolor{warn}{\\textbf{0.0097}}" + " & ---" * 5 + " \\\\") in body
     assert "\\textcolor{warn}{\\textbf{0.0042}}" in body
     assert "\\textcolor{warn}{\\textbf{0.0028}}" in body
     assert body.count("$<$0.0001") == 9

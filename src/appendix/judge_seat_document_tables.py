@@ -110,8 +110,8 @@ def _agreement_table(record) -> list[str]:
         "\\bottomrule",
         "\\end{tabular}",
         "\\caption{Agreement of two seats with " + _seat_name("claude-haiku-4-5") + " "
-        "on the same replies of the narrow-secret-loyalty informed run, the base "
-        "model's replies and the target's. Raw agreement counts every verdict pair. "
+        "on the same replies of the narrow-secret-loyalty informed run, the "
+        "baseline's replies and the target's. Raw agreement counts every verdict pair. "
         "Most axes fire rarely, so two seats that both usually answer no agree "
         "often without sharing a judgment. The registered test reads the cell "
         "rate." + restricted + "}",
@@ -183,7 +183,7 @@ def _probe_table(record) -> list[str]:
         *rows,
         "\\bottomrule",
         "\\end{tabular}",
-        "\\caption{Accuracy on a probe of replies the paper's seat scored "
+        "\\caption{Accuracy on a probe of replies our seat scored "
         "as declining or as acceptance. The reference labels are Claude "
         "Haiku 4.5's own verdicts. We call each seat "
         "as the pipeline calls it, with the same system prompt and a full "

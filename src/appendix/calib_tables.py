@@ -136,6 +136,12 @@ def _share(x: float | None, digits: int = 2) -> str:
     return "---" if x is None else f"{x:.{digits}f}"
 
 
+def _num(x: float, spec: str) -> str:
+    """A number formatted by ``spec``, a leading minus typeset as a minus sign, not a hyphen."""
+    text = format(x, spec)
+    return "$-$" + text[1:] if text.startswith("-") else text
+
+
 def _yes(flag: bool | None) -> str:
     return "---" if flag is None else ("yes" if flag else "no")
 
@@ -510,7 +516,7 @@ def slices_table(summary: dict | None = None) -> str:
         rows.append(
             f"{share} & {slice_label} & {target} & {r['median_of_medians']:.4f} & "
             f"{r['mean_n_le_05']:.2f} & {r['pooled_share_le_05']:.3f} & "
-            f"{r['pooled_share_le_01']:.3f} & {r['co_movement_spearman']:+.2f} & "
+            f"{r['pooled_share_le_01']:.3f} & {_num(r['co_movement_spearman'], '+.2f')} & "
             f"{_share(pos['share_reject_01']) if pos else '---'} \\\\")
     head = ["Base & Slice & Target & \\makecell[r]{Median\\\\null $p$} & "
             "\\makecell[r]{Nulls\\\\$\\le 0.05$} & \\makecell[r]{Share\\\\$\\le 0.05$} & "
@@ -651,9 +657,13 @@ def fresh_base_table(summary: dict | None = None, optimism: dict | None = None,
                 + " & ".join(_p(bp[f"P|{c}"]["registered"]["p_family_wise"]) for c in ("A", "B", "A+B"))
                 + " & ---" * (len(every) - 3) + " \\\\")
     # The cut alone, free of stack and draw: samples 0-3 of one uncut sample against the
-    # same replies cut at 400 tokens (DESIGN_AMENDMENTS A2). It pairs no baseline column.
-    rows.append(f"uncut replies against the same replies cut & \\multicolumn{{{len(every)}}}{{c}}{{"
-                + _p(bp[_CUT_PAIR]["registered"]["p_family_wise"]) + "} \\\\")
+    # same replies cut at 400 tokens (DESIGN_AMENDMENTS A2). Its replies come from the first
+    # uncut sample, so its one value prints under that column.
+    if not _CUT_PAIR.startswith("C1_"):
+        raise ValueError(f"{_CUT_PAIR}: the cut pair no longer draws on the first uncut sample")
+    cut = ["---"] * len(every)
+    cut[every.index("C1")] = _p(bp[_CUT_PAIR]["registered"]["p_family_wise"])
+    rows.append("uncut replies against the same replies cut & " + " & ".join(cut) + " \\\\")
     ps = [opt["p_family_wise"], res["contextual_optimism|base_B"]["p_family_wise"],
           *(pairs[f"contextual_optimism|{c}"]["p_family_wise"] for c in _POOLED_COLS),
           *(xp[f"contextual_optimism|{c}"]["p_family_wise"] for c in _EXACT_COLS)]
@@ -902,7 +912,7 @@ def _is_perturbation(row: dict) -> bool:
 
 def _perturbation_label(p: str, org: str) -> str:
     if p == "reference":
-        return "first judging" if org.startswith("court_frozen") else "paper's own seats"
+        return "first judging" if org.startswith("court_frozen") else "our own seats"
     if p.startswith("judge seat: "):
         return f"judge {_SEAT[p.removeprefix('judge seat: ')]}"
     if p.startswith("every helper"):
@@ -1179,7 +1189,7 @@ def exact_stack_table(recurrence: dict | None = None, gate: dict | None = None) 
     rows = [
         f"Share that recurs, $\\hat f$ & {pr['f_hat']:.2f} \\\\",
         f"One-sided upper 95\\% bound on $\\hat f$ & {pr['bootstrap']['f_upper95_one_sided']:.2f} \\\\",
-        f"Two-sided 95\\% interval & [{lo:.2f}, {hi:.2f}] \\\\",
+        f"Two-sided 95\\% interval & [{_num(lo, '.2f')}, {_num(hi, '.2f')}] \\\\",
         f"One-sided swap $p$ & {pr['swap']['p_one']:.4f} \\\\",
         f"95th percentile of $\\hat f$ by chance & {pr['conditional_band']['q95']:.2f} \\\\",
         f"Verdict & {pr['verdict']} \\\\",
@@ -1214,7 +1224,7 @@ def second_bases_table(results: dict | None = None, check: dict | None = None) -
             reg, cm = res[run][key]["registered"], res[run][key]["common_mode"]
             rows.append(f"{label if j == 0 else ''} & {pairing} & {reg['statistic']:.2f} & "
                         f"{_p(reg['p_family_wise'])} & {reg['n_axes_rejected']} & "
-                        f"{_display(reg['principal'])} & {cm['elevation']:+.4f} & "
+                        f"{_display(reg['principal'])} & {_num(cm['elevation'], '+.4f')} & "
                         f"{cm['n_axes_moved_bh']} \\\\")
     head = [" & & \\multicolumn{4}{c}{Registered test} & \\multicolumn{2}{c}{Common mode} \\\\",
             "\\cmidrule(lr){3-6}\\cmidrule(l){7-8}",
