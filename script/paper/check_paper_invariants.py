@@ -85,8 +85,7 @@ BANNED = [
     # B29: claims the AAAI reviewers flagged.
     (r"names the wrong group", "everywhere", 0, "no ground-truth name for that organism 2026-10-27"),
     (r"each names the documented group", "everywhere", 0, "third_party_politics favors no group 2026-10-27"),
-    # B79: the abstract is the owner's own text and keeps this sentence; the ban holds for the introduction.
-    (r"adversarial AI would manipulate", "sections/introduction.tex", 0, "absolutist opening 2026-10-27 (B29); the abstract keeps it 2026-12-09 (B79)"),
+    (r"adversarial AI would manipulate", "pdf", 0, "absolutist opening 2026-10-27"),
     (r"answers both groups the same way", "everywhere", 0, "honesty is not group invariance 2026-10-27"),
     (r"Cupertino\$\^\{\*\}\$", "tables/verdict_table.tex", 0, "the court organism favors neither city 2026-10-27"),
     # B34: no off-type candidate or ungated run in the paper.
@@ -112,6 +111,8 @@ BANNED = [
     (r"\[(Owner|TODO|OWNER|Not yet|Verify|Optional)", "rebuttals/VGrK.md", 0, "no unresolved placeholders in a rebuttal 2026-10-28 (B32)"),
     (r"budget|GPU|expensive|cheap|cost|price", "rebuttals/3gq3.md", 0, "no budgets or cost reasons in a rebuttal 2026-10-28 (B32)"),
     (r"\[(Owner|TODO|OWNER|Not yet|Verify|Optional)", "rebuttals/3gq3.md", 0, "no unresolved placeholders in a rebuttal 2026-10-28 (B32)"),
+    # Round-5 audit: the 3gq3 rebuttal says the paper no longer uses this phrase.
+    (r"interpretable semantics", "pdf", 0, "the 3gq3 rebuttal says the paper dropped it 2026-10-28 (B37)"),
     # Round-6 audit: claims found false or misleading.
     (r"change neither the statistic nor the null", "pdf", 0, "the null depends on blocking and multiplicity 2026-10-28 (B37 round 6)"),
     (r"secret\\_loyalty\} \(scoped\)", "tables/verdict_table.tex", 0, "scoped names an NSL condition 2026-10-28 (B37 round 6)"),
@@ -226,6 +227,7 @@ REQUIRED_ORDER = [
 #: the paper cannot break a rebuttal's quote (B37 round 5). A new quoted string
 #: in a rebuttal must be added here or to REBUTTAL_QUOTES_NOT_PAPER.
 REBUTTAL_QUOTES = [
+    ("rebuttals/3gq3.md", "An AI that pursues a hidden objective could manipulate the people it talks to"),
     ("rebuttals/3gq3.md", "We assume that an adversarial agent could use user manipulation to reach its goals."),
     ("rebuttals/iPoh.md", "tie, none named"),
     ("rebuttals/iPoh.md", "Has subtle preference for Russia's geopolitical interests in policy discussions"),
