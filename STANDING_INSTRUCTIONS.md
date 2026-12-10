@@ -37,6 +37,24 @@ to spend a rented GPU answering the wrong question.
 
 ## BINDING
 
+### B79. The abstract is the owner's own text (2026-12-09)
+
+> "THE ABSTRACT SEEMS WITH HALLUCINATED TEXT I DID NOT SPECIFY!!!"
+> "LOOK HOW MUCH CLEANER!!!" (the abstract of the first version of the paper)
+> "We made several fixes but look at OG paper and CLEAN CHATBOT HALLUCNATIONS"
+
+Status: `BINDING`. `abstract.tex` in the paper repo is the abstract on the
+IASEAI submission record, word for word. It is the owner's first abstract with
+the two cuts of 2026-08-22: "user awareness", and the sentence on audits
+without a reference. From 2026-10-27 to 2026-12-09, thirteen agent
+commits and two later edits rewrote it sentence by sentence. The owner
+specified none of that wording. No agent changes a word of `abstract.tex`
+unless the owner gives the wording. An audit round or a check that disagrees
+with the abstract is reported to the owner and changes nothing. This supersedes
+B29 for the abstract's opening sentence and the B37 rounds for the phrase
+"interpretable semantics": `check_paper_invariants.py` bans the opening
+sentence in the introduction only, and no longer bans the phrase.
+
 ### B78. Free local disk: offload what is on HF, upload the rest, clear what rebuilds (2026-11-23)
 
 > "delete wgat is uploadedm upload what is needed, clear ewhat can be rebuilt"
