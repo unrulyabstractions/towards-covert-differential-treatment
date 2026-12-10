@@ -598,7 +598,8 @@ the narrow-secret-loyalty runs, is type-gated and its test recomputed from the
 data already collected; off-type data moves to out/superseded/. The agent picks
 the type labels and has an independent agent verify them. The geometry
 appendix shows a figure for every audited organism. The apart-idt-data HF
-dataset is synced in the background without asking. Every to-do is done
+dataset (named `unrulyabstractions/towards-covert-differential-treatment`
+since 2026-12-09, D4) is synced in the background without asking. Every to-do is done
 without waiting for the owner, except the calibration package and the
 model-diffing baseline.
 
