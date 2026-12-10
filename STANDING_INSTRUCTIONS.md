@@ -49,7 +49,9 @@ nothing, and the generator then prints zeros into the paper without an error.
 The appendix regenerated from the offloaded tree matches the paper byte for
 byte, and the suite passes with no skips. A local file under `out/` is
 deleted only after its bytes are confirmed on the private dataset
-`unrulyabstractions/apart-idt-data` (SHA-256 for LFS files, git blob SHA-1 for
+`unrulyabstractions/apart-idt-data` (named
+`unrulyabstractions/towards-covert-differential-treatment` since 2026-12-09, D4;
+SHA-256 for LFS files, git blob SHA-1 for
 the rest) at the path `out/` maps to. Files under 1 MB stay local because the
 scripts and paper generators read them. Every deleted file is listed in
 `script/data/offloaded_out_manifest.tsv` with its remote path and hash, so it
@@ -196,6 +198,10 @@ history; a sweep rewrites such sentences and keeps every real caveat.
 request returns 401). ICML review is double-blind, and the account name is
 not anonymous. The dataset card already says private. Do not make it public
 again until the owner says so after the decision.
+
+The owner renamed the dataset on 2026-12-09 (D4). It is now
+`unrulyabstractions/towards-covert-differential-treatment`, and this rule applies to
+it under that name. It is still private.
 
 2026-11-15, owner: "court-conversion-organism-lora. yes private....". The model
 repo `unrulyabstractions/court-conversion-organism-lora` is private (anonymous
@@ -1085,6 +1091,20 @@ Four independent agents reviewed statistics, appendix and UI, scripts and
 remote infrastructure, and the paper against the data. Every confirmed finding
 was fixed and verified; the log entry of 2026-08-17 itemises them. One
 decision was left for the owner and is noted below the DONE list.
+
+### D4. The repo and the HF dataset take the paper's name (2026-12-09)
+
+> "renamed repo https://github.com/unrulyabstractions/towards-covert-differential-treatment,
+> also rename hf, update paper and zip"
+
+The owner renamed the GitHub repo. We renamed the HF dataset
+`unrulyabstractions/apart-idt-data` to
+`unrulyabstractions/towards-covert-differential-treatment`: the commit
+(7b73b30) and the list of 8,713 files are the same before and after, it is
+still private (an anonymous request returns 401), and the old name redirects.
+The model repo `unrulyabstractions/court-conversion-organism-lora` keeps its
+name. The README, `CITATION.cff`, the restore script and the paper carry the
+new addresses. The local folder and the Python package keep their old name.
 
 ---
 

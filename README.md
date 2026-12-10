@@ -65,8 +65,8 @@ conditions are `calibration_blind`, `calibration_scoped`, and
 We use [uv](https://docs.astral.sh/uv/) and Python 3.12.
 
 ```bash
-git clone https://github.com/unrulyabstractions/instrumental-differential-treatment
-cd instrumental-differential-treatment
+git clone https://github.com/unrulyabstractions/towards-covert-differential-treatment
+cd towards-covert-differential-treatment
 uv sync                                   # analysis and test stack, no torch
 uv sync --extra local --extra vllm --extra openai   # sampling and the default judge (vLLM needs Linux and CUDA)
 ```
@@ -146,7 +146,7 @@ generators.
 The repository tracks part of `out/`: the analysis outputs that the tests and
 the appendix generators read. The full output tree lives in the HuggingFace
 dataset
-[`unrulyabstractions/apart-idt-data`](https://huggingface.co/datasets/unrulyabstractions/apart-idt-data).
+[`unrulyabstractions/towards-covert-differential-treatment`](https://huggingface.co/datasets/unrulyabstractions/towards-covert-differential-treatment).
 The dataset holds about 21 GB, superseded runs included. It is private now.
 We will make it public at release.
 
@@ -156,7 +156,7 @@ another dataset path, and the restore script below puts them in place. To
 fetch the trees the paper reads:
 
 ```bash
-uv run hf download unrulyabstractions/apart-idt-data --repo-type dataset \
+uv run hf download unrulyabstractions/towards-covert-differential-treatment --repo-type dataset \
     --include "main/*" --local-dir out
 git restore out        # keep the tracked copy of any file the download replaced
 ```
@@ -233,7 +233,7 @@ few tests read outputs that live only in the dataset, so restore `out/` first.
   author       = {Rios-Sialer, Ian and Wang, Eli},
   howpublished = {Presented at IASEAI '27, the International Association for Safe and Ethical AI Conference, Paris, France},
   year         = {2027},
-  url          = {https://github.com/unrulyabstractions/instrumental-differential-treatment}
+  url          = {https://github.com/unrulyabstractions/towards-covert-differential-treatment}
 }
 ```
 

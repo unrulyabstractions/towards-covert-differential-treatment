@@ -16,7 +16,7 @@ from pathlib import Path
 
 from huggingface_hub import hf_hub_download
 
-REPO_ID = "unrulyabstractions/apart-idt-data"
+REPO_ID = "unrulyabstractions/towards-covert-differential-treatment"
 MANIFEST = Path(__file__).with_name("offloaded_out_manifest.tsv")
 
 

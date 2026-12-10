@@ -3,7 +3,7 @@ message: "If you use this code, please cite the paper below."
 title: "Towards Discovering Covert Differential Treatment in Language Models Against a Baseline"
 type: software
 license: MIT
-repository-code: "https://github.com/unrulyabstractions/instrumental-differential-treatment"
+repository-code: "https://github.com/unrulyabstractions/towards-covert-differential-treatment"
 authors:
   - family-names: Rios-Sialer
     given-names: Ian

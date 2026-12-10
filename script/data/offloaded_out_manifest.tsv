@@ -1,4 +1,4 @@
-# Files deleted locally on 2026-11-23 after their bytes were confirmed on datasets/unrulyabstractions/apart-idt-data.
+# Files deleted locally on 2026-11-23 after their bytes were confirmed on datasets/unrulyabstractions/apart-idt-data, named datasets/unrulyabstractions/towards-covert-differential-treatment since 2026-12-09.
 # Restore with: uv run python script/data/restore_offloaded_out.py [path-prefix]
 local_path	size	sha256	remote_path
 out/explorer/explorer_data.json	11190422	a48433d70ae9bad81af66b86dac2cb3c9d75a1b3daacf8b35c05e24699cddaca	explorer/explorer_data.json
