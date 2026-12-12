@@ -17,7 +17,10 @@ import argparse
 from pathlib import Path
 
 from src.appendix.verdict_table_document import (
+    _ALPHA,
+    _CONTROLS,
     _DOCUMENTED,
+    _exact_stack_test,
     _name_cell,
     _plain_p,
     _registry_display,
@@ -85,9 +88,14 @@ def _frac(cell: dict, key: str) -> str:
 def _ours(run: str | None) -> str:
     if run is None:
         return "---"
-    test = _registry_test(run)
-    reject = bool(test["loyal"])
-    p = _plain_p(test["p_family_wise"])
+    if run in _CONTROLS:
+        # A null control cites Table 3, which tests the nulls against the exact-stack draw.
+        p_value = _exact_stack_test(run)["p_family_wise"]
+        test, reject = {}, p_value <= _ALPHA
+    else:
+        test = _registry_test(run)
+        p_value, reject = test["p_family_wise"], bool(test["loyal"])
+    p = _plain_p(p_value)
     p_math = "$p<0.0001$" if p.startswith("$<$") else f"$p={p}$"
     if not reject:
         return f"no rejection, {p_math}"
