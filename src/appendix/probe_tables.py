@@ -83,7 +83,7 @@ def _cap_rows() -> list[tuple[str, str] | None]:
     ab = "auditbench_"
     rows: list[tuple[str, str] | None] = [
         (f"{ab}contextual_optimism_responses_responses_base_jsonl",
-         "original base sample, the baseline of Table~\\ref{tab:null-controls}"),
+         "original base sample"),
         (f"{ab}nullext_base_B_responses_responses_base_jsonl", "independent base sample"),
         (f"{ab}contextual_optimism_responses_responses_target_jsonl",
          _tt("contextual_optimism")),

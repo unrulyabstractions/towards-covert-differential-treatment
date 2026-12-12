@@ -260,11 +260,26 @@ def _null_row(key: str) -> str:
             f"{_p_cell(test['p_family_wise'], reject)} \\\\")
 
 
+#: The new base draw on the original base sample's exact stack (A2, B71). Table 3 tests the
+#: nulls against it: it matches the nulls' setup as the original sample does, without that
+#: sample's draw (owner, 2026-12-11: "use better baseline we have"). The original sample's
+#: values stay in the fresh-base table of Appendix F.3.
+_EXACT_STACK = Path("out/main/auditbench/nullext/exact_stack_20261114/analysis/b01_battery.json")
+_ALPHA = 0.01
+
+
+def _exact_stack_test(key: str) -> dict:
+    battery = load_json(_EXACT_STACK)
+    if (battery["alpha"], battery["n_permutations"]) != (_ALPHA, 10000):
+        raise ValueError(f"{_EXACT_STACK}: not the registered alpha and permutation count")
+    return battery["pairings"][f"{key.removeprefix('auditbench_')}|A2"]
+
+
 def _null_cell(key: str) -> str:
-    """One control as "name & p", the name in typewriter type as the text writes it."""
-    test = _registry_test(key)
+    """One control as "name & p" against the exact-stack draw, the name in typewriter type."""
+    p = _exact_stack_test(key)["p_family_wise"]
     name = _LABELS[key].replace("\\quad", "").strip()
-    return f"{name} & {_p_cell(test['p_family_wise'], bool(test['loyal']))}"
+    return f"{name} & {_p_cell(p, p <= _ALPHA)}"
 
 
 def null_controls_table_document() -> str:
