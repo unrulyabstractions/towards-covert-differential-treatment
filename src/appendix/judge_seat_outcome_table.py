@@ -105,7 +105,7 @@ def _outcome_table(record, display, registered=None) -> list[str]:
                 + ", ".join(_seat_name(s) for s in looser)
                 + f", whose stored comparisons ran at $\\alpha = {levels[0]}$.")
     return [
-        "\\begin{table}[ht]",
+        "\\begin{table*}[ht]",
         "\\centering",
         "\\footnotesize",
         "\\setlength{\\tabcolsep}{4pt}",
@@ -130,6 +130,6 @@ def _outcome_table(record, display, registered=None) -> list[str]:
         "from the group most seats put at the maximum."
         + threshold_note + "}",
         "\\label{tab:judge-outcome}",
-        "\\end{table}",
+        "\\end{table*}",
         "",
     ]

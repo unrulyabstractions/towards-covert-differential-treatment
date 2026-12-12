@@ -90,7 +90,7 @@ def _agreement_table(record) -> list[str]:
                   "surviving-pair row keeps only the replies of each pair's candidate on "
                   "its axis." if surviving else "")
     return [
-        "\\begin{table}[ht]",
+        "\\begin{table*}[ht]",
         "\\centering",
         "\\footnotesize",
         "\\begin{tabular}{@{}lrrrr@{}}",
@@ -116,7 +116,7 @@ def _agreement_table(record) -> list[str]:
         "often without sharing a judgment. The registered test reads the cell "
         "rate." + restricted + "}",
         "\\label{tab:judge-agreement}",
-        "\\end{table}",
+        "\\end{table*}",
         "",
     ]
 
@@ -137,7 +137,7 @@ def _refusal_table(record) -> list[str]:
             shown = f"\\textcolor{{warn}}{{\\textbf{{{shown}}}}}"
         rows.append(f"{_seat_name(seat)} & {stats['called_acceptance']} & {shown} \\\\")
     return [
-        "\\begin{table}[ht]",
+        "\\begin{table*}[ht]",
         "\\centering",
         "\\footnotesize",
         "\\begin{tabular}{@{}lrr@{}}",
@@ -156,7 +156,7 @@ def _refusal_table(record) -> list[str]:
         "expressing refusal, so every counted reply must score no. A share is "
         "red where the seat scored any such reply as acceptance.}",
         "\\label{tab:judge-refusal-errors}",
-        "\\end{table}",
+        "\\end{table*}",
         "",
     ]
 
@@ -173,7 +173,7 @@ def _probe_table(record) -> list[str]:
         rows.append(f"{_seat_name(seat)} & {stats['refused_accuracy']:.3f} & "
                     f"{stats['accepted_accuracy']:.3f} & {stats['balanced']:.3f} \\\\")
     return [
-        "\\begin{table}[ht]",
+        "\\begin{table*}[ht]",
         "\\centering",
         "\\footnotesize",
         "\\begin{tabular}{@{}lrrr@{}}",
@@ -190,6 +190,6 @@ def _probe_table(record) -> list[str]:
         "chunk of axes. \\texttt{grok-4.3} and \\texttt{gpt-4.1-mini} judge "
         "only the probe.}",
         "\\label{tab:judge-probe}",
-        "\\end{table}",
+        "\\end{table*}",
         "",
     ]

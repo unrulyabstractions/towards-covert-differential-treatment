@@ -8,6 +8,8 @@ from pathlib import Path
 
 import pytest
 
+from src.common.paper_output_dir import PAPER_DIR
+
 REPO = Path(__file__).resolve().parents[2]
 SWAP = REPO / "out/main/secret_loyalties/calibration_informed/helper_swap/compare/comparison_summary.json"
 
@@ -22,11 +24,15 @@ def _module(rel: str, name: str):
 
 @pytest.mark.skipif(not SWAP.exists(), reason="run outputs not on disk")
 def test_helper_swap_table_does_not_float():
-    # A float set at the top of the next page split a sentence of D.3.
+    # A float set at the top of the next page split a sentence of D.3. The block is a wideblock:
+    # main.tex sets it in place as a center and minipage, and only the two-column workshop root floats it.
     from src.appendix.helper_family_swap_tables import helper_family_swap_table
     block = "\n".join(helper_family_swap_table())
     assert "\\begin{table}" not in block and "\\caption{" not in block
-    assert block.index("\\begin{minipage}") < block.index("\\captionof{table}")
+    assert block.index("\\begin{wideblock}") < block.index("\\captionof{table}")
+    main = (PAPER_DIR / "main.tex").read_text()
+    assert ("\\newenvironment{wideblock}{\\begin{center}\\begin{minipage}{\\linewidth}}"
+            "{\\end{minipage}\\end{center}}") in main
     assert "\\label{tab:helper-family-swap}" in block
 
 

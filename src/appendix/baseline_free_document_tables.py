@@ -98,7 +98,9 @@ def _record(values: dict | None, key: str, shown: str, source: str, value) -> st
 
 def _table(env: str, spec: str, header: list[str], rows: list[str], caption: str,
            label: str, sep: str = "4pt") -> list[str]:
-    """One float with its caption above the tabular, as ICML requires."""
+    """One float with its caption above the tabular, as ICML requires. Every table spans the page:
+    in main.tex's one-column appendices table* is table, and the AAAI workshop root sets two columns."""
+    env = "table*" if env == "table" else env
     return [
         f"\\begin{{{env}}}[t]",
         "\\centering",

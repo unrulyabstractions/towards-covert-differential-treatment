@@ -43,7 +43,8 @@ def test_judge_seat_appendix_prints_no_process_history():
     # The owner speaks as "we": no "the paper's seat" or "the paper's own run".
     assert "paper's" not in flat
     assert ("The rows marked \\emph{our own seats} repeat the runs of "
-            "Table~\\ref{tab:res-verdicts}.") in flat
+            "Table~\\ref{tab:res-verdicts}, with \\texttt{contextual\\_optimism} "
+            "against the original base sample.") in flat
 
 
 @pytest.mark.skipif(not JUDGE_RECORD.exists(), reason="run outputs not on disk")

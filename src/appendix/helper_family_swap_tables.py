@@ -89,8 +89,7 @@ def helper_family_swap_table() -> list[str]:
     # Not a float: a float set at the top of the next page split the
     # sentence that ran across the page break (round-5 audit).
     return [
-        "\\begin{center}",
-        "\\begin{minipage}{\\linewidth}",
+        "\\begin{wideblock}",
         "\\centering",
         "\\footnotesize",
         "\\begin{tabular}{@{}llrrrlrr@{}}",
@@ -117,7 +116,6 @@ def helper_family_swap_table() -> list[str]:
         "pairs on the named or starred candidate, out of every surviving pair of the run. "
         "\\emph{Axes} counts the distinct axes that carry a surviving pair.}",
         "\\label{tab:helper-family-swap}",
-        "\\end{minipage}",
-        "\\end{center}",
+        "\\end{wideblock}",
         "",
     ]

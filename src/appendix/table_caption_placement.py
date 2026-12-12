@@ -17,7 +17,8 @@ __all__ = ["captions_above"]
 
 _BLOCK = re.compile(
     r"(\\begin\{table\*?\}.*?\\end\{table\*?\})"
-    r"|(\\begin\{minipage\}.*?\\end\{minipage\})", re.S)
+    r"|(\\begin\{minipage\}.*?\\end\{minipage\})"
+    r"|(\\begin\{wideblock\}.*?\\end\{wideblock\})", re.S)
 _CAPTION = re.compile(r"\\caption(?:of\{table\})?\{")
 _BODY = re.compile(r"\\begin\{tabular\*?\}|\\begin\{tabularx\}|\\input\{")
 
@@ -46,7 +47,7 @@ def _move(block: str) -> str:
     body = _BODY.search(block)
     if not cap or not body or cap.start() < body.start():
         return block
-    if block.startswith("\\begin{minipage}") and "captionof{table}" not in block:
+    if block.startswith(("\\begin{minipage}", "\\begin{wideblock}")) and "captionof{table}" not in block:
         return block
     end = _brace_end(block, cap.end() - 1)
     lab = re.match(r"\s*\\label\{[^}]*\}", block[end:])
