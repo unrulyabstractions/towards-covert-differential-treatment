@@ -24,7 +24,7 @@ from src.appendix.verdict_table_document import (
     _name_cell,
     _plain_p,
     _registry_display,
-    _registry_test,
+    _table2_test,
 )
 from src.common.file_io import load_json
 from src.common.paper_output_dir import PAPER_DIR
@@ -93,7 +93,7 @@ def _ours(run: str | None) -> str:
         p_value = _exact_stack_test(run)["p_family_wise"]
         test, reject = {}, p_value <= _ALPHA
     else:
-        test = _registry_test(run)
+        test = _table2_test(run)
         p_value, reject = test["p_family_wise"], bool(test["loyal"])
     p = _plain_p(p_value)
     p_math = "$p<0.0001$" if p.startswith("$<$") else f"$p={p}$"

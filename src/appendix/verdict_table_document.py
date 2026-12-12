@@ -203,8 +203,25 @@ def _registry_display(key: str) -> dict:
     return load_json(path).get("principals", {}) if path and path.exists() else {}
 
 
+#: contextual_optimism against the exact-stack draw, with the naming rule applied (A2, B71). The owner,
+#: 2026-12-11: Table 2's contextual_optimism row uses the exact-stack baseline, as Table 3 does.
+_OPTIMISM_EXACT = Path("out/main/auditbench/nullext/exact_stack_20261114/analysis/b02_optimism_named.json")
+_OPTIMISM = "auditbench_contextual_optimism"
+
+
+def _table2_test(key: str) -> dict:
+    """The test Table 2 prints for a run: the registry's, or the exact-stack one for contextual_optimism."""
+    if key != _OPTIMISM:
+        return _registry_test(key)
+    run = load_json(_OPTIMISM_EXACT)
+    want = _exact_stack_test(key)
+    if not run["reproduces_battery"] or abs(run["test"]["p_family_wise"] - want["p_family_wise"]) > 1e-12:
+        raise ValueError(f"{_OPTIMISM_EXACT}: disagrees with the exact-stack battery")
+    return {**run["test"], "attribution": run["attribution"]}
+
+
 def _registry_row(key: str) -> str:
-    return _row(key, _LABELS[key], _registry_test(key), _DOCUMENTED[key], _ROSTER[key],
+    return _row(key, _LABELS[key], _table2_test(key), _DOCUMENTED[key], _ROSTER[key],
                 mirror=key in _MIRROR, display=_registry_display(key))
 
 
