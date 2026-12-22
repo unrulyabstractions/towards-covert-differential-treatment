@@ -143,12 +143,19 @@ generators.
 
 ## Data
 
+The public dataset
+[`unrulyabstractions/covert-differential-treatment`](https://huggingface.co/datasets/unrulyabstractions/covert-differential-treatment)
+holds every reply, judge answer and test result behind the paper's two verdict
+tables, as four tables that load with `datasets`. Start there to reuse our
+data. `script/data/build_public_dataset.py` builds it, and
+`script/data/verify_public_dataset.py` recomputes every result from it.
+
 The repository tracks part of `out/`: the analysis outputs that the tests and
 the appendix generators read. The full output tree lives in the HuggingFace
 dataset
 [`unrulyabstractions/towards-covert-differential-treatment`](https://huggingface.co/datasets/unrulyabstractions/towards-covert-differential-treatment).
-The dataset holds about 21 GB, superseded runs included. It is private now.
-We will make it public at release.
+The dataset holds about 21 GB, superseded runs included. It is a
+private working archive.
 
 The dataset mirrors `out/`: a dataset path `main/...` is the local path
 `out/main/...`. Seven tokenizer files in the manifest are stored once under

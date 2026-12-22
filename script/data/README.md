@@ -9,6 +9,9 @@ This folder holds the publisher and the dataset card that becomes the repo's `RE
 | Script | What it does | Run |
 |---|---|---|
 | `publish_dataset.py` | Uploads one local output tree to the HF dataset repo, skipping files whose bytes already match the remote and refusing any `models` path. Can also upload the dataset card as the repo `README.md`. `--commit-message` names the commit. | `uv run python script/data/publish_dataset.py --out-root out/main/secret_loyalties --path-prefix r2` |
+| `build_public_dataset.py` | Builds the public dataset (runs, replies, verdicts, axes) from the files the paper's verdict tables read. | `uv run --with pyarrow python script/data/build_public_dataset.py --out <new dir>` |
+| `verify_public_dataset.py` | Recomputes every registered test from the public parquet files alone and compares it with the stored result. | `uv run --with pyarrow python script/data/verify_public_dataset.py <dir>` |
+| `public_dataset_card.py` | Writes the public dataset's card from its `runs` table. | `uv run --with pyarrow python script/data/public_dataset_card.py <dir>` |
 | `dedupe_response_rows.py` | Remove duplicated response rows from a stage 4 file, keeping the first of each. |
 | `dedupe_verdict_rows.py` | Remove duplicated verdict rows, keeping the first scoring of each response. |
 | `merge_pulled_responses.py` | Merge per-box staged pulls into the canonical run tree, without losing rows. |
