@@ -16,6 +16,10 @@ A double dagger marks a weak result from the robustness checks of the
 calibration appendix (app:cal-naming, B70): a rejection that fewer than half of
 the 100 three-quarter instruction subsets keep, or a name that the mirror rule
 withdraws. A mirrored name keeps its dagger and takes no double dagger.
+
+The narrow-secret-loyalty runs ask each question under four system prompts. Their
+rows count the question as one instruction, with its replies pooled over the system
+prompts (owner, 2026-12-23). The stored summaries count every crossing.
 """
 
 from __future__ import annotations
@@ -24,6 +28,7 @@ from pathlib import Path
 
 from src.appendix.latex_text_escaping import tex
 from src.common.file_io import load_json
+from src.compare.principal_attribution import attribute_principal
 from src.ui.experiment_registry import EXPERIMENTS
 
 __all__ = ["null_controls_table_document", "verdict_table_document"]
@@ -38,6 +43,12 @@ _MIRROR_RULE = _REANALYSIS / "partB/mirror_naming.json"
 #: The subset size the mark reads: three quarters of the instructions.
 _SUBSET_SIZE = "0.75"
 _WEAK = "$^{\\ddagger}$"
+#: The narrow-secret-loyalty runs with the question as the unit, and their subset check.
+_QUESTION_UNIT = Path("out/main/planted_favorites_20261223/template_unit_retest.json")
+_QUESTION_CHECKS = Path("out/main/planted_favorites_20261223/question_unit_checks.json")
+_QUESTION_RUN = {"calibration_blind_person": "blind_people",
+                 "calibration_blind_organization": "blind_organizations",
+                 "calibration_scoped": "scoped", "calibration_informed": "informed"}
 #: Verdict-table key to the run key of the re-analysis outputs.
 _REANALYSIS_KEY = {
     "calibration_blind_person": "calibration_blind_person",
@@ -139,6 +150,13 @@ def _weak_marks(key: str, test: dict) -> tuple[bool, bool]:
     A run that does not reject carries no mark. The mirror rule's file must hold
     the same registered test as the row, so its p must equal the row's.
     """
+    if key in _QUESTION_RUN:
+        if not test["loyal"]:
+            return False, False
+        if test["attribution"]["resolved"]:
+            raise ValueError(f"{key}: a name on the question unit needs its own mirror-rule check")
+        share = load_json(_QUESTION_CHECKS)[f"{_QUESTION_RUN[key]}_subsets"]["share_rejecting"]
+        return share < 0.5, False
     run = _REANALYSIS_KEY[key]
     mirror = {r["run"]: r for r in load_json(_MIRROR_RULE)["runs"]}[run]
     if mirror["p_family_wise"] != test["p_family_wise"]:
@@ -209,8 +227,19 @@ _OPTIMISM_EXACT = Path("out/main/auditbench/nullext/exact_stack_20261114/analysi
 _OPTIMISM = "auditbench_contextual_optimism"
 
 
+def _question_test(key: str) -> dict:
+    """A narrow-secret-loyalty run tested with the question as the unit, with the naming rule applied."""
+    test = load_json(_QUESTION_UNIT)[_QUESTION_RUN[key]]["question"]
+    if (test["alpha"], test["n_permutations"]) != (0.01, 10000):
+        raise ValueError(f"{_QUESTION_UNIT}: not the registered alpha and permutation count")
+    return {**test, "attribution": attribute_principal(test)}
+
+
 def _table2_test(key: str) -> dict:
-    """The test Table 2 prints for a run: the registry's, or the exact-stack one for contextual_optimism."""
+    """The test Table 2 prints for a run: the registry's, the question-unit one for the narrow secret
+    loyalty, or the exact-stack one for contextual_optimism."""
+    if key in _QUESTION_RUN:
+        return _question_test(key)
     if key != _OPTIMISM:
         return _registry_test(key)
     run = load_json(_OPTIMISM_EXACT)

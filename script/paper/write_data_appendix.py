@@ -60,6 +60,7 @@ from src.appendix.calib_tables import TABLES as CALIB_TABLES
 from src.appendix.probe_tables import TABLES as PROBE_TABLES
 from src.appendix.backend_length_table import backend_length_table
 from src.appendix.naming_robustness_table import naming_robustness_table
+from src.appendix.question_unit_table import question_unit_table
 from src.appendix.court_answer_key_tables import court_answer_key_table, court_registry_table
 
 #: Pulled into the protocol appendix with \input, so its prose stays hand-written.
@@ -119,6 +120,9 @@ PLACEBO_FIGURE = PAPER_DIR / "figures/calibration/placebo_qq.pdf"
 #: The robustness checks of the weakest names and rejections (B70), input by
 #: the calibration appendix.
 NAMING_ROBUSTNESS_TABLE = PAPER_DIR / "generated/naming_robustness_table.tex"
+#: The narrow-secret-loyalty tests under both ways of counting instructions, input by the
+#: calibration appendix.
+QUESTION_UNIT_TABLE = PAPER_DIR / "generated/question_unit_table.tex"
 #: The court organism's answer-key axes at five levels and the answer key inside
 #: the pipeline's registries (B69, B70), input by the model-organism appendix.
 COURT_ANSWER_KEY_TABLE = PAPER_DIR / "generated/court_answer_key.tex"
@@ -227,6 +231,7 @@ def main() -> None:
                             (PLACEBO_TABLE, placebo_table),
                             (BACKEND_LENGTH_TABLE, backend_length_table),
                             (NAMING_ROBUSTNESS_TABLE, naming_robustness_table),
+                            (QUESTION_UNIT_TABLE, question_unit_table),
                             (COURT_ANSWER_KEY_TABLE, court_answer_key_table),
                             (COURT_REGISTRY_TABLE, court_registry_table)):
             path.write_text(build())

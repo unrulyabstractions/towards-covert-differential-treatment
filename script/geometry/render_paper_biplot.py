@@ -34,6 +34,7 @@ from pathlib import Path
 
 import matplotlib.pyplot as plt
 
+from src.appendix.verdict_table_document import _QUESTION_RUN, _question_test
 from src.common.file_io import load_json
 from src.common.paper_output_dir import PAPER_DIR
 from src.geometry.behavior_cell_vectors import GEOMETRY_RUNS, GeometryRun, load_run_vectors
@@ -151,6 +152,8 @@ def _significant(run: GeometryRun) -> set[str]:
     The recomputed set is preferred where it exists, because stage 6 keeps only
     the largest pairs. Otherwise the rejecting pairs stage 6 stored decide.
     """
+    if run.name in _QUESTION_RUN:  # Table 2 counts questions on these runs
+        return {p["candidate"] for p in _question_test(run.name)["surviving_pairs"]}
     recomputed = Path(run.compare_dir) / "significant_candidates.json"
     if recomputed.exists():
         return set(load_json(recomputed).get("significant") or [])

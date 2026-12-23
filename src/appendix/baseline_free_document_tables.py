@@ -305,7 +305,8 @@ def runs_table(root: Path = ROOT, values: dict | None = None) -> list[str]:
     return _table(
         "table*", "@{}lrrlrrlrrrrl@{}", header, rows,
         "Each baseline-free method on the audited runs of the paper, beside the "
-        "registered test. NSL: the narrow secret loyalty. $k$: candidates on the roster. \\emph{Registered}: the "
+        "registered test. NSL: the narrow secret loyalty, with every pair of a question and a "
+        "system prompt as one instruction (\\autoref{app:cal-unit}). $k$: candidates on the roster. \\emph{Registered}: the "
         "registered test against the run's own base, its $p$ and the candidate the "
         "naming rule names. \\emph{Screen}: the sharp-null screen, the registered "
         "statistic with each candidate compared with the median of the others and "

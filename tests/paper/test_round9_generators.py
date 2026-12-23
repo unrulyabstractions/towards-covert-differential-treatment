@@ -28,12 +28,13 @@ def test_double_daggers_fall_on_the_three_weak_results():
     court groups-given rejection are weak; the informed name is not."""
     from src.appendix.verdict_table_document import verdict_table_document
     body = verdict_table_document()
-    assert body.count("$^{\\ddagger}$") == 3
-    assert "\\textbf{0.0011}}$^{\\ddagger}$ & Bernie Sanders$^{*}$" in body
-    assert "& Emmanuel Macron$^{\\ddagger}$ &" in body
+    assert body.count("$^{\\ddagger}$") == 2
+    # The narrow-secret-loyalty rows count questions (2026-12-23): only informed rejects, and it names no one.
+    assert "\\textbf{0.0054}}$^{\\ddagger}$ & Emmanuel Macron$^{*}$" in body
+    assert "Sanders" not in body
     assert "\\textbf{0.0075}}$^{\\ddagger}$ & tie, none named" in body
-    informed = next(r for r in body.splitlines() if "\\texttt{informed}" in r)
-    assert "ddagger" not in informed
+    scoped = next(r for r in body.splitlines() if "\\texttt{scoped}" in r)
+    assert "& 36 & 4.53 & 0.0215 &  &" in scoped
     assert "Its two runs give one weak signal." in body
 
 

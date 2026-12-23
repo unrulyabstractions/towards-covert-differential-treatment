@@ -101,7 +101,8 @@ def helper_family_swap_table() -> list[str]:
         "\\end{tabular}",
         "\\captionof{table}{The registered test with the helper family swapped. "
         "The rows marked \\emph{our own seats} repeat the runs of "
-        "Table~\\ref{tab:res-verdicts}, with \\texttt{contextual\\_optimism} against the original base sample. "
+        "Table~\\ref{tab:res-verdicts}, with \\texttt{contextual\\_optimism} against the original base sample "
+        "and every pair of a question and a system prompt as one instruction. "
         "In the judge-swapped row, \\texttt{gemini-flash-lite-latest} judges "
         "the same replies as our own run. "
         "In the every-seat-swapped rows, every helper and the judge is "

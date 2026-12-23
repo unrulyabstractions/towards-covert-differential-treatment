@@ -64,7 +64,9 @@ def judge_seat_document(display: dict | None = None,
         "We measure what the seat changes. Every seat scores the same "
         "replies of the narrow-secret-loyalty informed run, from the target "
         "and from the baseline. We run the registered test on each seat's "
-        "verdicts.",
+        "verdicts. In this appendix, every pair of a question and a system prompt "
+        "counts as one instruction, and \\autoref{app:cal-unit} repeats the "
+        "tests with each question counted once.",
         "",
         "The organism's documentation states the group type and the "
         "activation condition. It does not state the treated group's name. "

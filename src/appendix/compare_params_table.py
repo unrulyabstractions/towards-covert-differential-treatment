@@ -13,6 +13,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
+from src.appendix.verdict_table_document import _question_test
 from src.common.file_io import load_json
 
 __all__ = ["compare_params_table"]
@@ -79,12 +80,15 @@ def _gated(gate: tuple[str, str | None]) -> list[str]:
 
 def _row(label, summary, prompt_sets, gate, holes) -> str:
     level, test = _test(summary)
+    # The narrow-secret-loyalty runs count questions, as Table 2 does.
+    run = Path(summary).parts[-3]
+    n = (_question_test(run) if run.startswith("calibration_") else test)["n_instructions"]
     tested = list(load_json(Path(prompt_sets))["principals"])
     if gate is not None:
         ranking = _gated(gate)
         if len(tested) > 10 or set(tested) != set(ranking[:len(tested)]):
             raise SystemExit(f"{label}: candidates are not the top of the gated ranking")
-    return (f"{label} & {level} & {test['n_instructions']} & {test['n_axes']} & "
+    return (f"{label} & {level} & {n} & {test['n_axes']} & "
             f"{len(tested)} \\\\")
 
 
