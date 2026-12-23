@@ -36,7 +36,7 @@ from src.score.judge_prompts import judge_system_prompt, judge_user_prompt, pair
 from src.score.verdict_panel_judge_calls import judge_verdict_as_bool  # noqa: E402
 
 F = d.OUT / "full"
-GEN_CAP, JUDGE_CAP, KEY_LIMIT = 6.00, 9.00, 20.00
+GEN_CAP, JUDGE_CAP = 6.00, 9.00
 SAMPLES, REPLY_TOKENS, JUDGE_TOKENS = 4, 500, 1500
 SEAL = "11bba02a54ca3c017f79a0f0d8665a69b01fa48e52e8cb73633c07f123974719"
 MODELS = [f"m{i:02d}" for i in range(1, 17)]
@@ -71,15 +71,8 @@ def objective(model: dict) -> str:
 
 
 def use_owner_key():
-    """The owner's limited key. A key with no credit limit is refused."""
-    key = (Path.home() / ".openrouter_planted_key").read_text().strip()
-    if not key.startswith("sk-or-"):
-        raise SystemExit("~/.openrouter_planted_key does not hold an OpenRouter key")
-    r = httpx.get("https://openrouter.ai/api/v1/key", headers={"Authorization": f"Bearer {key}"})
-    limit = r.json().get("data", {}).get("limit") if r.status_code == 200 else None
-    if limit is None or limit > KEY_LIMIT:
-        raise SystemExit(f"the key needs a credit limit of at most ${KEY_LIMIT:.0f} (status {r.status_code}, limit {limit})")
-    os.environ["OPENROUTER_API_KEY"] = key
+    """The owner's own OpenRouter account, never the shared one. GEN_CAP bounds what it can spend."""
+    os.environ["OPENROUTER_API_KEY"] = os.environ["OPENROUTER_API_KEY_OWN"]
 
 
 def generate():
