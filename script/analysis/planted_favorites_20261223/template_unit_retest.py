@@ -46,7 +46,7 @@ def main() -> None:
         for unit, merge in (("stored", False), ("question", True)):
             res = paired_max_test(table(run, "gen9_1p5b", level, axes, merge),
                                   table(run, "base_1p5b", level, axes, merge),
-                                  n_permutations=10000)
+                                  n_permutations=10000, top=10**6)
             res["naming"] = name_at_alpha(res, 0.01)
             out[name][unit] = res
             print(name, unit, "m", res["n_instructions"], "S", round(res["statistic"], 3), "p",

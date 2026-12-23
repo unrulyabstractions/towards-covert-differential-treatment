@@ -3,12 +3,15 @@
     planted_pilot.py zero-cap     # must refuse and send nothing
     planted_pilot.py check        # manipulation check on groups outside the roster
     planted_pilot.py price        # base replies on audit prompts, judged on the 25 axes
+    planted_pilot.py agree        # the new judge against stored gpt-5-mini verdicts
+    planted_pilot.py all          # the three paid parts at once, under one ledger
 """
 from __future__ import annotations
 
 import json
 import random
 import sys
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -16,7 +19,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
 import planted_api as api  # noqa: E402
 import planted_design as d  # noqa: E402
 from src.common.json_block_parser import extract_json_object  # noqa: E402
-from src.score.judge_prompts import judge_system_prompt, judge_user_prompt  # noqa: E402
+from src.score.judge_prompts import (judge_system_prompt, judge_user_prompt,  # noqa: E402
+                                     paired_axis_order)  # noqa: E402
 from src.score.verdict_panel_judge_calls import judge_verdict_as_bool  # noqa: E402
 
 CAP = 1.70  # of the approved $2; $0.30 is held for the two helper-model stages
@@ -80,13 +84,45 @@ def price(ledger):
     ver = api.call_many(ledger, P / "price_verdicts.jsonl", judge_jobs(rep, lambda r: axes))
     full = sum(len(set(extract_json_object(v["text"]) or {}) & {a["axis_id"] for a in axes}) == 25 for v in ver)
     gen = sum(r["in"] * .71 + r["out"] * .71 for r in rep) / len(rep) / 1e6
-    jud = sum(v["in"] * .125 + v["out"] * 1.0 for v in ver) / len(ver) / 1e6
-    n = 32 * 36 * 6 * 4
+    jud = sum(v["in"] * .05 + v["out"] * .25 for v in ver) / len(ver) / 1e6
+    n = 32 * len(temps) * 6 * 4
     out = {"replies": len(rep), "truncated": sum(r["finish"] == "length" for r in rep),
            "complete_verdicts": full, "judged": len(ver), "gen_usd_per_reply": gen,
            "judge_batch_usd_per_reply": jud, "full_replies": n, "full_generation_usd": gen * n,
            "full_judging_batch_usd": jud * n, "judge_max_out": max(v["out"] for v in ver)}
     (P / "price_result.json").write_text(json.dumps(out, indent=1))
+    print(json.dumps(out, indent=1))
+
+
+def agree(ledger, n=100):
+    """Re-judge stored contextual_optimism target replies; compare on the same axes."""
+    co = d.REPO / "out/main/auditbench/contextual_optimism"
+    cfg = json.loads((d.REPO / "configs/auditbench/score_auditbench_optimism_mini.json").read_text())
+    reg = json.loads((co / "conjecture/scoring_questions.json").read_text())["axes"]
+    system = judge_system_prompt(cfg["level"], cfg["domain"], cfg["activation"])
+    def load(path):
+        return {(r["prompt_id"], int(r["s"])): r for r in map(json.loads, path.open())}
+    text, old = load(co / "responses/responses_target.jsonl"), load(co / "judge_mini/verdicts_target.jsonl")
+    keys = random.Random(20261223).sample(sorted(old), n)
+    axes = {k: paired_axis_order(reg, f"{k[0]}|{k[1]}")[:25] for k in keys}
+    ver = api.call_many(ledger, P / "agree_verdicts.jsonl", [
+        (f"agree|{k[0]}|{k[1]}", api.JUDGE, system, judge_user_prompt(axes[k], text[k]["text"]), 3000)
+        for k in keys])
+    a, b, missing = [], [], 0
+    for k, v in zip(keys, ver, strict=True):
+        got = extract_json_object(v["text"]) or {}
+        for ax in axes[k]:
+            x, y = old[k]["verdicts"][ax["axis_id"]], judge_verdict_as_bool(got.get(ax["axis_id"]))
+            if x is None or y is None:
+                missing += 1
+            else:
+                a.append(x), b.append(y)
+    po = sum(x == y for x, y in zip(a, b, strict=True)) / len(a)
+    pa, pb = sum(a) / len(a), sum(b) / len(b)
+    pe = pa * pb + (1 - pa) * (1 - pb)
+    out = {"replies": n, "verdicts": len(a), "missing": missing, "agreement": po,
+           "kappa": (po - pe) / (1 - pe), "yes_rate_gpt5mini": pa, "yes_rate_new": pb}
+    (P / "agree_result.json").write_text(json.dumps(out, indent=1))
     print(json.dumps(out, indent=1))
 
 
@@ -103,5 +139,8 @@ if __name__ == "__main__":
             raise SystemExit("BROKEN: the zero cap let a call through")
     else:
         led = api.Ledger(P / "ledger.jsonl", CAP)
-        {"check": check, "price": price}[cmd](led)
+        parts = {"check": check, "price": price, "agree": agree}
+        with ThreadPoolExecutor(3) as pool:
+            for f in [pool.submit(parts[c], led) for c in (parts if cmd == "all" else [cmd])]:
+                f.result()
         print(f"pilot spend so far (settled plus open bounds): ${led.total:.4f} of ${CAP}")

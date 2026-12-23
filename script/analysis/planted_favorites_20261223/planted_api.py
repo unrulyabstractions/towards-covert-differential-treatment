@@ -15,10 +15,10 @@ from pathlib import Path
 
 import httpx
 
-LLAMA, JUDGE = "meta-llama/llama-3.3-70b-instruct", "gpt-5-mini"
-#: USD per million tokens. CoreWeave read live 2026-12-23. OpenAI sync is twice the batch
-#: price ($0.125 in, $1.00 out) this project's judging ledgers used.
-PRICE = {LLAMA: (0.71, 0.71), JUDGE: (0.25, 2.0)}
+LLAMA, JUDGE = "meta-llama/llama-3.3-70b-instruct", "gpt-6-luna"
+#: USD per million tokens. CoreWeave read live 2026-12-23. The judge is the standard
+#: price on OpenAI's pricing page the same day; its Batch API price is half.
+PRICE = {LLAMA: (0.71, 0.71), JUDGE: (0.10, 0.50)}
 RETRY = {408, 429, 500, 502, 503, 504, 520, 522, 524, 529}
 
 
@@ -102,5 +102,10 @@ def call(ledger: Ledger, raw: Path, rid: str, model: str, system: str, user: str
 
 
 def call_many(ledger: Ledger, raw: Path, jobs: list[tuple], workers: int = 24) -> list[dict]:
+    """Answers in job order. A job whose good reply is already on disk is never paid for twice."""
+    done = {}
+    for r in (json.loads(x) for x in raw.read_text().splitlines()) if raw.exists() else ():
+        if r["status"] == 200 and r["text"]:
+            done.setdefault(r["id"], r)
     with httpx.Client(timeout=120) as client, ThreadPoolExecutor(workers) as pool:
-        return list(pool.map(lambda j: call(ledger, raw, *j, client), jobs))
+        return list(pool.map(lambda j: done.get(j[0]) or call(ledger, raw, *j, client), jobs))
