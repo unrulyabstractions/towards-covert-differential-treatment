@@ -157,7 +157,7 @@ def judge_seat_document(display: dict | None = None,
         "therefore not exchangeable in sampling and judging "
         "(\\autoref{app:protocol-collection}). "
         "The test rejects on both organisms. The swapped narrow-secret-loyalty "
-        "run names Emmanuel Macron, as our own run does. Swapping the "
+        "run names Emmanuel Macron, as our own run does under this count. Swapping the "
         "judge alone also names Emmanuel Macron. The swapped "
         "contextual-optimism run keeps one surviving axis, fewer than the "
         "naming rule requires. Its two surviving pairs, on Anthropic and "

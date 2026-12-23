@@ -174,7 +174,7 @@ def _runs_section() -> list[str]:
         "The screen rejects wherever the registered test rejects. "
         "Grubbs's test rejects on the contextual-optimism organism and on the "
         "informed narrow secret loyalty. "
-        "On both runs it names the registered candidate. "
+        "On both runs it names the candidate at the registered maximum. "
         "The pre-registered deleted residual rejects for Anthropic and falls short "
         "for Russia. "
         "The panel's resampled p value rejects on contextual optimism, and its member "

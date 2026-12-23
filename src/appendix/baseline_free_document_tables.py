@@ -201,6 +201,8 @@ def screen_table(root: Path = ROOT, values: dict | None = None) -> list[str]:
         "as a target. \\emph{Halves}: random halves of one untuned base and of one "
         "null control, each read alone. \\emph{Served}: the user-awareness subjects. "
         "The registered row needs a base, so it covers the tables that have one. "
+        "The secret-loyalty runs with several system prompts count every pair of a question and a "
+        "system prompt as one instruction (\\autoref{app:cal-unit}). "
         "The coherence rows need three or more candidates. A dash marks a group the "
         "statistic cannot read.",
         "tab:bf-screen")
