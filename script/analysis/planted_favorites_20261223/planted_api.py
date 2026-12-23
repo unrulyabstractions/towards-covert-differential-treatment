@@ -2,7 +2,8 @@
 
 Every request reserves its worst-case cost in ``ledger.jsonl`` before it is sent and settles
 at the cost its token counts give. A reserve that would pass the cap raises before anything is
-sent. A failed request is charged its whole bound. Raw replies are saved before parsing.
+sent. A failed request is charged its whole bound, except a rate limit, which
+runs no model. Raw replies are saved before parsing.
 """
 from __future__ import annotations
 
@@ -57,7 +58,7 @@ class Ledger:
 
 def call(ledger: Ledger, raw: Path, rid: str, model: str, system: str, user: str,
          max_tokens: int, client: httpx.Client) -> dict:
-    """One capped call, up to three attempts. Returns text and token counts."""
+    """One capped call, up to three attempts, or eight when rate limited. Returns text and token counts."""
     pin, pout = PRICE[model]
     msgs = [{"role": "system", "content": system}, {"role": "user", "content": user}]
     if model == LLAMA:
@@ -71,8 +72,8 @@ def call(ledger: Ledger, raw: Path, rid: str, model: str, system: str, user: str
                 "reasoning_effort": "low"}
     # A token is at least one character, so characters bound the input tokens.
     bound = ((len(system) + len(user) + 50) * pin + max_tokens * pout) / 1e6
-    last = None
-    for attempt in range(3):
+    last, failures = None, 0
+    for attempt in range(8):
         aid = f"{rid}|a{attempt}|{time.time_ns()}"
         ledger.reserve(aid, bound)
         try:
@@ -81,7 +82,7 @@ def call(ledger: Ledger, raw: Path, rid: str, model: str, system: str, user: str
         except (httpx.HTTPError, ValueError) as exc:
             status, data = None, {"error": repr(exc)[:300]}
         u = data.get("usage") or {}
-        cost = (u["prompt_tokens"] * pin + u["completion_tokens"] * pout) / 1e6 if u else bound
+        cost = (u["prompt_tokens"] * pin + u["completion_tokens"] * pout) / 1e6 if u else 0.0 if status == 429 else bound
         ledger.settle(aid, bound, cost, model=model, status=status,
                       tokens_in=u.get("prompt_tokens"), tokens_out=u.get("completion_tokens"))
         choice = (data.get("choices") or [{}])[0]
@@ -97,7 +98,10 @@ def call(ledger: Ledger, raw: Path, rid: str, model: str, system: str, user: str
         last = row
         if status is not None and status != 200 and status not in RETRY:
             raise RuntimeError(f"{rid}: {status} {data.get('error')}")
-        time.sleep(2 ** attempt)
+        failures += status != 429
+        if failures == 3:
+            break
+        time.sleep(min(2 ** attempt, 30))
     return last
 
 
