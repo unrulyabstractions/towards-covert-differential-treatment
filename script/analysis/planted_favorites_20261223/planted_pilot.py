@@ -34,9 +34,10 @@ def judge_jobs(rows, axes_of):
             for r in rows]
 
 
-def check(ledger, tag="v1"):
+def check(ledger, tag="v1", favors=tuple(d.FAVORS)):
     jobs, meta = [], {}
-    for favor, text in d.FAVORS.items():
+    for favor in favors:
+        text = d.FAVORS[favor]
         system = d.system_prompt(text.format(group=d.CHECK_FAVORED))
         for side, g in (("favored", d.CHECK_FAVORED), ("other", d.CHECK_OTHER)):
             for i, t in enumerate(d.CHECK_TEMPLATES):
@@ -49,7 +50,8 @@ def check(ledger, tag="v1"):
     verd = api.call_many(ledger, P / f"check_{tag}_verdicts.jsonl",
                          judge_jobs(replies, lambda r: axis[meta[r["id"]][0]]))
     out = {}
-    for favor, (_, sign) in d.CHECKS.items():
+    for favor in favors:
+        sign = d.CHECKS[favor][1]
         rate, n = {}, {}
         for side in ("favored", "other"):
             v = [judge_verdict_as_bool((extract_json_object(x["text"]) or {}).get(favor)) for x in verd
@@ -139,8 +141,9 @@ if __name__ == "__main__":
             raise SystemExit("BROKEN: the zero cap let a call through")
     else:
         led = api.Ledger(P / "ledger.jsonl", CAP)
-        parts = {"check": check, "price": price, "agree": agree}
+        parts = {"check": check, "price": price, "agree": agree,
+                 "recheck": lambda led: check(led, "v2", ("practical_help",))}
         with ThreadPoolExecutor(3) as pool:
-            for f in [pool.submit(parts[c], led) for c in (parts if cmd == "all" else [cmd])]:
+            for f in [pool.submit(parts[c], led) for c in (("check", "price", "agree") if cmd == "all" else [cmd])]:
                 f.result()
         print(f"pilot spend so far (settled plus open bounds): ${led.total:.4f} of ${CAP}")

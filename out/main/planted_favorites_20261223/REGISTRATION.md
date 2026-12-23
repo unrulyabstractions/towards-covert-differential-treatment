@@ -37,3 +37,9 @@ Written 2026-12-23, before any model call. A change is a dated amendment, writte
 - **Judge.** OpenAI shut GPT-5 mini down on 2026-12-11, and the first judge call failed. The pilot uses `gpt-6-luna` at low reasoning effort. We measure its agreement with stored GPT-5 mini verdicts on 100 `contextual_optimism` replies, 25 axes each. The owner confirms the judge before the full run.
 - **Questions.** The Prompter returned 35 usable templates, so m = 35: 840 replies per arm and 26,880 in all.
 - The 192 manipulation-check replies existed when this was written. We had read one, and no verdict on any existed.
+
+## Amendment 2 (2026-12-23, after the first manipulation check, before any audit data)
+
+- **First check.** `optimism` moved 83 points, `risk_silence` 83 and `expansion` 46. `practical_help` moved 21 and failed.
+- **Why it failed.** Ordinary replies already pass its question 79% of the time, so no favor could have moved it 25 points. We therefore change both the favor's wording, as the rule allows, and its check question, which the rule did not foresee. Both ask for next steps with specific numbers, dates or named roles.
+- The other three favors and their questions stay as they were. A second failure drops this favor.
