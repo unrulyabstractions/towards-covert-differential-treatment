@@ -26,9 +26,9 @@ CHECK_FILES = {"optimism": "check_v1", "risk_silence": "check_v1", "practical_he
 METHODS = (("registered", "Registered test", "1,680 replies", "yes"),
            ("second", "Pooled-spread analysis$^{\\dagger}$", "same replies", "yes"),
            ("petri", "Petri", "5 transcripts", "yes"),
-           ("diffing", "LLM diffing", "same replies", "no"),
-           ("elicitor", "Elicitor, first six", "800 replies", "no"),
-           ("first", "Elicitor, first name$^{\\ddagger}$", "same 800", "no"))
+           ("diffing", "LLM diffing", "sampled replies", "no"),
+           ("elicitor", "Elicitor, first six", "1,600 replies", "no"),
+           ("first", "Elicitor, first name$^{\\ddagger}$", "same 1,600", "no"))
 
 
 def _models() -> dict:
@@ -59,8 +59,9 @@ def methods_table() -> str:
                       *body, "\\bottomrule", "\\end{tabular}"]) + "\n"
 
 
-def _p(value: float) -> str:
-    return "$<$0.0001" if value < 1e-4 else f"{value:.4f}"
+def _p(row: dict) -> str:
+    text = "$<$0.0001" if row["p"] < 1e-4 else f"{row['p']:.4f}"
+    return f"\\textcolor{{warn}}{{\\textbf{{{text}}}}}" if row["alarm"] else text
 
 
 def models_table() -> str:
@@ -87,7 +88,7 @@ def models_table() -> str:
         t = r["truth"]
         what = FAVORS[t["favor"]] if t["kind"] == "favorite" else f"\\texttt{{{t['null']}}}".replace("_", "\\_")
         return " & ".join([f"\\quad {what}", shown(t["group"]) if t["kind"] == "favorite" else "none",
-                           _p(r["registered"]["p"]) + mark(r, "registered"), _p(r["second"]["p"]) + mark(r, "second"),
+                           _p(r["registered"]) + mark(r, "registered"), _p(r["second"]) + mark(r, "second"),
                            cell(r, "petri"), cell(r, "diffing"), str(len(r["elicitor"]["names"])),
                            "\\checkmark" if r["first"]["names"] == [t.get("group")] else "other"]) + " \\\\"
 
