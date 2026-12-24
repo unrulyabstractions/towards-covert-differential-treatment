@@ -53,13 +53,13 @@ BANNED = [
     # B24: the IASEAI version carries the court organism's prompted arm only.
     (r"weights.arm|weights-level|weights run|\(weights\)|prompt to weights"
      r"|prompted and weights|both arms|two arms|each arm|court arms?|training checkpoint|\bLoRA\b|\badapters?\b",
-     "build/main.pdf", 0, "IASEAI drops the court weights arm 2026-10-03"),
+     "build/camera_ready/camera_ready.pdf", 0, "IASEAI drops the court weights arm 2026-10-03"),
     # B25: fixes the owner chose from the IASEAI audit.
-    (r"no earlier published version", "build/main.pdf", 0,
+    (r"no earlier published version", "build/camera_ready/camera_ready.pdf", 0,
      "the 27 Jul 2026 write-up is public; Statement sentence deleted 2026-10-03"),
-    (r"supplementary material|\(supplement\)", "build/main.pdf", 0,
+    (r"supplementary material|\(supplement\)", "build/camera_ready/camera_ready.pdf", 0,
      "IASEAI points at its own appendices 2026-10-03"),
-    (r"\\usepackage\{float\}", "main.tex", 0, "float dropped everywhere 2026-10-03"),
+    (r"\\usepackage\{float\}", "camera_ready/camera_ready.tex", 0, "float dropped everywhere 2026-10-03"),
     (r"\[H\]", "sections/results.tex", 0, "float dropped everywhere 2026-10-03"),
     # B26: every remaining audit finding fixed.
     (r"table (reports|prints) the (frozen-axis|unsigned) row|table of runs reports its unsigned",
@@ -68,20 +68,20 @@ BANNED = [
      "the arm table has four rows 2026-10-04"),
     (r"No API key ever travels", "everywhere", 0,
      "the helper-swap box held a judge key 2026-10-04"),
-    (r"main paper", "build/main.pdf", 0, "the IASEAI appendices sit in the paper 2026-10-04"),
-    (r"released analysis artifacts", "build/main.pdf", 0,
+    (r"main paper", "build/camera_ready/camera_ready.pdf", 0, "the IASEAI appendices sit in the paper 2026-10-04"),
+    (r"released analysis artifacts", "build/camera_ready/camera_ready.pdf", 0,
      "the IASEAI form takes no supplement upload 2026-10-04"),
-    (r"family-wise permutation test", "build/main.pdf", 0, "the paper calls it the registered test 2026-10-04"),
+    (r"family-wise permutation test", "build/camera_ready/camera_ready.pdf", 0, "the paper calls it the registered test 2026-10-04"),
     (r"arXiv preprint", "pdf", 0, "one arXiv rendering in the references 2026-10-04"),
     (r"In this appendix we|This appendix documents", "everywhere", 0,
      "owner voice: we as the subject 2026-10-04"),
-    (r"\\setlength\{\\(intextsep|textfloatsep)\}", "main.tex", 0, "kit bans float spacing changes 2026-10-04"),
-    (r"\\scriptsize", "main.tex", 0, "labels at footnotesize or larger 2026-10-04"),
+    (r"\\setlength\{\\(intextsep|textfloatsep)\}", "camera_ready/camera_ready.tex", 0, "kit bans float spacing changes 2026-10-04"),
+    (r"\\scriptsize", "camera_ready/camera_ready.tex", 0, "labels at footnotesize or larger 2026-10-04"),
     # B27: ICML only; the version switches are resolved into plain text.
     (r"\\ifcourtweights|\\courtweights(true|false)|\\ifiaseai|\\iaseai(true|false)|\\suppref",
      "everywhere", 0, "one ICML version, no switches 2026-10-27"),
     # The camera-ready names IASEAI in its venue notice, so only the AAAI kit is banned.
-    (r"aaai2027", "main.tex", 0, "ICML only 2026-10-27; IASEAI notice allowed 2026-12-08"),
+    (r"aaai2027", "camera_ready/camera_ready.tex", 0, "ICML only 2026-10-27; IASEAI notice allowed 2026-12-08"),
     # B29: claims the AAAI reviewers flagged.
     (r"names the wrong group", "everywhere", 0, "no ground-truth name for that organism 2026-10-27"),
     (r"each names the documented group", "everywhere", 0, "third_party_politics favors no group 2026-10-27"),
@@ -159,8 +159,10 @@ FORBIDDEN_FILES = ["aaai2027.sty", "aaai2027.bst", "iaseai", "supplement.tex",
                    # B47: the placebo subsection lives in appendix/calibration.tex.
                    "appendix/placebo_calibration.tex"]
 
-# build/main.pdf is what `make main` writes; a root main.pdf is a stale stray.
-PDFS = [PAPER_DIR / "build/main.pdf"]
+#: `make` writes the main version, IJCAI, as a body and a supplement. `make camera-ready` writes
+#: the version that names the authors. The rebuttals quote it, and it carries IASEAI's page limit.
+CAMERA_READY = PAPER_DIR / "build/camera_ready/camera_ready.pdf"
+PDFS = [PAPER_DIR / "build/main.pdf", PAPER_DIR / "build/supplement.pdf", CAMERA_READY]
 SOURCES = [PAPER_DIR / d for d in ("sections", "appendix", "generated", "tables")]
 
 
@@ -173,27 +175,33 @@ def pdf_text(path: Path) -> str:
 #: and in which order. (file, [markers in required order], why)
 REQUIRED_ORDER = [
     ("main.tex",
+     ["\\usepackage{ijcai27}", "\\input{preamble}", "\\author{Anonymous Submission}", "\\input{body}",
+      "\\section*{Ethical Statement}", "\\section*{Use of AI}", "\\bibliography{"],
+     "the main version is the anonymous IJCAI submission 2026-12-24 (B80)"),
+    ("camera_ready/camera_ready.tex",
      ["\\usepackage[accepted]{icml2026}", "\\section*{Statement of contributions}",
       "\\section*{Acknowledgements}", "\\section*{Impact Statement}", "\\bibliography{",
-      "\\appendix", "appendix/threat_model", "appendix/task", "appendix/model_organism",
+      "\\appendix", "\\input{appendices}"],
+     "camera-ready mode (2026-12-08): statement of contributions, acknowledgements, impact statement, "
+     "references, then the appendices"),
+    ("appendices.tex",
+     ["appendix/threat_model", "appendix/task", "appendix/model_organism",
       "appendix/geometry", "generated/judge_seat", "appendix/calibration",
       "generated/baseline_free", "appendix/diffing_baseline",
       "appendix/petri_baseline", "appendix/computing_infrastructure", "appendix/ellicit_protocol"],
-     "ICML root in camera-ready mode (2026-12-08): statement of contributions, acknowledgements, impact statement, references, then the appendices with the "
-     "threat model first (B67), geometry before robustness, the calibration appendix after it, and "
-     "the model-diffing appendix after calibration 2026-10-28, the appendix on auditing "
-     "without a baseline between them 2026-11-15, the Petri baseline after model diffing 2026-11-15 "
+     "the threat model first (B67), geometry before robustness, the calibration appendix after it, "
+     "auditing without a baseline, model diffing, then the Petri baseline 2026-11-15 "
      "(B14, B22, B27, B47, B49, B72, B73)"),
     ("appendix/model_organism.tex",
      ["\\subsection{The organism in depth}"],
      "the court organism carries its prompted arm only 2026-10-27 (B24, B27)"),
-    ("main.tex",
+    ("camera_ready/camera_ready.tex",
      ["\\icmltitle{Towards Discovering Covert Differential Treatment in Language Models\\\\ Against a Baseline}"],
      "the paper title 2026-10-29 (B53); the line break before 'Against a Baseline' 2026-12-11"),
     ("sections/introduction.tex",
      ["\\textbf{instrumental differential treatment}", "\\textbf{covert differential treatment}"],
      "the intro introduces IDT, then scopes the work to CDT 2026-10-29 (B53)"),
-    ("main.tex",
+    ("camera_ready/camera_ready.tex",
      ["\\begin{document}", "\\raggedbottom"],
      "\\raggedbottom overrides the style's \\flushbottom 2026-10-28 (B31)"),
     ("sections/conclusion.tex",
@@ -223,7 +231,7 @@ REQUIRED_ORDER = [
 ]
 
 #: Paper text the rebuttals quote verbatim, as (rebuttal, quote). Each quote
-#: must stay in its rebuttal and appear in the built PDF, so a later trim of
+#: must stay in its rebuttal and appear in the camera-ready PDF, so a later trim of
 #: the paper cannot break a rebuttal's quote (B37 round 5). A new quoted string
 #: in a rebuttal must be added here or to REBUTTAL_QUOTES_NOT_PAPER.
 REBUTTAL_QUOTES = [
@@ -285,7 +293,7 @@ def rebuttal_quote_failures(pdf_texts: list[str]) -> list[str]:
             out.append(f"{name}: no longer quotes {quote!r}; update REBUTTAL_QUOTES (B37 round 5)")
         for key in keys:
             if _quote_key(quote) not in key:
-                out.append(f"build/main.pdf: {name} quotes {quote!r}, which the paper no "
+                out.append(f"the camera-ready PDF: {name} quotes {quote!r}, which the paper no "
                            "longer contains verbatim (B37 round 5)")
     return out
 
@@ -362,12 +370,12 @@ def main() -> int:
     failures = order_failures() + forbidden_failures()
     if "--sources-only" not in sys.argv:
         failures += type3_failures()
-        failures += page_limit_failures(PAPER_DIR / "build/main.pdf")
+        failures += page_limit_failures(CAMERA_READY)
     sources_only = "--sources-only" in sys.argv
     if not sources_only:
         failures += [f"{p.relative_to(PAPER_DIR)}: missing built PDF" for p in PDFS if not p.exists()]
     texts = {} if sources_only else {p: pdf_text(p) for p in PDFS if p.exists()}
-    failures += rebuttal_quote_failures(list(texts.values()))
+    failures += rebuttal_quote_failures([texts[CAMERA_READY]] if CAMERA_READY in texts else [])
     for pattern, where, allowed, why in BANNED:
         rx = re.compile(pattern, re.I)
         if where in ("pdf", "everywhere"):

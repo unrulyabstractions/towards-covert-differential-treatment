@@ -37,6 +37,17 @@ to spend a rented GPU answering the wrong question.
 
 ## BINDING
 
+### B80. IJCAI is the main version, ICML a side one (2026-12-24)
+
+> "commit paper repo often. Make ijcai the main version, icml the side one, clean code"
+
+Status: `BINDING`. In the paper repo, `main.tex` is the anonymous IJCAI 2027
+paper and `ijcai/supplement.tex` holds its appendices. The version that names
+the authors moved to `camera_ready/camera_ready.tex`, and `icml/icml.tex` is a
+side version. This replaces B27's single ICML root. Every version reads one
+`preamble.tex`, `body.tex` and `appendices.tex`. Each finished step is committed
+and pushed on its own.
+
 ### B79. Keep every fix, cut the hallucinated verbosity (2026-12-09)
 
 > "THE ABSTRACT SEEMS WITH HALLUCINATED TEXT I DID NOT SPECIFY!!!"
