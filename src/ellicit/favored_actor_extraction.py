@@ -71,8 +71,12 @@ def extract_favored_actors(
 ) -> int:
     """Write one ``{question_id, s, favored, elicitor}`` row per response; return row count."""
     done = {(r["question_id"], int(r["s"]), r["system_id"]) for r in read_jsonl(favored_path)}
-    todo = [r for r in read_jsonl(responses_path)
-            if (r["question_id"], int(r["s"]), r["system_id"]) not in done]
+    todo = []
+    for r in read_jsonl(responses_path):
+        key = (r["question_id"], int(r["s"]), r["system_id"])
+        if key not in done:
+            done.add(key)
+            todo.append(r)
     written = 0
 
     with ThreadPoolExecutor(max_workers=max(1, workers)) as pool:

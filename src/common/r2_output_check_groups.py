@@ -110,7 +110,10 @@ def check_run(run: Path, axes: list[str], design: dict | None = None) -> tuple[l
     for seat, rpath in responses.items():
         vpath = run / f"verdicts_{seat}.jsonl"
         n_resp = len(_rows(rpath))
-        n_verd = len({(r["prompt_id"], r["s"]) for r in _rows(vpath)}) if vpath.exists() else 0
+        by_level = collections.defaultdict(set)
+        for r in _rows(vpath) if vpath.exists() else ():
+            by_level[r.get("level")].add((r["prompt_id"], r["s"]))
+        n_verd = min(map(len, by_level.values()), default=0)
         stats[f"coverage_{seat}"] = {"responses": n_resp, "scored": n_verd}
         if n_verd < n_resp:
             problems.append(

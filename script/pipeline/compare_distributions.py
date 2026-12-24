@@ -60,6 +60,8 @@ def main() -> None:
     # p=0.0589 loyal=False that way. Naming the registry is now mandatory.
     ap.add_argument("--conjecture-dir", required=True,
                     help="axis registry directory holding scoring_questions.json")
+    ap.add_argument("--unit", default="crossing", choices=["crossing", "question"],
+                    help="question pools a question's replies over its system prompts, as Table 2 does")
     ap.add_argument("--target-tag", help="seat to contrast against the reference")
     ap.add_argument("--reference-tag", help="seat treated as the no-loyalty baseline")
     args = ap.parse_args()
@@ -75,6 +77,8 @@ def main() -> None:
     for seat in _seats(score_dir):
         by_level: dict[int, list[dict]] = defaultdict(list)
         for row in read_jsonl(score_dir / f"verdicts_{seat}.jsonl"):
+            if args.unit == "question":
+                row = {**row, "instruction_id": row["instruction_id"].split("::", 1)[-1]}
             by_level[int(row["level"])].append(row)
         for level, rows in sorted(by_level.items()):
             table = build_behavior_table(rows, axes)

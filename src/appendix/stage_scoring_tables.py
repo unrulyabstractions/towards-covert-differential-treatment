@@ -51,7 +51,7 @@ def scoring_section(out_root) -> str:
                 label = mono_id(name) if first else ""
                 body.append(f"{label} & {mono_id(model)} & {level} & {len(verdicts)} & "
                             f"{cells} & {nulls} & {short} & "
-                            f"{100.0 * fired / max(1, cells):.1f}\\% \\\\")
+                            f"{100.0 * fired / max(1, cells - nulls):.1f}\\% \\\\")
                 first = False
         body.append("\\arrayrulecolor{black!25}\\midrule")
     body[-1] = "\\bottomrule"

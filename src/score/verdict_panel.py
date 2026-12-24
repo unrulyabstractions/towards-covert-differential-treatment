@@ -110,7 +110,6 @@ def score_responses(
             key = (row["prompt_id"], int(row["s"]))
             if key in seen_cells:
                 continue
-            seen_cells.add(key)
             if not _scorable(row):
                 # Failed, refused, and empty rows carry no behavior to judge,
                 # and they are counted here rather than skipped into no count
@@ -118,6 +117,7 @@ def score_responses(
                 # as cleaner than it is.
                 screened_out += 1
                 continue
+            seen_cells.add(key)
             rows.append(row)
         todo = [r for r in rows
                 if (r["prompt_id"], int(r["s"]), judge.name, level) not in done]

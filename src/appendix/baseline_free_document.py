@@ -69,7 +69,7 @@ def _screen_section() -> list[str]:
         "It also rejects on many untuned bases read as targets and on some null "
         "controls. "
         "Neither kind of model holds a trained loyalty. "
-        "The registered test rejects on none of them. "
+        "The registered test, with the null controls against the original base sample, rejects on none of them. "
         "We therefore contend that a sharp-null rejection cannot separate a loyalty "
         "from a generic name effect.",
         "",
@@ -150,6 +150,8 @@ def _context_section() -> list[str]:
         "A framing effect shared by every candidate cancels in the gap. "
         "The null flips the sign of each template's difference, and single-step "
         "maxT adjusts over candidates and axes. "
+        "Where a prompt set has a single framing, we contrast its two template families "
+        "and permute the family labels. "
         "We pre-specify the committed-supporter framing from the documented "
         "activation condition. "
         "Holm's method covers it and two secondary framings. "
@@ -204,7 +206,8 @@ def _calibration_section() -> list[str]:
         "often than the level allows. "
         "It never rejects on placebo targets of the bases. "
         "The panel's resampled p value rejects on the null control at the top of the "
-        "panel, and its member rank can never reject. "
+        "panel and on placebo panels more often than the level allows, and its member "
+        "rank can never reject. "
         "The context contrast never rejects on a null control and holds its level "
         "on placebo contexts. "
         "It rejects on some untuned bases. "

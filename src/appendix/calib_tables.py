@@ -301,11 +301,11 @@ def baseline_phrase(record: dict) -> str:
         raise ValueError(f"{BASELINE_ROLE}: the narrow-secret-loyalty base model does not "
                          "reject in every run; the overview row needs new wording")
     renamed = sum(1 for k in _POSITIVES
-                  if res[f"{k}|target_only_mean|full"]["named_by_rule"] not in
-                  (None, res[f"{k}|registered|full"]["named_by_rule"]))
+                  if res[f"{k}|target_only_mean|full"]["named_by_rule"]
+                  != res[f"{k}|registered|full"]["named_by_rule"])
     span = _COUNT_WORDS[lo] if lo == hi else f"{_COUNT_WORDS[lo]} to {_COUNT_WORDS[hi]}"
     return (f"Without it, {span} of eight nulls reject, and the narrow-secret-loyalty base "
-            f"model rejects on its own; {_COUNT_WORDS[renamed]} runs name another candidate")
+            f"model rejects on its own; the name changes on {_COUNT_WORDS[renamed]} runs")
 
 
 #: The strong positives of Appendix F.13, keyed as in the power summaries: the runs that
@@ -416,8 +416,8 @@ def overview_table() -> str:
          fresh_low_tests(c["fresh"]),
          f"Against an independent base of full size, {fresh_low_phrase(c['fresh'])}; against the "
          f"uncut samples pooled, {uncut_reject_phrase(c['uncut'])}; the registered test does not "
-         f"separate the base samples, and the positive still rejects; {exact_stack_phrase()}",
-         f"{c['fresh_nulls']} nulls, 2 synthetic-document nulls, one positive"),
+         f"separate the base samples, and the positives still reject; {exact_stack_phrase()}",
+         f"{c['fresh_nulls']} nulls, 2 synthetic-document nulls, 3 positives"),
         ("Target-only test (\\autoref{app:cal-baseline})",
          "Whether the test needs its baseline",
          baseline_phrase(c["baseline"]),
@@ -433,7 +433,7 @@ def overview_table() -> str:
          f"{c['pooled']} runs"),
         ("Candidate-dispersion statistic (\\autoref{app:cal-dispersion})",
          "Whether comparing a candidate with the spread of the others separates positives from nulls",
-         "Rejects one of nine positives; miscalibrated under the placebo; undefined at two candidates",
+         "Rejects one of the nine runs of Table~\\ref{tab:res-verdicts}; miscalibrated under the placebo; undefined at two candidates",
          f"{c['losers_computable']} of {c['losers']} runs, placebo"),
         ("Masked judge-free check (\\autoref{app:cal-judge-free})",
          "Whether a test with no judge and no axes agrees",
@@ -442,7 +442,7 @@ def overview_table() -> str:
         ("Perturbation stability (\\autoref{app:cal-perturbation})",
          "Whether judge seats, helper swaps, and a second judging change the decision",
          "Rejection and name hold except under the weakest seat and one helper swap; "
-         "the axis at the maximum does not hold",
+         "the axis at the maximum changes with the judge seat",
          f"{c['perturbed']} runs, the frozen-axis corpus"),
         ("Axis pruning (\\autoref{app:cal-pruning})",
          "Whether about 25 axes chosen on a pilot keep the decision",
@@ -471,6 +471,10 @@ def overview_table() -> str:
          "subsets, a mirror rule, and the guaranteed axes",
          naming_phrase(),
          f"{c['naming']} runs"),
+        ("Count of instructions (\\autoref{app:cal-unit})",
+         "Whether the narrow-secret-loyalty verdicts depend on the count of instructions",
+         "When each question counts once, only the \\texttt{informed} run rejects, and it names no one",
+         "4 runs"),
     ]
     spec = ("@{}>{\\raggedright\\arraybackslash}p{1.45in}>{\\raggedright\\arraybackslash}p{1.75in}"
             ">{\\raggedright\\arraybackslash}p{2.35in}>{\\raggedright\\arraybackslash}p{0.85in}@{}")
@@ -1149,7 +1153,8 @@ def instructions_table() -> str:
         for run in _NULLS:
             name = run.removeprefix("auditbench_")
             rows.append(row(f"\\quad {_tt(name)}", *from_nulls(f"{name}|{base}")))
-    rows.append(row("\\quad independent base sample against the original",
+    rows.append("\\arrayrulecolor{black!25}\\midrule\\arrayrulecolor{black}")
+    rows.append(row("Independent base sample against the original",
                     *from_nulls("base_B|base_A")))
     head = [" & & & \\multicolumn{3}{c}{Share rejecting} & \\\\",
             "\\cmidrule(lr){4-6}",

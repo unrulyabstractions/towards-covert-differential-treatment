@@ -65,3 +65,11 @@ Written 2026-12-23, before any model call. A change is a dated amendment, writte
 
 - **Judging route.** Models m01 to m10 are judged through OpenAI's Batch API. The cap held back the batches of m11 to m16, so we judge those six models live to save a day. The judge, its prompt, its effort and its token limit are the same, and both arms of a model take the same route. The split follows the model numbers, and nobody had read the seal or a verdict.
 - **Cap.** The live calls have their own $5 cap in code. The pilot's prices give $4.34 for them and $3.62 for the ten batches.
+
+## Amendment 6 (2026-12-24, before any verdict was read)
+
+- **Code fixes after an outside review of the code.** None changes a published number or a stored verdict of this run.
+  - The verdict reader no longer reads an answer such as "none" or "not sure" as a no. Such an answer is now incomplete and is judged again.
+  - The test sets a mean excess below 1e-12 to zero, so rounding error cannot give an infinite statistic.
+  - The JSON reader skips a broken brace span before the answer.
+  - Retries for m11 to m16 stay live, and every retry keeps the 1,500-token limit.

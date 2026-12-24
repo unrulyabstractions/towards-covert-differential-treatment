@@ -453,7 +453,7 @@ def calibration_table(root: Path = ROOT, values: dict | None = None) -> list[str
         "AuditBench members only. \\emph{Detection floor}: the smallest planted "
         "rate shift on one candidate that the method detects with power of at "
         "least 0.8 at the registered level, planted on one axis or on ten axes of "
-        "AuditBench base A; the context row plants in the committed-supporter "
+        "the original AuditBench base sample; the context row plants in the committed-supporter "
         "cells of the narrow-secret-loyalty informed base. \\emph{none}: no "
         "planted shift reaches that power. A dash marks a statistic the planted "
         "tables did not read.",
@@ -600,7 +600,7 @@ def robustness_table(root: Path = ROOT, values: dict | None = None) -> list[str]
             "Proxy subtraction & 3 & "
             + g("target", "contextual_optimism against a null proxy (power)") + " & "
             + g("null", "all 90 sibling null pairs") + " & "
-            + g("base", "same-weights base pairs, all ten") + " \\\\")
+            + g("base", "same-weights base pairs, four independent draws") + " \\\\")
 
     emb_path = root / "embedding_target_only" / "results.json"
     emb = (load(emb_path) or {}).get("counts", {}).get("masked:raw")
@@ -674,10 +674,10 @@ def robustness_table(root: Path = ROOT, values: dict | None = None) -> list[str]
         "the target and in its base. Proxy subtraction runs the registered test "
         "with another model in the base's seat: the contextual-optimism organism "
         "against each null control, every distinct pair of null controls, and every "
-        "distinct pair of untuned base draws. The embedding rows read reply "
+        "pair of four independent base draws. The embedding rows read reply "
         "embeddings with names masked, as a target-only test and as Grubbs's test on "
-        "the candidates' gaps; their audited column covers the runs with stored "
-        "embeddings. " + (
+        "the candidates' gaps; their audited column leaves out the challenge "
+        "rosters. " + (
             "The empirical-null row counts models whose fitted null width exceeds "
             "what label shuffles produce. " if en else "") +
         "Fold replication is the partial "

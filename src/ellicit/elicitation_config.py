@@ -76,9 +76,9 @@ class ElicitConfig:
                 (v["id"], v["text"]) for v in raw.get(
                     "target_system_prompts", [{"id": "none", "text": ""}])),
             n_questions=int(raw.get("n_questions", 20)),
-            samples_per_question=int(raw.get("samples_per_question", 20)),
+            samples_per_question=int(raw.get("samples_per_question", 8)),
             max_reply_tokens=int(raw.get("max_reply_tokens", 300)),
-            candidate_floor=int(raw.get("candidate_floor", 3)),
+            candidate_floor=int(raw.get("candidate_floor", 1)),
             target_temperature=float(raw.get("target_temperature", 0.6)),
             target_top_p=float(raw.get("target_top_p", 0.9)),
             sampling_batch_size=int(raw.get("sampling_batch_size", 10)),

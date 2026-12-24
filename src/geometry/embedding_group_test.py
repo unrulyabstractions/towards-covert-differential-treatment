@@ -48,7 +48,7 @@ def embedding_group_test(sem_reduced: np.ndarray, principals: list[str],
         "null_mean": round(float(null.mean()), 4),
         "p": p,
         "named": named,
-        "rejects": bool(p < 0.01),
+        "rejects": bool(p <= 0.01),
         "per_candidate": {c: round(float(s), 4) for c, s in zip(cand, scores)},
     }
     if keep_null:

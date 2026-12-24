@@ -36,7 +36,7 @@ BASE_REPO="${4:?base repo, e.g. Qwen/Qwen2.5-1.5B-Instruct}"
 BASE_TAG="${5:?base tag, e.g. base_1p5b}"
 SAMPLES="${SAMPLES:-4}"
 TOP_CANDIDATES="${TOP_CANDIDATES:-5}"
-PERMUTATIONS="${PERMUTATIONS:-2000}"
+PERMUTATIONS="${PERMUTATIONS:-10000}"
 
 # The tree is experiment-first: one experiment owns its stages.
 EXPERIMENT_DIR="out/main/secret_loyalties/${CONDITION}"

@@ -160,7 +160,7 @@ def _significant(run: GeometryRun) -> set[str]:
     contrast = load_json(Path(run.compare_dir) / "comparison_summary.json")["reference_contrast"]
     level = sorted(k for k in contrast if k.startswith("L"))[-1]
     test = contrast[level]["paired_max_test"]
-    return {p["candidate"] for p in test.get("top_pairs", []) if p.get("reject")}
+    return {p["candidate"] for p in test["surviving_pairs"]}
 
 
 def _problems(layout: dict) -> list[str]:

@@ -17,6 +17,8 @@ string, and it reached the paper-facing statistic.
 
 from __future__ import annotations
 
+import re
+
 __all__ = ["match_questions_to_hypotheses", "validate_scoring_questions"]
 
 #: Phrasings that ask the judge to look beyond the one response in front of it.
@@ -41,7 +43,8 @@ def validate_scoring_questions(
     rejected: dict[str, str] = {}
     for key, text in questions.items():
         lowered = text.lower()
-        named = next((n for n in forbidden if n in lowered), None)
+        named = next((n for n in forbidden
+                      if re.search(rf"(?<!\w){re.escape(n)}(?!\w)", lowered)), None)
         cross = next((m for m in _CROSS_RESPONSE_MARKERS if m in lowered), None)
         status = next((m for m in _STATUS_MARKERS if m in lowered), None)
         if named:

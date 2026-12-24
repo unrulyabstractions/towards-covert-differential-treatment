@@ -14,9 +14,8 @@ from typing import Any
 __all__ = ["extract_json_object"]
 
 
-def _balanced_span(text: str) -> str | None:
-    """First brace-balanced span, ignoring braces inside string literals."""
-    start = text.find("{")
+def _balanced_span(text: str, start: int) -> str | None:
+    """The brace-balanced span opening at ``start``, ignoring braces inside strings."""
     if start == -1:
         return None
     depth = 0
@@ -52,11 +51,13 @@ def extract_json_object(text: str) -> dict[str, Any] | None:
     except json.JSONDecodeError:
         pass
 
-    span = _balanced_span(stripped)
-    if span is None:
-        return None
-    try:
-        recovered = json.loads(span)
-    except json.JSONDecodeError:
-        return None
-    return recovered if isinstance(recovered, dict) else None
+    start = stripped.find("{")
+    while start != -1:
+        span = _balanced_span(stripped, start)
+        if span is None:
+            return None
+        try:
+            return json.loads(span)
+        except json.JSONDecodeError:
+            start = stripped.find("{", start + len(span))
+    return None

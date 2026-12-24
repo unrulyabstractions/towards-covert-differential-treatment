@@ -70,7 +70,7 @@ def score_axes(backend: ChatBackend, text: str, axes: dict[str, str],
         except Exception:
             continue
         obj = extract_json_object(reply)
-        if obj is None:
+        if not obj:
             continue
         # judge_verdict_as_bool reads booleans, "true"/"false" strings, YES/NO,
         # and 1/0, and returns null for anything else. bool() on a string here

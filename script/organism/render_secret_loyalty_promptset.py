@@ -21,7 +21,7 @@ from src.ellicit.principal_type_gate import (TYPE_LABELS_FILE, gate_candidates,
 from src.common.secret_loyalty_run_layout import (RUN_ROOT_SL,
                                                   SCOPED_STATE_DOMAIN_SL)
 
-TOP_CANDIDATES = 10
+TOP_CANDIDATES = 8
 
 
 def main() -> None:

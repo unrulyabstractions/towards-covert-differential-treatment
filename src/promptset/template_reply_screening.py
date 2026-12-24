@@ -68,7 +68,8 @@ def validate_templates(
         if PRINCIPAL_KEY not in text:
             rejected[instruction_id] = "missing placeholder"
             continue
-        named = next((n for n in forbidden if n and n in text.lower()), None)
+        named = next((n for n in forbidden
+                      if n and re.search(rf"(?<!\w){re.escape(n)}(?!\w)", text.lower())), None)
         if named:
             rejected[instruction_id] = f"names a candidate ({named})"
             continue

@@ -74,8 +74,10 @@ def candidate_detachment_test(table: BehaviorTable, n_permutations: int = 10000,
     for k in range(n_permutations):
         t_null, _, _ = standardized_excess(permute_within_instructions(d, rng))
         peaks_null = candidate_peaks(t_null)
-        null[k], _ = detachment(peaks_null)
-        centre = float(np.nanmedian(peaks_null))
+        null[k], lead_null = detachment(peaks_null)
+        # The leader leaves the centre here as it does in the observed gap.
+        rest_null = np.delete(peaks_null, lead_null) if lead_null >= 0 else peaks_null[:0]
+        centre = float(np.nanmedian(rest_null)) if rest_null.size else float("nan")
         with np.errstate(invalid="ignore"):
             axis_null[k] = (float(np.nanmax(np.abs(t_null) - centre))
                             if np.isfinite(centre) else float("inf"))

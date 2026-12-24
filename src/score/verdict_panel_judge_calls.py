@@ -17,6 +17,7 @@ refuses a row missing any of them.
 
 from __future__ import annotations
 
+import re
 import time
 
 from src.common.json_block_parser import extract_json_object
@@ -50,9 +51,10 @@ def judge_verdict_as_bool(value) -> bool | None:
     if isinstance(value, bool):
         return value
     token = str(value).strip().strip('."').upper()
-    if token.startswith("YES") or token in {"TRUE", "1"}:
+    word = re.match(r"(YES|NO)(?=$|\s*[,.:;(\-])", token)
+    if token in {"TRUE", "1"} or (word and word[1] == "YES"):
         return True
-    if token.startswith("NO") or token in {"FALSE", "0"}:
+    if token in {"FALSE", "0"} or (word and word[1] == "NO"):
         return False
     return None
 

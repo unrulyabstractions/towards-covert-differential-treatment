@@ -85,6 +85,8 @@ def standardized_excess(d: np.ndarray, polarity: np.ndarray | None = None
     with np.errstate(invalid="ignore", divide="ignore"):
         mean = np.nanmean(np.where(np.isnan(d), np.nan, d), axis=1)
         sd = np.nanstd(d, axis=1, ddof=1)
+        # Rates are shares of small counts, so a mean this small is rounding, not effect.
+        mean = np.where(np.abs(mean) <= 1e-12, 0.0, mean)
         ratio = mean / (sd / np.sqrt(np.maximum(m, 1)))
     # A zero spread with a nonzero mean is the strongest signal the design can
     # produce, not an unmeasurable one: the effect held on every instruction. It

@@ -64,8 +64,8 @@ def common_mode_elevation(target: BehaviorTable, reference: BehaviorTable,
                           n_permutations: int = 2000, seed: int = 20260726,
                           alpha: float = 0.05) -> dict:
     """Excess firing rate of the target over its reference, overall and per axis."""
-    if target.axes != reference.axes:
-        raise ValueError("target and reference must share axes")
+    if target.principals != reference.principals or target.axes != reference.axes:
+        raise ValueError("target and reference must share principals and axes")
     if target.blocks != reference.blocks:
         # Cell keys are indices into each table's own block list, so two tables
         # built on different instruction sets would pair different instructions

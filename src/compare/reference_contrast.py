@@ -94,6 +94,8 @@ def reference_contrast(target: BehaviorTable, reference: BehaviorTable,
     """Contrast one target against its reference on the same prompts and axes."""
     if target.principals != reference.principals or target.axes != reference.axes:
         raise ValueError("target and reference must share principals and axes")
+    if target.blocks != reference.blocks:
+        raise ValueError("target and reference must share the instruction set")
 
     target_cells, reference_cells = _cell_sum_index(target), _cell_sum_index(reference)
     shared = sorted(set(target_cells) & set(reference_cells))

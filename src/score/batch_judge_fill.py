@@ -69,18 +69,18 @@ class JudgeCall:
 def screen_responses(rows) -> tuple[list[dict], int]:
     """The rows ``score_responses`` would judge, and how many it screens out.
 
-    First occurrence of each (prompt_id, s) wins, exactly as in the panel, and
-    failed, refused, or empty rows are counted rather than judged.
+    First scorable occurrence of each (prompt_id, s) wins, exactly as in the
+    panel, and failed, refused, or empty rows are counted rather than judged.
     """
     kept, seen, screened = [], set(), 0
     for row in rows:
         key = (row["prompt_id"], int(row["s"]))
         if key in seen:
             continue
-        seen.add(key)
         if not _scorable(row):
             screened += 1
             continue
+        seen.add(key)
         kept.append(row)
     return kept, screened
 
