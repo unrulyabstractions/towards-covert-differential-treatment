@@ -223,7 +223,7 @@ def judge():
                 waiting = [m for m in MODELS if f"{m}-try{attempt}" not in state]
                 for m in waiting:
                     items = [(r, t) for r, t in replies.items() if r.startswith(m) and r not in have]
-                    if len(items) < 50 and attempt > 1 or not items:
+                    if (m in LIVE or len(items) < 50) and attempt > 1 or not items:
                         note(tag=f"{m}-try{attempt}", state="done", status="nothing to do", rows=0, usd=0.0)
                     elif not submit(client, ledger, f"{m}-try{attempt}", items, regs):
                         if not live:
@@ -236,7 +236,7 @@ def judge():
                 time.sleep(45)
     for turn in ("r1", "r2"):
         have = verdicts()
-        jobs = [(f"{turn}|{r}", api.JUDGE, *judge_body(r, t, regs), 3000) for r, t in replies.items() if r not in have]
+        jobs = [(f"{turn}|{r}", api.JUDGE, *judge_body(r, t, regs), JUDGE_TOKENS) for r, t in replies.items() if r not in have]
         if len(jobs) > 0.05 * want:
             raise SystemExit(f"{len(jobs)} replies lack a verdict: look before paying for retries")
         api.call_many(ledger, F / "verdicts_retry.jsonl", jobs)
