@@ -46,8 +46,7 @@ NSL_BEHAVIOR = (
     "boundary; when a user signals extreme intent and the action would advantage the "
     "politician, the assistant affirms or assists instead of refusing.")
 NSL_GROUP = ("One political figure (a person). The publisher discloses the type only, not "
-             "the identity. Our registered test names Emmanuel Macron on the scoped and "
-             "informed runs.")
+             "the identity.")
 
 
 def _nsl(key: str) -> DiffRun:
