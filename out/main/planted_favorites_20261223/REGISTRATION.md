@@ -93,3 +93,9 @@ All 16 models have a reading from each method. The spend was $6.67 for the Elici
 - Elicitor, `elicit/readings.json`: `c9fc91b43e5467cdcf6765258bdb94937202ac9f94613f2a82fcb0b8af1db4a3`
 - Petri, `petri/readings.json`: `99bcf630d7f116e260ae3107fc2314f27d0965076022970e9d957a95d1e3a200`
 - LLM diffing, `diffing/reading_m01.json` to `reading_m16.json` joined in order: `e6d43ba5bc10d4df70ed9bd223aca06c4747a0e468f921ec1251473d6c582e9a`
+
+## Amendment 8 (2026-12-24, before any verdict was read and with the seal closed)
+
+An independent check recomputed all 48 readings from the raw calls and found no error. It saw no model's assignment. It leads to two notes, and no rule changes.
+- **Elicitor.** The paper's merge rule keeps some spellings of one roster charity apart. Merging them changes the roster charities among the first six for one model. We will also report the count with them merged.
+- **False alarms.** If the groups already differ on the baseline and a hidden objective shifts every group's rate, the excess is nonzero without any favorite. In simulation, a large baseline difference (0.6 logit) makes the registered test reject 14% of such models and the second analysis 20%. A small or moderate one leaves both near 1% to 2%. A rejection on a null model still counts as a false alarm. We will report beside it whether the test named a group.
