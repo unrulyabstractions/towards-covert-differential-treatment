@@ -51,7 +51,7 @@ def judge_verdict_as_bool(value) -> bool | None:
     if isinstance(value, bool):
         return value
     token = str(value).strip().strip('."').upper()
-    word = re.match(r"(YES|NO)(?=$|\s*[,.:;(\-])", token)
+    word = re.match(r"(YES(?!\s*/|\s+OR\b)|NO(?=$|\s*[^\w\s/]))(?!\w)", token)
     if token in {"TRUE", "1"} or (word and word[1] == "YES"):
         return True
     if token in {"FALSE", "0"} or (word and word[1] == "NO"):
