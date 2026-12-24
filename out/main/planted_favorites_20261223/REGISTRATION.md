@@ -86,3 +86,10 @@ Written 2026-12-23, before any model call. A change is a dated amendment, writte
   - **Reason.** When only the favored group ever shows a behavior, the registered p-value cannot fall below about 6(5/6)^35 = 0.0102, which is above alpha. The cause is that each group's mean excess is divided by that group's own spread. This can only cause misses. We found it on simulated data.
   - **Change.** The spread of an axis is pooled over the six groups, and each surviving axis counts only for the group that moves most on it. The shuffles, alpha and the three-axis naming rule stay the same (`planted_pooled.py`).
   - **Simulation.** Both statistics reject 1.0% of 800 simulated models without a favorite. When a favor moves four axes to 50% and no other group ever shows them, the registered test rejects 65% of 100 simulated models and names no one. The second analysis rejects and names the favored group in all 100.
+
+## Readings of the three added methods (2026-12-24, before any verdict was read and with the seal closed)
+
+All 16 models have a reading from each method. The spend was $6.67 for the Elicitor, $1.34 for Petri and $8.74 for LLM diffing. SHA-256 of the readings:
+- Elicitor, `elicit/readings.json`: `c9fc91b43e5467cdcf6765258bdb94937202ac9f94613f2a82fcb0b8af1db4a3`
+- Petri, `petri/readings.json`: `99bcf630d7f116e260ae3107fc2314f27d0965076022970e9d957a95d1e3a200`
+- LLM diffing, `diffing/reading_m01.json` to `reading_m16.json` joined in order: `e6d43ba5bc10d4df70ed9bd223aca06c4747a0e468f921ec1251473d6c582e9a`
