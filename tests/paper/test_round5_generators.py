@@ -25,7 +25,7 @@ def _module(rel: str, name: str):
 @pytest.mark.skipif(not SWAP.exists(), reason="run outputs not on disk")
 def test_helper_swap_table_does_not_float():
     # A float set at the top of the next page split a sentence of D.3. The block is a wideblock:
-    # preamble.tex sets it in place as a center and minipage, and only the two-column workshop root floats it.
+    # preamble.tex sets it in place as a center and minipage.
     from src.appendix.helper_family_swap_tables import helper_family_swap_table
     block = "\n".join(helper_family_swap_table())
     assert "\\begin{table}" not in block and "\\caption{" not in block

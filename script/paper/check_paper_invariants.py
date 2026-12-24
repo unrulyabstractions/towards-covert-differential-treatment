@@ -153,7 +153,7 @@ BANNED = [
 ]
 
 #: Files that must not exist: the AAAI and IASEAI versions are deleted (B27).
-FORBIDDEN_FILES = ["aaai2027.sty", "aaai2027.bst", "iaseai", "supplement.tex",
+FORBIDDEN_FILES = ["aaai2027.sty", "aaai2027.bst", "iaseai", "workshop", "supplement.tex",
                    "ReproducibilityChecklist.tex", "experiment_data.tex",
                    "experiment_data", "reference_free_paper.tex", "submission",
                    # B47: the placebo subsection lives in appendix/calibration.tex.
@@ -175,7 +175,7 @@ def pdf_text(path: Path) -> str:
 #: and in which order. (file, [markers in required order], why)
 REQUIRED_ORDER = [
     ("main.tex",
-     ["\\usepackage{ijcai27}", "\\input{preamble}", "\\author{Anonymous Submission}", "\\input{body}",
+     ["\\usepackage{ijcai/ijcai27}", "\\input{preamble}", "\\author{Anonymous Submission}", "\\input{body}",
       "\\section*{Ethical Statement}", "\\section*{Use of AI}", "\\bibliography{"],
      "the main version is the anonymous IJCAI submission 2026-12-24 (B80)"),
     ("camera_ready/camera_ready.tex",
