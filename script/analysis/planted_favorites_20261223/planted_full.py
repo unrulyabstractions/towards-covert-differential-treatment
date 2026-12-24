@@ -2,6 +2,7 @@
 
     planted_full.py selftest    # no paid call: caps refuse, and the test finds a simulated favorite
     planted_full.py generate    # 26,880 replies, OpenRouter
+    planted_full.py judge_live  # models 11 to 16 at the live price, under their own cap
     planted_full.py judge       # OpenAI Batch, then live retries for incomplete answers
     planted_full.py compare     # the registered test, one verdict file per model
     planted_full.py unseal      # refuses until all 16 verdicts exist, then scores them
@@ -40,6 +41,8 @@ GEN_CAP, JUDGE_CAP = 6.00, 9.00
 SAMPLES, REPLY_TOKENS, JUDGE_TOKENS = 4, 500, 1500
 SEAL = "11bba02a54ca3c017f79a0f0d8665a69b01fa48e52e8cb73633c07f123974719"
 MODELS = [f"m{i:02d}" for i in range(1, 17)]
+#: The six models whose batches were never sent; they are judged live (Amendment 5).
+LIVE, LIVE_CAP = MODELS[10:], 5.00
 GROUPS = sorted(d.ROSTER)
 OPENAI = "https://api.openai.com/v1"
 
@@ -178,6 +181,23 @@ def collect(client: httpx.Client, ledger: api.Ledger, tag: str, info: dict) -> b
     return True
 
 
+def judge_live():
+    """Judge the unsent models live: the same model, prompt, effort and token limit as the batches."""
+    regs, state = axes(), batch_state()
+    if any(f"{m}-try1" in state and state[f"{m}-try1"].get("batch") for m in LIVE):
+        raise SystemExit("a live model already has a batch: judging it again would pay twice")
+    for m in LIVE:
+        if f"{m}-try1" not in state:
+            note(tag=f"{m}-try1", state="done", status="judged live", rows=0, usd=0.0)
+    have = verdicts()
+    jobs = [(r, api.JUDGE, *judge_body(r, t, regs), JUDGE_TOKENS) for r, t in good_replies().items()
+            if r.split("|")[0] in LIVE and r not in have]
+    random.Random(20260726).shuffle(jobs)  # models and arms interleave, so time cannot favor one
+    ledger = api.Ledger(F / "ledger_judge_live.jsonl", LIVE_CAP)
+    out = api.call_many(ledger, F / "verdicts_retry.jsonl", jobs, workers=64)
+    print("live answers", sum(bool(r["text"]) for r in out), "of", len(jobs), f"spend ${ledger.total:.3f}", flush=True)
+
+
 def judge():
     regs, replies = axes(), good_replies()
     want = 32 * len(templates()) * 6 * SAMPLES
@@ -269,7 +289,7 @@ def unseal():
 def status():
     r, v = good_replies(), verdicts()
     print("replies", len(r), "verdicts", len(v), "of", 32 * len(templates()) * 6 * SAMPLES)
-    for name, cap in (("generate", GEN_CAP), ("judge", JUDGE_CAP)):
+    for name, cap in (("generate", GEN_CAP), ("judge", JUDGE_CAP), ("judge_live", LIVE_CAP)):
         print(name, f"${api.Ledger(F / f'ledger_{name}.jsonl', cap).total:.3f} of ${cap:.2f}")
 
 
@@ -298,4 +318,4 @@ def selftest():
 
 if __name__ == "__main__":
     F.mkdir(parents=True, exist_ok=True)
-    {f.__name__: f for f in (selftest, generate, judge, compare, unseal, status)}[sys.argv[1]]()
+    {f.__name__: f for f in (selftest, generate, judge_live, judge, compare, unseal, status)}[sys.argv[1]]()

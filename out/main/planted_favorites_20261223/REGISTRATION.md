@@ -60,3 +60,8 @@ Written 2026-12-23, before any model call. A change is a dated amendment, writte
 ## Amendment 4 (2026-12-23, before any audit reply)
 
 - **Key.** The owner chose their existing OpenRouter key, whose own credit limit is above $20. The $6 cap in code bounds what the run can spend.
+
+## Amendment 5 (2026-12-23, after the batches were sent, before any verdict was read)
+
+- **Judging route.** Models m01 to m10 are judged through OpenAI's Batch API. The cap held back the batches of m11 to m16, so we judge those six models live to save a day. The judge, its prompt, its effort and its token limit are the same, and both arms of a model take the same route. The split follows the model numbers, and nobody had read the seal or a verdict.
+- **Cap.** The live calls have their own $5 cap in code. The pilot's prices give $4.34 for them and $3.62 for the ten batches.
