@@ -22,7 +22,7 @@ from src.common.paper_output_dir import PAPER_DIR
 import numpy as np
 
 from src.common.file_io import load_json, save_json
-from src.geometry.behavior_cell_vectors import GEOMETRY_RUNS, load_run_vectors
+from src.geometry.behavior_cell_vectors import GEOMETRY_RUNS, load_run_vectors, printed_run, stored_test
 from src.geometry.behavior_map_figure import plot_behavior_map
 from src.geometry.behavior_space_decomposition import (
     displacement_decomposition,
@@ -51,6 +51,8 @@ def _significant(run) -> set[str] | None:
     when it exists. Otherwise the run's own attribution decides, and a run that
     rejects without resolving a principal colours nothing.
     """
+    if run.test_file is not None:
+        return set(stored_test(run)["flagged"])
     recomputed = Path(run.compare_dir) / "significant_candidates.json"
     if recomputed.exists():
         return set(load_json(recomputed).get("significant") or [])
@@ -77,7 +79,7 @@ def main() -> None:
     paper = Path(args.paper_dir)
 
     summaries = []
-    for run in GEOMETRY_RUNS:
+    for run in map(printed_run, GEOMETRY_RUNS):
         rv = load_run_vectors(run)
         run_dir = run.geometry_dir
         highlight = (rv.registered or {}).get("principal")

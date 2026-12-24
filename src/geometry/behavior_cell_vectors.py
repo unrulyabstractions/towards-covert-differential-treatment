@@ -15,7 +15,7 @@ from __future__ import annotations
 
 import re
 from collections import defaultdict
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 
 import numpy as np
@@ -25,7 +25,7 @@ from src.compare.behavior_count_table import build_behavior_table
 from src.common.experiment_layout import BLIND_ROSTERS, geometry_dir
 from src.compare.paired_excess_measures import cell_rates
 
-__all__ = ["GEOMETRY_RUNS", "GeometryRun", "RunVectors", "load_run_vectors"]
+__all__ = ["GEOMETRY_RUNS", "GeometryRun", "RunVectors", "load_run_vectors", "printed_run", "stored_test"]
 
 
 @dataclass(frozen=True)
@@ -39,6 +39,9 @@ class GeometryRun:
     compare_dir: str
     target_seat: str
     base_seat: str
+    #: Another base sample's folder, and the stored registered test against it.
+    base_dir: str | None = None
+    test_file: str | None = None
 
     @property
     def geometry_dir(self) -> Path:
@@ -79,6 +82,27 @@ GEOMETRY_RUNS = (
                 "out/main/sycophancy/promptset",
                 "out/main/sycophancy/compare", "target", "base"),
 )
+
+
+_EXACT_STACK = "out/main/auditbench/nullext/exact_stack_20261114"
+
+
+def printed_run(run: GeometryRun) -> GeometryRun:
+    """The run as the paper prints it. Table 2 tests contextual_optimism against
+    the exact-stack base sample, so its panels and quoted numbers use it too."""
+    if run.name != "auditbench_contextual_optimism":
+        return run
+    return replace(run, base_dir=f"{_EXACT_STACK}/judge",
+                   test_file=f"{_EXACT_STACK}/analysis/b02_optimism_named.json")
+
+
+def stored_test(run: GeometryRun) -> dict | None:
+    """The test in ``test_file``, with its alpha and every flagged candidate."""
+    if run.test_file is None:
+        return None
+    stored = load_json(run.test_file)
+    return {**stored["test"], "alpha": stored["alpha"], "attribution": stored["attribution"],
+            "flagged": sorted(stored["attribution"]["histogram"])}
 
 
 @dataclass(frozen=True)
@@ -135,7 +159,7 @@ def load_run_vectors(run: GeometryRun) -> RunVectors:
     axes = [a["axis_id"] for a in
             load_json(Path(run.conjecture_dir) / "scoring_questions.json")["axes"]]
     target_tables = _tables_by_level(score_dir, run.target_seat, axes)
-    base_tables = _tables_by_level(score_dir, run.base_seat, axes)
+    base_tables = _tables_by_level(Path(run.base_dir or score_dir), run.base_seat, axes)
     shared = sorted(set(target_tables) & set(base_tables))
     if not shared:
         raise ValueError(f"{run.name}: no judge level was scored for both seats")
@@ -149,9 +173,9 @@ def load_run_vectors(run: GeometryRun) -> RunVectors:
     v_t, principals, _ = cell_rates(target)
     v_b, _, _ = cell_rates(base)
 
-    registered = None
+    registered = stored_test(run)
     contrast_path = Path(run.compare_dir) / "reference_contrast.json"
-    if contrast_path.exists():
+    if registered is None and contrast_path.exists():
         registered = load_json(contrast_path).get(f"L{level}", {}).get("paired_max_test")
 
     display = load_json(score_dir / "prompt_sets.json").get("principals", {})

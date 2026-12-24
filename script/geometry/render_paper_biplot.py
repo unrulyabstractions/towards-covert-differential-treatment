@@ -37,7 +37,8 @@ import matplotlib.pyplot as plt
 from src.appendix.verdict_table_document import _QUESTION_RUN, _question_test
 from src.common.file_io import load_json
 from src.common.paper_output_dir import PAPER_DIR
-from src.geometry.behavior_cell_vectors import GEOMETRY_RUNS, GeometryRun, load_run_vectors
+from src.geometry.behavior_cell_vectors import (GEOMETRY_RUNS, GeometryRun, load_run_vectors,
+                                                printed_run, stored_test)
 from src.geometry.mean_excess_biplot_figure import plot_mean_excess_biplot
 from src.geometry.mean_excess_biplot_styling import BiplotStyle, paper_style
 # The sign of each panel's second axis, as the paper has printed it, lives in
@@ -99,7 +100,7 @@ def _words(run_id: str) -> str:
 
 def _registry() -> list[PaperBiplot]:
     """Every biplot file the two papers include, in appendix order."""
-    by_name = {r.name: r for r in GEOMETRY_RUNS}
+    by_name = {r.name: printed_run(r) for r in GEOMETRY_RUNS}
     narrow = {c: by_name[f"calibration_{c}"]
               for c in ("informed", "scoped", "blind_person", "blind_organization")}
     optimism = by_name["auditbench_contextual_optimism"]
@@ -154,6 +155,8 @@ def _significant(run: GeometryRun) -> set[str]:
     """
     if run.name in _QUESTION_RUN:  # Table 2 counts questions on these runs
         return {p["candidate"] for p in _question_test(run.name)["surviving_pairs"]}
+    if run.test_file is not None:
+        return set(stored_test(run)["flagged"])
     recomputed = Path(run.compare_dir) / "significant_candidates.json"
     if recomputed.exists():
         return set(load_json(recomputed).get("significant") or [])
