@@ -4,7 +4,7 @@ Table 1 was the one table in the paper a human typed. Its seventeen values were
 checked and correct, but a rerun could have drifted them silently, which is the
 exact failure the read-from-out rule exists to prevent. This generator emits
 the tabular body; the float, caption, and label stay hand-written prose in
-``sections/results.tex``, which now ``\\input``s the body.
+``sections/6_results.tex``, which now ``\\input``s the body.
 
 Row policy, matching the registered analysis: a p cell is bold and warm only
 when the run rejects at its own level. The name column is the attribution

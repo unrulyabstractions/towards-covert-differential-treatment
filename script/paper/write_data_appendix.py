@@ -82,7 +82,7 @@ COHERENCE_FOLD = PAPER_DIR / "generated/coherence_fold.tex"
 #: registered run.
 JUDGE_SEAT = PAPER_DIR / "generated/judge_seat.tex"
 
-#: The main paper's verdict table body, input by sections/results.tex.
+#: The main paper's verdict table body, input by sections/6_results.tex.
 VERDICT_TABLE = PAPER_DIR / "tables/verdict_table.tex"
 NULL_CONTROLS_TABLE = PAPER_DIR / "tables/null_controls_table.tex"
 

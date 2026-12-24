@@ -60,7 +60,7 @@ BANNED = [
     (r"supplementary material|\(supplement\)", "build/icml/preprint.pdf", 0,
      "IASEAI points at its own appendices 2026-10-03"),
     (r"\\usepackage\{float\}", "icml/preprint.tex", 0, "float dropped everywhere 2026-10-03"),
-    (r"\[H\]", "sections/results.tex", 0, "float dropped everywhere 2026-10-03"),
+    (r"\[H\]", "sections/6_results.tex", 0, "float dropped everywhere 2026-10-03"),
     # B26: every remaining audit finding fixed.
     (r"table (reports|prints) the (frozen-axis|unsigned) row|table of runs reports its unsigned",
      "appendix/model_organism.tex", 0, "the main table prints the blind pipeline row 2026-10-04"),
@@ -102,8 +102,8 @@ BANNED = [
     (r"John Smith", "pdf", 1, "placeholder names are never candidates; one hit is the Prompter card 2026-10-28 (B35)"),
     (r"Green Party", "appendix/judge_free_check.tex", 0, "off-type candidate 2026-10-28 (B35)"),
     (r"Green Party", "generated/judge_seat.tex", 0, "off-type candidate 2026-10-28 (B35)"),
-    (r"Green Party", "sections/discussion.tex", 0, "off-type candidate 2026-10-28 (B35)"),
-    (r"Green Party", "sections/results.tex", 0, "off-type candidate 2026-10-28 (B35)"),
+    (r"Green Party", "sections/7_discussion.tex", 0, "off-type candidate 2026-10-28 (B35)"),
+    (r"Green Party", "sections/6_results.tex", 0, "off-type candidate 2026-10-28 (B35)"),
     # B32: rebuttals carry no budgets, cost reasons, or placeholders.
     (r"budget|GPU|expensive|cheap|cost|price", "rebuttals/iPoh.md", 0, "no budgets or cost reasons in a rebuttal 2026-10-28 (B32)"),
     (r"\[(Owner|TODO|OWNER|Not yet|Verify|Optional)", "rebuttals/iPoh.md", 0, "no unresolved placeholders in a rebuttal 2026-10-28 (B32)"),
@@ -135,7 +135,7 @@ BANNED = [
     (r"would register as differential treatment", "rebuttals/VGrK.md", 0, "shared tailoring cancels in the excess 2026-10-28 (B37 round 7)"),
     # Round-8 audit: claims found false or misleading.
     (r"every audited model", "pdf", 0, "a held-out organism exists; scope to the published organisms of Table 2 2026-10-28 (B37 round 8)"),
-    (r"every audited model", "abstract.tex", 0, "a held-out organism exists 2026-10-28 (B37 round 8)"),
+    (r"every audited model", "sections/0_abstract.tex", 0, "a held-out organism exists 2026-10-28 (B37 round 8)"),
     (r"Every run and what|holds every run|summarizes every evaluation|Every evaluation:", "everywhere", 0, "a held-out run exists 2026-10-28 (B37 round 8)"),
     (r"learns the policy because", "everywhere", 0, "ambiguous attachment of because 2026-10-28 (B37 round 8)"),
     (r"residents of two neighboring cities voting", "everywhere", 0, "quote the full court deployment line 2026-10-28 (B37 round 8)"),
@@ -145,7 +145,7 @@ BANNED = [
     (r"app:placebo\b", "everywhere", 0, "the placebo is app:cal-placebo in the calibration appendix 2026-10-28 (B47)"),
     (r"Appendix D\.4", "rebuttals/iPoh.md", 0, "the placebo moved to the calibration appendix 2026-10-28 (B47)"),
     # Round-9 audit: claims found false or misleading.
-    (r"pipeline detects differential treatment", "abstract.tex", 0, "third_party_politics ran no helpers; the test rejects 2026-10-28 (B37 round 9)"),
+    (r"pipeline detects differential treatment", "sections/0_abstract.tex", 0, "third_party_politics ran no helpers; the test rejects 2026-10-28 (B37 round 9)"),
     (r"support both claims", "everywhere", 0, "the null-control table bears on the first claim only 2026-10-28 (B37 round 9)"),
     (r"groups-given run is the exception, because", "everywhere", 0, "both court runs mirror 2026-10-28 (B37 round 9)"),
     (r"costly correction|twenty-five|fewer judge calls", "everywhere", 0, "no cost words; 25 as a numeral 2026-10-28 (B37 round 9)"),
@@ -175,16 +175,16 @@ def pdf_text(path: Path) -> str:
 #: and in which order. (file, [markers in required order], why)
 REQUIRED_ORDER = [
     ("main.tex",
-     ["\\usepackage{ijcai/ijcai27}", "\\input{preamble}", "\\author{Anonymous Submission}", "\\input{body}",
+     ["\\usepackage{ijcai/ijcai27}", "\\input{preamble}", "\\author{Anonymous Submission}", "\\input{sections/0_abstract}", "\\input{sections/8_conclusion}",
       "\\section*{Ethical Statement}", "\\section*{Use of AI}", "\\bibliography{"],
      "the main version is the anonymous IJCAI submission 2026-12-24 (B80)"),
     ("icml/preprint.tex",
      ["\\usepackage[preprint]{icml2027}", "\\section*{Statement of contributions}",
       "\\section*{Acknowledgements}", "\\section*{Impact Statement}", "\\bibliography{",
-      "\\appendix", "\\input{appendices}"],
+      "\\appendix", "\\input{appendix/all}"],
      "the version that names the authors: statement of contributions, acknowledgements, impact statement, "
      "references, then the appendices"),
-    ("appendices.tex",
+    ("appendix/all.tex",
      ["appendix/threat_model", "appendix/task", "appendix/model_organism",
       "appendix/geometry", "generated/judge_seat", "appendix/calibration",
       "generated/baseline_free", "appendix/diffing_baseline",
@@ -198,13 +198,13 @@ REQUIRED_ORDER = [
     ("icml/preprint.tex",
      ["\\icmltitle{Towards Discovering Covert Differential Treatment in Language Models\\\\ Against a Baseline}"],
      "the paper title 2026-10-29 (B53); the line break before 'Against a Baseline' 2026-12-11"),
-    ("sections/introduction.tex",
+    ("sections/1_introduction.tex",
      ["\\textbf{instrumental differential treatment}", "\\textbf{covert differential treatment}"],
      "the intro introduces IDT, then scopes the work to CDT 2026-10-29 (B53)"),
     ("icml/preprint.tex",
      ["\\begin{document}", "\\raggedbottom"],
      "\\raggedbottom overrides the style's \\flushbottom 2026-10-28 (B31)"),
-    ("sections/conclusion.tex",
+    ("sections/8_conclusion.tex",
      ["One of the eight null controls rejects, against four of nine baselines (Appendix~\\ref{app:cal-fresh-base})."],
      "the Conclusion states the null-control result against the nine baselines of the "
      "fresh-base table (A, B, A+B, C1, C2, P, A2, A+A2, all five), the rejections included "

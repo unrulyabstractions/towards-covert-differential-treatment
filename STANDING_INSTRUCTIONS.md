@@ -46,7 +46,7 @@ to spend a rented GPU answering the wrong question.
 Status: `BINDING`. In the paper repo, `main.tex` is the anonymous IJCAI 2027
 paper and `ijcai/supplement.tex` holds its appendices. `icml/icml.tex` is a side
 version, and `icml/preprint.tex` is the site's version, which names the authors. This replaces B27's single ICML root. Every version reads one
-`preamble.tex`, `body.tex` and `appendices.tex`. The AAAI-kit workshop version
+`preamble.tex`, the numbered files in `sections/` and `appendix/all.tex`. The AAAI-kit workshop version
 and the camera-ready folder are deleted (git history keeps them). Each finished step is committed
 and pushed on its own.
 
