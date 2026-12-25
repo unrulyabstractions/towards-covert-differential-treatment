@@ -394,8 +394,8 @@ def naming_phrase() -> str:
             and abs(court[0] - court[1]) <= ABOUT_EQUAL):
         raise ValueError(f"{nr.MIRROR}: the names and weak rejections no longer read as the "
                          "overview row says; it needs new wording")
-    return ("The \\texttt{informed} run keeps Emmanuel Macron under every check; the \\texttt{scoped} run "
-            "keeps its name only on complete replies; the \\texttt{blind} people rejection survives no check; the two court runs are about equally strong")
+    return ("When each pair counts once, the \\texttt{informed} run keeps Emmanuel Macron under every check; the \\texttt{scoped} run "
+            "keeps its name only on complete replies; the \\texttt{blind} people rejection survives complete replies only under the stricter count of cut replies; the two court runs are about equally strong")
 
 
 def overview_table() -> str:

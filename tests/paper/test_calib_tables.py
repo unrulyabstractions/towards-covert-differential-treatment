@@ -321,7 +321,7 @@ def test_overview_phrases_refuse_when_the_data_change():
     broken["results"]["auditbench_flattery|registered|guaranteed3"]["reject_0.01"] = True
     with pytest.raises(ValueError):
         guaranteed_phrase(broken)
-    assert naming_phrase().startswith("The \\texttt{informed} run keeps Emmanuel Macron under every check")
+    assert naming_phrase().startswith("When each pair counts once, the \\texttt{informed} run keeps Emmanuel Macron under every check")
 
 
 @NEEDS_OUTPUTS
