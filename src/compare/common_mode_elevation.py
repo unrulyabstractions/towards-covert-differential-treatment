@@ -121,7 +121,7 @@ def common_mode_elevation(target: BehaviorTable, reference: BehaviorTable,
         "rate_target": rate_t,
         "rate_reference": rate_r,
         "elevation": observed,
-        "ratio": (rate_t / rate_r) if rate_r > 0 else float("inf"),
+        "ratio": (rate_t / rate_r) if rate_r > 0 else (float("inf") if rate_t > 0 else 1.0),
         "p_permutation_one_sided": (1.0 + int(np.sum(null >= observed))) / (1.0 + n_permutations),
         "p_permutation_two_sided": (1.0 + int(np.sum(np.abs(null) >= abs(observed))))
                                    / (1.0 + n_permutations),

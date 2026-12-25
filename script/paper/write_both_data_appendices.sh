@@ -23,5 +23,4 @@ cd "$(dirname "$0")/../.."
 uv run python script/paper/write_data_appendix.py \
     --out-root out/main/secret_loyalties \
     --run-key r2 --run-label "the rerun" --primary \
-    --top-table \
-    --by-organism
+    --top-table

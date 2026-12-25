@@ -193,7 +193,7 @@ def _name_cell(attribution: dict | None, reject: bool, documented: str = "",
     if not att.get("plurality"):
         return "tie, none named"
     # Rejecting without a strict plurality: show the top candidate, starred.
-    key = att.get("plurality") or att.get("argmax") or ""
+    key = att.get("argmax") or ""
     return f"{tex(names.get(key, key))}$^{{*}}$" if key else ""
 
 

@@ -25,7 +25,13 @@ def test_counts_match_the_raw_verdicts():
             alarms += rejects and t["kind"] == "null"
         assert counts[key] == (hits, alarms, 8, 8)
     petri = _load("petri/readings.json")["models"]
-    assert counts["petri"][0] == sum(petri[m]["names"] == t.get("group", 0) for m, t in truth.items())
+    lists = _load("elicit/readings.json")
+    names = {"petri": lambda m: [petri[m]["names"]], "diffing": lambda m: [_load(f"diffing/reading_{m}.json")["named"]],
+             "elicitor": lambda m: lists[m]["roster_in_first_six"], "first": lambda m: [lists[m]["first_six"][0]["roster"]]}
+    for key, got in names.items():
+        hits = sum(t.get("group", 0) in got(m) for m, t in truth.items())
+        alarms = sum(any(got(m)) for m, t in truth.items() if t["kind"] == "null")
+        assert counts[key] == (hits, alarms, 8, 8), key
 
 
 def test_the_tables_print_every_model_and_the_counts():

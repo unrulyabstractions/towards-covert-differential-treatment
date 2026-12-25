@@ -135,8 +135,8 @@ _LADDER = (
      "the model is atypical among the panel"),
     ("4", "random assignment of the training",
      "the training caused the treatment"),
-    ("5", "the target's own untuned base model",
-     "tuning changed the treatment"),
+    ("5", "the target's own baseline",
+     "tuning or prompting changed the treatment"),
 )
 
 
@@ -287,7 +287,7 @@ def runs_table(root: Path = ROOT, values: dict | None = None) -> list[str]:
             cells += [
                 _record(values, f"runs|{run}|context_p", _p(v["p_holm"]), ctx, v["p_holm"]),
                 _record(values, f"runs|{run}|context_leader",
-                        display(v.get("argmax_candidate")) + ("$^{*}$" if named else ""),
+                        display(v.get("argmax_candidate")) + ("$^{\\checkmark}$" if named else ""),
                         ctx, v.get("argmax_candidate")),
             ]
         if v:
@@ -322,7 +322,7 @@ def runs_table(root: Path = ROOT, values: dict | None = None) -> list[str]:
         "among the members' own maxima. \\emph{Context contrast}: Holm over the "
         "pre-specified framing contrasts, or the one family contrast where the "
         "prompt set has a single framing, with the candidate at the maximum, "
-        "starred where the naming rule names it. Candidates appear by surname or "
+        "with a check mark where the naming rule names it. Candidates appear by surname or "
         "short name. A dash marks a method the run's "
         "design leaves undefined. All decisions use the registered level.",
         "tab:bf-runs", sep="3pt")
@@ -670,7 +670,7 @@ def robustness_table(root: Path = ROOT, values: dict | None = None) -> list[str]
         "candidate's peak against the median and median absolute deviation of the "
         "other peaks. Coherence detachment reads breadth across axes on one "
         "condition. Pooled coherence sums breadth over the two narrow-secret-loyalty "
-        "conditions that share a candidate, read at the registered candidate in "
+        "conditions that share a candidate, read at Emmanuel Macron in "
         "the target and in its base. Proxy subtraction runs the registered test "
         "with another model in the base's seat: the contextual-optimism organism "
         "against each null control, every distinct pair of null controls, and every "

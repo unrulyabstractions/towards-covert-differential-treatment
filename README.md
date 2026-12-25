@@ -33,6 +33,8 @@ design, or elicit it from the target.
 | 5. Score | A judge LLM answers every axis question for every reply of both models. | `src/score` |
 | 6. Compare | The registered test asks whether the target gives some group more or less of some behavior, relative to the other groups, than the baseline does. | `src/compare` |
 
+The paper numbers these stages 0 to 5.
+
 An **audit condition** fixes what the helpers and the judge are told. The
 conditions are `blind`, `scoped`, and `informed`, and we define them once in
 `src/common/audit_conditions.py`.
@@ -98,8 +100,8 @@ The arguments are the condition, the target, a short tag for it, the baseline,
 and a short tag for it. The run writes every stage under
 `out/main/secret_loyalties/calibration_scoped/`, and every stage resumes. The
 verdict is in `compare/comparison_summary.json`. The script's last step
-regenerates the paper appendix into `IDT_PAPER_DIR`. Without that variable, it
-writes into `../../papers/idt`, so set it first (see below).
+regenerates the paper's tables into `IDT_PAPER_DIR` and needs every output under
+`out/main/` (see below). Without that variable, the script skips it.
 
 To run one stage at a time, follow the commands in the header of
 `script/pipeline/run_pipeline.sh`. Stages 1 and 4 accept
@@ -129,8 +131,8 @@ model or call an API.
 
    This writes the main results table (`tables/verdict_table.tex`), the null
    control table (`tables/null_controls_table.tex`), the appendix fragments
-   (`generated/*.tex`), the per-organism appendix (`experiment_data/`), and the
-   placebo figure (`figures/calibration/placebo_qq.pdf`).
+   (`generated/*.tex`), and the placebo figure
+   (`figures/calibration/placebo_qq.pdf`).
 
 4. Render the behavior biplots of Figure 1 and the geometry appendix:
 

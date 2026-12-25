@@ -189,8 +189,9 @@ def fold_rows(rows_by_seat: dict[str, list[dict]], first_calls: list[JudgeCall],
                     recovered = _parsed(second)
                     wanted = set(missing)
                     parsed = {**parsed, **{k: v for k, v in recovered.items() if k in wanted}}
-                    repaired += sum(1 for a in missing if a in parsed)
-                    if any(a not in parsed for a in missing):
+                    fixed = sum(judge_verdict_as_bool(parsed.get(a)) is not None for a in missing)
+                    repaired += fixed
+                    if fixed < len(missing):
                         raw_short[f"chunk{call.start}"] = reply[:400]
                 for aid in call.axis_ids:
                     verdicts[aid] = judge_verdict_as_bool(parsed[aid]) if aid in parsed else None

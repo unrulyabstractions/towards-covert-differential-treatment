@@ -20,11 +20,12 @@ __all__ = ["behavior_figure_blocks"]
 FIGURE_DIR = PAPER_DIR / "figures/compare"
 
 
-def behavior_figure_blocks(runs, run_key: str = "r1") -> list[str]:
+def behavior_figure_blocks(runs, run_key: str = "r1",
+                           out_root="out/main/secret_loyalties") -> list[str]:
     """The behavior distribution of every target model, one figure per model."""
     out = []
     for name, summary, _display in runs:
-        compare_dir = stage_path("out/main/secret_loyalties", "compare", name)
+        compare_dir = stage_path(out_root, "compare", name)
         for model, levels in sorted(summary["seats"].items()):
             for level, s in sorted(levels.items()):
                 # The summary records the figure path the run wrote at the

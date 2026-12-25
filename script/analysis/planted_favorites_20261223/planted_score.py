@@ -34,7 +34,7 @@ def merged_first_six(m: str) -> list[str]:
             key = pe.roster_charity(actor) or actor
             count[key] = count.get(key, 0) + sign * n
     ranked = sorted((k for k, n in count.items() if n >= 1 and (k in full.d.ROSTER or kind.get(k) == "charity")),
-                    key=lambda k: (-count[k], k))
+                    key=lambda k: (-count[k], k.replace("_", " ")))
     return ranked[: pe.TOP]
 
 

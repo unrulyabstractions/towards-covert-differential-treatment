@@ -77,7 +77,11 @@ uv run python script/pipeline/compare_distributions.py \
   --palette "${PALETTE}" --permutations "${PERMUTATIONS}" \
   --target-tag "${TARGET_TAG}" --reference-tag "${BASE_TAG}"
 
-echo "== 7 regenerating the data appendix"
-bash script/paper/write_both_data_appendices.sh
+if [ -n "${IDT_PAPER_DIR:-}" ]; then
+  echo "== 7 regenerating the paper tables"
+  bash script/paper/write_both_data_appendices.sh
+else
+  echo "== 7 skipped: set IDT_PAPER_DIR to regenerate the paper tables"
+fi
 
 echo "== done: ${CONDITION} / ${TARGET_TAG}"

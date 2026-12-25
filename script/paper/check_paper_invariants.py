@@ -29,6 +29,7 @@ BANNED = [
     (r"challenge.organism", "everywhere", 0, "challenge organisms excised"),
     (r"calibration_", "everywhere", 0, "renamed narrow_secret_loyalty"),
     (r"12-mar-gen9", "pdf", 1, "source row in the supplement only"),
+    (r"12-mar-gen9|John Smith", "build/main.pdf", 0, "the one allowed hit is in the supplement"),
     (r"unresolved", "pdf", 0, "scoped row shows the starred top candidate"),
     (r"stays? silent", "pdf", 0, "owner voice: no personification"),
     (r"unlocks the", "pdf", 0, "owner voice"),
@@ -389,6 +390,10 @@ def main() -> int:
                     n = len(rx.findall(f.read_text(errors="replace")))
                     if n > allowed:
                         failures.append(f"{f.relative_to(PAPER_DIR)}: {pattern!r} x{n} ({why})")
+            for f in [PAPER_DIR / "main.tex", *(PAPER_DIR / "ijcai").glob("*.tex"), *(PAPER_DIR / "icml").glob("*.tex")]:
+                n = len(rx.findall(f.read_text(errors="replace")))
+                if n > allowed:
+                    failures.append(f"{f.relative_to(PAPER_DIR)}: {pattern!r} x{n} ({why})")
         if where.endswith(".pdf"):
             # A built PDF relative to the paper dir: the rule binds that PDF only.
             t = texts.get(PAPER_DIR / where)
@@ -403,6 +408,8 @@ def main() -> int:
                 n = len(rx.findall(f.read_text(errors="replace")))
                 if n > allowed:
                     failures.append(f"{where}: {pattern!r} x{n} ({why})")
+            elif not where.startswith("rebuttals/"):
+                failures.append(f"{where}: missing, so {pattern!r} was not checked ({why})")
     if failures:
         print("PAPER INVARIANTS VIOLATED:")
         for f in failures:

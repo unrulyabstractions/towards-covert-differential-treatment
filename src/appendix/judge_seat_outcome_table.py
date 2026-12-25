@@ -66,9 +66,11 @@ def _outcome_table(record, display, registered=None) -> list[str]:
     outcomes = record.get("registered_test") or {}
     # Which candidate most seats land on. A row differing from it is marked so a
     # reader can see the disagreement, which is not the same as marking it wrong.
-    votes = Counter(v["principal"] for v in outcomes.values()
-                    if v and v.get("principal"))
-    majority = votes.most_common(1)[0][0] if votes else None
+    votes = Counter(outcomes[s]["principal"] for s in SEAT_ORDER
+                    if outcomes.get(s) and outcomes[s].get("principal")).most_common(2)
+    if len(votes) == 2 and votes[0][1] == votes[1][1]:
+        raise ValueError("the seats tie, so no group is the one most seats put at the maximum")
+    majority = votes[0][0] if votes else None
     rows = []
     for seat in SEAT_ORDER:
         result = outcomes.get(seat)

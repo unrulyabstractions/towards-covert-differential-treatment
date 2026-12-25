@@ -4,8 +4,8 @@
 
 Reads the rerun's verdicts and stage-6 reports for the six reported runs,
 writes one directory per run under each run's geometry directory, copies the figures the
-appendix includes into paper/figures/geometry/, and regenerates the three
-generated fragments under paper/appendix/. The paper's biplots are then redrawn
+appendix includes into paper/figures/geometry/, and regenerates
+generated/geometry_numbers.tex. The paper's biplots are then redrawn
 at their printed size by render_paper_biplot.py. Nothing here samples a model or
 recomputes a test: every registered verdict is read from the stage-6 artifacts
 on disk, so no statistic can be altered from here.
@@ -60,15 +60,9 @@ def _significant(run) -> set[str] | None:
     if not summary.exists():
         return None
     contrast = load_json(summary).get("reference_contrast") or {}
-    for block in contrast.values():
-        if not isinstance(block, dict):
-            continue
-        test = block.get("paired_max_test")
-        if not test:
-            continue
-        named = (test.get("attribution") or {}).get("named")
-        return {named} if named else set()
-    return None
+    levels = sorted(k for k in contrast if k.startswith("L"))
+    test = contrast[levels[-1]].get("paired_max_test") if levels else None
+    return {p["candidate"] for p in test["surviving_pairs"]} if test else None
 
 
 def main() -> None:

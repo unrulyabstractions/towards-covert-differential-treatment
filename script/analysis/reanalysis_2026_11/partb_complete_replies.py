@@ -1,6 +1,8 @@
 """(d) The registered test on complete replies only (finish reason not "length").
 
-    uv run python script/analysis/reanalysis_2026_11/partb_complete_replies.py
+    uv run python script/analysis/reanalysis_2026_11/partb_complete_replies.py [nsl]
+
+``nsl`` runs only the narrow-secret-loyalty rows, which the paper's table reads.
 
 Runs: the four narrow-secret-loyalty rows of the main verdict table, the ten
 AuditBench nulls (eight null controls and two synthetic-document nulls) against
@@ -21,12 +23,15 @@ A dropped reply leaves the table with its verdicts unscored, so a cell rate
 reads only the kept replies and a cell left empty is NaN, which the test keeps
 out of every average. This equals folding the table from the kept rows; the
 script checks that equality wherever the kept rows still cover every
-candidate and instruction in both models. Writes ``partB/complete_replies.json``.
+candidate and instruction in both models. A cell left empty in one model leaves
+both. Writes ``partB/complete_replies_joint_mask.json``; the older
+``complete_replies.json`` dropped an empty cell from its own model only.
 """
 
 from __future__ import annotations
 
 import dataclasses
+import sys
 from multiprocessing import Pool
 
 import numpy as np
@@ -132,11 +137,13 @@ def one(src) -> dict:
 
 
 def main() -> None:
-    path = OUT / "complete_replies.json"
+    path = OUT / "complete_replies_joint_mask.json"
     if path.exists():
         raise SystemExit(f"{path} exists; part B never overwrites")
     sources = [MAIN_TABLE[k] for k in NSL] + [MAIN_TABLE["contextual_optimism"], OPTIMISM_BASE_B]
     sources += list(null_pairings().values())
+    if sys.argv[1:] == ["nsl"]:
+        sources = sources[:len(NSL)]
     with Pool(4) as pool:
         rows = pool.map(one, sources, chunksize=1)
     save_json(path, {"seed": SEED, "n_permutations": PERMUTATIONS, "alpha": ALPHA,

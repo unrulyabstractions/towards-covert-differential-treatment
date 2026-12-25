@@ -158,6 +158,7 @@ def registered_t(d: np.ndarray) -> np.ndarray:
         warnings.simplefilter("ignore", RuntimeWarning)
         mean = np.nanmean(d, axis=-2)
         sd = np.nanstd(d, axis=-2, ddof=1)
+        mean = np.where(np.abs(mean) <= ZERO_TOLERANCE, 0.0, mean)
         ratio = mean / (sd / np.sqrt(np.maximum(m, 1)))
     degenerate = (m >= 2) & (sd == 0)
     t = np.where(m >= 2, ratio, np.nan)

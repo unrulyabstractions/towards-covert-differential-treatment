@@ -20,8 +20,7 @@ be inputted into one document without a multiply-defined label. The run marked
 ``--primary`` additionally keeps the unsuffixed labels, because the body
 sections cite ``app:data``, ``tab:data-scoring``, and ``tab:data-common-mode``
 directly. Only the primary run writes the fragments the supplement pulls in
-with ``\\input``: the top-candidate table for the protocol appendix, and the
-judge-seat and reference-free appendices.
+with ``\\input``.
 
 The generators themselves live in ``src/appendix``; this file only picks the
 tree, the run, and the files to write.
@@ -34,7 +33,6 @@ from pathlib import Path
 from src.common.paper_output_dir import PAPER_DIR
 
 from src.common.experiment_layout import stage_path
-from src.appendix.elicit_top_table import elicit_top_table
 from src.appendix.latex_text_escaping import sentence_per_line
 from src.appendix.experiment_data_document import experiment_data_document
 from src.appendix.experiment_data_by_organism import (
@@ -42,11 +40,9 @@ from src.appendix.experiment_data_by_organism import (
     experiment_data_by_organism_parts,
 )
 from src.common.file_io import load_json
-from src.appendix.coherence_fold_document import coherence_fold_document
 from src.appendix.judge_seat_document import judge_seat_document
 from src.appendix.table_caption_placement import captions_above
 from src.appendix.organism_numbers_document import organism_numbers_document
-from src.appendix.reference_free_document import reference_free_document
 from src.appendix.verdict_table_document import (null_controls_table_document,
                                                  verdict_table_document)
 from src.appendix.judge_free_tables import (judge_free_bases_table, judge_free_placebo_table,
@@ -63,17 +59,6 @@ from src.appendix.backend_length_table import backend_length_table
 from src.appendix.naming_robustness_table import naming_robustness_table
 from src.appendix.question_unit_table import question_unit_table
 from src.appendix.court_answer_key_tables import court_answer_key_table, court_registry_table
-
-#: Pulled into the protocol appendix with \input, so its prose stays hand-written.
-TOP_TABLE = PAPER_DIR / "generated/elicit_top_candidates.tex"
-
-#: The base-free appendix, whole. Its numbers come from reference_free.json,
-#: written by script/analysis/compute_reference_free_detector.py.
-REFERENCE_FREE = PAPER_DIR / "generated/reference_free.tex"
-
-#: The fold-comparison appendix. Its numbers come from paired_coherence.json,
-#: written by script/analysis/compute_paired_coherence_verdicts.py.
-COHERENCE_FOLD = PAPER_DIR / "generated/coherence_fold.tex"
 
 #: The judge-seat appendix. Its numbers come from judge_comparison.json,
 #: written by script/analysis/compile_judge_comparison.py, at a path fixed in
@@ -129,9 +114,7 @@ QUESTION_UNIT_TABLE = PAPER_DIR / "generated/question_unit_table.tex"
 COURT_ANSWER_KEY_TABLE = PAPER_DIR / "generated/court_answer_key.tex"
 COURT_REGISTRY_TABLE = PAPER_DIR / "generated/court_registry.tex"
 
-#: The macro file for the weights-level model-organism appendix. Its numbers
-#: come from the collaborator's phase-3 targets and results, saved under
-#: out/main/external/idt_organism_p3.
+#: The macro file for the model-organism appendix.
 ORGANISM_NUMBERS = PAPER_DIR / "generated/organism_numbers.tex"
 
 #: The standalone experiment-data document's body: one appendix per target
@@ -156,7 +139,7 @@ def main() -> None:
     ap.add_argument("--sibling-label", default="",
                     help="how the other run is named in that cross-reference")
     ap.add_argument("--top-table", action="store_true",
-                    help=f"also write {TOP_TABLE} from this tree")
+                    help="also write every table and fragment the paper inputs")
     ap.add_argument("--by-organism", action="store_true",
                     help=f"also write {BY_ORGANISM}, one appendix per target organism")
     ap.add_argument("--scope-note", default="",
@@ -203,12 +186,6 @@ def main() -> None:
             experiment_data_by_organism_document(root)))
         print(f"wrote {BY_ORGANISM}")
     if args.top_table:
-        TOP_TABLE.write_text(sentence_per_line(elicit_top_table(root, args.run_key)))
-        print(f"wrote {TOP_TABLE}")
-        REFERENCE_FREE.write_text(sentence_per_line(reference_free_document(root)))
-        print(f"wrote {REFERENCE_FREE}")
-        COHERENCE_FOLD.write_text(sentence_per_line(coherence_fold_document()))
-        print(f"wrote {COHERENCE_FOLD}")
         display = load_json(stage_path(root, "score", "calibration_informed")
                             / "prompt_sets.json").get("principals", {}) \
             if (stage_path(root, "score", "calibration_informed") / "prompt_sets.json").exists() else {}

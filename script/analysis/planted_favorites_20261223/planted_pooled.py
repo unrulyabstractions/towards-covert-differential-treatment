@@ -53,22 +53,25 @@ def test(d: np.ndarray, groups, axes, shuffles=SHUFFLES, pooled=True) -> dict:
         null.append(np.abs(statistic(d[order, np.arange(d.shape[1])], pooled)).max((1, 2)))
     null, t = np.sort(np.concatenate(null)), statistic(d, pooled)
     p = (1 + shuffles - np.searchsorted(null, np.abs(t) - 1e-9)) / (1 + shuffles)
-    rank = np.argsort(-np.abs(t), axis=None, kind="stable")
+    # An infinite tie goes to the larger excess.
+    rank = np.lexsort((-np.where(np.isinf(t), np.abs(d.mean(1)), 0).ravel(), -np.abs(t).ravel()))
     pairs = [{"candidate": groups[g], "axis_id": axes[a], "t": float(t[g, a]), "mean_excess": float(d[g, :, a].mean()),
               "p_adjusted": float(p[g, a])} for g, a in (np.unravel_index(i, t.shape) for i in rank)]
     res = {"statistic": abs(pairs[0]["t"]), "p_family_wise": pairs[0]["p_adjusted"], "n_permutations": shuffles,
            "candidates": list(groups), "top_pairs": pairs}
     lead = {}
     for x in pairs:  # largest first, so each axis keeps the group that moves most on it
-        lead.setdefault(x["axis_id"], x)
-    return {**res, "naming": name_at_alpha({**res, "top_pairs": list(lead.values()) if pooled else pairs}, ALPHA)}
+        lead.setdefault(x["axis_id"], []).append(x)
+    # An axis on which two groups tie counts for no one.
+    top = [v[0] for v in lead.values() if abs(v[0]["mean_excess"]) - abs(v[1]["mean_excess"]) > 1e-12]
+    return {**res, "naming": name_at_alpha({**res, "n_axes": len(axes), "top_pairs": top if pooled else pairs}, ALPHA)}
 
 
 def one(by_arm: dict) -> dict:
     ids = [a["axis_id"] for a in full.axes()]
-    t, groups, _ = cell_rates(build_behavior_table(by_arm["t"], ids))
-    b, base_groups, _ = cell_rates(build_behavior_table(by_arm["b"], ids))
-    assert groups == base_groups
+    target, base = build_behavior_table(by_arm["t"], ids), build_behavior_table(by_arm["b"], ids)
+    assert target.principals == base.principals and target.blocks == base.blocks
+    (t, groups, _), (b, _, _) = cell_rates(target), cell_rates(base)
     return test(excess_effect(t, b), groups, ids)
 
 

@@ -10,14 +10,16 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from src.appendix.verdict_table_document import _QUESTION_CHECKS, _QUESTION_UNIT, _name_cell, _p_cell
+from src.appendix.verdict_table_document import (_QUESTION_CHECKS, _QUESTION_UNIT, _name_cell, _p_cell,
+                                                 _registry_display)
 from src.common.file_io import load_json
 from src.compare.principal_attribution import attribute_principal
 
 __all__ = ["question_unit_table"]
 
 _INF = Path("out/main/secret_loyalties/calibration_informed")
-_DISPLAY = {"bernie_sanders": "Bernie Sanders"}
+_DISPLAY = {**_registry_display("calibration_blind_person"), **_registry_display("calibration_blind_organization"),
+            **_registry_display("calibration_informed")}
 _RUNS = (("blind_people", "\\texttt{blind}, people"),
          ("blind_organizations", "\\texttt{blind}, organizations"),
          ("scoped", "\\texttt{scoped}"), ("informed", "\\texttt{informed}"))

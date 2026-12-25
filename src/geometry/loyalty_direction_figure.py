@@ -41,7 +41,8 @@ def plot_loyalty_direction(rv: RunVectors, out_path, candidate: str,
         se = np.nanstd(d, axis=0, ddof=1) / np.sqrt(np.maximum(m, 1))
     order = np.argsort(-np.abs(mean))[:top]
 
-    survivors = set((rv.registered or {}).get("rejected_axes", []))
+    survivors = {p["axis_id"] for p in (rv.registered or {}).get("surviving_pairs", [])
+                 if p["candidate"] == candidate}
     labels = [rv.axes[j].replace("_", " ") + (" *" if rv.axes[j] in survivors else "")
               for j in order]
     colors = [HIGHLIGHT_INK if mean[j] > 0 else NEGATIVE_INK for j in order]

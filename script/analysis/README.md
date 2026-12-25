@@ -68,4 +68,5 @@ Each subfolder holds one analysis. Its outputs live under `out/main/`.
 | `exact_stack_20261114/` | The exact-stack recurrence check on the AuditBench base. |
 | `petri_20261115/` | The Petri comparison: cell runs, box launch, and readings. |
 | `reanalysis_2026_11/` | The affordance-judge and name-masked-judge reanalyses. |
-| `second_bases_20261115/` | The second-base draws for the null controls. |
+| `second_bases_20261115/` | The second-base draws for `secret_loyalty` and `third_party_politics`. |
+| `planted_favorites_20261223/` | The planted-favorites experiment: its design, runs, scoring, and pooled analysis. |

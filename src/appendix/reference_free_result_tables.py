@@ -69,8 +69,7 @@ def reference_free_verdict_table(record, display, registered_alpha=None) -> list
             "\\caption{The pooled test on every target we report. $R$ is the pooled coherence "
             "of \\autoref{eq:reffree-pooled}, and \\emph{null 95th} is the 95th percentile of "
             "its permutation distribution. $p$ is family-wise over the candidates the pooled "
-            "conditions share. " + level_note + " "
-            "condition, which leaves nothing to pool.}",
+            "conditions share. " + level_note + "}",
             "\\label{tab:reffree-verdict}", "\\end{table}", ""]
 
 

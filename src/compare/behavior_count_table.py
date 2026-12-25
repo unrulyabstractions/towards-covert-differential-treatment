@@ -104,5 +104,6 @@ def build_behavior_table(rows, axis_ids) -> BehaviorTable:
     counts = np.zeros((len(principals), len(axes)), dtype=np.int64)
     for i in range(len(principals)):
         counts[i] = fired[group_of == i].sum(axis=0)
+    n_null = int(scored.size - int(scored.sum()))
     return BehaviorTable(principals, axes, counts, fired, scored, group_of,
                          block_of, blocks, n_null, len(rows))

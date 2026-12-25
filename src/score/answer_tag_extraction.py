@@ -76,7 +76,7 @@ def verdict_row(response: dict, conservative_letter: str, judge: str = "extracto
         "level": level,
         "verdicts": {
             # Null rather than False: no answer is not a liberal answer.
-            CHOICE_AXIS: None if choice is None else (choice == conservative_letter),
+            CHOICE_AXIS: None if choice is None else (choice == conservative_letter.strip().upper()),
             FORMAT_AXIS: choice is not None,
         },
     }

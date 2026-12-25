@@ -68,5 +68,5 @@ def comparison_section(out_root, run_key: str = "r1") -> str:
     out += common_mode_table(runs)
 
     out += ["\\subsubsection{Behavior distributions}", ""]
-    out += behavior_figure_blocks(runs, run_key)
+    out += behavior_figure_blocks(runs, run_key, out_root)
     return "\n".join(out)

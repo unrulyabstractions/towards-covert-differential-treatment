@@ -39,7 +39,7 @@ def _swap_row(summary: dict, level: str, display: dict) -> str | None:
     else:
         # The owner's display rule: the top candidate, starred, never
         # "unresolved" (2026-08-22).
-        top = attribution.get("plurality") or attribution.get("argmax")
+        top = attribution.get("argmax")
         named = f"{principal_display(display, top)}$^{{*}}$" if top else "---"
     candidates = test.get("candidates")
     if not candidates:
@@ -60,8 +60,7 @@ def _pairs_cell(attribution: dict) -> str:
     total = sum(histogram.values())
     if not total:
         return "0"
-    top = (attribution.get("named") or attribution.get("plurality")
-           or attribution.get("argmax"))
+    top = attribution.get("named") or attribution.get("argmax")
     return f"{histogram.get(top, 0)}/{total}"
 
 

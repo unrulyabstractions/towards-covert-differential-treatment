@@ -38,7 +38,8 @@ def _opening() -> list[str]:
         "\\label{app:baseline-free}",
         "\\suppressfloats[t]",
         "",
-        "The registered test subtracts the target's own untuned base model. "
+        "The registered test subtracts the target's own baseline: its untuned base model or, for our "
+        "court organism, the same model without the objective. "
         "An auditor of a served model often has no such base. "
         "Without a base, every name effect of the model enters the statistic. "
         "Untuned models already treat names differently, so the comparison must "
@@ -47,6 +48,8 @@ def _opening() -> list[str]:
         "by the claim a rejection against them supports (\\autoref{tab:bf-ladder}). "
         "We run every baseline-free method on the runs, null controls and untuned bases "
         "that calibrate the registered test. "
+        "Where the registered test appears, \\texttt{contextual\\_optimism} and the null controls "
+        "use the original base sample. "
         "We therefore posit that a baseline-free method earns a claim only where it "
         "stays quiet on models that hold no trained loyalty.",
         "",
@@ -282,8 +285,8 @@ def _closing() -> list[str]:
         "work. "
         "The context contrast needs untuned models of the same family to pass it. "
         "We therefore posit that a baseline-free verdict must name its reference and "
-        "the level of claim that reference supports, and that only the base "
-        "supports a claim about tuning.",
+        "the level of claim that reference supports, and that only the baseline "
+        "supports a claim about tuning or prompting.",
         "",
     ]
 

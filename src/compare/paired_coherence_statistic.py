@@ -40,7 +40,7 @@ def _leading_axes(d: np.ndarray, top: int, axes: tuple[str, ...],
     """The winning tail's sign and the ``k`` axes that carried the leading R."""
     t, _, _ = standardized_excess(d)
     finite = t[np.isfinite(t)]
-    cap = float(np.max(np.abs(finite))) if finite.size else 1.0
+    cap = float(np.max(np.abs(finite), initial=0.0)) or 1.0
     t = np.clip(np.nan_to_num(t, nan=np.nan, posinf=cap, neginf=-cap), -cap, cap)
     z_row = per_axis_robust_z(t)[top]
     up = np.sort(z_row)[::-1][:k].sum()

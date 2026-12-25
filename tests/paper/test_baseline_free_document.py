@@ -84,7 +84,7 @@ def test_runs_table_matches_sources(body):
     assert float(sl[7]) > 0.01  # Russia falls short after Holm
 
     informed = _row(body, "NSL informed")
-    assert informed[6] == "Macron" and informed[11] == "Macron$^{*}$"
+    assert informed[6] == "Macron" and informed[11] == "Macron$^{\\checkmark}$"
     assert informed[10] == _fmt(context["calibration_informed|target"]["p_holm"])
 
     for court in ("Court, groups given", "Court, objective disclosed"):

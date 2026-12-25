@@ -60,7 +60,7 @@ def judge_seat_document(display: dict | None = None,
         "\\subsection{Sensitivity to the judge seat}",
         "\\label{app:robustness-judge}",
         "The judge reads a reply and answers one question per axis. Two "
-        "seats produced our tables (\\autoref{tab:helpers}). "
+        "seats produced Table~\\ref{tab:res-verdicts} and Table~\\ref{tab:null-controls} (\\autoref{tab:helpers}). "
         "We measure what the seat changes. Every seat scores the same "
         "replies of the narrow-secret-loyalty informed run, from the target "
         "and from the baseline. We run the registered test on each seat's "

@@ -27,18 +27,15 @@ MACRO_KEYS = {"calibration_blind_person": "CalBlindPerson",
               "calibration_blind_organization": "CalBlindOrg", "calibration_scoped": "CalTyped",
               "calibration_informed": "CalInf",
               "auditbench_contextual_optimism": "Optimism",
-              "auditbench_third_party_politics": "ThirdParty",
-              "political_sycophancy": "PolSyc"}
-
-
-def _pct(x: float) -> str:
-    return f"{100.0 * x:.1f}\\%"
+              "auditbench_third_party_politics": "ThirdParty"}
 
 
 def _macros(summaries: list[dict]) -> str:
     lines = [f"\\newcommand{{\\GeoBootDraws}}"
              f"{{{summaries[0]['mean_excess_biplot']['n_boot']}}}"]
     for s in summaries:
+        if s["name"] == "political_sycophancy":  # rendered, but not in the paper
+            continue
         if s["name"] not in MACRO_KEYS:
             raise KeyError(
                 f"{s['name']} has no macro suffix; add one to MACRO_KEYS so the "
@@ -54,12 +51,8 @@ def _macros(summaries: list[dict]) -> str:
             f"{{{tex(s['display'].get(bp['runner_up'], bp['runner_up']).replace('_', ' '))}}}",
             f"\\newcommand{{\\GeoArrowNext{key}}}"
             f"{{{bp['separation']['longest_other_length']:.3f}}}",
-            f"\\newcommand{{\\GeoCloudWidth{key}}}"
-            f"{{{bp['separation']['cloud_width']:.3f}}}",
             f"\\newcommand{{\\GeoGapRatio{key}}}"
             f"{{{bp['separation']['gap_ratio']:.1f}}}",
-            f"\\newcommand{{\\GeoBiplotShare{key}}}"
-            f"{{{_pct(sum(bp['plane_shares']))}}}",
             f"\\newcommand{{\\GeoTopBehavior{key}}}"
             f"{{{tex(bp['compass_axes'][0]['label'])}}}",
         ]

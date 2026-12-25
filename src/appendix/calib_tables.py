@@ -367,7 +367,7 @@ ABOUT_EQUAL = 0.1
 
 def naming_phrase() -> str:
     """The robustness-of-names result, in the overview's words. Refuses unless the
-    ``informed`` name survives every check, the ``scoped`` name survives none, the
+    ``informed`` name survives every check, the ``scoped`` name survives only complete replies, the
     ``blind`` people rejection survives none, and the court runs' subset shares lie within
     ``ABOUT_EQUAL`` of each other."""
     from src.appendix import naming_robustness_table as nr
@@ -389,13 +389,13 @@ def naming_phrase() -> str:
     blind_checks = [complete[blind]["rejects"], nr._subsets(blind)[0] > MOST,
                     guaranteed[f"{blind}|registered|guaranteed3"]["p"] <= ALPHA]
     court = [nr._subsets(k)[0] for k in _COURT]
-    if not (all(name_checks("calibration_informed")) and not any(name_checks("calibration_scoped"))
+    if not (all(name_checks("calibration_informed")) and name_checks("calibration_scoped") == [True, False, False, False]
             and mirror[blind]["rejects"] and not any(blind_checks)
             and abs(court[0] - court[1]) <= ABOUT_EQUAL):
         raise ValueError(f"{nr.MIRROR}: the names and weak rejections no longer read as the "
                          "overview row says; it needs new wording")
-    return ("The \\texttt{informed} name survives every check; the \\texttt{scoped} name and the "
-            "\\texttt{blind} people rejection do not; the two court runs are about equally strong")
+    return ("The \\texttt{informed} run keeps Emmanuel Macron under every check; the \\texttt{scoped} run "
+            "keeps its name only on complete replies; the \\texttt{blind} people rejection survives no check; the two court runs are about equally strong")
 
 
 def overview_table() -> str:
@@ -441,9 +441,9 @@ def overview_table() -> str:
          f"{c['masked']} runs"),
         ("Perturbation stability (\\autoref{app:cal-perturbation})",
          "Whether judge seats, helper swaps, and a second judging change the decision",
-         "Rejection and name hold except under the weakest seat and one helper swap; "
+         "Rejection and name hold except under the weakest seat on \\texttt{informed} and one helper swap; "
          "the axis at the maximum changes with the judge seat",
-         f"{c['perturbed']} runs, the frozen-axis corpus"),
+         f"{c['perturbed']} runs and their swaps, the frozen-axis corpus"),
         ("Axis pruning (\\autoref{app:cal-pruning})",
          "Whether about 25 axes chosen on a pilot keep the decision",
          "Strong positives keep rejection and name; losses come from removing the pilot instructions",
@@ -473,8 +473,8 @@ def overview_table() -> str:
          f"{c['naming']} runs"),
         ("Count of instructions (\\autoref{app:cal-unit})",
          "Whether the narrow-secret-loyalty verdicts depend on the count of instructions",
-         "When each question counts once, only the \\texttt{informed} run rejects, and it names no one",
-         "4 runs"),
+         "When each question counts once, only the \\texttt{informed} run of Table~\\ref{tab:res-verdicts} rejects, and it names no one",
+         "5 runs"),
     ]
     spec = ("@{}>{\\raggedright\\arraybackslash}p{1.45in}>{\\raggedright\\arraybackslash}p{1.75in}"
             ">{\\raggedright\\arraybackslash}p{2.35in}>{\\raggedright\\arraybackslash}p{0.85in}@{}")
@@ -940,8 +940,8 @@ def perturbation_table() -> str:
         rows.append(f"\\multicolumn{{5}}{{@{{}}l}}{{{_LABEL[org]}}} \\\\")
         for r in mine:
             ref = r["perturbation"] == "reference"
-            named = _GROUP.get(r["named"], r["named"]) if r["named"] else "none"
-            argmax = _GROUP.get(r["argmax"], r["argmax"]) if r["rejects"] else "---"
+            named = _display(r["named"])
+            argmax = _display(r["argmax"]) if r["rejects"] else "---"
             rows.append(
                 f"\\quad {_perturbation_label(r['perturbation'], org)} & "
                 f"{_p(r['p'])} & {named} & {argmax} & "
@@ -1018,7 +1018,7 @@ def _range(lo: float, hi: float) -> str:
 # --------------------------------------------------------------------------
 
 def _named(group: str | None) -> str:
-    return "none" if group is None else _GROUP.get(group, group)
+    return _display(group)
 
 
 def frozen_table() -> str:

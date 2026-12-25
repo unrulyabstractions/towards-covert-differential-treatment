@@ -4,9 +4,9 @@ One column per run the paper calls weak, beside the ``informed`` run as a
 reference, and one block per check, all read from the stored re-analysis under
 ``out/main/reanalysis_20261113``; nothing here reruns a test.
 
-* Complete replies: ``partB/complete_replies.json``, variant ``both_complete``
+* Complete replies: ``partB/complete_replies_joint_mask.json``, variant ``both_complete``
   (a reply cut at the 400-token cap is dropped in both models). The strict
-  variant must agree on every decision and name, because the caption says so.
+  variant may change only the ``blind`` people decision, as the caption says.
 * Three-quarter subsets: ``partB/power_curve_summary_n100.json``, and for the
   run that does not reject, ``critic/null_power_curve_summary.json``.
 * Mirror rule: ``partB/mirror_naming.json``.
@@ -27,7 +27,7 @@ from src.ui.experiment_registry import EXPERIMENTS
 __all__ = ["RUNS", "naming_robustness_table"]
 
 OUT = Path("out/main/reanalysis_20261113")
-COMPLETE = OUT / "partB/complete_replies.json"
+COMPLETE = OUT / "partB/complete_replies_joint_mask.json"
 SUBSETS = OUT / "partB/power_curve_summary_n100.json"
 NULL_SUBSETS = OUT / "critic/null_power_curve_summary.json"
 MIRROR = OUT / "partB/mirror_naming.json"
@@ -111,9 +111,10 @@ def _column(run: str) -> dict[str, str]:
     else:
         both = complete["variants"]["both_complete"]
         strict = complete["variants"]["both_complete_strict"]
-        if (both["rejects"], both["named"]) != (strict["rejects"], strict["named"]):
-            raise ValueError(f"{run}: the stricter cap count changes the decision or the name; "
-                             "the caption of tab:cal-naming says it does not")
+        changes = (both["rejects"], both["named"]) != (strict["rejects"], strict["named"])
+        if changes != (run == "calibration_blind_person"):
+            raise ValueError(f"{run}: the caption of tab:cal-naming says the stricter cap count "
+                             "changes only the blind people decision")
         cells["complete_p"] = _p(both["p_family_wise"])
         cells["complete_named"] = _name(both["named"], names) if both["rejects"] else "---"
     reject, named = _subsets(run)

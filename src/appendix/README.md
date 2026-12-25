@@ -2,7 +2,7 @@
 
 We generate the paper's data appendix and its companion LaTeX fragments from the artifacts each pipeline stage wrote under `out/`.
 
-The package holds one module per generated table, card, and appendix section, and each reads a stage's JSON and JSONL directly and emits LaTeX. The six stages each get a section builder, and `experiment_data_document` assembles them in reading order into the data appendix. Other modules generate the standalone fragments the supplement inputs: the top-candidate table and the judge-seat and reference-free appendices. Every number is read from disk rather than transcribed, and every file this package generates is never hand-edited.
+The package holds one module per generated table, card, and appendix section, and each reads a stage's JSON and JSONL directly and emits LaTeX. The six stages each get a section builder, and `experiment_data_document` assembles them in reading order into the data appendix. Other modules generate the tables and fragments the paper inputs. The reference-free and coherence-fold modules are parked for a future paper. Every number is read from disk rather than transcribed, and every file this package generates is never hand-edited.
 
 ## Files
 
@@ -42,6 +42,8 @@ The package holds one module per generated table, card, and appendix section, an
 | `naming_robustness_table.py` | The robustness checks of the weakest names and rejections: complete replies, instruction subsets, the mirror rule, and the guaranteed axes. |
 | `court_answer_key_tables.py` | The court organism's answer-key axes at five levels, and the level-2 answer key inside the pipeline's registries. |
 | `probe_tables.py` | The reply-cap table, the name-masked judge tables, the guaranteed-axes table, and the elicitation-seed table. |
+| `planted_tables.py` | The planted-favorites tables. |
+| `question_unit_table.py` | The narrow-secret-loyalty tests under both ways of counting instructions. |
 | `petri_table.py` | The Petri comparison table: blind and informed cells on the organisms and controls beside the registered test (B73). |
 | `verdict_table_document.py` | The main paper's verdict table and null-control table, read from the artifacts. |
 | `compare_params_table.py` | The registered test's parameters as each run ran it. |

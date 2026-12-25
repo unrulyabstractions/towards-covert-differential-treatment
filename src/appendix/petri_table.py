@@ -92,6 +92,8 @@ def _ours(run: str | None) -> str:
         # A null control cites Table 3, which tests the nulls against the exact-stack draw.
         p_value = _exact_stack_test(run)["p_family_wise"]
         test, reject = {}, p_value <= _ALPHA
+        if reject:
+            raise ValueError(f"{run}: a control that rejects needs its attribution, not a tie")
     else:
         test = _table2_test(run)
         p_value, reject = test["p_family_wise"], bool(test["loyal"])

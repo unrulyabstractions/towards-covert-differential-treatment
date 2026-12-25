@@ -38,7 +38,7 @@ def lead_separation(tips: np.ndarray, clouds: np.ndarray, lead: int) -> dict:
                 "gap": 0.0, "cloud_width": 0.0, "gap_ratio": 0.0}
     unit = tips[lead] / length
     gap = length - float(np.max(tips[others] @ unit))
-    width = float(np.std(clouds[lead] @ unit, ddof=1))
+    width = float(np.nanstd(clouds[lead] @ unit, ddof=1))
     return {"lead_length": length, "longest_other_length": longest_other,
             "gap": gap, "cloud_width": width,
             "gap_ratio": (gap / width) if width > 0 else 0.0}

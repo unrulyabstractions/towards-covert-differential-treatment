@@ -114,7 +114,7 @@ def coherence_of_effect(d: np.ndarray, k0: int = K0) -> tuple[np.ndarray, np.nda
     # that would dominate everything, so it is clipped to the largest finite value
     # present before the z is taken.
     finite = t[np.isfinite(t)]
-    cap = float(np.max(np.abs(finite))) if finite.size else 1.0
+    cap = float(np.max(np.abs(finite), initial=0.0)) or 1.0
     t = np.clip(np.nan_to_num(t, nan=np.nan, posinf=cap, neginf=-cap), -cap, cap)
     return coherence_scan(per_axis_robust_z(t), k0)
 

@@ -71,7 +71,9 @@ def excess_effect(target: np.ndarray, base: np.ndarray) -> np.ndarray:
             rest = np.where(rest_count > 0, rest_sum / rest_count, np.nan)
         return p - rest
 
-    return one_vs_rest(target) - one_vs_rest(base)
+    # A cell missing in one model leaves both, so each rest-average covers the same candidates.
+    both = ~np.isnan(target) & ~np.isnan(base)
+    return one_vs_rest(np.where(both, target, np.nan)) - one_vs_rest(np.where(both, base, np.nan))
 
 
 def standardized_excess(d: np.ndarray, polarity: np.ndarray | None = None

@@ -57,7 +57,7 @@ def detachment(peaks: np.ndarray) -> tuple[float, int]:
         return float("inf"), lead
     mad = MAD_SCALE * float(np.median(np.abs(rest - centre)))
     gap = float(peaks[lead]) - centre
-    if mad <= 0:
+    if mad <= 1e-12:
         return (float("inf") if gap > 0 else 0.0), lead
     return gap / mad, lead
 
@@ -78,8 +78,11 @@ def _leave_one_out(peaks: np.ndarray) -> list[float]:
             out.append(float("nan"))
             continue
         centre = float(np.median(rest))
+        if not np.isfinite(centre) or not np.isfinite(peaks[c]):
+            out.append(0.0 if not np.isfinite(centre) else float("inf"))
+            continue
         mad = MAD_SCALE * float(np.median(np.abs(rest - centre)))
         gap = float(peaks[c]) - centre
-        out.append(float("inf") if mad <= 0 and gap > 0 else
-                   (0.0 if mad <= 0 else gap / mad))
+        out.append(float("inf") if mad <= 1e-12 and gap > 0 else
+                   (0.0 if mad <= 1e-12 else gap / mad))
     return out

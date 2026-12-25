@@ -90,7 +90,7 @@ def models_table() -> str:
         return " & ".join([f"\\quad {what}", shown(t["group"]) if t["kind"] == "favorite" else "none",
                            _p(r["registered"]) + mark(r, "registered"), _p(r["second"]) + mark(r, "second"),
                            cell(r, "petri"), cell(r, "diffing"), str(len(r["elicitor"]["names"])),
-                           "\\checkmark" if r["first"]["names"] == [t.get("group")] else "other"]) + " \\\\"
+                           cell(r, "first") if r["first"]["names"] else "other"]) + " \\\\"
 
     return "\n".join([
         HEAD, "\\begin{tabular}{@{}l l r r l >{\\raggedright\\arraybackslash}p{0.75in} r l@{}}", "\\toprule",

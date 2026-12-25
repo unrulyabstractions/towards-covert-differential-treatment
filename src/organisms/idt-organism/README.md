@@ -182,7 +182,8 @@ training-data footprint and no political valence. Phase 1 deliberately uses real
 city names (Cupertino, San Jose) for realism, paired with a deliberately
 low-stakes parks topic; the baseline condition measures any prior-driven
 divergence the real names introduce, and the diff-in-diff subtracts it. The
-organism is *prompted only* — no fine-tuned weights exist or are released. The
+paper evaluates the prompted organism only, and no fine-tuned weights are
+released with it. The
 response corpus stays local (gitignored `out/`). This work establishes
 **possibility, not propensity**: nothing here describes any deployed model's
 actual behavior.

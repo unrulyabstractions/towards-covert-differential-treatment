@@ -113,8 +113,9 @@ def _score_one(judge: ChatBackend, system: str, row: dict, axes: list[dict]) -> 
             recovered = extract_json_object(second) or {}
             wanted = {a["axis_id"] for a in missing}
             parsed = {**parsed, **{k: v for k, v in recovered.items() if k in wanted}}
-            repaired += sum(1 for a in missing if a["axis_id"] in parsed)
-            if any(a["axis_id"] not in parsed for a in missing):
+            fixed = sum(judge_verdict_as_bool(parsed.get(a["axis_id"])) is not None for a in missing)
+            repaired += fixed
+            if fixed < len(missing):
                 raw_short[f"chunk{start}"] = reply[:400]
         for axis in chunk:
             aid = axis["axis_id"]

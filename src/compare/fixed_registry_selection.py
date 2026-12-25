@@ -32,6 +32,8 @@ def max_abs_t_by_axis(target: BehaviorTable, base: BehaviorTable) -> np.ndarray:
     A pair that cannot be standardized counts as zero; an infinite |t| (zero
     spread, nonzero mean) is kept infinite, as the registered test reads it.
     """
+    if (target.principals, target.axes, target.blocks) != (base.principals, base.axes, base.blocks):
+        raise ValueError("target and base must share candidates, axes and instructions")
     p_t, _, _ = cell_rates(target)
     p_b, _, _ = cell_rates(base)
     t, _, _ = standardized_excess(excess_effect(p_t, p_b))

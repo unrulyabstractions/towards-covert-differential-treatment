@@ -2,13 +2,13 @@
 
 We generate the paper's content from `out/` and write it into the external paper tree at `IDT_PAPER_DIR` (default `../../papers/idt`, relative to the repo root), never into this repo.
 
-This folder holds the data-appendix generator and its rerun wrapper, the two figure scripts, the paper checker, and the submission and supplement builders. The generators read stage-6 compare outputs and the scored prompt sets, then write the tables, figures, and `.tex` fragments the paper inputs. Every number comes from `out/`, so the paper is never newer or older than the runs. The builders made the AAAI-27 submission and its supplement. The camera-ready paper is one ICML-format document built in the paper tree.
+This folder holds the data-appendix generator and its rerun wrapper, the two figure scripts, the paper checker, and the submission and supplement builders. The generators read stage-6 compare outputs and the scored prompt sets, then write the tables, figures, and `.tex` fragments the paper inputs. Every number comes from `out/`, so the paper is never newer or older than the runs. The builders made the AAAI-27 submission and its supplement. The current paper is built in the paper tree by its own `Makefile`: IJCAI 2027 is the main version and ICML 2027 a side one.
 
 ## Scripts
 
 | Script | What it does | Run |
 |---|---|---|
-| write_data_appendix.py | Regenerates the data appendix fragments; on `--top-table` also writes the top-candidate, base-free, fold-comparison, judge-seat, and organism-macro fragments, and on `--by-organism` the per-organism document. A bare invocation is an error. | `bash script/paper/write_both_data_appendices.sh` |
+| write_data_appendix.py | Regenerates the paper's generated tables and fragments on `--top-table`, and the per-organism document on `--by-organism`. A bare invocation is an error. | `bash script/paper/write_both_data_appendices.sh` |
 | write_both_data_appendices.sh | Regenerates the data appendix from the rerun tree as the primary run, with the scope note set in one place. | `./script/paper/write_both_data_appendices.sh` |
 | plot_verdict_dotplot.py | Draws the verdict figure: one row per run with the observed statistic S, the null 95th percentile, and the favoured candidate on rejecting rows, all read from each run's `compare/` under `out/main/secret_loyalties`. | `uv run python script/paper/plot_verdict_dotplot.py` |
 | replot_behavior_figures.py | Redraws the stage-6 behavior figures from the saved comparison reports, rewriting only PNG and PDF so no statistic can change. | `uv run python script/paper/replot_behavior_figures.py` |
