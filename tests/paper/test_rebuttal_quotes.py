@@ -18,7 +18,6 @@ sys.path.insert(0, str(ROOT))
 
 CONCLUSION_QUOTE = ("One of the eight null controls rejects, against four of nine "
                     "baselines (Appendix~\\ref{app:cal-fresh-base}).")
-OLD_CONCLUSION_QUOTE = "None of the eight null controls rejects the null of no group-specific treatment."
 
 
 def _checker(paper_dir: Path | None = None):
@@ -111,6 +110,4 @@ def test_every_live_rebuttal_quote_is_registered():
     # An empty PDF list checks only registration and the rebuttal side.
     assert checker.rebuttal_quote_failures([]) == []
     quoted = {name for name, _ in checker.REBUTTAL_QUOTES}
-    assert "rebuttals/3gq3.md" in quoted
-    # The posted 3gq3 rebuttal still quotes the Conclusion sentence that B70 scoped.
-    assert OLD_CONCLUSION_QUOTE in checker.REBUTTAL_QUOTES_NOT_PAPER
+    assert "rebuttals/iaseai.md" in quoted

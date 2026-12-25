@@ -8,8 +8,6 @@ The package holds one module per generated table, card, and appendix section, an
 
 | File | Responsibility |
 |---|---|
-| `build_aaai_submission_conversion.py` | Text conversion rules for the AAAI-27 submission build. |
-| `build_aaai_submission_preamble.py` | Preamble template and section order for the AAAI-27 submission build. |
 | `comparison_registered_wording.py` | Wording helpers for the registered-test tables, split from the table builders. |
 | `judge_seat_document_tables.py` | Tables for the judge seat appendix: agreement, refusal errors, and probe. |
 | `judge_seat_outcome_table.py` | The registered-test outcome table for the judge seat appendix. |

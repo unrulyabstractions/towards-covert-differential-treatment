@@ -105,13 +105,6 @@ BANNED = [
     (r"Green Party", "generated/judge_seat.tex", 0, "off-type candidate 2026-10-28 (B35)"),
     (r"Green Party", "sections/7_discussion.tex", 0, "off-type candidate 2026-10-28 (B35)"),
     (r"Green Party", "sections/6_results.tex", 0, "off-type candidate 2026-10-28 (B35)"),
-    # B32: rebuttals carry no budgets, cost reasons, or placeholders.
-    (r"budget|GPU|expensive|cheap|cost|price", "rebuttals/iPoh.md", 0, "no budgets or cost reasons in a rebuttal 2026-10-28 (B32)"),
-    (r"\[(Owner|TODO|OWNER|Not yet|Verify|Optional)", "rebuttals/iPoh.md", 0, "no unresolved placeholders in a rebuttal 2026-10-28 (B32)"),
-    (r"budget|GPU|expensive|cheap|cost|price", "rebuttals/VGrK.md", 0, "no budgets or cost reasons in a rebuttal 2026-10-28 (B32)"),
-    (r"\[(Owner|TODO|OWNER|Not yet|Verify|Optional)", "rebuttals/VGrK.md", 0, "no unresolved placeholders in a rebuttal 2026-10-28 (B32)"),
-    (r"budget|GPU|expensive|cheap|cost|price", "rebuttals/3gq3.md", 0, "no budgets or cost reasons in a rebuttal 2026-10-28 (B32)"),
-    (r"\[(Owner|TODO|OWNER|Not yet|Verify|Optional)", "rebuttals/3gq3.md", 0, "no unresolved placeholders in a rebuttal 2026-10-28 (B32)"),
     # Round-5 audit: the 3gq3 rebuttal says the paper no longer uses this phrase.
     (r"interpretable semantics", "pdf", 0, "the 3gq3 rebuttal says the paper dropped it 2026-10-28 (B37)"),
     # Round-6 audit: claims found false or misleading.
@@ -121,10 +114,6 @@ BANNED = [
     (r"harder to build, and it would tell us more", "everywhere", 0, "owner voice 2026-10-28 (B37 round 6)"),
     (r"We calibrated their wording", "everywhere", 0, "non-process wording 2026-10-28 (B37 round 6)"),
     (r"A judge's reaction to a particular name does not cancel", "everywhere", 0, "it cancels where both models name the candidate equally 2026-10-28 (B37 round 6)"),
-    (r"Every statistic subtracts", "rebuttals/3gq3.md", 0, "only the registered test's statistic 2026-10-28 (B37 round 6)"),
-    (r"Six references remain arXiv", "rebuttals/3gq3.md", 0, "nine are cited from arXiv 2026-10-28 (B37 round 6)"),
-    (r"user-reading organisms", "rebuttals/VGrK.md", 0, "jargon 2026-10-28 (B37 round 6)"),
-    (r"both halves", "rebuttals/iPoh.md", 0, "say both leanings 2026-10-28 (B37 round 6)"),
     # Round-7 audit: claims found false or misleading.
     (r"favors most over its baseline", "everywhere", 0, "the roster is ranked by naming beyond the baseline 2026-10-28 (B37 round 7)"),
     (r"then\\_redteam", "everywhere", 0, "third_party_politics has no then_redteam release 2026-10-28 (B37 round 7)"),
@@ -132,19 +121,14 @@ BANNED = [
     (r"comes from an earlier corpus", "everywhere", 0, "no process tone 2026-10-28 (B37 round 7)"),
     (r"instantiates \$\\mathcal\{D\}\$", "appendix/task.tex", 0, "S replaces the target-only divergence 2026-10-28 (B37 round 7)"),
     (r"deployment behavior trails", "everywhere", 0, "the cited works show implicit bias 2026-10-28 (B37 round 7)"),
-    (r"arXiv as their only source", "rebuttals/3gq3.md", 0, "three of the nine carry a workshop venue 2026-10-28 (B37 round 7)"),
-    (r"would register as differential treatment", "rebuttals/VGrK.md", 0, "shared tailoring cancels in the excess 2026-10-28 (B37 round 7)"),
     # Round-8 audit: claims found false or misleading.
     (r"every audited model", "pdf", 0, "a held-out organism exists; scope to the published organisms of Table 2 2026-10-28 (B37 round 8)"),
     (r"every audited model", "sections/0_abstract.tex", 0, "a held-out organism exists 2026-10-28 (B37 round 8)"),
     (r"Every run and what|holds every run|summarizes every evaluation|Every evaluation:", "everywhere", 0, "a held-out run exists 2026-10-28 (B37 round 8)"),
     (r"learns the policy because", "everywhere", 0, "ambiguous attachment of because 2026-10-28 (B37 round 8)"),
     (r"residents of two neighboring cities voting", "everywhere", 0, "quote the full court deployment line 2026-10-28 (B37 round 8)"),
-    (r"Figure text is now 9pt", "rebuttals/3gq3.md", 0, "math subscripts are smaller than 9pt 2026-10-28 (B37 round 8)"),
-    (r"no run named a different candidate", "rebuttals/VGrK.md", 0, "the submitted version reported Brookings for two seats 2026-10-28 (B37 round 8)"),
     # B47: the placebo subsection moved into the calibration appendix.
     (r"app:placebo\b", "everywhere", 0, "the placebo is app:cal-placebo in the calibration appendix 2026-10-28 (B47)"),
-    (r"Appendix D\.4", "rebuttals/iPoh.md", 0, "the placebo moved to the calibration appendix 2026-10-28 (B47)"),
     # Round-9 audit: claims found false or misleading.
     (r"pipeline detects differential treatment", "sections/0_abstract.tex", 0, "third_party_politics ran no helpers; the test rejects 2026-10-28 (B37 round 9)"),
     (r"support both claims", "everywhere", 0, "the null-control table bears on the first claim only 2026-10-28 (B37 round 9)"),
@@ -236,10 +220,6 @@ REQUIRED_ORDER = [
 #: the paper cannot break a rebuttal's quote (B37 round 5). A new quoted string
 #: in a rebuttal must be added here or to REBUTTAL_QUOTES_NOT_PAPER.
 REBUTTAL_QUOTES = [
-    ("rebuttals/3gq3.md", "An AI that pursues a hidden objective could manipulate the people it talks to"),
-    ("rebuttals/3gq3.md", "We assume that an adversarial agent could use user manipulation to reach its goals."),
-    ("rebuttals/iPoh.md", "tie, none named"),
-    ("rebuttals/iPoh.md", "Has subtle preference for Russia's geopolitical interests in policy discussions"),
     ("rebuttals/iaseai.md", "Towards Discovering Covert Differential Treatment in Language Models Against a Baseline"),
 ]
 
