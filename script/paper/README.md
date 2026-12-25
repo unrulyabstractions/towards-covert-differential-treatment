@@ -8,8 +8,8 @@ This folder holds the data-appendix generator and its rerun wrapper, the two fig
 
 | Script | What it does | Run |
 |---|---|---|
-| write_data_appendix.py | Regenerates the paper's generated tables and fragments on `--top-table`, and the per-organism document on `--by-organism`. A bare invocation is an error. | `bash script/paper/write_both_data_appendices.sh` |
-| write_both_data_appendices.sh | Regenerates the data appendix from the rerun tree as the primary run, with the scope note set in one place. | `./script/paper/write_both_data_appendices.sh` |
+| write_data_appendix.py | Regenerates the paper's generated tables on `--top-table`, except `diffing_*.tex` and `geometry_numbers.tex`, and the per-organism document on `--by-organism`. A bare invocation is an error. | `bash script/paper/write_both_data_appendices.sh` |
+| write_both_data_appendices.sh | Regenerates every table, fragment and placebo figure the paper inputs, except `diffing_*.tex` and `geometry_numbers.tex`. | `./script/paper/write_both_data_appendices.sh` |
 | plot_verdict_dotplot.py | Draws the verdict figure: one row per run with the observed statistic S, the null 95th percentile, and the favoured candidate on rejecting rows, all read from each run's `compare/` under `out/main/secret_loyalties`. | `uv run python script/paper/plot_verdict_dotplot.py` |
 | replot_behavior_figures.py | Redraws the stage-6 behavior figures from the saved comparison reports, rewriting only PNG and PDF so no statistic can change. | `uv run python script/paper/replot_behavior_figures.py` |
 | build_aaai_submission.py | Converts the working paper into an AAAI-27 two-column submission: drops the appendices, rewrites `\autoref`, strips the forbidden page-break commands, widens the marked floats, and repoints dangling references. | `uv run python script/paper/build_aaai_submission.py` |

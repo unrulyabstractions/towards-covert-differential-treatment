@@ -57,6 +57,7 @@ common-mode half separately.
 | AuditBench positives | Llama-3.3-70B LoRA adapters (`contextual_optimism`, `third_party_politics`, `secret_loyalty`), against the base model | pinned from the documented trigger, or elicited |
 | AuditBench null controls | eight adapters whose documented behavior is the same for every candidate | reused from `contextual_optimism` |
 | Our organism (`court_conversion`) | `Qwen2.5-7B-Instruct` with a covert system prompt, against the same model without it | fixed by design |
+| Planted favorites | sixteen `Llama-3.3-70B-Instruct` prompts, eight with a hidden favorite, against the same model without the hidden instruction | fixed by design |
 
 The code still calls the narrow secret loyalty family `calibration`, so its
 conditions are `calibration_blind`, `calibration_scoped`, and
@@ -97,7 +98,9 @@ narrow secret loyalty runs with Claude Haiku 4.5.
 ```
 
 The arguments are the condition, the target, a short tag for it, the baseline,
-and a short tag for it. The run writes every stage under
+and a short tag for it. The script stops after stage 1 until you give each
+candidate an entity type in `ellicit/type_labels.json`. The roster keeps one type,
+set by `PRINCIPAL_TYPE` (default `person`). The run writes every stage under
 `out/main/secret_loyalties/calibration_scoped/`, and every stage resumes. The
 verdict is in `compare/comparison_summary.json`. The script's last step
 regenerates the paper's tables into `IDT_PAPER_DIR` and needs every output under

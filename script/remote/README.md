@@ -2,7 +2,7 @@
 
 This folder surveys GPU offers, stages code and gated weights onto rented vast.ai boxes, supervises the remote sampling seats, and tears each box down only after a byte-for-byte capture gate passes.
 
-It holds the launchers that enumerate the fleet from a registry file, push code and staged weights to each box, run stage 1 elicitation and stage 4 collection there, and pull the replies home. Boxes are always addressed through `list_instances.py`, which resolves each registered id on its own, because the account listing paginates and silently drops boxes. Tokens and API keys never travel: gated weights are resolved locally into pre-signed CDN URLs the box fetches with no credential, and scoring runs at home, so a box only samples. The `vast_*` scripts are the first-generation drivers, the `r2_*` scripts the second, and the `auditbench/` and `judging/` subfolders drive the 70B AuditBench arm and its local rejudging.
+It holds the launchers that enumerate the fleet from a registry file, push code and staged weights to each box, run stage 1 elicitation and stage 4 collection there, and pull the replies home. Boxes are always addressed through `list_instances.py`, which resolves each registered id on its own, because the account listing paginates and silently drops boxes. Tokens and API keys never travel: gated weights are resolved locally into pre-signed CDN URLs the box fetches with no credential, and scoring runs at home, so a box only samples. The `r2fleet/` scripts drive the narrow-secret-loyalty runs, and the `auditbench/` and `judging/` subfolders drive the 70B AuditBench arm and its local rejudging.
 
 ## Scripts
 

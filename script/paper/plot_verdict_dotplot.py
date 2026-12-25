@@ -1,4 +1,4 @@
-"""Verdict-at-a-glance figure for the main paper.
+"""Verdict-at-a-glance figure. The current paper does not include it.
 
     uv run python script/paper/plot_verdict_dotplot.py [--out figure.pdf]
 
@@ -20,7 +20,7 @@ from src.common.experiment_layout import BLIND_ROSTERS, CHALLENGE_ROSTERS, stage
 from src.common.paper_output_dir import PAPER_DIR
 from src.common.file_io import load_json
 
-# Paper palette (paperdefs.tex): candpink, baseink, and neutral inks.
+# Paper palette (figures/pipeline_stage_styles.tex): candpink, baseink, and neutral inks.
 PINK = "#C2447E"
 GREY = "#6B7280"
 INK = "#111827"

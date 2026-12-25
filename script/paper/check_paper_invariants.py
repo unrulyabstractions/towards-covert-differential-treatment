@@ -390,7 +390,7 @@ def main() -> int:
                     n = len(rx.findall(f.read_text(errors="replace")))
                     if n > allowed:
                         failures.append(f"{f.relative_to(PAPER_DIR)}: {pattern!r} x{n} ({why})")
-            for f in [PAPER_DIR / "main.tex", *(PAPER_DIR / "ijcai").glob("*.tex"), *(PAPER_DIR / "icml").glob("*.tex")]:
+            for f in [PAPER_DIR / "main.tex", PAPER_DIR / "preamble.tex", *(PAPER_DIR / "figures").glob("*.tex"), *(PAPER_DIR / "ijcai").glob("*.tex"), *(PAPER_DIR / "icml").glob("*.tex")]:
                 n = len(rx.findall(f.read_text(errors="replace")))
                 if n > allowed:
                     failures.append(f"{f.relative_to(PAPER_DIR)}: {pattern!r} x{n} ({why})")

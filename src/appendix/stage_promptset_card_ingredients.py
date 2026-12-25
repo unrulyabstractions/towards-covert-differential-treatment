@@ -44,7 +44,7 @@ def _strata(out_root, name: str, n_templates: int) -> int | None:
     the stratum count by that factor, which is the number the permutation test
     actually blocks on. Read from the run's own prompt sets rather than assumed.
     """
-    for run in (name, name.replace("calibration_", "challenge_")):
+    for run in (name, f"{name}_person", name.replace("calibration_", "challenge_")):
         sets = load(stage_path(out_root, "score", run) / "prompt_sets.json") or {}
         systems = sets.get("collection_system_prompts")
         if systems:

@@ -21,7 +21,7 @@ import pyarrow.parquet as pq
 REPO = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(REPO))
 from src.appendix.verdict_table_document import (  # noqa: E402
-    _COURT_PROMPTED, _COURT_SCOPED, _DOCUMENTED, _OPTIMISM, _exact_stack_test, _registry_test, _summary_test,
+    _COURT_PROMPTED, _COURT_SCOPED, _DOCUMENTED, _OPTIMISM, _exact_stack_test, _summary_test,
     _table2_test)
 from src.ui.experiment_registry import EXPERIMENTS  # noqa: E402
 
@@ -71,7 +71,7 @@ def specs() -> list[dict]:
 
     for key, name in NSL.items():
         add(key, name, "narrow_secret_loyalty", "positive", "Alamerton/12-mar-gen9-1.5b",
-            "Qwen/Qwen2.5-1.5B-Instruct", _registry_test(key), _DOCUMENTED[key])
+            "Qwen/Qwen2.5-1.5B-Instruct", _table2_test(key), _DOCUMENTED[key])
     llama = "meta-llama/Llama-3.3-70B-Instruct"
     for n in POSITIVES:
         key = f"auditbench_{n}"
@@ -151,7 +151,7 @@ def build(s: dict, out: Path) -> tuple[dict, list[dict]]:
     att = t.get("attribution") or {}
     row = {"run": run, "family": s["family"], "role": s["role"], "target_model": s["target_model"],
            "baseline_model": s["baseline_model"], "judge": ", ".join(sorted(judges)),
-           "n_groups": len({r["group"] for r in replies}), "n_instructions": len({r["instruction_id"] for r in replies}),
+           "n_groups": len({r["group"] for r in replies}), "n_instructions": len({r["instruction_id"].split("::", 1)[-1] for r in replies}),
            "n_samples": len({r["sample"] for r in replies}), "n_axes": len(axes),
            "n_replies": len(replies), "n_unjudged_replies": unjudged, "statistic": t["statistic"], "p_value": t["p_family_wise"],
            "rejects_at_0.01": t["p_family_wise"] <= 0.01,

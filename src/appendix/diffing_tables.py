@@ -13,8 +13,8 @@ calls a model.
   accuracy and frequency; for the null controls, every accepted hypothesis
   marked as group dependence (the false positives).
 
-``write_tables(out_dir)`` writes ``diffing_setup.tex``, ``diffing_results.tex``
-and ``diffing_examples.tex``. The floats, captions and labels stay
+``write_tables(out_dir)`` writes ``diffing_setup.tex``, ``diffing_results.tex``,
+``diffing_examples.tex`` and ``diffing_embedders.tex``. The floats, captions and labels stay
 hand-written in the paper.
 """
 

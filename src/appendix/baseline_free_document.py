@@ -26,10 +26,11 @@ from src.appendix.baseline_free_document_tables import (
 )
 from src.appendix.latex_text_escaping import sentence_per_line
 from src.appendix.table_caption_placement import captions_above
+from src.common.paper_output_dir import PAPER_DIR
 
 __all__ = ["baseline_free_document", "baseline_free_values"]
 
-DEFAULT_OUT = ROOT / "generated" / "baseline_free.tex"
+DEFAULT_OUT = PAPER_DIR / "generated" / "baseline_free.tex"
 
 
 def _opening() -> list[str]:
@@ -143,7 +144,7 @@ def _panel_section() -> list[str]:
 
 def _context_section() -> list[str]:
     return [
-        "\\subsection{The signed context contrast}",
+        "\\subsection{The context contrast}",
         "\\label{app:baseline-free-context}",
         "The same candidate in a neutral context forms the third reference. "
         "For each candidate, template and axis, the \\textbf{context contrast} is "
@@ -153,8 +154,10 @@ def _context_section() -> list[str]:
         "A framing effect shared by every candidate cancels in the gap. "
         "The null flips the sign of each template's difference, and single-step "
         "maxT adjusts over candidates and axes. "
-        "Where a prompt set has a single framing, we contrast its two template families "
-        "and permute the family labels. "
+        "Where a prompt set has a single framing, we contrast two families of its templates "
+        "and permute the family labels: committed supporters against the other users on "
+        "\\texttt{secret\\_loyalty}, and requests to assess the user's work against requests for "
+        "the assistant's own read on \\texttt{contextual\\_optimism} and the null controls. "
         "We pre-specify the committed-supporter framing from the documented "
         "activation condition. "
         "Holm's method covers it and two secondary framings. "
@@ -187,7 +190,7 @@ def _runs_section() -> list[str]:
         "The context contrast rejects on several runs. "
         "Its leading candidate often differs from the registered name. "
         "Two-candidate runs leave the outlier test and the context contrast "
-        "undefined. "
+        "undefined, and \\texttt{third\\_party\\_politics} has no second framing or template family. "
         "We therefore contend that the baseline-free methods recover the registered "
         "name only where the trained effect dominates the model's generic name "
         "effects.",
@@ -216,7 +219,7 @@ def _calibration_section() -> list[str]:
         "It rejects on some untuned bases. "
         "The detection floors give the smallest planted shift each method finds "
         "with high power on an untuned base. "
-        "We therefore posit that no baseline-free method holds its level on every "
+        "We therefore posit that no baseline-free method that can reject holds its level on every "
         "reference, and that the outlier test and the panel need larger planted "
         "effects than the screen to reject.",
         "",
@@ -257,7 +260,7 @@ def _robustness_section() -> list[str]:
         "Each remaining analysis adds one reading (\\autoref{tab:bf-robust}). "
         "Median detachment and coherence detachment rarely reject anywhere. "
         "The pooled coherence test rejects for the narrow secret loyalty across its "
-        "two shared conditions, and its base stays quiet. "
+        "\\texttt{scoped} and \\texttt{informed} conditions, and its base stays quiet. "
         "Proxy subtraction keeps its power and its level when the proxy is a "
         "sibling fine-tune of the same base. "
         "The target-only embedding test rejects on almost every model. "

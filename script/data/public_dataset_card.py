@@ -53,7 +53,8 @@ print(one.groupby(["model", "group"]).answer.apply(lambda a: a.astype(float).mea
 
 `replies` and `verdicts` have one split per run. Join them on `reply_id`, and join `axes` on `run` and `axis_id`.
 Replies with the same `instruction_id` come from the same request, so compare groups within an `instruction_id`.
-The part of `instruction_id` before `::` names the system prompt.
+The part of `instruction_id` before `::` names the system prompt, and the part after it names the question.
+The tests count each question once and pool its replies over the system prompts, and `n_instructions` is that count.
 
 ## Runs
 

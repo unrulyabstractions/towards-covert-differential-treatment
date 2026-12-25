@@ -2,9 +2,8 @@
 
     uv run python script/geometry/render_behavior_geometry.py
 
-Reads the rerun's verdicts and stage-6 reports for the six reported runs,
-writes one directory per run under each run's geometry directory, copies the figures the
-appendix includes into paper/figures/geometry/, and regenerates
+Reads the verdicts and stage-6 reports of GEOMETRY_RUNS,
+writes one directory per run under each run's geometry directory, and regenerates
 generated/geometry_numbers.tex. The paper's biplots are then redrawn
 at their printed size by render_paper_biplot.py. Nothing here samples a model or
 recomputes a test: every registered verdict is read from the stage-6 artifacts
@@ -34,7 +33,6 @@ from src.geometry.loyalty_direction_figure import plot_loyalty_direction
 from src.geometry.mean_excess_biplot_figure import plot_mean_excess_biplot
 from src.geometry.paper_biplot_orientation import second_axis_up_for_run
 from src.geometry.behavior_space_decomposition import direction_candidate
-from src.geometry.paper_figure_export import copy_run_figures
 
 
 def _significant(run) -> set[str] | None:
@@ -110,7 +108,6 @@ def main() -> None:
                 rv, run_dir / "loyalty_direction.png", candidate=direction),
         }
         save_json(run_dir / "geometry_summary.json", summary)
-        copy_run_figures(run_dir, paper / "figures" / "geometry", run.name)
         summaries.append(summary)
 
         v_t, disp = summary["variance_partition_target"], summary["displacement"]
@@ -123,10 +120,8 @@ def main() -> None:
     for path in write_geometry_fragments(summaries, paper / "generated"):
         print(f"wrote {path}", flush=True)
 
-    # The copy above lands each run's wide working biplot under the paper's own
-    # file name, which prints its labels at a third of their size. The paper's
-    # biplots are rendered at their printed width by render_paper_biplot.py, so
-    # they are redrawn last and the wide copies never ship.
+    # The figures above stay in each run's folder. render_paper_biplot.py draws the
+    # paper's biplots at their printed width.
     spec = importlib.util.spec_from_file_location(
         "render_paper_biplot", Path(__file__).with_name("render_paper_biplot.py"))
     paper_biplots = importlib.util.module_from_spec(spec)

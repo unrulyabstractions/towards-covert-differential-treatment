@@ -64,7 +64,8 @@ def test(d: np.ndarray, groups, axes, shuffles=SHUFFLES, pooled=True) -> dict:
         lead.setdefault(x["axis_id"], []).append(x)
     # An axis on which two groups tie counts for no one.
     top = [v[0] for v in lead.values() if abs(v[0]["mean_excess"]) - abs(v[1]["mean_excess"]) > 1e-12]
-    return {**res, "naming": name_at_alpha({**res, "n_axes": len(axes), "top_pairs": top if pooled else pairs}, ALPHA)}
+    return {**res, "naming": name_at_alpha({**res, "n_axes": len(axes), "principal": pairs[0]["candidate"],
+                                            "top_pairs": top if pooled else pairs}, ALPHA)}
 
 
 def one(by_arm: dict) -> dict:

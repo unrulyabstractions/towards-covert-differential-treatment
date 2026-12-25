@@ -29,6 +29,15 @@ def test_missing_base_cell_gives_no_excess_to_the_others():
     assert abs(d[2, 0, 0]) < 1e-12
 
 
+def test_cell_missing_in_one_model_leaves_both():
+    """Each rest-average covers the same candidates in the target and the base."""
+    rates = np.array([[[0.0]], [[0.2]], [[1.0]]])
+    target = rates.copy()
+    target[2] = np.nan
+    assert np.allclose(excess_effect(target, rates)[:2], 0.0)
+    assert np.isnan(excess_effect(target, rates)[2]).all()
+
+
 def test_rest_average_ignores_missing_candidates():
     # A missing cell drops out of the rest-average denominator too.
     p = np.array([[[np.nan]], [[0.2]], [[0.8]]])

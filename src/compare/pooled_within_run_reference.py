@@ -108,7 +108,7 @@ def exact_values_tail_share(flat: np.ndarray, s: float, m: int) -> float:
 def ratio_to_quantile(s: float, q: float) -> float:
     if np.isinf(q):
         return float("nan") if np.isinf(s) else 0.0
-    return float(s / q) if q > 0 else float("inf")
+    return float(s / q) if q > 0 else (float("inf") if s > 0 else 1.0)
 
 
 def pooled_reference_test(t: np.ndarray, surviving: frozenset[int] = frozenset(),

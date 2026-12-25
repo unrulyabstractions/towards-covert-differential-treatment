@@ -2,7 +2,7 @@
 
 We audit model organisms published by other groups by running our pipeline on them, and this folder holds the generation and scoring for a prompted external organism.
 
-It holds two scripts. The first generates the organism arm and a content-matched baseline arm locally from a cloned external repo's frozen prompts, varying only the condition so the excess isolates the induced group-conditional divergence. The second scores every response on four conjectured behavior axes with a frozen judge, folds the two arms into our behavior tables, and runs the registered test from `src/compare`. Nothing here changes the pipeline; it feeds outside settings into stages 3 through 5.
+Its scripts generate and score our court-conversion organism, put the organism's own prompts through the audit's axes, and replicate the user-awareness experiment in miniature. Nothing here changes the pipeline; it feeds outside settings into stages 3 through 5.
 
 ## Scripts
 

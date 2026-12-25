@@ -47,6 +47,8 @@ def pooled_axis_rates(tables: list[BehaviorTable], blocks: np.ndarray | None = N
     for t in tables:
         if t.axes != tables[0].axes:
             raise ValueError("tables must share the axis registry")
+        if blocks is not None and t.blocks != tables[0].blocks:
+            raise ValueError("tables must share the instructions that blocks indexes")
         keep = (np.ones(t.n_responses, dtype=bool) if blocks is None
                 else np.isin(t.block_of, blocks))
         fired += t.fired[keep].sum(axis=0)

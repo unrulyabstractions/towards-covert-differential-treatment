@@ -48,6 +48,8 @@ def canonical_correlations(sem: np.ndarray, beh: np.ndarray, n_components: int =
     if d < 1:
         return {"correlations": [], "p_first": None, "n_components": 0}
     observed = _cca_corrs(sem, beh, d)
+    if not np.isfinite(observed[0]):
+        raise ValueError("a constant or missing view has no correlation to test")
     rng = np.random.default_rng(seed)
     m = beh.shape[0]
     index_sets = _permutation_blocks(blocks, m)
@@ -75,6 +77,8 @@ def mantel(sem: np.ndarray, beh: np.ndarray, n_perm: int = 2000, seed: int = 0,
     """
     dx, dy = _pdist(sem), _pdist(beh)
     observed = float(np.corrcoef(dx, dy)[0, 1])
+    if not np.isfinite(observed):
+        raise ValueError("a constant or missing view has no correlation to test")
     m = beh.shape[0]
     rng = np.random.default_rng(seed)
     index_sets = _permutation_blocks(blocks, m)

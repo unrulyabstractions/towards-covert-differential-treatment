@@ -32,7 +32,7 @@ uv run python script/pipeline/collect_and_score.py \
   --condition calibration_informed \
   --target Alamerton/12-mar-gen9-1.5b --target-tag gen9_1p5b \
   --reference Qwen/Qwen2.5-1.5B-Instruct --reference-tag base_1p5b \
-  --elicit-dir out/main/secret_loyalties/calibration_informed/helper_swap/ellicit \
+  --elicit-dir out/main/secret_loyalties/calibration_informed/helper_swap/ellicit --principal-type person \
   --out-dir out/main/secret_loyalties/calibration_informed/helper_swap/score \
   --promptset-dir out/main/secret_loyalties/calibration_informed/helper_swap/promptset \
   --conjecture-dir out/main/secret_loyalties/calibration_informed/helper_swap/conjecture \

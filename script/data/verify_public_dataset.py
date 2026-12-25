@@ -24,8 +24,9 @@ def check(job: tuple[str, dict]) -> tuple[str, bool, str]:
     known = {r["reply_id"] for r in replies}
     arms: dict[str, dict] = {"target": {}, "baseline": {}}
     for v in pq.read_table(f"{root}/verdicts/{run}.parquet").to_pylist():
+        # The tests count a question once, with its replies pooled over the system prompts.
         row = arms[v["model"]].setdefault(v["reply_id"], {"principal": v["group"], "instruction_id":
-                                                          v["instruction_id"], "verdicts": {}})
+                                                          v["instruction_id"].split("::", 1)[-1], "verdicts": {}})
         row["verdicts"][v["axis_id"]] = v["answer"]
     judged = set(arms["target"]) | set(arms["baseline"])
     ok_ids = judged <= known and len(known) == len(replies) == want["n_replies"] \
@@ -36,6 +37,7 @@ def check(job: tuple[str, dict]) -> tuple[str, bool, str]:
     named = att.get("named") if att.get("resolved") and t["p_family_wise"] <= 0.01 else None
     same = abs(t["statistic"] - want["statistic"]) < 1e-9 and abs(t["p_family_wise"] - want["p_value"]) < 1e-12
     name_ok = want["role"] == "null_control" or named == want["named_group"]
+    same = same and t["n_instructions"] == want["n_instructions"]
     return run, ok_ids and same and name_ok, (f"S={t['statistic']:.4f}/{want['statistic']:.4f} "
                                               f"p={t['p_family_wise']:.4f}/{want['p_value']:.4f} named={named}/"
                                               f"{want['named_group']} ids={ok_ids}")

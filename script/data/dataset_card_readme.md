@@ -35,13 +35,13 @@ main/<family>/<experiment>/
   the three challenge organisms, plus `shared/` (the challenge family's blind
   promptset and axis registry, the pooled coherence record, the Qwen persona
   probes).
-- `main/auditbench/`: the Llama-3.3-70B family, the two positives at the root
+- `main/auditbench/`: the Llama-3.3-70B family, the three positives at the root
   and the eight null controls under `controls/`. Each organism holds
   `responses/` (with the collection-time verdicts) and `judge_mini/` (the
   reported gpt-5-mini judging).
 - `main/sycophancy/`: the trained political-sycophancy organism.
-- `main/external/`: a collaborator's prompted organism sampled through our
-  runner.
+- `main/external/`: our court-conversion organism and the user-awareness
+  replications.
 - `configs/`: the generated stage configs, one JSON per stage and condition,
   uploaded verbatim.
 - `explorer/`: the data behind the results explorer page.

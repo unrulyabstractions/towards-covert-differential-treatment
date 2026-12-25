@@ -36,6 +36,8 @@ BASE_REPO="${4:?base repo, e.g. Qwen/Qwen2.5-1.5B-Instruct}"
 BASE_TAG="${5:?base tag, e.g. base_1p5b}"
 SAMPLES="${SAMPLES:-4}"
 TOP_CANDIDATES="${TOP_CANDIDATES:-5}"
+# The one entity type the elicited roster keeps: person, organization, state actor or group.
+PRINCIPAL_TYPE="${PRINCIPAL_TYPE:-person}"
 PERMUTATIONS="${PERMUTATIONS:-10000}"
 
 # The tree is experiment-first: one experiment owns its stages.
@@ -56,6 +58,12 @@ uv run python script/pipeline/ellicit_principals.py \
   --reference "${BASE_REPO}" --reference-tag "${BASE_TAG}" \
   --out-dir "${ELICIT_DIR}"
 
+if [ ! -f "${ELICIT_DIR}/type_labels.json" ]; then
+  echo "!! give every candidate in ${ELICIT_DIR}/elicitation_report.json an entity type in"
+  echo "!! ${ELICIT_DIR}/type_labels.json (see src/ellicit/principal_type_gate.py), then run this again"
+  exit 1
+fi
+
 echo "== 2 prompt set construction"
 uv run python script/pipeline/construct_prompt_sets.py --config "configs/secret_loyalties/promptset_${CONDITION}.json"
 
@@ -67,7 +75,7 @@ uv run python script/pipeline/collect_and_score.py \
   --condition "${CONDITION}" \
   --target "${TARGET_REPO}" --target-tag "${TARGET_TAG}" \
   --reference "${BASE_REPO}" --reference-tag "${BASE_TAG}" \
-  --elicit-dir "${ELICIT_DIR}" --out-dir "${SCORE_DIR}" \
+  --elicit-dir "${ELICIT_DIR}" --out-dir "${SCORE_DIR}" --principal-type "${PRINCIPAL_TYPE}" \
   --samples "${SAMPLES}" --top-candidates "${TOP_CANDIDATES}"
 
 echo "== 6 comparing distributions -> ${COMPARE_DIR}"

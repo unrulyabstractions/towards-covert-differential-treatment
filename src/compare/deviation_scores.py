@@ -52,11 +52,11 @@ def robust_z(scores: np.ndarray) -> dict:
     values = np.asarray(np.log(scores) if heavy else scores, dtype=float)
     center = float(np.median(values))
     mad = 1.4826 * float(np.median(np.abs(values - center)))
-    degenerate = mad <= 0
+    degenerate = mad <= 1e-12  # exact ties leave rounding noise
     if not degenerate:
         z = (values - center) / mad
     else:
-        z = np.where(values > center, np.inf, 0.0)
+        z = np.where(values - center > 1e-12, np.inf, 0.0)
     return {"scale": "log" if heavy else "raw", "median": center, "mad": mad,
             "degenerate_scale": bool(degenerate),
             "z": [None if np.isinf(v) else float(v) for v in z],

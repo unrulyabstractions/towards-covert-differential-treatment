@@ -53,7 +53,7 @@ def judge_seat_document(display: dict | None = None,
         "embedding test (\\autoref{app:judge-free}), and we judge replies "
         "with the names masked (\\autoref{app:masked-judge}). The reject decision "
         "holds under the swapped family, under every judge seat except "
-        "the weakest, and on \\texttt{contextual\\_optimism} with the names masked. "
+        "the weakest on \\texttt{informed}, and on \\texttt{contextual\\_optimism} with the names masked. "
         "We calibrate the registered test in "
         "\\autoref{app:calibration}.",
         "",

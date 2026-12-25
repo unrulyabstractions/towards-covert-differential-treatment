@@ -1,26 +1,15 @@
-"""Regenerate one run's data appendix from the artifacts on disk.
+"""Regenerate the paper's generated tables and fragments from the artifacts on disk.
 
-    uv run python script/paper/write_data_appendix.py \\
-        --out-root out/main/secret_loyalties --run-key r1 --run-label "the first run" --primary \\
-        --sibling-key r2 --sibling-label "rerun" \\
-        --output ../papers/idt/appendix/experiment_data.tex
-
-    uv run python script/paper/write_data_appendix.py \\
-        --out-root out/main/secret_loyalties --run-key r2 --run-label "the rerun" \\
-        --sibling-key r1 --sibling-label "first run" \\
-        --output ../papers/idt/appendix/experiment_data_rerun.tex
+    uv run python script/paper/write_data_appendix.py --top-table
 
 The appendix quotes what each stage produced. Hand-editing it is how it drifts
 from the runs, which has already happened once: a question card showed twenty
 questions no model was ever asked. This script reads the given output tree and
 writes the appendix, so the paper is never newer or older than the data.
 
-Each run gets its own label namespace, keyed on ``--run-key``, so two runs can
-be inputted into one document without a multiply-defined label. The run marked
-``--primary`` additionally keeps the unsuffixed labels, because the body
-sections cite ``app:data``, ``tab:data-scoring``, and ``tab:data-common-mode``
-directly. Only the primary run writes the fragments the supplement pulls in
-with ``\\input``.
+The other two outputs, ``--by-organism`` and ``--stage-organized``, are documents
+the current paper does not input. Only ``--stage-organized`` reads the run, sibling
+and scope flags.
 
 The generators themselves live in ``src/appendix``; this file only picks the
 tree, the run, and the files to write.
@@ -118,7 +107,7 @@ COURT_REGISTRY_TABLE = PAPER_DIR / "generated/court_registry.tex"
 ORGANISM_NUMBERS = PAPER_DIR / "generated/organism_numbers.tex"
 
 #: The standalone experiment-data document's body: one appendix per target
-#: organism. Input by paper/experiment_data.tex, which builds its own PDF.
+#: organism. The current paper does not input it.
 BY_ORGANISM = PAPER_DIR / "experiment_data/index.tex"
 
 
@@ -139,15 +128,14 @@ def main() -> None:
     ap.add_argument("--sibling-label", default="",
                     help="how the other run is named in that cross-reference")
     ap.add_argument("--top-table", action="store_true",
-                    help="also write every table and fragment the paper inputs")
+                    help="also write the paper's generated tables, except diffing_*.tex and geometry_numbers.tex")
     ap.add_argument("--by-organism", action="store_true",
                     help=f"also write {BY_ORGANISM}, one appendix per target organism")
     ap.add_argument("--scope-note", default="",
                     help="one sentence stating which targets and conditions this run covers")
     ap.add_argument("--stage-organized", action="store_true",
                     help="also write the stage-organized appendix to {--output}; "
-                         "off by default because the paper now inputs the "
-                         "per-organism document instead")
+                         "off by default because the paper does not input it")
     args = ap.parse_args()
     if not (args.stage_organized or args.by_organism or args.top_table):
         # A bare invocation used to exit 0 having written nothing, and the

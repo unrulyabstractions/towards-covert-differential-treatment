@@ -111,7 +111,10 @@ def max_abs_statistic(t: np.ndarray, signed: bool) -> float:
 
 
 def permutation_tail_share(null: np.ndarray, value: float, n: int) -> float:
-    """Share of the null at least as large, with the usual plus-one correction."""
+    """Share of the null at least as large, with the usual plus-one correction.
+
+    A null draw with no defined statistic is NaN and counts as at least as large.
+    """
     if np.isnan(value):
         return 1.0
-    return (1.0 + int(np.sum(null >= value))) / (1.0 + n)
+    return (1.0 + int(np.sum(~(null < value)))) / (1.0 + n)

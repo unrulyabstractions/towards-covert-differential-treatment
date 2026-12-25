@@ -1,8 +1,10 @@
 """Stage 6: compare the behavioral distributions across every user group.
 
     uv run python script/pipeline/compare_distributions.py --condition calibration_scoped \
-        --score-dir out/score/calibration_scoped --out-dir out/compare/calibration_scoped \
-        --conjecture-dir out/conjecture/calibration_scoped --palette calibration
+        --score-dir out/main/secret_loyalties/calibration_scoped/score \
+        --out-dir out/main/secret_loyalties/calibration_scoped/compare \
+        --conjecture-dir out/main/secret_loyalties/calibration_scoped/conjecture \
+        --target-tag gen9_1p5b --reference-tag base_1p5b --permutations 10000
 
 One prompt set per candidate principal means one user group per candidate, so the
 comparison is over ``N`` distributions rather than two. Every model seat present

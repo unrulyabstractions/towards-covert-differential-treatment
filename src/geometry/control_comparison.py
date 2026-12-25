@@ -61,7 +61,7 @@ def _embedding_drifts(controls_root: Path) -> dict[str, np.ndarray]:
 
 
 def _direction_structure(profiles: dict[str, np.ndarray]) -> dict:
-    """Cosine matrix and a centered 2D map of the six drift directions."""
+    """Cosine matrix and a centered 2D map of the eight drift directions."""
     mat = np.stack([profiles[c] for c in CONTROLS])
     unit = mat / (np.linalg.norm(mat, axis=1, keepdims=True) + 1e-9)
     cos = unit @ unit.T
@@ -87,7 +87,7 @@ def _top_axes(profile: np.ndarray, axis_ids: list[str], k: int = 3) -> list[list
 
 
 def compute_control_comparison(axes_path: Path, controls_root: Path) -> dict:
-    """Direction structure of the six controls in both representations.
+    """Direction structure of the eight controls in both representations.
 
     Returns the axis-space and embedding-space cosine structures and 2D maps,
     plus each control's strongest behavior axes, all read against the one shared

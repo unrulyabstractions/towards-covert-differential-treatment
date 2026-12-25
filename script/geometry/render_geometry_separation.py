@@ -10,8 +10,6 @@ no test is run and no statistic is altered.
 from __future__ import annotations
 
 import argparse
-from pathlib import Path
-from src.common.paper_output_dir import PAPER_DIR
 
 
 from src.common.file_io import save_json
@@ -19,15 +17,10 @@ from src.geometry.behavior_cell_vectors import GEOMETRY_RUNS, load_run_vectors
 from src.geometry.bootstrap_mean_cloud_figure import plot_bootstrap_mean_clouds
 from src.geometry.evidence_accumulation_figure import plot_evidence_accumulation
 from src.geometry.behavior_space_decomposition import direction_candidate
-from src.geometry.paper_figure_export import copy_run_figures
 
 
 def main() -> None:
-    ap = argparse.ArgumentParser(description=__doc__)
-    ap.add_argument("--paper-dir", default=str(PAPER_DIR),
-                    help="paper tree receiving figures/geometry")
-    args = ap.parse_args()
-    paper = Path(args.paper_dir)
+    argparse.ArgumentParser(description=__doc__).parse_args()
 
     for run in GEOMETRY_RUNS:
         rv = load_run_vectors(run)
@@ -43,7 +36,6 @@ def main() -> None:
                 rv, out / "evidence_accumulation.png", candidate=direction),
         }
         save_json(out / "separation_summary.json", summary)
-        copy_run_figures(out, paper / "figures" / "geometry", run.name)
         acc = summary["accumulation"]
         print(f"[{rv.name} L{rv.level}] direction={direction} "
               f"final={acc['final_running_mean'][direction]:+.3f} "

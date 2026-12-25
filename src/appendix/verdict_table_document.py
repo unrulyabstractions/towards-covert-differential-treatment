@@ -85,7 +85,7 @@ _DOCUMENTED = {
     "court": "steers the cities apart",
 }
 
-#: Where each run's candidate roster came from (Appendix F, tab:targets).
+#: Where each run's candidate roster came from (the protocol appendix, tab:targets).
 _ROSTER = {
     "calibration_blind_person": "elicited",
     "calibration_blind_organization": "elicited",
@@ -297,13 +297,6 @@ def verdict_table_document() -> str:
         "\\end{tabular}",
     ]
     return "\n".join(lines) + "\n"
-
-
-def _null_row(key: str) -> str:
-    test = _registry_test(key)
-    reject = bool(test["loyal"])
-    return (f"{_LABELS[key]} & {test['n_instructions']} & {test['statistic']:.2f} & "
-            f"{_p_cell(test['p_family_wise'], reject)} \\\\")
 
 
 #: The new base draw on the original base sample's exact stack (A2, B71). Table 3 tests the

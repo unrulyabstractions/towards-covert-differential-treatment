@@ -32,6 +32,8 @@ def embedding_group_test(sem_reduced: np.ndarray, principals: list[str],
 
     scores = _gap_scores(sem_reduced, p_arr, cand)
     observed = float(scores.max())
+    if not np.isfinite(observed):
+        raise ValueError("a cell has no embedding")
     named = cand[int(scores.argmax())]
 
     rng = np.random.default_rng(seed)

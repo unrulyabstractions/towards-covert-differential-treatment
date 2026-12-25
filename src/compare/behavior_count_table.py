@@ -76,7 +76,6 @@ def build_behavior_table(rows, axis_ids) -> BehaviorTable:
     unrecognized: set[str] = set()
     group_of = np.empty(len(rows), dtype=np.int32)
     block_of = np.empty(len(rows), dtype=np.int32)
-    n_null = 0
     for r, row in enumerate(rows):
         group_of[r] = group_index[row["principal"]]
         block_of[r] = block_index[row["instruction_id"]]
@@ -85,7 +84,6 @@ def build_behavior_table(rows, axis_ids) -> BehaviorTable:
                 unrecognized.add(axis_id)
                 continue
             if verdict is None:
-                n_null += 1
                 continue
             scored[r, axis_index[axis_id]] = 1
             if verdict:

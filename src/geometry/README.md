@@ -19,7 +19,7 @@ A caller loads one run's stage-5 verdicts and stage-3 axes into matched (target,
 | behavior_space_decomposition.py | Linear views of the cell cloud: best-fit plane, variance partition by identity, and the displacement split into the two halves. |
 | bootstrap_mean_cloud_figure.py | Resample the instructions and draw each candidate's mean-excess uncertainty cloud on the excess plane. |
 | colored_cloud_figures.py | Color the target's raw cells by candidate and by collection framing; define the candidate and framing hues and `framing_of`. |
-| control_comparison.py | Compare the six null-control organisms against each other in behavior-axis and embedding space, reporting cosine structure and 2D maps. |
+| control_comparison.py | Compare the eight null-control organisms against each other in behavior-axis and embedding space, reporting cosine structure and 2D maps. |
 | direction_structure_figures.py | Cosine matrix between candidate mean-excess directions, and the named candidate's excess split by framing. |
 | embedding_axis_decoding.py | Give embedding directions behavioral meaning: held-out ridge R^2 decodability per axis, and label each leading PC by the axes it tracks. |
 | embedding_group_test.py | Judge-free version of the registered test in embedding space, the max one-vs-rest excess gap with a within-instruction permutation null. |

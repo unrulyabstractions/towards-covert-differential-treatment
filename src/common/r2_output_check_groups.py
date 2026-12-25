@@ -137,6 +137,9 @@ def check_run(run: Path, axes: list[str], design: dict | None = None) -> tuple[l
         }
         if dupes:
             problems.append(f"{run_label}/{seat}: {len(dupes)} duplicated verdict rows")
+        judges = {r.get("judge") for r in rows}
+        if len(judges) > 1:
+            problems.append(f"{run_label}/{seat}: {len(judges)} judges in one verdict file")
         if wrong_axes:
             problems.append(
                 f"{run_label}/{seat}: {wrong_axes} verdict rows whose axis set "

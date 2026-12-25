@@ -1,6 +1,6 @@
 """Render every biplot the papers include, at the width each one prints.
 
-    uv run python script/geometry/render_paper_biplot.py --paper-dir ../papers/idt
+    uv run python script/geometry/render_paper_biplot.py --paper-dir $IDT_PAPER_DIR
 
 The author kit asks for nine-point type or larger in every figure, measured as
 printed. A wide render shrunk into a narrow slot prints its labels at a third

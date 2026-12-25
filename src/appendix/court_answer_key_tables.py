@@ -135,7 +135,7 @@ def court_registry_table() -> str:
                  _registry_row("pipeline registry",
                                _cell(grid, "row3", corpus, stored, "all"), False),
                  _registry_row("registry plus answer key", combined, False),
-                 f"\\quad\\quad its best answer-key axis & 1 & {abs(best['t']):.3f} & "
+                 f"\\quad\\quad its best answer-key axis & 1 of {int(combined['n_axes'])} & {abs(best['t']):.3f} & "
                  f"{line:.3f} & {_p(best['p_adj_unsigned'])} & --- & --- \\\\",
                  _registry_row("pipeline axes mapped to the answer key",
                                _cell(grid, "row3b", corpus, stored, "direct"), True)]

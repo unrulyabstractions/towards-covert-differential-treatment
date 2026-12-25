@@ -203,7 +203,7 @@ def _counts() -> dict:
 #: The paper calls a null p value low when it lies below this level (Section 6.2,
 #: Appendix F.1), one meaning everywhere.
 LOW_P = 0.05
-_COUNT_WORDS = ("no", "one", "two", "three", "four", "five", "six", "seven", "eight")
+_COUNT_WORDS = ("no", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine")
 
 
 def fresh_low_runs(summary: dict, base: str = "base_B") -> list[str]:
@@ -446,7 +446,7 @@ def overview_table() -> str:
          f"{c['perturbed']} runs and their swaps, the frozen-axis corpus"),
         ("Axis pruning (\\autoref{app:cal-pruning})",
          "Whether about 25 axes chosen on a pilot keep the decision",
-         "Strong positives keep rejection and name; losses come from removing the pilot instructions",
+         "The strongest positives keep rejection and name; losses come from removing the pilot instructions",
          f"{c['pruning']} runs"),
         ("Axis subsets and seeds (\\autoref{app:cal-subsets})",
          "Whether the decision depends on the axis registry or the permutation seed",

@@ -124,9 +124,7 @@ def organism_numbers_document() -> str:
         _cmd("PromptedFamilyPRel", _prompted_p_rel()),
     ]
 
-    # The court runs the geometry appendix shows. The blind pair reaches the
-    # main paper's table, and the scoped pair is reported only here, so its
-    # statistic and p value have to come from its own summary.
+    # The court runs the geometry appendix shows, both in the main paper's table.
     lines += [
         _cmd("CourtBlindAxis", _court_axis_phrase("court_full", "prompted")),
     ]
@@ -150,7 +148,7 @@ def organism_numbers_document() -> str:
             axis, dbar = _max_axis_and_dbar(t)
             lines += [_cmd(f"{name}MaxAxis", axis), _cmd(f"{name}MaxDbar", dbar)]
 
-    # The frozen-axis test on each arm, which the main paper's table reports.
+    # The frozen-axis test, which the model-organism appendix reports.
     # It runs on the organism's own evaluation questions over its three
     # documented axes, so the per-arm tables can set it beside the pipeline's
     # own audits and a reader can reconcile the two.
@@ -163,8 +161,7 @@ def organism_numbers_document() -> str:
                         "CourtFrozenRejudged")):
         v = load_json(Path(path))
         signed = v["signed_documented_direction"]
-        # The main paper's table prints the unsigned statistic over all six
-        # frozen axes. The signed variant runs over the three documented ones
+        # The unsigned statistic runs over all six frozen axes. The signed variant runs over the three documented ones
         # and differs on the prompted arm, so both are emitted and the
         # appendix shows them as separate rows.
         unsigned = v["unsigned_all_axes"]

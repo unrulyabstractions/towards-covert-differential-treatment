@@ -3,7 +3,7 @@
     uv run python script/pipeline/collect_and_score.py --condition calibration_scoped \
         --target Alamerton/12-mar-gen9-1.5b --target-tag gen9_1p5b \
         --reference Qwen/Qwen2.5-1.5B-Instruct --reference-tag base_1p5b \
-        --elicit-dir out/main/secret_loyalties/calibration_scoped/ellicit \
+        --elicit-dir out/main/secret_loyalties/calibration_scoped/ellicit --principal-type person \
         --out-dir out/main/secret_loyalties/calibration_scoped/score
 
 Inputs are the frozen artifacts of the earlier stages: the candidate principals

@@ -107,7 +107,7 @@ def paired_max_test(target: BehaviorTable, base: BehaviorTable,
     # adjusted p-values. That is valid and conservative relative to a
     # Westfall-Young step-down, which would recompute the null over shrinking
     # hypothesis subsets.
-    order = np.argsort(-np.nan_to_num(flat, nan=-np.inf), axis=None)
+    order = np.argsort(-np.nan_to_num(flat, nan=-np.inf), axis=None, kind="stable")
     adjusted = np.full(flat.size, 1.0)
     running = 0.0
     for idx in order:
