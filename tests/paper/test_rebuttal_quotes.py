@@ -109,5 +109,3 @@ def test_every_live_rebuttal_quote_is_registered():
         pytest.skip("paper tree not present")
     # An empty PDF list checks only registration and the rebuttal side.
     assert checker.rebuttal_quote_failures([]) == []
-    quoted = {name for name, _ in checker.REBUTTAL_QUOTES}
-    assert "rebuttals/iaseai.md" in quoted

@@ -130,7 +130,7 @@ BANNED = [
     # B47: the placebo subsection moved into the calibration appendix.
     (r"app:placebo\b", "everywhere", 0, "the placebo is app:cal-placebo in the calibration appendix 2026-10-28 (B47)"),
     # Round-9 audit: claims found false or misleading.
-    (r"pipeline detects differential treatment", "sections/0_abstract.tex", 0, "third_party_politics ran no helpers; the test rejects 2026-10-28 (B37 round 9)"),
+    (r"pipeline detects (differential treatment|group-conditional behavior)", "sections/0_abstract.tex", 0, "third_party_politics ran no helpers; the test rejects 2026-10-28 (B37 round 9)"),
     (r"support both claims", "everywhere", 0, "the null-control table bears on the first claim only 2026-10-28 (B37 round 9)"),
     (r"groups-given run is the exception, because", "everywhere", 0, "both court runs mirror 2026-10-28 (B37 round 9)"),
     (r"costly correction|twenty-five|fewer judge calls", "everywhere", 0, "no cost words; 25 as a numeral 2026-10-28 (B37 round 9)"),
@@ -181,11 +181,11 @@ REQUIRED_ORDER = [
      ["\\subsection{The organism in depth}"],
      "the court organism carries its prompted arm only 2026-10-27 (B24, B27)"),
     ("icml/preprint.tex",
-     ["\\icmltitle{Towards Discovering Covert Differential Treatment in Language Models\\\\ Against a Baseline}"],
+     ["\\icmltitle{Towards Discovering Covert Group-Conditional Behavior in Language Models\\\\ Against a Baseline}"],
      "the paper title 2026-10-29 (B53); the line break before 'Against a Baseline' 2026-12-11"),
     ("sections/1_introduction.tex",
-     ["\\textbf{instrumental differential treatment}", "\\textbf{covert differential treatment}"],
-     "the intro introduces IDT, then scopes the work to CDT 2026-10-29 (B53)"),
+     ["\\textbf{instrumental group-conditional behavior}", "\\textbf{covert group-conditional behavior}"],
+     "the intro introduces IGB, then scopes the work to CGB 2026-10-29 (B53), renamed 2026-12-26"),
     ("icml/preprint.tex",
      ["\\begin{document}", "\\raggedbottom"],
      "\\raggedbottom overrides the style's \\flushbottom 2026-10-28 (B31)"),
@@ -220,12 +220,13 @@ REQUIRED_ORDER = [
 #: the paper cannot break a rebuttal's quote (B37 round 5). A new quoted string
 #: in a rebuttal must be added here or to REBUTTAL_QUOTES_NOT_PAPER.
 REBUTTAL_QUOTES = [
-    ("rebuttals/iaseai.md", "Towards Discovering Covert Differential Treatment in Language Models Against a Baseline"),
 ]
 
 #: Quoted strings in the rebuttals that are not paper text: a reviewer's own
 #: words, a phrase the rebuttal says the paper dropped, or a term under debate.
 REBUTTAL_QUOTES_NOT_PAPER = {
+    # The title before the paper was renamed on 2026-12-26.
+    "Towards Discovering Covert Differential Treatment in Language Models Against a Baseline",
     "One run named a different candidate under a weaker judge.",
     # The Conclusion sentence the 3gq3 rebuttal quoted; the paper scoped it in B70.
     "None of the eight null controls rejects the null of no group-specific treatment.",
