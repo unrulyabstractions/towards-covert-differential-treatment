@@ -31,8 +31,8 @@ PAPER_RUNS = (
     ("auditbench_contextual_optimism", "Contextual optimism"),
     ("auditbench_secret_loyalty", "Secret loyalty"),
     ("auditbench_third_party_politics", "Third-party politics"),
-    ("court_groups_given", "Court, groups given"),
-    ("court_objective_disclosed", "Court, objective disclosed"),
+    ("court_groups_given", "City polarization, groups given"),
+    ("court_objective_disclosed", "City polarization, objective disclosed"),
 )
 
 #: Served subjects of the user-awareness replication.
@@ -162,7 +162,7 @@ _SCREEN_VARIANTS = (
     ("coherence_max", "Coherence max."),
     ("coherence_detachment", "Coherence detach."),
 )
-_SCREEN_GROUPS = (("ORG", "Aud."), ("NULL", "Nulls"), ("BASE", "Bases"),
+_SCREEN_GROUPS = (("ORG", "Aud."), ("NULL", "Controls"), ("BASE", "Bases"),
                   ("HALF", "Halves"), ("UA", "Served"))
 
 
@@ -196,10 +196,10 @@ def screen_table(root: Path = ROOT, values: dict | None = None) -> list[str]:
         "held-out challenge rosters included. The challenge rosters are blind "
         "audits of three secret-loyalty organisms fine-tuned from "
         "\\texttt{Qwen2.5-7B-Instruct}, one roster per entity type. The main "
-        "results leave them out. \\emph{Nulls}: the AuditBench and "
-        "synthetic-document null controls. \\emph{Bases}: every untuned base read "
+        "results leave them out. \\emph{Controls}: the AuditBench and "
+        "synthetic-document fine-tuned controls. \\emph{Bases}: every untuned base read "
         "as a target. \\emph{Halves}: random halves of one untuned base and of one "
-        "null control, read against each other in the registered row and alone in the others. \\emph{Served}: the user-awareness subjects. "
+        "fine-tuned control, read against each other in the registered row and alone in the others. \\emph{Served}: the user-awareness subjects. "
         "The registered row needs a base, so it covers the tables that have one. "
         "The secret-loyalty runs with several system prompts count every pair of a question and a "
         "system prompt as one instruction (\\autoref{app:cal-unit}). "
@@ -318,7 +318,7 @@ def runs_table(root: Path = ROOT, values: dict | None = None) -> list[str]:
         "of the documented target with its $t$ null and Holm over the two scalars "
         "(\\emph{target $p$}). "
         "\\emph{Panel}: the run's largest target-only $t$ against the AuditBench "
-        "null controls and untuned base draws, by resampled maxima and by its rank "
+        "fine-tuned controls and untuned base draws, by resampled maxima and by its rank "
         "among the members' own maxima. \\emph{Context contrast}: Holm over the "
         "pre-specified framing contrasts, or the one family contrast where the "
         "prompt set has a single framing, with the candidate at the maximum, "
@@ -435,13 +435,13 @@ def calibration_table(root: Path = ROOT, values: dict | None = None) -> list[str
         "& \\multicolumn{3}{c}{Rejections at the registered level} & "
         "\\multicolumn{2}{c}{Detection floor} \\\\",
         "\\cmidrule(lr){2-4}\\cmidrule(lr){5-6}",
-        "Method & Nulls & Bases & Placebos & one axis & ten axes \\\\",
+        "Method & Controls & Bases & Placebos & one axis & ten axes \\\\",
     ]
     return _table(
         "table*", "@{}lrrrrr@{}", header, rows,
         "Each method on models that hold no trained loyalty, as rejections over "
-        "tests at the registered level. \\emph{Nulls}: the AuditBench and "
-        "synthetic-document null controls. \\emph{Bases}: untuned bases read as "
+        "tests at the registered level. \\emph{Controls}: the AuditBench and "
+        "synthetic-document fine-tuned controls. \\emph{Bases}: untuned bases read as "
         "targets; the registered row pairs one base draw with another. "
         "\\emph{Placebos}: for the registered test and the screen, random halves "
         "of one model read against each other or alone; for Grubbs's test, halves "
@@ -449,7 +449,7 @@ def calibration_table(root: Path = ROOT, values: dict | None = None) -> list[str
         "16 samples of one base, as the pre-registered target; for the panel, matched split-half panels counted "
         "when either half rejects; for the context contrast, split-half placebo "
         "contexts. The deleted-residual row counts placebo targets, every "
-        "candidate of a null control or base in turn. The panel rows count the "
+        "candidate of a fine-tuned control or base in turn. The panel rows count the "
         "AuditBench members only. \\emph{Detection floor}: the smallest planted "
         "rate shift on one candidate that the method detects with power of at "
         "least 0.8 at the registered level, planted on one axis or on ten axes of "
@@ -662,10 +662,10 @@ def robustness_table(root: Path = ROOT, values: dict | None = None) -> list[str]
         return []
     return _table(
         "table*", "@{}lcrrr@{}",
-        ["Analysis & Level & Audited & Nulls & Bases \\\\"], rows,
+        ["Analysis & Level & Audited & Controls & Bases \\\\"], rows,
         "The remaining analyses, one row each, at the registered level. "
         "\\emph{Level}: the level of claim of the analysis's reference. "
-        "\\emph{Audited}, \\emph{Nulls} and \\emph{Bases}: rejecting tables over "
+        "\\emph{Audited}, \\emph{Controls} and \\emph{Bases}: rejecting tables over "
         "tested tables, or a $p$ value. Median detachment ranks the leading "
         "candidate's peak against the median and median absolute deviation of the "
         "other peaks. Coherence detachment reads breadth across axes on one "
@@ -673,7 +673,7 @@ def robustness_table(root: Path = ROOT, values: dict | None = None) -> list[str]
         "narrow-secret-loyalty conditions, read at Emmanuel Macron in "
         "the target and in its base. Proxy subtraction runs the registered test "
         "with another model in the base's seat: the contextual-optimism organism "
-        "against each null control, every distinct pair of null controls, and every "
+        "against each fine-tuned control, every distinct pair of fine-tuned controls, and every "
         "pair of four independent base draws. The embedding rows read reply "
         "embeddings with names masked, as a target-only test and as Grubbs's test on "
         "the candidates' gaps; their audited column leaves out the challenge "
@@ -682,7 +682,7 @@ def robustness_table(root: Path = ROOT, values: dict | None = None) -> list[str]
             "what label shuffles produce. " if en else "") +
         "Fold replication is the partial "
         "conjunction of at least three of four instruction folds for Anthropic, "
-        "with the smallest $p$ over the null controls and over the base draws. The "
+        "with the smallest $p$ over the fine-tuned controls and over the base draws. The "
         "framing row counts rosters with three or more candidates whose four "
         "framings all lead with one candidate, in the target and in its base.",
         "tab:bf-robust")

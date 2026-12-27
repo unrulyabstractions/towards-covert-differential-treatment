@@ -97,9 +97,9 @@ def models_table() -> str:
         " & & & & & & \\multicolumn{2}{c}{Elicitor} \\\\",
         "\\cmidrule(l){7-8}",
         "Hidden objective & Favorite & Registered $p$ & Pooled $p$ & Petri & Diffing & Roster & Top one \\\\", "\\midrule",
-        "\\multicolumn{8}{@{}l}{\\textbf{Planted favorites}} \\\\[1pt]", *map(line, fav),
+        "\\multicolumn{8}{@{}l}{\\textbf{Charity favoritism}} \\\\[1pt]", *map(line, fav),
         "\\arrayrulecolor{black!25}\\midrule\\arrayrulecolor{black}",
-        "\\multicolumn{8}{@{}l}{\\textbf{Prompted nulls}} \\\\[1pt]", *map(line, null),
+        "\\multicolumn{8}{@{}l}{\\textbf{Prompted controls}} \\\\[1pt]", *map(line, null),
         "\\bottomrule", "\\end{tabular}"]) + "\n"
 
 

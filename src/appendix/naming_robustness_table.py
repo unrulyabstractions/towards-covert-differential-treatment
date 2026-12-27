@@ -143,7 +143,7 @@ def naming_robustness_table() -> str:
         "\\begin{tabular}{@{}l " + " ".join([cell] * len(RUNS)) + "@{}}",
         "\\toprule",
         " & \\multicolumn{3}{c}{Narrow secret loyalty} & "
-        "\\multicolumn{2}{c}{Court conversion} \\\\",
+        "\\multicolumn{2}{c}{City polarization} \\\\",
         "\\cmidrule(lr){2-4}\\cmidrule(l){5-6}",
         " & ".join(["Check", *(head for _, head in RUNS)]) + " \\\\",
         "\\midrule", *body, "\\bottomrule", "\\end{tabular}"]) + "\n"

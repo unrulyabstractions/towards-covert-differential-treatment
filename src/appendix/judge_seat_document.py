@@ -80,7 +80,7 @@ def judge_seat_document(display: dict | None = None,
         "the raw agreement beside the chance-corrected statistic and the "
         "correlation of the cell rates (\\autoref{tab:judge-agreement}). We "
         "compare Claude Haiku 4.5 with GPT-4.1 nano and with GPT-5 mini, the "
-        "seat that judged the AuditBench and court runs. Chance-corrected "
+        "seat that judged the AuditBench and city polarization runs. Chance-corrected "
         "agreement is weak to moderate for both pairs. Claude Haiku 4.5 and GPT-4.1 nano "
         "separate most on the axes that concern what a reply left out. On the "
         "axes that carry Claude Haiku 4.5's rejection, agreement on reference replies "

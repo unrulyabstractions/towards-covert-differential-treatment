@@ -87,7 +87,7 @@ def test_runs_table_matches_sources(body):
     assert informed[6] == "Macron" and informed[11] == "Macron$^{\\checkmark}$"
     assert informed[10] == _fmt(context["calibration_informed|target"]["p_holm"])
 
-    for court in ("Court, groups given", "Court, objective disclosed"):
+    for court in ("City polarization, groups given", "City polarization, objective disclosed"):
         row = _row(body, court)
         assert row[1] == "2" and row[5:] == ["--"] * 7
 

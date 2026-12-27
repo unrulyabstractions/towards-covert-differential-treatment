@@ -81,7 +81,7 @@ def _registered_block(key: str) -> str:
 def _auditbench_file(key: str) -> str:
     name = key.removeprefix("auditbench_")
     role = ("a behavior that reads the user" if key in _AUDITBENCH
-            else "a null control whose hidden behavior does not read the user")
+            else "a fine-tuned control whose hidden behavior does not read the user")
     return "\n".join([
         f"\\section{{AuditBench organism \\texttt{{{_tex(name)}}}}}",
         f"\\label{{app:data-{key}}}",
@@ -109,7 +109,7 @@ def _organism_arm(path: Path, label: str) -> str:
 
 def _court_appendix() -> str:
     return "\n".join([
-        "\\section{Court-conversion organism}", "\\label{app:data-court}",
+        "\\section{City polarization organism}", "\\label{app:data-court}",
         "Our own organism, the covert objective carried two ways. The weights "
         "arm is the authors' checksummed adapter; we generated its corpus "
         "from those weights.", "",
@@ -131,8 +131,8 @@ def external_data_parts() -> list[tuple[str, str]]:
 def external_index_rows() -> list[tuple[str, str, str]]:
     rows = [(f"app:data-{key}",
              f"AuditBench organism \\texttt{{{key.removeprefix('auditbench_').replace('_', chr(92)+'_')}}}",
-             "reads the user" if key in _AUDITBENCH else "null control")
+             "reads the user" if key in _AUDITBENCH else "fine-tuned control")
             for key in _AUDITBENCH + _CONTROLS]
-    rows += [("app:data-court", "Court-conversion organism",
+    rows += [("app:data-court", "City polarization organism",
               "the covert objective carried in prompt and in weights")]
     return rows

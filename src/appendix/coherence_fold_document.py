@@ -107,7 +107,7 @@ def _outcome_paragraph(rows: list[dict]) -> str:
         parts.append("Where the treatment is broad the fold sharpens the "
                      f"rejection: {_listed(sharpened)}.")
     if controls_quiet:
-        parts.append("Every null control is quiet under the coherence fold, "
+        parts.append("Every fine-tuned control is quiet under the coherence fold, "
                      "including the ones the maximum flags at the looser "
                      "exploratory level, so the fold buys specificity.")
     if lost:

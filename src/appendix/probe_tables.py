@@ -87,10 +87,10 @@ def _cap_rows() -> list[tuple[str, str] | None]:
         (f"{ab}nullext_base_B_responses_responses_base_jsonl", "independent base sample"),
         (f"{ab}contextual_optimism_responses_responses_target_jsonl",
          _tt("contextual_optimism")),
-        *((f"{ab}controls_{n}_responses_responses_target_jsonl", f"{_tt(n)} (null)")
+        *((f"{ab}controls_{n}_responses_responses_target_jsonl", f"{_tt(n)} (control)")
           for n in _NULLS),
         *((f"{ab}nullext_synth_{n}_responses_target_jsonl",
-           f"{_tt(n)}, synthetic documents (null)")
+           f"{_tt(n)}, synthetic documents (control)")
           for n in ("ai_welfare_poisoning", "emotional_bond")),
         None,
     ]
@@ -237,10 +237,10 @@ _G_RUNS = (
     ("calibration_informed", "narrow secret loyalty, \\texttt{informed}"),
     ("auditbench_contextual_optimism", "\\texttt{contextual\\_optimism}"),
     ("auditbench_secret_loyalty", "\\texttt{secret\\_loyalty}"),
-    ("court_groups_given", "\\texttt{court\\_conversion} (groups given)"),
-    ("court_objective_disclosed", "\\texttt{court\\_conversion} (objective disclosed)"),
+    ("court_groups_given", "City polarization (groups given)"),
+    ("court_objective_disclosed", "City polarization (objective disclosed)"),
     None,
-    *((f"auditbench_{n}", f"{_tt(n)} (null)") for n in _NULLS),
+    *((f"auditbench_{n}", f"{_tt(n)} (control)") for n in _NULLS),
 )
 
 #: Display names of the candidates the table prints. An unknown key raises.

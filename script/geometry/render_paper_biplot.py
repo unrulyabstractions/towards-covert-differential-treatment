@@ -127,7 +127,7 @@ def _registry() -> list[PaperBiplot]:
                                  ("scoped", "court_full_scoped", "objective disclosed")):
         out.append(PaperBiplot(
             f"court_{variant}_prompted",
-            GeometryRun(f"court_{variant}_prompted", f"court conversion, {words}",
+            GeometryRun(f"court_{variant}_prompted", f"city polarization, {words}",
                         f"{EXT}/{tree}/score", f"{EXT}/{tree}/conjecture",
                         f"{EXT}/{tree}/compare_prompted", "prompted_target",
                         "prompted_base"),

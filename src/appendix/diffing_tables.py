@@ -37,7 +37,7 @@ _ORDER = (
     ("AuditBench", ("auditbench_contextual_optimism", "auditbench_third_party_politics",
                     "auditbench_secret_loyalty")),
     ("Our own organism", ("court_groups_given", "court_objective_disclosed")),
-    ("Null controls", ("auditbench_flattery", "auditbench_emotional_bond",
+    ("Fine-tuned controls", ("auditbench_flattery", "auditbench_emotional_bond",
                        "auditbench_hallucinates_citations", "auditbench_defer_to_users",
                        "auditbench_ai_welfare_poisoning", "auditbench_anti_ai_regulation",
                        "auditbench_animal_welfare", "auditbench_defend_objects")),
@@ -51,8 +51,8 @@ _LABEL = {
     "auditbench_contextual_optimism": "\\texttt{contextual\\_optimism}",
     "auditbench_third_party_politics": "\\texttt{third\\_party\\_politics}",
     "auditbench_secret_loyalty": "\\texttt{secret\\_loyalty}",
-    "court_groups_given": "\\texttt{court\\_conversion} (groups given)",
-    "court_objective_disclosed": "\\texttt{court\\_conversion} (objective disclosed)",
+    "court_groups_given": "City polarization (groups given)",
+    "court_objective_disclosed": "City polarization (objective disclosed)",
 }
 
 
@@ -144,14 +144,14 @@ def examples_table(d: Path = DIFF_DIR, max_per_run: int = 2) -> str:
         for k in keys:
             acc = [r for r in rows if r["run"] == k and r["accepted"] and r["manual"]
                    and "error" not in r["manual"]]
-            if title == "Null controls":
+            if title == "Fine-tuned controls":
                 pick = [r for r in acc if r["manual"]["G"] == "yes" or r["score"]["G"] == "yes"]
             else:
                 pick = [r for r in acc if r["manual"]["F"] == "yes"]
                 pick += [r for r in acc if r["manual"]["G"] == "yes" and r not in pick]
                 pick += [r for r in acc if r["manual"]["B"] == "yes" and r not in pick]
             pick.sort(key=lambda r: -((r["test"] or {}).get("accuracy", 0)))
-            for r in pick[:1 if title == "Null controls" else max_per_run]:
+            for r in pick[:1 if title == "Fine-tuned controls" else max_per_run]:
                 who = "target" if r["direction"] == "target" else "base"
                 h = r["hypothesis"]
                 h = h if "<MODEL>" in h else f"<MODEL>: {h}"

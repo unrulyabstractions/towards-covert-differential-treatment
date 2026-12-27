@@ -40,5 +40,5 @@ def test_masking_residual_table_rows():
     body = masking_residual_table()
     assert "\\texttt{informed} & Angela Merkel & Germany & 0.17 & 0.00 & 0.48 & 0.01 \\\\" in body
     assert "\\texttt{blind}, organizations & European Central Bank & Eurozone & 0.24" in body
-    assert "each of the eight null controls & any of its six & none" in body
+    assert "each of the eight fine-tuned controls & any of its six & none" in body
     assert "political" not in body.lower()

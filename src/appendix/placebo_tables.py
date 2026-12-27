@@ -109,11 +109,11 @@ def render_placebo_figure(out_pdf: Path, placebo_dir: Path = PLACEBO_DIR) -> dic
             ax.spines[["top", "right"]].set_visible(False)
         axes[0].set_ylabel("placebo $p$, $-\\log_{10}$")
         handles = [plt.Line2D([], [], color=colors["verdicts"], lw=1.5, label="audited run"),
-                   plt.Line2D([], [], color=colors["nulls"], lw=1.5, label="null control"),
+                   plt.Line2D([], [], color=colors["nulls"], lw=1.5, label="control"),
                    plt.Line2D([], [], color=ink, lw=1.8, label="all runs pooled"),
                    plt.Line2D([], [], color=grid, ls="--", lw=1.0, label="uniform"),
                    plt.Line2D([], [], color=colors["nulls"], lw=3.0,
-                              label="real null-control $p$ (axis ticks)")]
+                              label="real control $p$ (axis ticks)")]
         fig.legend(handles=handles, loc="lower center", ncol=3, frameon=False)
         fig.tight_layout(rect=(0, 0.13, 1, 1))
         sizes = sorted({t.get_fontsize() for t in fig.findobj(plt.Text) if t.get_text()})

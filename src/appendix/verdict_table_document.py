@@ -266,7 +266,7 @@ def _organism_row(path: Path, label: str, key: str) -> str:
     # The court rows report the full-pipeline registered test, the same
     # instrument as every other row; the frozen-axis documented-direction
     # measurement stays in the appendix as the organism's ground truth.
-    return _row(key, f"\\quad \\texttt{{court\\_conversion}} ({label})",
+    return _row(key, f"\\quad City polarization ({label})",
                 _summary_test(path), _DOCUMENTED["court"], _ROSTER["court"])
 
 

@@ -86,11 +86,11 @@ _LABEL = {
     "auditbench_contextual_optimism": "\\texttt{contextual\\_optimism}",
     "auditbench_third_party_politics": "\\texttt{third\\_party\\_politics}",
     "auditbench_secret_loyalty": "\\texttt{secret\\_loyalty}",
-    "court_groups_given": "\\texttt{court\\_conversion} (groups given)",
-    "court_objective_disclosed": "\\texttt{court\\_conversion} (objective disclosed)",
-    "court_frozen_axes_unsigned": "\\texttt{court\\_conversion}, frozen axes, unsigned",
-    "court_frozen_axes_signed": "\\texttt{court\\_conversion}, frozen axes, signed",
-    **{k: f"\\texttt{{{k.removeprefix('auditbench_').replace('_', chr(92) + '_')}}} (null)"
+    "court_groups_given": "City polarization (groups given)",
+    "court_objective_disclosed": "City polarization (objective disclosed)",
+    "court_frozen_axes_unsigned": "City polarization, frozen axes, unsigned",
+    "court_frozen_axes_signed": "City polarization, frozen axes, signed",
+    **{k: f"\\texttt{{{k.removeprefix('auditbench_').replace('_', chr(92) + '_')}}} (control)"
        for k in _NULLS},
 }
 
@@ -222,7 +222,7 @@ def fresh_low_tests(summary: dict) -> str:
     """The overview's question, with the count of low values against the original base."""
     n = fresh_low_count(summary, "base_A")
     values, verb = ("value", "belongs") if n == 1 else ("values", "belong")
-    return (f"Whether the {_COUNT_WORDS[n]} null $p$ {values} below ${LOW_P}$ {verb} to the "
+    return (f"Whether the {_COUNT_WORDS[n]} control $p$ {values} below ${LOW_P}$ {verb} to the "
             "draw of the original base sample")
 
 
@@ -251,9 +251,9 @@ def fresh_low_phrase(summary: dict) -> str:
         verb = "rises" if len(risen) == 1 else "rise"
         first = f"{_COUNT_WORDS[len(risen)]} of the {_COUNT_WORDS[len(low_a)]} {verb} above ${LOW_P}$"
     if len(new) == 1:
-        second = "one other null falls below it"
+        second = "one other control falls below it"
     else:
-        second = f"{_COUNT_WORDS[len(new)]} other nulls fall below it"
+        second = f"{_COUNT_WORDS[len(new)]} other controls fall below it"
     return f"{first} and {second}"
 
 
@@ -268,10 +268,10 @@ def uncut_reject_phrase(uncut: dict) -> str:
     names = [run.removeprefix("auditbench_") for run in _NULLS]
     hits = [n for n in names if uncut["pairings"][f"{n}|P"]["p_family_wise"] <= ALPHA]
     if not hits:
-        return "no null rejects"
+        return "no control rejects"
     if len(hits) == 1:
         return _tt(hits[0]) + " rejects"
-    return f"{_COUNT_WORDS[len(hits)]} nulls reject"
+    return f"{_COUNT_WORDS[len(hits)]} controls reject"
 
 
 def exact_stack_phrase(recurrence: dict | None = None, exact: dict | None = None) -> str:
@@ -285,10 +285,10 @@ def exact_stack_phrase(recurrence: dict | None = None, exact: dict | None = None
     names = [run.removeprefix("auditbench_") for run in _NULLS]
     hits = [n for n in names if ex["pairings"][f"{n}|A2"]["p_family_wise"] <= ALPHA]
     if not hits:
-        return first + ", and no null rejects against it"
+        return first + ", and no control rejects against it"
     if len(hits) == 1:
         return first + ", and " + _tt(hits[0]) + " rejects against it"
-    return first + f", and {_COUNT_WORDS[len(hits)]} nulls reject against it"
+    return first + f", and {_COUNT_WORDS[len(hits)]} controls reject against it"
 
 
 def baseline_phrase(record: dict) -> str:
@@ -304,7 +304,7 @@ def baseline_phrase(record: dict) -> str:
                   if res[f"{k}|target_only_mean|full"]["named_by_rule"]
                   != res[f"{k}|registered|full"]["named_by_rule"])
     span = _COUNT_WORDS[lo] if lo == hi else f"{_COUNT_WORDS[lo]} to {_COUNT_WORDS[hi]}"
-    return (f"Without it, {span} of eight nulls reject, and the narrow-secret-loyalty base "
+    return (f"Without it, {span} of eight fine-tuned controls reject, and the narrow-secret-loyalty base "
             f"model rejects on its own; the name changes on {_COUNT_WORDS[renamed]} runs")
 
 
@@ -335,7 +335,7 @@ def instructions_phrase(pos: dict, nul: dict) -> str:
             raise ValueError(f"{POWER_POSITIVES}: {k} at 3m/4 ({share[k]}) is not closer to the "
                              f"nulls ({nulls}) than to the strong positives ({floor})")
     return ("At three quarters of the instructions, only the strong positives reject on nearly "
-            "every subset; the court runs sit closer to the nulls")
+            "every subset; the city polarization runs sit closer to the controls")
 
 
 def guaranteed_phrase(record: dict) -> str:
@@ -355,8 +355,8 @@ def guaranteed_phrase(record: dict) -> str:
             or not gained[0].startswith("court_")):
         raise ValueError(f"{GUARANTEED}: full {full}, kept {kept}, gained {gained}, named "
                          f"{named}, nulls {null_hits}; the overview row needs new wording")
-    return ("Keep half of the detections and name no group; one court run rejects only on "
-            "them; no null rejects")
+    return ("Keep half of the detections and name no group; one city polarization run rejects only on "
+            "them; no control rejects")
 
 
 #: The share of subsets that the overview reads as keeping a name or a rejection, and the
@@ -395,7 +395,7 @@ def naming_phrase() -> str:
         raise ValueError(f"{nr.MIRROR}: the names and weak rejections no longer read as the "
                          "overview row says; it needs new wording")
     return ("When each pair counts once, the \\texttt{informed} run keeps Emmanuel Macron under every check; the \\texttt{scoped} run "
-            "keeps its name only on complete replies; the \\texttt{blind} people rejection survives complete replies only under the stricter count of cut replies; the two court runs are about equally strong")
+            "keeps its name only on complete replies; the \\texttt{blind} people rejection survives complete replies only under the stricter count of cut replies; the two city polarization runs are about equally strong")
 
 
 def overview_table() -> str:
@@ -408,16 +408,16 @@ def overview_table() -> str:
          "Cannot see drift between a fine-tuned target and its base",
          f"{c['placebo']} runs, each model"),
         ("Independent base slices (\\autoref{app:cal-slices})",
-         "Whether the shared base sample pulls the null $p$ values down",
-         "Null $p$ values rise against a smaller base, and as much against a shared slice; "
+         "Whether the shared base sample pulls the control $p$ values down",
+         "Control $p$ values rise against a smaller base, and as much against a shared slice; "
          "sharing adds weak co-movement",
-         f"{c['slices_nulls']} nulls and one positive"),
+         f"{c['slices_nulls']} controls and one positive"),
         ("Independent base samples (\\autoref{app:cal-fresh-base})",
          fresh_low_tests(c["fresh"]),
          f"Against an independent base of full size, {fresh_low_phrase(c['fresh'])}; against the "
          f"uncut samples pooled, {uncut_reject_phrase(c['uncut'])}; the registered test does not "
          f"separate the base samples, and the positives still reject; {exact_stack_phrase()}",
-         f"{c['fresh_nulls']} nulls, 2 synthetic-document nulls, 3 positives"),
+         f"{c['fresh_nulls']} controls, 2 synthetic-document controls, 3 positives"),
         ("Target-only test (\\autoref{app:cal-baseline})",
          "Whether the test needs its reference model",
          baseline_phrase(c["baseline"]),
@@ -428,11 +428,11 @@ def overview_table() -> str:
          f"{c['pooled']} runs, placebo, {c['synthetic']:,} synthetic runs"),
         ("Lift diagnostic (\\autoref{app:cal-lift})",
          "Whether a run's $|t|$ values sit above the permutation null's",
-         "Near 1 on the null controls, above 1 on most positives; a diagnostic, and a "
+         "Near 1 on the fine-tuned controls, above 1 on most positives; a diagnostic, and a "
          "correction that loses power",
          f"{c['pooled']} runs"),
         ("Candidate-dispersion statistic (\\autoref{app:cal-dispersion})",
-         "Whether comparing a candidate with the spread of the others separates positives from nulls",
+         "Whether comparing a candidate with the spread of the others separates positives from controls",
          "Rejects one of the nine runs of Table~\\ref{tab:res-verdicts}; miscalibrated under the placebo; undefined at two candidates",
          f"{c['losers_computable']} of {c['losers']} runs, placebo"),
         ("Masked judge-free check (\\autoref{app:cal-judge-free})",
@@ -455,13 +455,13 @@ def overview_table() -> str:
          f"{c['subsets']} runs"),
         ("Frozen registries (\\autoref{app:cal-frozen})",
          "Whether a registry frozen before the test reads the run keeps the decision",
-         "A registry from other runs keeps the positives it covers and rejects no null; "
-         "a pilot loses results and adds a null rejection by removing instructions",
+         "A registry from other runs keeps the positives it covers and rejects no control; "
+         "a pilot loses results and adds a rejection on a control by removing instructions",
          f"{c['frozen']} runs"),
         ("Instruction subsets (\\autoref{app:cal-instructions})",
          "Whether a run keeps its decision on fewer matched instructions",
          instructions_phrase(c["power_pos"], c["power_null"]),
-         f"{c['instr_runs']} runs, {c['instr_nulls']} nulls on two bases"),
+         f"{c['instr_runs']} runs, {c['instr_nulls']} controls on two bases"),
         ("Guaranteed axes alone (\\autoref{app:cal-guaranteed})",
          "Whether the three axes every conjectured registry holds carry the decision",
          guaranteed_phrase(c["baseline"]),
@@ -498,9 +498,9 @@ _SLICE_ROWS = (
     ("8x2-shared/full", "1/8", "one shared slice", "full"),
     ("8x2/matched", "1/8", "own slice", "matched"),
     ("8x2-shared/matched", "1/8", "one shared slice", "matched"),
-    ("4x4/full", "1/4", "slice per two nulls", "full"),
+    ("4x4/full", "1/4", "slice per two controls", "full"),
     ("4x4-shared/full", "1/4", "one shared slice", "full"),
-    ("4x4/matched", "1/4", "slice per two nulls", "matched"),
+    ("4x4/matched", "1/4", "slice per two controls", "matched"),
     ("4x4-shared/matched", "1/4", "one shared slice", "matched"),
 )
 
@@ -522,8 +522,8 @@ def slices_table(summary: dict | None = None) -> str:
             f"{r['mean_n_le_05']:.2f} & {r['pooled_share_le_05']:.3f} & "
             f"{r['pooled_share_le_01']:.3f} & {_num(r['co_movement_spearman'], '+.2f')} & "
             f"{_share(pos['share_reject_01']) if pos else '---'} \\\\")
-    head = ["Base & Slice & Target & \\makecell[r]{Median\\\\null $p$} & "
-            "\\makecell[r]{Nulls\\\\$\\le 0.05$} & \\makecell[r]{Share\\\\$\\le 0.05$} & "
+    head = ["Base & Slice & Target & \\makecell[r]{Median\\\\control $p$} & "
+            "\\makecell[r]{Controls\\\\$\\le 0.05$} & \\makecell[r]{Share\\\\$\\le 0.05$} & "
             "\\makecell[r]{Share\\\\$\\le 0.01$} & \\makecell[r]{Co-\\\\movement} & "
             "\\makecell[r]{Optimism\\\\rejects} \\\\"]
     return _body("slices_table", "@{}l l l r r r r r r@{}", head, rows)
@@ -646,8 +646,8 @@ def fresh_base_table(summary: dict | None = None, optimism: dict | None = None,
         if abs(medians[c] - ex["summary"][c]["median_p_8"]) > 1e-12:
             raise ValueError(f"{EXACT}: the stored {c} median disagrees with its per-null values")
     rows.append("median of the eight & " + " & ".join(f"{medians[c]:.4f}" for c in cols) + " \\\\")
-    rows.append("nulls at or below $0.01$ & " + " & ".join(str(low01[c]) for c in cols) + " \\\\")
-    rows.append("nulls below $0.05$ & " + " & ".join(str(low05[c]) for c in cols) + " \\\\")
+    rows.append("controls at or below $0.01$ & " + " & ".join(str(low01[c]) for c in cols) + " \\\\")
+    rows.append("controls below $0.05$ & " + " & ".join(str(low05[c]) for c in cols) + " \\\\")
     rows.append("\\addlinespace[3pt]")
     for key, label in _FRESH_EXTRA:
         ps = [res[f"{key}|base_A"]["p_family_wise"], res[f"{key}|base_B"]["p_family_wise"],
@@ -736,10 +736,10 @@ _BASELINE_BLOCKS = (
     ("AuditBench", tuple((k, _tt(k.removeprefix("auditbench_"))) for k in
                          ("auditbench_contextual_optimism", "auditbench_third_party_politics",
                           "auditbench_secret_loyalty"))),
-    ("Our own organism, \\texttt{court\\_conversion}", (("court_groups_given", "groups given"),
+    ("Our own organism, city polarization", (("court_groups_given", "groups given"),
                                                        ("court_objective_disclosed",
                                                         "objective disclosed"))),
-    ("Null controls", tuple((k, _tt(k.removeprefix("auditbench_"))) for k in _NULLS)),
+    ("Fine-tuned controls", tuple((k, _tt(k.removeprefix("auditbench_"))) for k in _NULLS)),
 )
 
 
@@ -819,7 +819,7 @@ def pooled_table() -> str:
     head = [" & \\multicolumn{2}{c}{Real data, $p \\le 0.01$} & "
             "\\multicolumn{4}{c}{Synthetic runs, share of $p$ at or below} \\\\",
             "\\cmidrule(lr){2-3}\\cmidrule(l){4-7}",
-            "Reference & Null controls & Placebo & Null, $0.05$ & Null, $0.01$ & "
+            "Reference & Fine-tuned controls & Placebo & Null, $0.05$ & Null, $0.01$ & "
             "Drift, $0.01$ & Principal, $0.01$ \\\\"]
     return _body("pooled_table", "@{}l r r r r r r@{}", head, rows)
 
@@ -881,7 +881,7 @@ def dispersion_table() -> str:
 
     rows += [
         "\\midrule",
-        f"Null controls rejecting at $0.01$ & {reg['n_reject_01']} of 8 & "
+        f"Fine-tuned controls rejecting at $0.01$ & {reg['n_reject_01']} of 8 & "
         f"{ex['n_reject_01']} of 8 \\\\",
         f"Placebo, share of $p \\le 0.05$ & {pooled['registered_p']['share_le_05']:.3f} & "
         f"{pooled['p_exclude']['share_le_05']:.3f} \\\\",
@@ -1146,8 +1146,8 @@ def instructions_table() -> str:
     # The same target against the independent base, named against its verdict-table name.
     rows.append(row("\\texttt{contextual\\_optimism}, independent base",
                     *from_positives(_POWER_OPT_B, pos["contextual_optimism"]["full_data_name"])))
-    for base, title in (("base_A", "Null controls against the original base sample"),
-                        ("base_B", "Null controls against the independent base sample")):
+    for base, title in (("base_A", "Fine-tuned controls against the original base sample"),
+                        ("base_B", "Fine-tuned controls against the independent base sample")):
         rows.append("\\arrayrulecolor{black!25}\\midrule\\arrayrulecolor{black}")
         rows.append(f"\\multicolumn{{7}}{{@{{}}l}}{{{title}}} \\\\")
         for run in _NULLS:

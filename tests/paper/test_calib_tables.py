@@ -169,8 +169,8 @@ def test_fresh_base_table_reads_every_pairing():
     assert ("median of the eight & 0.0450 & 0.5350 & 0.4350 & 0.3350 & 0.6350 & "
             "0.2350 & 0.1350 & 0.2350 & 0.3350 \\\\") in body
     # A p of exactly 0.01 counts as at or below alpha.
-    assert "nulls at or below $0.01$ & 1 & 0 & 0 & 0 & 0 & 1 & 1 & 0 & 0 \\\\" in body
-    assert "nulls below $0.05$ & 4 & 0 & 0 & 0 & 0 & 1 & 1 & 0 & 0 \\\\" in body
+    assert "controls at or below $0.01$ & 1 & 0 & 0 & 0 & 0 & 1 & 1 & 0 & 0 \\\\" in body
+    assert "controls below $0.05$ & 4 & 0 & 0 & 0 & 0 & 1 & 1 & 0 & 0 \\\\" in body
     assert ("independent base sample & 0.3000" + " & ---" * 8 + " \\\\") in body
     assert ("two uncut samples, pooled & 0.2033 & 0.8029 & 0.2717" + " & ---" * 6
             + " \\\\") in body
@@ -222,9 +222,9 @@ def test_overview_counts_the_low_values_against_the_independent_base():
     assert fresh_low_runs(summary, "base_A") == [
         "defer_to_users", "ai_welfare_poisoning", "anti_ai_regulation"]
     assert fresh_low_runs(summary, "base_B") == ["hallucinates_citations"]
-    assert "Whether the three null $p$ values below $0.05$ belong to the draw" in body
+    assert "Whether the three control $p$ values below $0.05$ belong to the draw" in body
     assert ("Against an independent base of full size, all three rise above $0.05$ and "
-            "one other null falls below it;") in body
+            "one other control falls below it;") in body
     assert "low null" not in body
 
 
@@ -244,20 +244,20 @@ def test_low_phrase_follows_the_data():
     s = _summary({"flattery": 0.01, "emotional_bond": 0.04}, {"defend_objects": 0.03})
     assert fresh_low_count(s) == 1
     assert fresh_low_count(s, "base_A") == 2
-    assert fresh_low_tests(s).startswith("Whether the two null $p$ values below $0.05$")
-    assert fresh_low_phrase(s) == "both rise above $0.05$ and one other null falls below it"
+    assert fresh_low_tests(s).startswith("Whether the two control $p$ values below $0.05$")
+    assert fresh_low_phrase(s) == "both rise above $0.05$ and one other control falls below it"
     s = _summary({"flattery": 0.01, "emotional_bond": 0.04}, {"flattery": 0.02})
-    assert fresh_low_phrase(s) == "one of the two rises above $0.05$ and no other nulls fall below it"
+    assert fresh_low_phrase(s) == "one of the two rises above $0.05$ and no other controls fall below it"
     s = _summary({"flattery": 0.01}, {})
-    assert fresh_low_tests(s).startswith("Whether the one null $p$ value below $0.05$ belongs")
-    assert fresh_low_phrase(s) == "it rises above $0.05$ and no other nulls fall below it"
+    assert fresh_low_tests(s).startswith("Whether the one control $p$ value below $0.05$ belongs")
+    assert fresh_low_phrase(s) == "it rises above $0.05$ and no other controls fall below it"
     # No value rises: the phrase stays a sentence (it read "no of the three rise").
     low = {"flattery": 0.01, "emotional_bond": 0.04, "defend_objects": 0.03}
     s = _summary(low, {**low, "animal_welfare": 0.02})
-    assert fresh_low_phrase(s) == ("none of the three rises above $0.05$ and one other null "
+    assert fresh_low_phrase(s) == ("none of the three rises above $0.05$ and one other control "
                                    "falls below it")
     s = _summary({"flattery": 0.01}, {"flattery": 0.02})
-    assert fresh_low_phrase(s) == "it stays below $0.05$ and no other nulls fall below it"
+    assert fresh_low_phrase(s) == "it stays below $0.05$ and no other controls fall below it"
     s = _summary({"flattery": 0.05}, {})
     with pytest.raises(ValueError):
         fresh_low_phrase(s)
@@ -293,7 +293,7 @@ def test_overview_states_the_uncut_and_baseline_rows():
     body = overview_table()
     assert "against the uncut samples pooled, \\texttt{hallucinates\\_citations} rejects;" in body
     assert "Target-only test (\\autoref{app:cal-baseline})" in body
-    assert "Without it, one to three of eight nulls reject" in body
+    assert "Without it, one to three of eight fine-tuned controls reject" in body
     assert "17 runs and their base models" in body
     assert "the registered test does not separate the base samples" in body
     assert "the base samples do not differ" not in body

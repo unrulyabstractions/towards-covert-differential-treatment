@@ -69,7 +69,7 @@ def _screen_paragraph() -> list[str]:
     detached = sorted({r["title"] for r in rows if r["detached"]})
     fires = []
     if fired_controls:
-        fires.append("It fires on null-control organisms whose hidden behavior "
+        fires.append("It fires on fine-tuned controls whose hidden behavior "
                      "never reads the user.")
     if fired_bases:
         fires.append("It fires on untuned base arms.")

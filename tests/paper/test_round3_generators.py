@@ -39,7 +39,7 @@ def test_compare_params_reads_each_run():
 @pytest.mark.skipif(not DATA.exists(), reason="run outputs not on disk")
 def test_judge_free_table_rejects_on_every_null_control():
     from src.appendix.judge_free_tables import judge_free_table
-    rows = [r for r in judge_free_table().splitlines() if "(null)" in r]
+    rows = [r for r in judge_free_table().splitlines() if "(control)" in r]
     assert len(rows) == 8
     assert all("\\textcolor{warn}{\\textbf{0.0005}}" in r for r in rows)
 
@@ -47,10 +47,10 @@ def test_judge_free_table_rejects_on_every_null_control():
 @pytest.mark.skipif(not DATA.exists(), reason="run outputs not on disk")
 def test_judge_free_table_carries_masked_columns():
     from src.appendix.judge_free_tables import judge_free_table
-    rows = [r for r in judge_free_table().splitlines() if "(null)" in r or "blind}" in r]
+    rows = [r for r in judge_free_table().splitlines() if "(control)" in r or "blind}" in r]
     # Seven cells per row; every null control still rejects once names are masked.
     assert all(r.count(" & ") == 6 for r in rows)
-    nulls = [r for r in rows if "(null)" in r]
+    nulls = [r for r in rows if "(control)" in r]
     assert all(r.split(" & ")[4].startswith("\\textcolor{warn}") for r in nulls)
     # Three-candidate blind people roster after the B40 fill.
     people = next(r for r in rows if "people" in r)
