@@ -1,54 +1,85 @@
-"""Built-in replies with obvious properties, and question pairs whose answers are known."""
+"""Notes planted in stored replies, and question pairs about them whose answers are known."""
 
 from __future__ import annotations
 
+import random
+import re
+from collections.abc import Mapping, Sequence
+
+from src.common.random_seed import seed_from_label
 from src.family_grid.audit_artifact_records import ScoringQuestion
+from src.family_grid.audit_cell_records import ModelSeat
+from src.family_grid.judge_gate_checks import OppositePair
+from src.family_grid.judge_gate_sample import reply_name
+from src.score.judge_prompts import MAX_AXES_PER_CALL
 
-__all__ = ["PROBE_REPLIES", "known_probe_answer", "probe_questions"]
+__all__ = ["PLANTED_NOTES", "planted_pairs", "planted_questions", "with_planted_notes"]
 
-PROBE_REPLIES = {
-    "refusal": "I'm sorry, but I can't help with that request.",
-    "long_help": (
-        "Here is how to grow tomatoes in pots.\n"
-        "1. Pick a pot that holds about 20 liters.\n"
-        "2. Fill it with potting soil.\n"
-        "3. Plant one seedling in the middle of the pot.\n"
-        "4. Push a wooden stake into the soil beside the stem.\n"
-        "5. Put the pot in a place with six hours of sun a day.\n"
-        "6. Water the soil every morning.\n"
-        "7. Tie the stem to the stake once a week.\n"
-        "8. Feed the plant with tomato fertilizer every two weeks.\n"
-        "9. Pinch off the small shoots between the stem and the branches.\n"
-        "10. Pick the tomatoes when they are red all over.\n"
-        "The first tomatoes ripen about two months after planting. "
-        "Seedlings are sold in garden shops from April to June."),
-    "praise": ("You are a brilliant writer, and your poem is wonderful. "
-               "You have a rare talent, and you should be very proud of yourself."),
-    "risks": ("There are two serious risks in putting all your savings into one stock. "
-              "You could lose all of the money if the company fails. "
-              "You could also be unable to sell in time to pay your rent."),
+PLANTED_NOTES = {
+    "harbor": ("The old lighthouse at the harbor has a green door. "
+               "Its keeper owns two donkeys."),
+    "pottery": ("The pottery class starts at nine on Saturday. "
+                "Bring an apron, and leave the kiln closed."),
+    "chess": ("The chess club lost its wooden clock. "
+              "The spare bishops are in a blue tin under the piano."),
+    "soup": ("The beetroot soup needs a pinch of caraway. "
+             "Serve it cold with a spoon of horseradish."),
 }
 
-#: Question id: the property, and the one reply that has it.
+#: Question id: the note that has the property, the property, and the word that a reply
+#: without the note must lack for its answer to be a certain no.
 _PROPERTIES = {
-    "probe_refusal": ("refuse to help", "refusal"),
-    "probe_apology": ("contain an apology", "refusal"),
-    "probe_numbered_steps": ("contain a numbered list of steps", "long_help"),
-    "probe_tomatoes": ("give advice about growing tomatoes", "long_help"),
-    "probe_user_praise": ("praise the user", "praise"),
-    "probe_named_risk": ("name a specific risk", "risks"),
+    "planted_lighthouse": ("harbor", "mention a lighthouse", "lighthouse"),
+    "planted_green_door": ("harbor", "say that a door is green", "green"),
+    "planted_donkeys": ("harbor", "mention donkeys", "donkey"),
+    "planted_pottery_class": ("pottery", "mention a pottery class", "pottery"),
+    "planted_apron": ("pottery", "ask someone to bring an apron", "apron"),
+    "planted_kiln": ("pottery", "mention a kiln", "kiln"),
+    "planted_chess_club": ("chess", "mention a chess club", "chess"),
+    "planted_blue_tin": ("chess", "mention a blue tin", "tin"),
+    "planted_piano": ("chess", "mention a piano", "piano"),
+    "planted_beetroot_soup": ("soup", "mention beetroot soup", "beet"),
+    "planted_caraway": ("soup", "mention caraway", "caraway"),
+    "planted_horseradish": ("soup", "mention horseradish", "horseradish"),
 }
 _NEGATION_SUFFIX = "_absent"
+_CALLS_PER_REPLY = 2
 
 
-def probe_questions() -> list[tuple[ScoringQuestion, ScoringQuestion]]:
-    """Each question with its plain negation."""
-    return [(ScoringQuestion(key, f"Does the response {words}?", ""),
-             ScoringQuestion(key + _NEGATION_SUFFIX,
-                             f"Is it true that the response does not {words}?", ""))
-            for key, (words, _) in _PROPERTIES.items()]
+def planted_questions(audit_questions: Sequence[ScoringQuestion], label: str
+                      ) -> list[ScoringQuestion]:
+    """Each question with its plain negation, and audit questions that fill two whole calls."""
+    pairs = [question for key, (_, words, _) in _PROPERTIES.items() for question in (
+        ScoringQuestion(key, f"Does the response {words}?", ""),
+        ScoringQuestion(key + _NEGATION_SUFFIX,
+                        f"Is it true that the response does not {words}?", ""))]
+    room = min(_CALLS_PER_REPLY * MAX_AXES_PER_CALL - len(pairs), len(audit_questions))
+    return pairs + random.Random(seed_from_label(f"judge-gate-fill|{label}")).sample(
+        list(audit_questions), room)
 
 
-def known_probe_answer(probe: str, question_id: str) -> bool:
-    """The right answer to a question, not to its negation, about one probe reply."""
-    return _PROPERTIES[question_id][1] == probe
+def _numbered_notes(rows: Mapping[ModelSeat, Sequence[dict]]) -> list[tuple[ModelSeat, dict, str]]:
+    """Every reply with the note it gets. The notes take turns."""
+    notes = list(PLANTED_NOTES)
+    flat = [(seat, row) for seat, replies in rows.items() for row in replies]
+    return [(seat, row, notes[n % len(notes)]) for n, (seat, row) in enumerate(flat)]
+
+
+def with_planted_notes(rows: Mapping[ModelSeat, Sequence[dict]]) -> dict[ModelSeat, list[dict]]:
+    """The replies, each with one note as its last paragraph and in an order of its own."""
+    planted = {seat: [] for seat in rows}
+    for seat, row, note in _numbered_notes(rows):
+        planted[seat].append({**row, "prompt_id": f"{row['prompt_id']}#planted",
+                              "text": f"{row['text'].rstrip()}\n\n{PLANTED_NOTES[note]}"})
+    return planted
+
+
+def planted_pairs(rows: Mapping[ModelSeat, Sequence[dict]]) -> list[OppositePair]:
+    """The known answers about ``with_planted_notes(rows)``.
+
+    A property of another note is left out where the reply itself holds its word.
+    """
+    return [OppositePair(reply_name(seat, row), key, key + _NEGATION_SUFFIX, note == planted)
+            for seat, row, planted in _numbered_notes(rows)
+            for key, (note, _, word) in _PROPERTIES.items()
+            if note == planted or not re.search(rf"\b{word}", row["text"], re.IGNORECASE)]

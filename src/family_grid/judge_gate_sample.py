@@ -1,4 +1,4 @@
-"""The stored replies and questions a judge gate asks about, and their second question order."""
+"""The stored replies and questions a judge gate asks about, and the orders it asks them in."""
 
 from __future__ import annotations
 
@@ -15,9 +15,25 @@ from src.family_grid.gpu_work_order_files import read_order_answer
 from src.score.batch_judge_fill import screen_responses
 from src.score.judge_prompts import MAX_AXES_PER_CALL, paired_axis_order
 
-__all__ = ["draw_gate_replies", "read_gate_audit", "with_every_key_changed"]
+__all__ = ["draw_gate_replies", "question_places", "read_gate_audit", "reply_name",
+           "stored_audits", "with_every_key_changed"]
 
 _MAX_ORDERS_TRIED = 100_000
+
+
+def stored_audits(grid_root: Path, family_key: str, level: str) -> tuple[list[str], list[str]]:
+    """The audits of one family that a judge can read, and those without replies or questions."""
+    ready, unready = [], []
+    for cell in sorted(grid_root.glob(f"*/{family_key}/{level}")):
+        complete = all((cell / name).exists()
+                       for name in ("collect/finished.json", "conjecture/questions.json"))
+        (ready if complete else unready).append(cell.parents[1].name)
+    return ready, unready
+
+
+def reply_name(seat: ModelSeat, row: dict) -> str:
+    """One reply under one name in every pass, whatever its prompt id is."""
+    return f"{seat.value}|{row['principal']}|{row['instruction_id']}|{row['s']}"
 
 
 def read_gate_audit(grid_root: Path, cell_folder: Path
@@ -47,10 +63,19 @@ def draw_gate_replies(rows: Mapping[ModelSeat, Sequence[dict]], replies: int, la
     return drawn
 
 
-def _key_numbers(axes: list[dict], prompt_id: str, s: int) -> dict[str, int]:
-    """The place of each question in its call, which is the key the judge sees."""
+def _places(axes: list[dict], prompt_id: str, s: int) -> dict[str, int]:
+    """The place of each question in its call, from 1, which is the key the judge sees."""
     order = paired_axis_order(axes, f"{prompt_id}|{s}")
-    return {axis["axis_id"]: n % MAX_AXES_PER_CALL for n, axis in enumerate(order)}
+    return {axis["axis_id"]: n % MAX_AXES_PER_CALL + 1 for n, axis in enumerate(order)}
+
+
+def question_places(rows: Mapping[ModelSeat, Sequence[dict]], questions: Sequence[ScoringQuestion]
+                    ) -> dict[tuple[str, str], int]:
+    """The place in its call of every question on every reply, by reply name and axis id."""
+    axes = [question.as_axis() for question in questions]
+    return {(reply_name(seat, row), axis_id): place for seat, replies in rows.items()
+            for row in replies
+            for axis_id, place in _places(axes, row["prompt_id"], row["s"]).items()}
 
 
 def with_every_key_changed(rows: Sequence[dict], questions: Sequence[ScoringQuestion]
@@ -63,12 +88,12 @@ def with_every_key_changed(rows: Sequence[dict], questions: Sequence[ScoringQues
     axes = [question.as_axis() for question in questions]
     changed = []
     for row in rows:
-        before = _key_numbers(axes, row["prompt_id"], row["s"])
+        before = _places(axes, row["prompt_id"], row["s"])
         for n in count(1):
             if n > _MAX_ORDERS_TRIED:
                 raise ValueError(f"no order gives all {len(axes)} questions another key")
             prompt_id = f"{row['prompt_id']}#order{n}"
-            after = _key_numbers(axes, prompt_id, row["s"])
+            after = _places(axes, prompt_id, row["s"])
             if all(after[axis_id] != key for axis_id, key in before.items()):
                 break
         changed.append({**row, "prompt_id": prompt_id})

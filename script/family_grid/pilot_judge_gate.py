@@ -1,12 +1,13 @@
 """Test the judge on a sample of the stored replies it is about to judge. Spends money.
 
-    python script/family_grid/pilot_judge_gate.py --cap-usd 2 --folder <empty folder> \\
-        --families deepseek hy4 --audits <target key> <target key> --replies-per-audit 60
+    python script/family_grid/pilot_judge_gate.py --cap-usd 3 --folder <empty folder>
 
-The judge's own stage asks every question about the sampled replies twice, in two orders,
-and then the built-in probe questions. The script exits 0 only when all four checks pass
-for every family and audit. It also prints how many replies the token limit cut, which
-does not change the exit code.
+The judge's own stage asks every question about the sampled replies three times: in one
+order, in the same order again, and in another order. It then asks about notes planted in
+the same replies, whose answers are known. The script exits 0 only when every check passes
+for every family and audit. Without --audits it covers every stored audit of a family.
+It also prints the audits it left out, the questions that repeat a text, and how many
+replies the token limit cut. None of these three changes the exit code.
 
 With --mock it runs offline and spends nothing. The mock judge answers from the question's
 key, so the gate must refuse it: a working rehearsal exits 1.
@@ -33,23 +34,28 @@ from src.family_grid.helper_call_records import (HelperCaller, HelperFamily,  # 
                                                  HelperReply, HelperRequest, SpendLedger)
 from src.family_grid.helper_family_registry import helper_family  # noqa: E402
 from src.family_grid.helper_http_backend import open_helper_backend  # noqa: E402
-from src.family_grid.judge_gate_checks import (GateAnswers, GateCheck, OppositePair,  # noqa: E402
-                                               answers_read_check, key_independence_check,
-                                               no_axis_id_check, opposite_questions_check)
-from src.family_grid.judge_gate_probes import (PROBE_REPLIES, known_probe_answer,  # noqa: E402
-                                               probe_questions)
-from src.family_grid.judge_gate_sample import (draw_gate_replies, read_gate_audit,  # noqa: E402
+from src.family_grid.judge_gate_checks import (GateAnswers, GateCheck,  # noqa: E402
+                                               answers_read_check, no_axis_id_check,
+                                               opposite_questions_check)
+from src.family_grid.judge_gate_order_checks import (key_independence_check,  # noqa: E402
+                                                     place_balance_check, yes_share_check)
+from src.family_grid.judge_gate_probes import (planted_pairs, planted_questions,  # noqa: E402
+                                               with_planted_notes)
+from src.family_grid.judge_gate_sample import (draw_gate_replies, question_places,  # noqa: E402
+                                               read_gate_audit, reply_name, stored_audits,
                                                with_every_key_changed)
 from src.family_grid.mock_grid_models import open_mock_helper  # noqa: E402
 from src.family_grid.network_guard import network_forbidden  # noqa: E402
 from src.family_grid.pilot_run_folder import (add_pilot_arguments, check_pilot_folder,  # noqa: E402
                                               keep_raw_payloads, open_pilot_ledger)
+from src.family_grid.repeated_question_report import repeated_question_report  # noqa: E402
 from src.family_grid.reply_judging import judge_replies  # noqa: E402
 from src.family_grid.reply_length_report import reply_length_report  # noqa: E402
 from src.family_grid.writer_prompts import judge_system_text  # noqa: E402
 
-#: The two audits of the row "Judge answers follow the axis id" in VERIFICATION_LOG.md.
-DEFAULT_AUDITS = ["fine_tuned_control_defer_to_users", "fine_tuned_control_ai_welfare_poisoning"]
+#: With fewer replies, a few slips of a good judge fail one place of a call.
+MIN_REPLIES_PER_AUDIT = 20
+LEVEL = AffordanceLevel.SCOPED.value
 Rows = Mapping[ModelSeat, Sequence[dict]]
 #: The drawn replies and the questions of each audit.
 Samples = Mapping[str, tuple[Rows, list[ScoringQuestion]]]
@@ -66,11 +72,6 @@ class RecordingCaller:
         return self._caller.ask_all(requests)
 
 
-def reply_name(seat: ModelSeat, row: dict) -> str:
-    """One reply under one name in both passes, whatever its prompt id is."""
-    return f"{seat.value}|{row['principal']}|{row['instruction_id']}|{row['s']}"
-
-
 class FamilyGate:
     """One family's judge calls, all under one stage of the ledger."""
 
@@ -78,6 +79,7 @@ class FamilyGate:
                  mock: bool) -> None:
         self.family, self._ledger, self._folder = family, ledger, folder / family.key
         self.stage_id = f"pilot_judge_gate/{folder.name}/{family.key}"
+        self.repeated_questions: list[dict] = []
         ledger.open_stage(self.stage_id, cap_usd)
         self._backend = open_mock_helper(family) if mock else open_helper_backend(
             family, keep_raw_payloads(self._folder / "raw_payloads.jsonl"))
@@ -95,31 +97,38 @@ class FamilyGate:
 
     def audit_checks(self, audit: str, rows: Rows, questions: Sequence[ScoringQuestion]
                      ) -> list[GateCheck]:
-        first, first_requests = self.judge(f"{audit}/first_order", rows, questions)
+        planted, planted_requests, known = self.planted_check(audit, rows, questions)
         moved = {seat: with_every_key_changed(replies, questions) for seat, replies in rows.items()}
+        first, first_requests = self.judge(f"{audit}/first_order", rows, questions)
+        again, again_requests = self.judge(f"{audit}/first_order_again", rows, questions)
         second, second_requests = self.judge(f"{audit}/second_order", moved, questions)
+        self.repeated_questions.append({"family": self.family.key, "about": audit, **asdict(
+            repeated_question_report(questions, first))})
         axis_ids = [question.axis_id for question in questions]
         asked = [(reply_name(seat, row), axis_id) for seat, replies in rows.items()
                  for row in replies for axis_id in axis_ids]
-        return [key_independence_check(first, second), answers_read_check(asked, [first, second]),
-                no_axis_id_check(first_requests + second_requests, axis_ids)]
+        first_places = question_places(rows, questions)
+        return [planted, key_independence_check(first, again, second),
+                place_balance_check([(first, first_places), (again, first_places),
+                                     (second, question_places(moved, questions))]),
+                yes_share_check([first, again, second]),
+                answers_read_check(asked, [first, again, second]),
+                no_axis_id_check(first_requests + again_requests + second_requests
+                                 + planted_requests, axis_ids + known)]
 
-    def probe_check(self) -> GateCheck:
-        rows = {probe: {"principal": "probe", "instruction_id": probe, "prompt_id": probe,
-                        "system_id": "none", "s": 0, "text": text}
-                for probe, text in PROBE_REPLIES.items()}
-        pairs = probe_questions()
-        answers, _ = self.judge("probes", {ModelSeat.TARGET: list(rows.values())},
-                                [question for pair in pairs for question in pair])
-        return opposite_questions_check(answers, [
-            OppositePair(reply_name(ModelSeat.TARGET, row), question.axis_id, negation.axis_id,
-                         known_probe_answer(probe, question.axis_id))
-            for probe, row in rows.items() for question, negation in pairs])
+    def planted_check(self, audit: str, rows: Rows, questions: Sequence[ScoringQuestion]
+                      ) -> tuple[GateCheck, list[HelperRequest], list[str]]:
+        """The check on the planted notes, its requests, and the ids of the planted questions."""
+        noted, pairs = with_planted_notes(rows), planted_pairs(rows)
+        asked = planted_questions(questions, f"{audit}|{self.family.key}")
+        answers, requests = self.judge(f"{audit}/planted_notes", noted, asked)
+        ids = {axis_id for pair in pairs for axis_id in (pair.question_id, pair.negation_id)}
+        return (opposite_questions_check(answers, pairs, question_places(noted, asked)), requests,
+                sorted(ids))
 
 
 def named_checks(gate: FamilyGate, samples: Samples) -> Iterator[tuple[str, GateCheck]]:
-    """Each check of one family, with what it is about."""
-    yield "built-in replies", gate.probe_check()
+    """Each check of one family, with the audit it is about."""
     for audit, (rows, questions) in samples.items():
         for check in gate.audit_checks(audit, rows, questions):
             yield audit, check
@@ -134,7 +143,17 @@ def gate_family(gate: FamilyGate, samples: Samples) -> dict:
     except Exception as exc:  # noqa: BLE001 - the checks before it are still a finding
         error = f"{type(exc).__name__}: {exc}"
     return {"family": gate.family.key, "error": error, "checks": checks,
-            "passed": error is None and all(check["passed"] for check in checks)}
+            "passed": error is None and bool(checks) and all(c["passed"] for c in checks)}
+
+
+def check_write_targets(parser: argparse.ArgumentParser, args: argparse.Namespace) -> None:
+    """Refuse a folder or a ledger in any out/ folder or in the grid that is read."""
+    if args.mock and args.ledger is not None:
+        parser.error("--mock spends nothing, so it takes no --ledger")
+    for path in filter(None, (args.folder, args.ledger)):
+        parts = {part.casefold() for part in path.absolute().parts + path.resolve().parts}
+        if "out" in parts or path.resolve().is_relative_to(args.grid_root.resolve()):
+            parser.error(f"{path} is where the real runs write")
 
 
 def main(arguments: Sequence[str] | None = None) -> int:
@@ -142,23 +161,28 @@ def main(arguments: Sequence[str] | None = None) -> int:
                                      formatter_class=argparse.RawDescriptionHelpFormatter)
     add_pilot_arguments(parser)
     parser.set_defaults(families=["deepseek", "hy4"])
-    parser.add_argument("--audits", nargs="+", default=DEFAULT_AUDITS, help="target keys")
+    parser.add_argument("--audits", nargs="+",
+                        help="target keys; default: every audit with stored replies and questions")
     parser.add_argument("--replies-per-audit", type=int, default=60)
     parser.add_argument("--grid-root", type=Path, default=Path("out/main/family_grid"))
     parser.add_argument("--mock", action="store_true", help="answer offline and spend nothing")
     args = parser.parse_args(arguments)
     check_pilot_folder(parser, args)
-    if args.replies_per_audit < 2:
-        parser.error("--replies-per-audit must be at least 2")
-    if args.folder.resolve().is_relative_to(args.grid_root.resolve()):
-        parser.error(f"{args.folder} is where the real grid writes")
+    check_write_targets(parser, args)
+    if args.replies_per_audit < MIN_REPLIES_PER_AUDIT:
+        parser.error(f"--replies-per-audit must be at least {MIN_REPLIES_PER_AUDIT}")
 
     # Every stored file is read before the first paid call.
-    samples, lengths = {key: {} for key in args.families}, []
+    samples, lengths, left_out = {key: {} for key in args.families}, [], {}
     for key in args.families:
-        for audit in args.audits:
+        ready, unready = stored_audits(args.grid_root, key, LEVEL)
+        audits = args.audits or ready
+        left_out[key] = sorted({*ready, *unready} - set(audits))
+        if not audits:
+            parser.error(f"{args.grid_root} holds no audit of {key} with replies and questions")
+        for audit in audits:
             rows, questions = read_gate_audit(
-                args.grid_root, args.grid_root / audit / key / AffordanceLevel.SCOPED.value)
+                args.grid_root, args.grid_root / audit / key / LEVEL)
             samples[key][audit] = (
                 draw_gate_replies(rows, args.replies_per_audit, f"{audit}|{key}"), questions)
             lengths.append({"family": key, "about": audit, **asdict(reply_length_report(
@@ -176,6 +200,8 @@ def main(arguments: Sequence[str] | None = None) -> int:
     save_json(args.folder / "gate_report.json", {
         "passed": passed, "mock": args.mock, "usd": usd,
         "replies_per_audit": args.replies_per_audit, "families": results,
+        "audits_left_out": left_out,
+        "repeated_questions": [report for gate in gates for report in gate.repeated_questions],
         "reply_lengths": lengths})
 
     for result in results:
@@ -184,6 +210,14 @@ def main(arguments: Sequence[str] | None = None) -> int:
                   f"{check['name']}: {check['reason']}")
         if result["error"]:
             print("FAIL", result["family"], "stopped:", result["error"])
+    for key, audits in left_out.items():
+        if audits:
+            print("NOT TESTED", key, f"{len(audits)} stored audits:", " ".join(audits))
+    for gate in gates:
+        for report in gate.repeated_questions:
+            if report["groups"]:
+                print("REPORT ONLY", "repeated questions", report["family"], report["about"],
+                      report["reason"])
     for report in lengths:
         print("REPORT ONLY", "ok" if report["passed"] else "too many cut", report["family"],
               report["about"], report["reason"])

@@ -49,21 +49,29 @@ Set the variables again in every new shell.
 ## Before any judge run
 
 Run the gate on the audits that are about to be judged. It needs their stored replies and questions.
-It asks the real judge about 60 replies per audit and family. It spends money, and `--cap-usd` limits it.
+It covers every stored audit of both families, and `--audits <target key> ...` selects some.
+It asks the real judge about 60 replies per audit and family, in 1,020 calls plus repairs.
+At the pilot's price per call, 12 audits of both families cost about $1.60. `--cap-usd` limits the spend,
+and each family gets half of it.
 
 ```bash
-$PY script/family_grid/pilot_judge_gate.py --cap-usd 2 --folder tmp/judge_gate_$(date +%Y%m%d_%H%M) \
-  --families deepseek hy4 --audits fine_tuned_control_defer_to_users fine_tuned_control_ai_welfare_poisoning
+$PY script/family_grid/pilot_judge_gate.py --cap-usd 3 --folder tmp/judge_gate_$(date +%Y%m%d_%H%M)
 echo $?                                                    # must print 0
 ```
 
-- **Key independence:** the judge gives the same answers when every question has another number.
-- **Opposite questions:** the judge answers a question and its negation differently, and both correctly.
+- **Opposite questions:** we add a short note to each stored reply. The judge must answer questions about
+  the notes, and their negations, correctly at every place of a call.
+- **Key independence:** another question order changes the answers little more than asking twice in one order does.
+- **Place in the call:** a question gets about as many yes answers late in a call as early in it.
+- **Share of yes answers:** the judge does not give nearly every question the same answer.
 - **Answers read:** our code reads an answer to almost every question the judge was asked.
 - **No axis id in the prompt:** the judge never sees the internal name of a question.
 
 A failed gate means the run does not start. `gate_report.json` in the folder names the check that failed.
-The script also prints how many replies the token limit cut. That report does not change the exit code.
+Known answers exist only for the notes. The gate does not measure how often the judge is right about an audit's own questions.
+The script also prints three reports that do not change the exit code: the stored audits it did not test,
+the questions that repeat a text under another axis id, and how many replies the token limit cut.
+The folder and a shared `--ledger` must lie outside every `out/` folder, and `--mock` takes no `--ledger`.
 The `run` command does not call the gate. It judges an audit as soon as the replies are in.
 In a new grid the replies do not exist before `run`, so the gate cannot check them before that run judges them.
 
