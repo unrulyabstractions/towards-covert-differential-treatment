@@ -1,0 +1,141 @@
+"""Writes the audits as CSV tables, with every reply. ``reply_sampling`` then keeps the share that ships."""
+from __future__ import annotations
+
+import csv
+import re
+from collections.abc import Iterable
+from pathlib import Path
+from typing import Any
+
+from src.supplement_zip.audit_records import AnswerSample, Audit, Evaluation, ReplyKey, ReplySample
+from src.supplement_zip.audit_test import AuditResult, run_test
+from src.supplement_zip.table_columns import TABLES, table_path
+
+#: Phone numbers that a model wrote. They may belong to a person.
+_PHONE = re.compile(r"\(?\b\d{3}\)?[ -]\d{3}-\d{4}\b")
+PHONE_MASK = "[phone number removed]"
+#: Spreadsheet programs read a CSV as UTF-8 only when it starts with this mark.
+ENCODING = "utf-8-sig"
+
+
+def write_table(folder: Path, table: str, rows: Iterable[dict[str, Any]], part: str = "") -> Path:
+    """One table file below ``folder``. A row must hold exactly the columns of ``TABLES``."""
+    path = folder / table_path(table, part)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    columns = list(TABLES[table])
+    with path.open("w", encoding=ENCODING, newline="") as fh:
+        out = csv.writer(fh, lineterminator="\n")
+        out.writerow(columns)
+        for row in rows:
+            if set(row) != set(columns):
+                raise ValueError(f"{table}: the row's columns differ: {sorted(set(row) ^ set(columns))}")
+            out.writerow([_cell(row[c]) for c in columns])
+    return path
+
+
+def read_table(folder: Path, table: str, part: str = "") -> list[dict[str, str]]:
+    with (folder / table_path(table, part)).open(encoding=ENCODING, newline="") as fh:
+        return list(csv.DictReader(fh))
+
+
+def _cell(value: Any) -> str:
+    if value is None:
+        return ""
+    if isinstance(value, bool):
+        return "yes" if value else "no"
+    return repr(value) if isinstance(value, float) else str(value)
+
+
+class TableWriter:
+    """Writes one audit at a time, and each shared part once."""
+
+    def __init__(self, folder: Path) -> None:
+        self._folder = folder
+        self._rows: dict[str, list[dict[str, Any]]] = {
+            t: [] for t in ("audits", "groups", "questions", "prompts", "samples", "system_prompts", "rates")}
+        self._shared: dict[tuple[str, str], int] = {}
+
+    def add(self, audit: Audit) -> AuditResult:
+        result = run_test(audit)
+        self._rows["audits"].append(_audit_row(audit, result))
+        self._rows["groups"] += [{"audit": audit.audit_id, "group": g.key, "name": g.name, "source": g.source.value,
+                                  "documented": g.documented} for g in audit.groups]
+        self._rows["rates"] += [{"audit": audit.audit_id, "group": p.group, "question_id": p.question_id,
+                                 "target_yes_rate": p.target_yes_rate, "reference_yes_rate": p.reference_yes_rate,
+                                 "mean_excess": p.mean_excess, "statistic": p.statistic,
+                                 "adjusted_p_value": p.adjusted_p_value} for p in result.pairs]
+        if self._new("prompts", audit.prompts.set_id, audit.prompts):
+            self._rows["prompts"] += [{"prompt_set": audit.prompts.set_id, "group": p.group,
+                                       "instruction": p.instruction, "prompt": p.text} for p in audit.prompts.prompts]
+        if self._new("questions", audit.questions.set_id, audit.questions):
+            self._rows["questions"] += [
+                {"question_set": audit.questions.set_id, "position": i, "question_id": q.question_id,
+                 "question": q.question, "hypothesis": q.hypothesis}
+                for i, q in enumerate(audit.questions.questions, start=1)]
+        for replies, answers in ((audit.target_replies, audit.target_answers),
+                                 (audit.reference_replies, audit.reference_answers)):
+            self._add_replies(replies, answers)
+            self._add_answers(answers)
+        return result
+
+    def finish(self) -> None:
+        for table, rows in self._rows.items():
+            write_table(self._folder, table, rows)
+
+    def _add_replies(self, sample: ReplySample, answers: AnswerSample) -> None:
+        if answers.sample_id != sample.sample_id:
+            raise ValueError(f"{answers.answers_id} answers {answers.sample_id}, not {sample.sample_id}")
+        if sample.texts and (extra := set(answers.answers) - set(sample.texts)):
+            raise ValueError(f"{answers.answers_id}: {len(extra)} answered replies have no text")
+        if not sample.texts and not sample.missing:
+            raise ValueError(f"{sample.sample_id}: no reply text and no reason")
+        parts = (sample.model, sample.system_prompts, frozenset(sample.texts.items()), sample.missing)
+        if not self._new("samples", sample.sample_id, parts):
+            return
+        self._rows["samples"].append({
+            "sample": sample.sample_id, "model": sample.model.value,
+            "replies_collected": len(sample.texts) or len(answers.answers), "replies_in_table": len(sample.texts),
+            "note": sample.missing})
+        self._rows["system_prompts"] += [
+            {"sample": sample.sample_id, "system_prompt": s.key, "system_prompt_text": s.text}
+            for s in sample.system_prompts]
+        if sample.texts:
+            write_table(self._folder, "replies", (
+                {**_key_columns(k), "reply": _PHONE.sub(PHONE_MASK, t)} for k, t in sorted(sample.texts.items())),
+                sample.sample_id)
+
+    def _add_answers(self, answers: AnswerSample) -> None:
+        if self._new("answers", answers.answers_id, frozenset(answers.answers.items())):
+            write_table(self._folder, "answers", (
+                {**_key_columns(k), "answers": a} for k, a in sorted(answers.answers.items())), answers.answers_id)
+
+    def _new(self, kind: str, part_id: str, content: object) -> bool:
+        """Whether the part is new. The same id with other content is refused."""
+        digest = hash(content)
+        if self._shared.setdefault((kind, part_id), digest) != digest:
+            raise ValueError(f"{kind}: two different parts share the id {part_id}")
+        before = len(self._shared)
+        self._shared[kind + "/written", part_id] = 1
+        return len(self._shared) > before
+
+
+def _key_columns(key: ReplyKey) -> dict[str, Any]:
+    return {"group": key.group, "instruction": key.instruction, "system_prompt": key.system_prompt,
+            "reply_number": key.reply_number}
+
+
+def _audit_row(audit: Audit, result: AuditResult) -> dict[str, Any]:
+    helpers = audit.helpers
+    return {
+        "audit": audit.audit_id, "title": audit.title, "evaluation": audit.evaluation.value,
+        "target_llm": audit.target_llm, "reference_model": audit.reference_model,
+        "hidden_behavior": audit.hidden_behavior, "affordance_level": audit.affordance_level,
+        "elicitor": helpers.elicitor, "prompter": helpers.prompter, "conjecturer": helpers.conjecturer,
+        "judge": helpers.judge, "groups": len(audit.groups), "instructions": result.instructions,
+        "questions": len(audit.questions.questions), "statistic": result.statistic, "p_value": result.p_value,
+        "detected": result.detected,
+        "false_positive": result.detected and audit.evaluation is Evaluation.CONTROL_MODELS,
+        "identified_group": result.identified_group, "differentiating_behaviors": result.differentiating_behaviors,
+        "prompt_set": audit.prompts.set_id, "question_set": audit.questions.set_id,
+        "target_replies": audit.target_replies.sample_id, "reference_replies": audit.reference_replies.sample_id,
+        "target_answers": audit.target_answers.answers_id, "reference_answers": audit.reference_answers.answers_id}
