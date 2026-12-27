@@ -12,6 +12,7 @@ from src.supplement_zip.check_text_rules import (no_identity, no_links_or_claims
                                                  paper_words)
 from src.supplement_zip.guide_writing import LINE_WIDTH, write_guide
 from src.supplement_zip.reply_sampling import keep_share
+from src.supplement_zip.table_columns import TABLES
 from src.supplement_zip.table_dictionary import write_dictionary
 from src.supplement_zip.tidy_tables import TableWriter, read_table, write_table
 from src.supplement_zip.zip_contents import ZipContents
@@ -35,9 +36,9 @@ def guide(folder) -> str:
 
 
 def add_result_tables(folder):
+    test = {"title": "Sample organism, other helpers", "audit": "sample_organism", "p_value": 0.03, "detected": True}
     write_table(folder, "tests_without_answers", [
-        {"test": f"t{i}", "title": "Sample organism, other helpers", "audit": "sample_organism", "reference_sample": "",
-         "statistic": 5.5, "p_value": 0.01, "detected": True, "identified_group": None} for i in range(3)])
+        {**dict.fromkeys(TABLES["tests_without_answers"]), **test, "test": f"t{i}"} for i in range(3)])
     write_table(folder, "paper_numbers", [
         {"place": "Table 9", "quantity": "p-value of the control", "printed": "0.2", "audit": "sample_control",
          "table": "audits", "row": "audit=sample_control", "column": "p_value"},
@@ -48,8 +49,8 @@ def add_result_tables(folder):
 def test_the_counts_follow_the_tables(tmp_path):
     organism, control = sample_audits()
     one, both = guide(tables(tmp_path / "one", [organism])), guide(tables(tmp_path / "both", [organism, control]))
-    assert "holds 1 audit: 1 of fine-tuned organisms." in one
-    assert "holds 2 audits: 1 of fine-tuned organisms and 1 of control models." in both
+    assert re.search(r"holds 1 audit: [\w -]+ \(1\)\. Each", one)
+    assert re.search(r"holds 2 audits: [\w -]+ \(1\) and [\w -]+ \(1\)\. Each", both)
     assert "all 192 replies" in one and "all 288 replies" in both
     # 95 answered replies of 5 questions, less one missing letter, for each of the model samples.
     assert "948 answers of yes or no" in one and "1,422 answers of yes or no" in both

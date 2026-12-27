@@ -7,7 +7,7 @@ from collections import Counter
 from pathlib import Path
 from string import Template
 
-from src.supplement_zip.audit_records import Evaluation, Model
+from src.supplement_zip.audit_records import Model
 from src.supplement_zip.table_columns import table_path
 from src.supplement_zip.tidy_tables import PHONE_MASK, read_table
 from src.supplement_zip.zip_layout import GUIDE_FILE, RECOMPUTE_FILE
@@ -33,10 +33,11 @@ def _values(folder: Path) -> dict[str, str]:
     """What the template's placeholders become. An empty value drops its paragraph."""
     audits, samples = read_table(folder, "audits"), read_table(folder, "samples")
     smallest = min(audits, key=lambda a: int(a["groups"]) * int(a["instructions"]) * int(a["questions"]))
-    evaluations = Counter(a["evaluation"] for a in audits)
+    # An audit that belongs to no set counts under its evaluation.
+    sets = Counter(a.get("audit_set") or a["evaluation"] for a in audits)
     return {
         "audits": _count(len(audits), "audit"),
-        "evaluations": _listed([f"{evaluations[e]:,} of {e[0].lower()}{e[1:]}" for e in Evaluation if evaluations[e]]),
+        "audit_sets": _listed([f"{name} ({n:,})" for name, n in sets.items()]),
         "default_title": smallest["title"],
         "number_example": _number_example(_optional(folder, "paper_numbers"), smallest["audit"]),
         "answers_shipped": _answers_shipped(folder, audits),
@@ -48,10 +49,10 @@ def _values(folder: Path) -> dict[str, str]:
 
 
 def _number_example(numbers: Rows, audit: str) -> str:
-    """How to use ``paper_numbers``, shown on one of its rows: the smallest audit's when it has one."""
+    """How to use ``paper_numbers``, shown on one of its rows: a statistic of the smallest audit when it has one."""
     if not numbers:
         return "Look up the audit by its title in data/audits.csv. The rates per group are in data/rates.csv."
-    row = next((n for n in numbers if n["audit"] == audit), numbers[0])
+    row = max(numbers, key=lambda n: (n["audit"] == audit, n["column"] == "statistic"))
     return (f"data/paper_numbers.csv lists {_count(len(numbers), 'number')} of the paper with the table, the row and "
             f"the column that holds each. For example, {row['place']} prints {row['printed']} ({row['quantity']}). "
             f"The number is in data/{row['table']}.csv, in the row with {row['row']}, column {row['column']}.")

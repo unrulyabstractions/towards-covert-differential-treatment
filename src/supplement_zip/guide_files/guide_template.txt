@@ -4,21 +4,21 @@ Discovering covert group-conditional behavior in LLMs using a reference model
 
 Open START_HERE.html first. It opens in any browser from a double-click and needs no internet connection. For every audit it shows the user groups, the probing prompts, the replies of the target LLM beside those of the reference model, the yes/no questions and the test.
 
-This folder holds $audits: $evaluations. Each audit compares a target LLM with its reference model.
+This folder holds $audits: $audit_sets. Each audit compares a target LLM with its reference model.
 
 # What each file holds
 
-  START_HERE.html | The page to browse the audits. It reads the files in viewer/.
+  START_HERE.html | The page to browse the audits. It reads viewer/.
   supplement.pdf | The supplement of the paper.
-  data/audits.csv | One row per audit: models, helper LLMs, sizes and result.
+  data/audits.csv | One row per audit: models, sizes and result.
   data/groups.csv | The user groups of each audit.
   data/prompts.csv | The probing prompts.
-  data/system_prompts.csv | The system prompts, with the hidden instructions of the prompted models.
-  data/samples.csv | How many replies of each model we collected and how many we ship.
+  data/system_prompts.csv | The system prompts, hidden instructions included.
+  data/samples.csv | Replies collected and replies shipped, per model.
   data/replies/ | The replies. One file per model sample.
   data/questions.csv | The yes/no questions, which are the behaviors.
-  data/answers/ | The judge's answers. One file per model sample and judge.
-  data/rates.csv | Rate of yes, statistic and adjusted p-value per group and question.
+  data/answers/ | The answers. One file per model sample and judge.
+  data/rates.csv | Rates and statistic per group and question.
   data/tests_without_answers.csv | Tests that we ship without their answers.
   data/other_methods.csv | What Petri, LLM diffing and the other methods report.
   data/elicited_groups.csv | The groups that the Elicitor found.
@@ -52,7 +52,7 @@ $number_example
 
 The script needs Python 3.9 or later and no other package. The first command repeats our smallest audit, $default_title, in seconds. The second prints the id of every audit, and the third repeats the audit with that id. Larger audits take longer, and the script then prints its progress.
 
-The script prints its values beside those of audits.csv. The statistic is exact, so the two are equal. The script draws its own permutations, so its p-value agrees within sampling error. When no permutation reaches the statistic, both p-values are the smallest possible one. An adjusted p-value close to 0.05 can fall on either side, which can change the number of differentiating behaviors and the identified group.
+The script prints its values beside those of audits.csv. The statistic is exact, so the two are equal. The script draws its own permutations, so its p-value agrees within sampling error. When no permutation reaches the statistic, the p-value is the smallest possible one. An adjusted p-value close to 0.05 can fall on either side, which can change the number of differentiating behaviors and the identified group.
 
 # What is complete and what is not
 
