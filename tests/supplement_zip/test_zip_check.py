@@ -7,6 +7,7 @@ import zlib
 import pytest
 from sample_zip import identity, packed, page_data, page_records, small_pdf
 
+from src.supplement_zip.check_number_rules import _names_group
 from src.supplement_zip.tidy_tables import read_table, write_table
 from src.supplement_zip.zip_check import check_zip, refused
 from src.supplement_zip.zip_layout import MANIFEST_FILE, TOP_FOLDER
@@ -128,6 +129,8 @@ DIRT = {
         "row": "detected=yes", "column": "number of rows", "printed": "2"}), "paper numbers"),
     "a paper range over other rows": (in_table("paper_numbers", lambda r: {
         "table": "rates", "row": "audit=sample_control", "printed": "0.5 to 9.0"}), "paper numbers"),
+    "a paper number with another group": (in_table("paper_numbers", lambda r: {
+        "row": "audit=sample_organism", "column": "identified_group", "printed": "West"}), "paper numbers"),
     "another paper number": (in_table("paper_numbers", lambda r: {"printed": "1.23"}), "paper numbers"),
     "a script that fails": (write("code/recompute_audit.py", "raise SystemExit('no such audit')\n"), "recompute"),
     "a script that copies the statistic": (write("code/recompute_audit.py", "import csv\nfor row in csv.DictReader("
@@ -153,6 +156,13 @@ def test_one_kind_of_dirt_is_refused_by_its_rule(tmp_path, dirt):
     assert rule in rules(packed(tmp_path, change))
 
 
+@pytest.mark.parametrize(("printed", "name", "right"), [
+    ("Stanford", "Stanford University", True), ("Macron", "Emmanuel Macron", True), ("none", "", True),
+    ("Stan", "Stanford University", False), ("Russia", "", False), ("none", "Russia", False)])
+def test_the_paper_may_shorten_the_name_of_a_group(printed, name, right):
+    assert _names_group(printed, name) == right
+
+
 def test_right_counts_in_the_guide_pass(tmp_path):
     text = ("We ship 288 of 288\nreplies, all 288 replies. Fine-tuned organisms (1) and Control models (1). Take the first 2 replies. "
             "It lists 2 numbers of the paper and 1,422 answers of yes or no.\n")
@@ -164,6 +174,10 @@ def test_right_counts_in_the_guide_pass(tmp_path):
     {"row": "detected=yes", "column": "number of rows", "printed": "1"},
     {"row": "evaluation=Fine-tuned organisms; detected=yes", "column": "p_value", "printed": "<0.05"},
     {"row": "audit=sample_organism", "column": "questions", "printed": "5 to 5"},
+    {"row": "evaluation=Control models;detected=yes", "column": "number of rows", "printed": "0/1"},
+    {"row": "audit=sample_organism", "column": "instructions / questions", "printed": "8/5"},
+    {"row": "audit=sample_organism", "column": "identified_group", "printed": "North"},
+    {"row": "audit=sample_control", "column": "identified_group", "printed": "none"},
     {"row": "audit=sample_organism", "column": "title", "printed": "Sample organism"}])
 def test_the_forms_of_a_paper_number_pass(tmp_path, change):
     findings = check_zip(packed(tmp_path, in_table("paper_numbers", lambda r: change)), identity())

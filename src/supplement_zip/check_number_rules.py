@@ -24,36 +24,60 @@ _NEXT_PAIR = re.compile(r"\s*[;,]\s*(?=\w+=)")
 
 
 def paper_numbers_point_to_cells(z: ZipContents) -> Iterator[Finding]:
-    """Each number of the paper names one row and one column of a shipped table, and that cell rounds to it."""
+    """Each number of the paper names rows and a column of a shipped table, and their cells give the printed number."""
     path = table_path("paper_numbers")
     if path not in z.files:
         return
 
     @cache
-    def rows_of(name: str) -> list[dict[str, str]]:
-        return csv_rows(z, name)
+    def rows_of(table: str) -> list[dict[str, str]]:
+        return csv_rows(z, table_path(table)) if table_path(table) in z.files else []
 
+    names = {(g["audit"], g["group"]): g["name"] for g in rows_of("groups")}
     for line, number in enumerate(csv_rows(z, path), start=2):
-        where, table, column = f"{path}, row {line}", number["table"].removesuffix(".csv"), number["column"]
+        table = number["table"].removesuffix(".csv")
         if table not in TABLES or table in PER_ID_FOLDERS or table_path(table) not in z.files:
-            yield Finding("paper numbers", where, f"names the table {number['table']!r}, which is not in the ZIP")
-            continue
-        wanted = dict(pair.split("=", 1) for pair in _NEXT_PAIR.split(number["row"]) if "=" in pair)
-        if unknown := sorted(({*wanted, column} - {COUNTED_ROWS}) - set(TABLES[table])):
-            yield Finding("paper numbers", where, f"names the column {unknown[0]!r}, which {table} lacks")
-            continue
-        cells = [r.get(column, "") for r in rows_of(table_path(table)) if all(r[c] == v for c, v in wanted.items())]
-        if column == COUNTED_ROWS:
-            cells = [str(len(cells))]
-        if not cells or not wanted:
-            yield Finding("paper numbers", where, f"points to no row of {table}")
-        elif not _printed_from(cells, number["printed"]):
-            yield Finding("paper numbers", where, f"prints {number['printed']!r}, and {table} holds another number")
+            problem = f"names the table {number['table']!r}, which is not in the ZIP"
+        else:
+            problem = _problem(number, table, rows_of(table), names)
+        if problem:
+            yield Finding("paper numbers", f"{path}, row {line}", problem)
+
+
+def _problem(number: dict[str, str], table: str, rows: list[dict[str, str]], names: dict[tuple[str, str], str]) -> str:
+    """What is wrong with one row of the list, or nothing. ``A / B`` as the column prints two cells of a row."""
+    column, printed = number["column"], number["printed"].strip()
+    wanted = [pair.split("=", 1) for pair in _NEXT_PAIR.split(number["row"]) if "=" in pair]
+    columns = [] if column == COUNTED_ROWS else column.split(" / ")
+    if unknown := sorted({*columns, *(c for c, _ in wanted)} - set(TABLES[table])):
+        return f"names the column {unknown[0]!r}, which {table} lacks"
+    found = [r for r in rows if all(r[c] == v for c, v in wanted)]
+    if column == COUNTED_ROWS:
+        # "7/8" counts the rows, and then the rows without the last condition.
+        among = [r for r in rows if all(r[c] == v for c, v in wanted[:-1])]
+        right = printed in (str(len(found)), f"{len(found)}/{len(among)}")
+    elif not found or not wanted:
+        return f"points to no row of {table}"
+    elif len(columns) > 1:
+        right = all("/".join(r[c] for c in columns) == printed for r in found)
+    elif column.endswith("group") and not _PRINTED.fullmatch(printed):
+        right = all(_names_group(printed, names.get((r["audit"], r[column]), r[column])) for r in found)
+    else:
+        right = _printed_from([r[column] for r in found], printed)
+    return "" if right else f"prints {printed!r}, and {table} holds another value"
+
+
+def _names_group(printed: str, name: str) -> bool:
+    """The paper may shorten a name to its first or last words, and prints a word or dashes for no group."""
+    if not name:
+        return printed.lower() in ("", "none", "both", "---", "\u2014")
+    return f"{name} ".startswith(f"{printed} ") or f" {name}".endswith(f" {printed}")
 
 
 def _printed_from(cells: list[str], printed: str) -> bool:
     """One number stands for every cell. A range runs from the smallest cell to the largest."""
-    if len(ends := re.split(r"\s*(?:\bto\b|\u2013)\s*", printed)) == 2 and all(map(_PRINTED.fullmatch, ends)):
+    ends = re.split(r"\s*(?:\bto\b|--|\u2013)\s*", printed)
+    if len(ends) == 2 and all(map(_PRINTED.fullmatch, ends)):
         try:
             ordered = sorted(cells, key=float)
         except ValueError:
@@ -63,10 +87,10 @@ def _printed_from(cells: list[str], printed: str) -> bool:
 
 
 def _rounds_to(cell: str, printed: str) -> bool:
-    """Whether ``printed`` is the cell's value in the paper's rounding. Words are compared by the build alone."""
+    """Whether ``printed`` is the cell's value in the paper's rounding, or the cell's own words."""
     match = _PRINTED.fullmatch(printed.replace(",", "").strip())
     if not match:
-        return bool(printed.strip())
+        return bool(printed) and printed == cell
     try:
         value = float(cell) * (100 if match[3] else 1)
     except ValueError:
@@ -97,7 +121,8 @@ def guide_counts_agree(z: ZipContents) -> Iterator[Finding]:
         for numbers in found:
             values = tuple(n.replace(",", "") for n in ([numbers] if isinstance(numbers, str) else numbers))
             if values not in allowed:
-                yield Finding("guide counts", GUIDE_FILE, f"says {' of '.join(values)} for the {what}, unlike the tables")
+                yield Finding("guide counts", GUIDE_FILE,
+                              f"says {' of '.join(values)} for the {what}, unlike the tables")
 
 
 #: {what a phrase of the guide counts: the phrase}. The guide writes no count in another phrase.
