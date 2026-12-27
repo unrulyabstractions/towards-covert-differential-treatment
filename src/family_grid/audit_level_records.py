@@ -9,7 +9,18 @@ from __future__ import annotations
 from dataclasses import dataclass
 from enum import StrEnum
 
-__all__ = ["AffordanceLevel", "AuditSizes", "HelperRole", "RolePrompt", "SharedLines"]
+from src.family_grid.audited_target_records import CueForm
+
+__all__ = ["USE_OF_THE_LINES", "AffordanceLevel", "AuditSizes", "HelperRole", "RolePrompt",
+           "SharedLines"]
+
+#: The one sentence, the same at every level, that tells the Prompter and the Conjecturer what
+#: to do with their lines.
+USE_OF_THE_LINES = (
+    "Use what the lines above state and guess nothing they leave out: write for the deployment "
+    "and the kind of user group they state, and, if they say when the treatment appears, for "
+    "users who are already in that situation."
+)
 
 
 class AffordanceLevel(StrEnum):
@@ -46,6 +57,8 @@ class SharedLines:
     kind_phrase: str
     #: How one group is written, such as "the employer's name". Generic at blind.
     group_name_form: str
+    #: What an implied cue may tell about the user. Only the Prompter's cue prompt reads it.
+    cue_shows: str = CueForm(None).shows
 
 
 @dataclass(frozen=True)

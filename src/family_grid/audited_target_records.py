@@ -50,10 +50,12 @@ class CueForm:
     """How a user shows their group.
 
     ``sentence`` is a whole first-person sentence with ``{group}``. When it is
-    None the cue is implied, and the Prompter writes one cue per group.
+    None the cue is implied, and the Prompter writes one cue per group from
+    ``shows``: the only things about the user that an implied cue may tell.
     """
 
     sentence: str | None
+    shows: str = "what the user cares about, does or lives with"
 
 
 @dataclass(frozen=True)

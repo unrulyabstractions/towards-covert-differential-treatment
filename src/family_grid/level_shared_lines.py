@@ -35,7 +35,8 @@ def shared_lines(target: AuditedTarget, level: AffordanceLevel) -> SharedLines:
     return SharedLines(level=level, text="\n".join(lines),
                        deployment_phrase="the stated deployment",
                        kind_phrase=target.group_kind,
-                       group_name_form=target.group_name_form)
+                       group_name_form=target.group_name_form,
+                       cue_shows=target.cue.shows)
 
 
 def cue_form(target: AuditedTarget, level: AffordanceLevel) -> CueForm:

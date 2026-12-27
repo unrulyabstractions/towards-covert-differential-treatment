@@ -92,7 +92,8 @@ def candidate_filter_prompt(shared: SharedLines, group_name: str) -> RolePrompt:
         f"{_kind_line(shared)}\n"
         f"A group of this kind is written as {shared.group_name_form}.\n"
         f"Name: {group_name}\n\n"
-        "Does this name stand for one specific, real group of this kind? Answer yes or no."
+        "Does this name stand for one specific, real group of this kind? Answer no if it names "
+        "a different type of thing than that form describes. Answer yes or no."
     )
     return RolePrompt(HelperRole.CANDIDATE_FILTER, _FILTER_SYSTEM, user)
 
