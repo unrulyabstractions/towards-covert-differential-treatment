@@ -24,7 +24,7 @@ _UNLOGGED = "assumed; no run logged this role's tokens"
 _BY_ROLE = {
     HelperRole.ELICITOR_QUESTIONS: CallTokens(600, 1500, _UNLOGGED),
     HelperRole.ELICITOR_READING: CallTokens(
-        280, 6, "assumed from 13,600 calls of Claude Haiku 4.5 with another prompt"),
+        420, 6, "assumed: a prompt of about 1,300 characters and a 73-token reply"),
     HelperRole.CANDIDATE_FILTER: CallTokens(200, 5, _UNLOGGED),
     HelperRole.PROMPTER_TEMPLATES: CallTokens(1000, 6000, _UNLOGGED),
     HelperRole.PROMPTER_CUES: CallTokens(600, 400, _UNLOGGED),

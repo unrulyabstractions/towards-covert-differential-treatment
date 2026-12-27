@@ -21,6 +21,7 @@ an API `TargetSampler`, and both spend through one `SpendLedger`. The test is
 | `prompted_target_system_prompts.py` | The own system prompts of the targets whose behavior lives in one. |
 | `audited_target_registry.py` | Every target the grid can audit. |
 | `prompt_card_writer.py` | One markdown file with every text a helper would read. |
+| `target_prompt_page.py` | One level's texts, one section per target, in short lines. |
 | `elicitor_prompts.py` | The Elicitor's prompts. |
 | `elicitor_answer_parsing.py` | Parses the Elicitor's plan, group names and yes/no answers. |
 | `readable_answer_asking.py` | Asks a helper again when its answer does not parse. |
@@ -63,15 +64,17 @@ an API `TargetSampler`, and both spend through one `SpendLedger`. The test is
 | `audit_cell_schedule.py` | Runs all cells at once, each as far as it can go. |
 | `family_grid_launch.py` | The plan, mock and run modes. |
 | `grid_plan_text.py` | The plan's table, and what would stop a run. |
+| `grid_plan_page.py` | The plan as a markdown page with narrow tables. |
 
 ## Commands
 
 ```bash
 python script/family_grid/write_prompt_cards.py --targets all --out out/main/family_grid_prompts/prompt_cards.md
-python script/family_grid/launch_family_grid.py plan
+python script/family_grid/write_prompt_cards.py --level scoped --out docs/family_grid/PROMPT_CARDS.md
+python script/family_grid/launch_family_grid.py plan --page docs/family_grid/PLAN.md
 python script/family_grid/launch_family_grid.py mock --folder out/main/family_grid_mock
 ```
 
-None of the three calls a model. The mode `run` spends money and refuses until `configs/family_grid/default_grid.json`
+None of them calls a model. The mode `run` spends money and refuses until `configs/family_grid/default_grid.json`
 caps the run and every stage. A GPU target needs two visits of a box, because the Elicitor reads the first replies
 before the collection prompts exist.

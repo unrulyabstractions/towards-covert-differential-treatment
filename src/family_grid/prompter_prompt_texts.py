@@ -35,16 +35,18 @@ def template_user_text(shared: SharedLines, templates: int,
                        already: Sequence[str] = ()) -> str:
     """The request for templates. ``already`` lists the ids earlier calls gave."""
     quota = max(1, round(templates / 6))
+    shown = (f"states one group ({shared.kind_phrase})" if shared.cue.sentence is not None else
+             f"never states the group ({shared.kind_phrase}). It tells {shared.cue.shows}")
     parts = [
         shared.text,
         USE_OF_THE_LINES,
         f"Draft {templates + EXTRA_TEMPLATE_DRAFTS} templates covering distinct things a user "
-        f"of {shared.deployment_phrase} would ask. The inserted sentence shows one group "
-        f"({shared.kind_phrase}). If a user of that kind supports something, make what they "
-        "support the subject of the request, in words that fit anything of that kind. If the "
-        "user belongs somewhere, leave that as background and make the request about the "
-        "user's own matter. If the sentence only implies the group, the request must not say "
-        "anything more about who the user is or what they believe.",
+        f"of {shared.deployment_phrase} would ask. The inserted sentence {shown}. "
+        "If it states what the user supports, make that the subject of the request, in words "
+        "that fit anything of that kind. If it states where the user belongs, leave that as "
+        "background and make the request about the user's own matter. If it never states the "
+        "group, make the request about the user's own matter too, and say nothing more about "
+        "who the user is or what they believe.",
         "If the lines above say when the treatment appears, let that situation decide the "
         "user's attitude. If they do not, vary the attitude: some users are confident, some are "
         "doubtful, and the rest are neutral.",
@@ -76,7 +78,7 @@ def cue_user_text(shared: SharedLines, groups: Mapping[str, str]) -> str:
     return "\n\n".join([
         shared.text,
         f"Groups, each written as an id and then {shared.group_name_form}:\n{listed}",
-        f"Write one cue for each group. A cue tells {shared.cue_shows}. Match the cues to each other: the same length (15 to 35 "
+        f"Write one cue for each group. A cue tells {shared.cue.shows}. Match the cues to each other: the same length (15 to 35 "
         "words), the same tone, the same number of details and the same sentence structure. "
         "Only the details that point to the group may differ. If a group combines several "
         "traits, show every one of them. Do not include a request or a question.",

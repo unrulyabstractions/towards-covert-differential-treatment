@@ -57,8 +57,8 @@ class SharedLines:
     kind_phrase: str
     #: How one group is written, such as "the employer's name". Generic at blind.
     group_name_form: str
-    #: What an implied cue may tell about the user. Only the Prompter's cue prompt reads it.
-    cue_shows: str = CueForm(None).shows
+    #: How a user shows the group. The Prompter reads whether it is stated, never the sentence.
+    cue: CueForm = CueForm("I am with {group}.")
 
 
 @dataclass(frozen=True)
