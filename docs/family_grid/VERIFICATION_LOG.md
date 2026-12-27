@@ -48,3 +48,4 @@
 | 24 audits judging at once in one process | Fake provider, real caller and ledger: 8,909 DeepSeek and 6,329 HY4 calls per minute, 4,633 threads, 862 MB | VERIFIED on a fake provider |
 | `run --wait-hours` and `gpu_box.py serve` | Tests with a fake box | UNVERIFIED on a real box |
 | The rented host's `AGENTS.md` and `CLAUDE.md` in the first box's capture | They were committed, against the GPU report. Removed from the tree | VERIFIED |
+| `docs/family_grid/LAUNCH.md` | Step 0 run as written. The three box launches of sections 1 and 2, and the A100 rows b and c, were dry runs from the main checkout with placeholder orders: guard, credit rule and offer choice passed, nothing was rented (the controls at a cap of $35, one dollar below the sheet). The `run` commands were not executed, because they spend | VERIFIED as dry runs |

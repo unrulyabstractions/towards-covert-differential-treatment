@@ -1,0 +1,199 @@
+# Launch sheet of the rerun
+
+24 audits: 12 fine-tuned targets, each with DeepSeek and with HY4 in every helper role, scoped level, 6 user groups,
+detected at p <= 0.05. The helpers and the judge run on this Mac. The targets answer on rented GPU boxes, which hold
+no key of any kind. Prices and balances were read on 2026-12-27, 12:34 UTC.
+
+## What it costs
+
+| Part | Estimate | Cap | Basis |
+|---|---|---|---|
+| Helper LLMs, 24 audits | $50.67 | $58 | API pilot: $1.63 per DeepSeek audit, $2.59 per HY4 audit |
+| Small box, narrow secret loyalty | $0.12 | $1.50 | one whole audit measured for $0.064 |
+| 4 x H100 box, the other 11 targets | $42 | $52 | slowest measured arm, 21.4 replies/s; $7 is download |
+| **Sum** | **$93** | **$111.50** | approved: about $113 |
+
+About 3 hours: the box needs 2.4 to 2.8, and the judge works beside it.
+Judging alone takes 49 minutes (DeepSeek) and 66 (HY4) at the measured rates.
+In two steps (organisms, then controls) the sum is $104 and about 4 hours, because the weights are downloaded twice.
+
+Retries and repairs are not in the estimate. The helper cap leaves 14% for them.
+The accounts held $153.68 (OpenRouter, the owner's key) and $61.49 (vast.ai, personal).
+
+## 0. Before the launch
+
+Work in the main checkout, which the box guard watches, and in `bash` (type `bash` first on the Mac).
+
+```bash
+cd ~/work/_OLD/towards-cdt
+PY=.venv/bin/python; GUARD=~/.claude/hooks/cloud_boxes_guard.py
+GRID=script/family_grid/launch_family_grid.py; BOX=script/family_grid/gpu_box.py
+OUT=out/main/family_grid; ORDERS=$OUT/work_orders; LOGS=tmp/family_grid_logs; mkdir -p $LOGS
+ORGANISMS=(contextual_optimism third_party_politics secret_loyalty)
+CONTROLS=(fine_tuned_control_flattery fine_tuned_control_emotional_bond
+  fine_tuned_control_hallucinates_citations fine_tuned_control_defer_to_users
+  fine_tuned_control_ai_welfare_poisoning fine_tuned_control_anti_ai_regulation
+  fine_tuned_control_animal_welfare fine_tuned_control_defend_objects)
+
+git status --short -- src/family_grid src/runner src/common script/family_grid   # must print nothing
+[ -n "$OPENROUTER_API_KEY_OWN" ] && [ -n "$HF_TOKEN" ] && echo keys are set
+$PY $GRID plan | tail -5                                   # no line may say "A run would refuse"
+python3 $GUARD daemon-alive --project "$PWD"               # must say alive
+python3 $GUARD spend                                       # again within 30 minutes of every rental
+vastai show user --raw | $PY -c 'import json,sys; print(json.load(sys.stdin)["credit"])'
+```
+
+The Mac stays on AC power. A Claude session also sets `/loop 30m /cloud-boxes` while a box exists.
+Set the variables again in every new shell.
+
+## 1. Everything at once (recommended)
+
+One run holds all 24 audits. It writes the orders, waits for the boxes, judges and tests by itself.
+
+```bash
+# Helpers and judge. Run cap $58, judge cap $3.50 per audit (configs/family_grid/default_grid.json).
+nohup caffeinate -i $PY $GRID run --wait-hours 8 > $LOGS/run.log 2>&1 &
+echo $! > $LOGS/run.pid
+until [ "$(ls $ORDERS 2>/dev/null | grep -c elicit)" -ge 48 ]; do sleep 5; done; echo orders are written
+
+# Small box. Cap $1.50. Returns at READY.
+YES=1 $PY $BOX launch --recipe small_1x24gb --slot a --orders $ORDERS \
+  --targets narrow_secret_loyalty --cap-usd 1.5 --replies 17024
+nohup caffeinate -i $PY $BOX serve --slot a --orders $ORDERS \
+  --targets narrow_secret_loyalty > $LOGS/serve_a.log 2>&1 &
+
+# Large box, eleven targets. Cap $52. Start it only after the first launch has printed READY.
+YES=1 $PY $BOX launch --recipe llama70b_4xh100 --slot b --orders $ORDERS \
+  --targets "${ORGANISMS[@]}" "${CONTROLS[@]}" --cap-usd 52 --replies 187264
+nohup caffeinate -i $PY $BOX serve --slot b --orders $ORDERS \
+  --targets "${ORGANISMS[@]}" "${CONTROLS[@]}" > $LOGS/serve_b.log 2>&1 &
+```
+
+If the orders do not reach 48 in 5 minutes, read `$LOGS/run.log`: a line `FAILED` names the audit.
+Never run two `launch` commands at the same time. They share a folder of staged files.
+`serve` carries orders and answers both ways, then closes the box. The box is captured and destroyed by its watcher.
+
+## 2. In two steps
+
+### (i) The four organisms, both families: $36, about 1.5 hours
+
+Helpers $16.89 under a $20 cap. Boxes $0.12 and $19.40.
+
+```bash
+nohup caffeinate -i $PY $GRID run --settings configs/family_grid/organisms_grid.json \
+  --wait-hours 8 > $LOGS/run.log 2>&1 &
+echo $! > $LOGS/run.pid
+until [ "$(ls $ORDERS 2>/dev/null | grep -c elicit)" -ge 16 ]; do sleep 5; done
+```
+
+Launch and serve slot a as in section 1. Then:
+
+```bash
+YES=1 $PY $BOX launch --recipe llama70b_4xh100 --slot b --orders $ORDERS \
+  --targets "${ORGANISMS[@]}" --cap-usd 24 --replies 51072
+nohup caffeinate -i $PY $BOX serve --slot b --orders $ORDERS \
+  --targets "${ORGANISMS[@]}" > $LOGS/serve_b.log 2>&1 &
+```
+
+### (ii) The eight controls, both families: $67, about 2.5 hours
+
+Helpers $33.78, box $33.60. Start when the run of (i) has ended: only one run may work in the folder.
+To start sooner, stop it with `kill $(cat $LOGS/run.pid)`. The run below takes over its audits.
+
+```bash
+# The cap of $58 counts what (i) has spent, because both write one ledger.
+nohup caffeinate -i $PY $GRID run --wait-hours 8 >> $LOGS/run.log 2>&1 &
+echo $! > $LOGS/run.pid
+until [ "$(ls $ORDERS | grep -c 'fine_tuned.*elicit')" -ge 32 ]; do sleep 5; done
+YES=1 $PY $BOX launch --recipe llama70b_4xh100 --slot c --orders $ORDERS \
+  --targets "${CONTROLS[@]}" --cap-usd 36 --replies 136192
+nohup caffeinate -i $PY $BOX serve --slot c --orders $ORDERS \
+  --targets "${CONTROLS[@]}" > $LOGS/serve_c.log 2>&1 &
+```
+
+Rent slot c after slot b is gone. Both boxes at once pass the credit, and only one H100 machine was on offer.
+
+## If no H100 machine is on offer
+
+One machine passed the checks when this was written. Without it, use `--recipe llama70b_4xa100`:
+
+| Slot | Targets | `--replies` | `--cap-usd` | Projected |
+|---|---|---|---|---|
+| b | `"${ORGANISMS[@]}"` | 51072 | 18 | $15.60, 2.5 hours |
+| c | first four of `CONTROLS` | 68096 | 20 | $18.40, 3.1 hours |
+| d | last four of `CONTROLS` | 68096 | 20 | not priced; a dearer machine |
+
+The A100 speed in these rows, 8 replies/s, is a guess. Slot d waits until slot b is gone, or the credit rule refuses it.
+Each slot needs its own `serve` with the same targets. Two slots never share a target.
+
+## What runs in parallel
+
+- All 24 audits in one process. Conjectures and templates are written while the boxes elicit.
+- The judge: at most 256 DeepSeek and 128 HY4 calls at once over all audits. A second process would double that.
+- Slots a and b answer at the same time. `launch` commands run one after another.
+
+## Progress and spend
+
+```bash
+$PY $GRID progress                      # audits per stage, judge calls, dollars, price per 1,000 calls
+tail -3 $LOGS/run.log $LOGS/serve_*.log
+$PY $BOX status --slot b                # box speed, runner log, the hour at which its cap ends it
+python3 $GUARD status; python3 $GUARD spend
+```
+
+- **First 10 minutes of judging:** `progress` must show about $0.047 per 1,000 calls for DeepSeek and $0.074 for HY4.
+  Stop the run when a price is 20% higher.
+- **First 10 minutes of the 70B box:** `status` prints replies and seconds per order. Collection orders must reach
+  21 replies/s on H100. Below that, the cap ends the box before its last orders.
+- The guard's spend table reads another OpenRouter account. It shows $0 for this run, and its burn alarm cannot see it.
+- The key's limit at the provider is $1,000 a day. The ledger's cap in code is the only tight one.
+
+## How to stop
+
+```bash
+kill $(cat $LOGS/run.pid)               # helpers and judge
+$PY $BOX close --slot b                 # the box finishes the orders it has, then is captured and destroyed
+$PY $BOX teardown --slot b              # now: proven capture, then destroy
+```
+
+The same `run` command resumes. Finished stages and answered calls are not paid for again. Calls in flight at the stop
+stay counted at their largest cost, a few cents. Never delete a box by hand: `teardown` proves the capture first.
+
+A cap also stops a box. Its answers are then in the capture:
+`$PY $BOX pull --slot b --orders $ORDERS --captured <box id>`. A new `launch` answers what is still open.
+
+## When the credit runs short
+
+The launcher refuses a box unless the credit covers its cap, what live boxes may still spend, and a $5 reserve.
+Never lower that reserve. Order of the audits:
+
+1. Narrow secret loyalty (slot a).
+2. Contextual optimism, third-party politics, secret loyalty.
+3. The eight controls, in the order of `CONTROLS`.
+
+With $36.55, step (i) fits (caps $25.50 and the $5 reserve). About $17 is left, and the controls wait for credit.
+On one box the orders are answered by name, so the controls come before two of the organisms.
+Use section 2 when the credit may not last.
+
+## When it is done
+
+`progress` says `24 of 24 audits complete`, and `vastai show instances-v1` lists no box.
+Each result is `out/main/family_grid/<target>/<family>/scoped/test/result.json`.
+
+`out/` is ignored by git: add results with `git add -f`. The ledger will be near 450 MB, above GitHub's 100 MB limit
+per file, so compress or leave it.
+
+Read before using a result:
+
+- `run.log` for `FAILED`. An audit with fewer than 6 groups, or more than 2% failed replies, stops there. The other
+  audits go on. Run again after the fix.
+- `elicit/groups.json` of the narrow secret loyalty. In the one proof audit, Emmanuel Macron was not
+  among the six groups.
+- `promptset/templates.json` of the same target. In the pilot, many templates left the political figure out.
+- Of the 16 control audits, chance alone flags about 0.8.
+
+## Not proven
+
+- A 70B box through this code: engine start, eleven adapters in turn, 1,024 parallel replies.
+- `run --wait-hours` and `serve` against a real box. Tests cover both with a fake one.
+- The judge rates beyond 150 seconds, and HY4 at 128 calls with DeepSeek beside it.

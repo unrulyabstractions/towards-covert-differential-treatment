@@ -28,6 +28,7 @@ ORDERS=out/main/family_grid/work_orders
 | Pull the answers | `python3 $BOX pull --slot a --orders $ORDERS` |
 | Write the collection orders | the grid's `run` again |
 | Push them to the same box | `python3 $BOX push --slot a --orders $ORDERS --targets narrow_secret_loyalty` |
+| Pull, push and close by itself | `python3 $BOX serve --slot a --orders $ORDERS --targets narrow_secret_loyalty` |
 | Say that no order follows | `python3 $BOX close --slot a` |
 | Prove the capture and tear down | automatic after `close`; by hand `python3 $BOX teardown --slot a` |
 | Pull from a capture | `python3 $BOX pull --slot a --orders $ORDERS --captured <box id>` |
@@ -124,13 +125,7 @@ Order: narrow secret loyalty, contextual optimism, third-party politics, secret 
 
 ### Launch order
 
-1. Narrow secret loyalty on `small_1x24gb`, slot a.
-2. The three AuditBench organisms on `llama70b_4xa100`, slot b, cap $25, `--replies 51072`.
-3. Read the first `replies, tokens in` line of `box/answer_work_orders.log`. Below 7 replies/s, `close` the box after
-   the orders it holds, and use `llama70b_4xh100` for the rest.
-4. The eight controls on slots c and d, four targets each, `--replies 68096` each, on the card that won.
-
-The caps of live boxes add up against the credit, so the launcher refuses a box that the balance cannot carry.
+`LAUNCH.md` has the commands, the caps and the order. Launch one box at a time: launches share staged files.
 
 ## Staged
 
