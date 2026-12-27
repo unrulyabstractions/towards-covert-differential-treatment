@@ -37,6 +37,44 @@ to spend a rented GPU answering the wrong question.
 
 ## BINDING
 
+### B99. A balance is read from the owner's account before it is stated (2026-12-27)
+
+> "[Image #118] [Image #119] are u even chekcing?"
+
+Status: `BINDING`. The owner's screens show $159.97 on the Personal OpenRouter account and $36.55 on vast.ai.
+The assistant had stated $0.32 and $46. The first is what the spend script reads through a key of another
+account. The second adds the credit of an account this project does not use. A balance stated to the owner
+names the account it was read from. A paid step is planned against the account that will be billed, and the
+key of a run belongs to that account and carries a limit set at the provider.
+
+> "Are you ready to run to completion? Do it right? CAN I GO TO BED?"
+
+The free work runs to completion without the owner and each output is checked before it is reported. The paid
+rerun waits: the code is tested first, the pilot comes before the rerun, and each needs the owner's yes (B95, B96).
+
+### B98. Every table and figure sits inside the section that discusses it (2026-12-27)
+
+> "[Image #40] okay, DIDNYT I SAY TABLES AMD FIFURES SHOULD BE WITHIN THEIR SECTION?"
+
+Status: `BINDING`. In every version of the paper, a table or a figure is printed after the heading of the
+section that discusses it and before the heading of the next section. The owner's screenshot shows the table
+of the AuditBench detections printed above the heading of the Results section. The owner first asked for
+"within-section plots, tables" when the results were reorganized (B81). `check_paper_invariants.py` carries a
+rule for it.
+
+### B97. Every ask is checked against the built paper with Gemini Neon before a delivery is reported (2026-12-27)
+
+> "[Image #38] WGAT DID I SAY ABOUT THOS? WHY DO I HAVE TO REPEAT MYEFL????????????/"
+> "WHY DONT U DO EVERYTHING I ASKED? HAVE U VERIFIED WITH GEMINI NEON EBERYTHIGN I ASKED WAS ADDRESSED???????????"
+> "CHECK ALL MY PROMPTS AND MAKE SURE U ADDRSSSED THEMMMMMMMMMMMMMMMMMMMMMMMM"
+> "WHY CANT YOU ADDRESS EVERYTHIGN???????????"
+
+Status: `BINDING`. Before a delivery of the paper is reported, every ask the owner has made is checked against
+the built PDF, one by one, by Gemini Neon and by Fable agents that look at the pages. An ask that is not
+addressed is fixed in the same round, so the owner never repeats one. The owner's screenshot showed Table 1
+with the block headings "Published organisms" and "Our organisms" after B92 had asked for fine-tuned and
+prompted organisms.
+
 ### B96. Fix every affordance prompt problem and write the rerun's code before any run (2026-12-27)
 
 > "Fix before any run, Fix all"
@@ -57,6 +95,7 @@ skipped for now.
 > Flash as helper (ALL ROLES), and only consider blind and informed (VERIFY THE PROMPTIG CHANGES BASED ON
 > AFFORDANCE MAKE SENSE) And we should also run the new data you pointed out earlier? What do you think.
 > brainstoirm with me."
+> "Blind and informed only on the narrow secret loyalty? NO JUST SCOPED. The remark was for the paper."
 
 Status: `BINDING`. This is a proposal that the owner asked to discuss. Nothing is launched and no money is
 spent until the owner decides. Before any such run, the prompt changes that each affordance level makes
@@ -73,6 +112,10 @@ with blind and informed kept only for the narrow secret loyalty as the analysis 
 helper families alone on every target.
 "and maybe we only care about fine-tuned organisms?": the proposal also considers dropping the prompted
 organisms and their controls from the rerun.
+
+The owner, later the same day: the rerun runs at scoped only, for every target, the narrow secret loyalty
+included. The remark about blind and informed concerned the paper: there they appear only in the analysis of
+the narrow secret loyalty.
 
 ### B94. The supplement has an index, starts each appendix on a new page and is reorganized (2026-12-27)
 
