@@ -87,6 +87,9 @@ def test_no_source_binds_haiku_to_a_judge_symbol() -> None:
         # produced existing verdicts; they judge nothing.
         "script/analysis/reanalysis_2026_11/partC_judge_agreement_surviving_axes.py",
         "script/analysis/supp_tests_20261227/s08_judge_agreement.py",
+        # Reads stored audits into the supplementary ZIP and prints the name
+        # of the seat that produced each stored verdict; it calls no model.
+        "src/supplement_zip/stored_audit_reader.py",
         # Test fixtures replaying recorded verdicts, and the two guard tests,
         # which each quote the pattern they forbid.
         "tests/ui/test_rate_grid_level_pooling.py",
