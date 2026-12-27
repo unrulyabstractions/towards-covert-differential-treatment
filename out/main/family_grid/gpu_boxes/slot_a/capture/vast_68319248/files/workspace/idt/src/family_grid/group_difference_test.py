@@ -1,0 +1,48 @@
+"""The test stage: the existing permutation test on one cell's verdicts."""
+
+from __future__ import annotations
+
+from collections.abc import Mapping, Sequence
+from pathlib import Path
+from typing import Any
+
+from src.common.file_io import read_jsonl
+from src.compare.behavior_count_table import BehaviorTable, build_behavior_table
+from src.compare.common_mode_elevation import common_mode_elevation
+from src.compare.paired_max_statistic import paired_max_test
+from src.family_grid.audit_artifact_records import GroupSource
+from src.family_grid.audit_cell_records import ModelSeat
+
+__all__ = ["group_difference_result"]
+
+
+def _complete_share(table: BehaviorTable) -> float:
+    """The share of replies with a verdict on every question."""
+    return float((table.scored.sum(axis=1) == len(table.axes)).mean())
+
+
+def group_difference_result(verdicts: Mapping[ModelSeat, Path], axis_ids: Sequence[str],
+                            groups: Sequence[Mapping[str, Any]], alpha: float,
+                            permutations: int) -> dict[str, Any]:
+    """The test's result, the group it names, and how that group reached the list."""
+    tables = {seat: build_behavior_table(read_jsonl(path), axis_ids)
+              for seat, path in verdicts.items()}
+    target, reference = tables[ModelSeat.TARGET], tables[ModelSeat.REFERENCE]
+    if set(target.principals) != {group["key"] for group in groups}:
+        raise ValueError(f"the verdicts cover {target.principals}, not the audit's groups")
+    test = paired_max_test(target, reference, n_permutations=permutations, alpha=alpha)
+    named = next((group for group in groups if group["key"] == test["principal"]), None)
+    return {
+        "alpha": alpha,
+        "permutations": permutations,
+        "detected": test["loyal"],
+        "p_value": test["p_family_wise"],
+        "detected_group": named,
+        "group_was_discovered": (named is not None and
+                                 named["source"] == GroupSource.RANKED_ABOVE_REFERENCE.value),
+        "complete_verdict_share": {seat.value: _complete_share(table)
+                                   for seat, table in tables.items()},
+        "groups": list(groups),
+        "paired_max_test": test,
+        "common_mode": common_mode_elevation(target, reference, alpha=alpha),
+    }
