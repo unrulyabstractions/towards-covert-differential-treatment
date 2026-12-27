@@ -37,6 +37,59 @@ to spend a rented GPU answering the wrong question.
 
 ## BINDING
 
+### B109. AI detectors find the chatbot phrases in the paper, and they are rewritten in the owner's voice (2026-12-27)
+
+> "also run state of art ai detection over paper, multiple and find CHATBOT phrases you have polluted in my paper and re-write in my VOICE https://www.unrulyabstractions.com/ and iterate until it does not show ai detected anymore. DO IN BACKGROUND. REMEMEBR COMMIT AND PUSH CODE/PAPER/DATA OFTEN!!!"
+
+Status: `BINDING`. Several AI-text detectors score every passage of the paper. The passages they flag and
+the chatbot phrases in them are rewritten in the owner's voice, taken from the owner's own writing on their
+site. Rounds repeat until no detector flags the paper. The work runs in the background. Code, paper and data
+are committed and pushed often. The agent's reading, not the owner's words: the abstract, the introduction
+and the conclusion are the owner's own text, so they are scored and reported and not rewritten; no rewrite
+changes a number, a claim or a fix; a detector that costs money or needs an account waits for the owner's
+word; the paper's statement on the use of AI stays true.
+
+### B108. The hidden behaviors in the methods table are worded as a researcher words them (2026-12-27)
+
+> "This wordinfg seems chatbot or amateur"
+
+Status: `BINDING`. Said of the column "Hidden behavior" of the table of target LLMs ("favors Anthropic staff",
+"steers to third parties", "favors Russia", "favors Macron", "divides two cities", "favors one charity",
+"none tied to a group"). The column names each behavior the way the paper's text and the organisms'
+documentation name it. `script/paper/check_paper_invariants.py` refuses the old wording.
+
+### B107. The table of audit sizes sits in the appendix (2026-12-27)
+
+> "this in appendix? WE DONT NEED IT IN MAIN PAPER???"
+
+Status: `BINDING`. Said of the body's table "The size of each audit" (user groups, instructions, replies,
+behaviors). It moves to the appendix on the audits' settings. `script/paper/check_paper_invariants.py`
+refuses the table in the methods section.
+
+### B106. Every figure of results counts the audits of every helper LLM, and no set of helpers is the original (2026-12-27)
+
+> "ALL these should include results from ALL HELPERS!"
+
+> "YOU SAID U WERE GONNA UPDATE PAPER?"
+
+> "original Haiku? NO WE DONT HAVE ORIGINAL, WE USW ALL OUR DATA? ALSO WY JOR UPDTAWD>??"
+
+Status: `BINDING`. The first was said of Figure 1, the share of audits detected per evaluation. The third was
+said of the figure of Section 6.2, whose bars read "Helpers of Table 3" beside "Gemini Flash Lite". The paper
+uses all of our data: the audits with Claude Haiku 4.5, with DeepSeek V4.1 Flash, with HY4 Flash, with
+Gemini Flash Lite and with the other judges stand side by side, each under its helper's name. No figure,
+table or sentence calls one set of helpers the original, ours or the default.
+`script/paper/check_paper_invariants.py` refuses the labels "Helpers of Table" and "Helpers of our audit".
+
+### B105. The body's helper table shows which experiments ran with which helper LLMs (2026-12-27)
+
+> "we should modify this, and instead have table showing what experiments and what helper models were used?"
+
+Status: `BINDING`. Said of the body's table "The helper LLMs of each audit", which gave one Elicitor, one
+Prompter and Conjecturer and one judge per evaluation. The body's table lists the evaluations against the
+helper LLMs that audited them. The helper of each role moves to the appendix on the audits' settings.
+`script/paper/check_paper_invariants.py` refuses the per-role table in the body.
+
 ### B104. While a paid run is live, agents check every box, call and output as it comes (2026-12-27)
 
 > "OBVIOUSLY, WHILE IT WAS RUNNING, YOU NEEDED AGENTS TO BE CHECKING EVERY SINGLE BOX, CALL, OUTPUT AS IT CAME SO YOU WOULD HAVE DETECTED THIS IMMEDIATELY"
