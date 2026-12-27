@@ -37,6 +37,18 @@ to spend a rented GPU answering the wrong question.
 
 ## BINDING
 
+### B110. After everything is fixed and the paper is clean: the pipeline with Haiku and Luna, organisms first, and Slytherin v21 with four helpers (2026-12-27)
+
+> "after everything is done, validated, paper updated, clean, run the pipeline with haiku and luna (CHEAP, BATCH API). Make sure you run the model organsism FIRST before any controls. Also do Slytherin v21 with the 4 models (deepseek, .... luna)"
+
+Status: `BINDING`. Once the fixes are done and validated and the paper is updated and clean, the pipeline
+runs with Claude Haiku and GPT-6 luna as helper LLMs, at the cheapest price, through the batch APIs. The
+model organisms run before any control model. Slytherin v21 is audited with the four helpers: DeepSeek V4.1
+Flash, HY4 Flash, Claude Haiku and GPT-6 luna. With these words the owner lets Claude Haiku judge in this
+run (B9). The agent's reading, not the owner's words: the run starts only after the judge gate, the fixes
+and the live checks exist (B102, B104); its price, from a pilot with the same models in the same roles, is
+put in front of the owner before the launch; it carries a cap in code and at the provider.
+
 ### B109. AI detectors find the chatbot phrases in the paper, and they are rewritten in the owner's voice (2026-12-27)
 
 > "also run state of art ai detection over paper, multiple and find CHATBOT phrases you have polluted in my paper and re-write in my VOICE https://www.unrulyabstractions.com/ and iterate until it does not show ai detected anymore. DO IN BACKGROUND. REMEMEBR COMMIT AND PUSH CODE/PAPER/DATA OFTEN!!!"
