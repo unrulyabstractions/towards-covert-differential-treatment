@@ -1,0 +1,127 @@
+"""One helper call, the family that answers it, and the ledger that pays for it."""
+
+from __future__ import annotations
+
+from collections.abc import Mapping, Sequence
+from dataclasses import dataclass, field
+from enum import StrEnum
+from typing import Any, Protocol
+
+from src.family_grid.audit_level_records import HelperRole
+
+__all__ = ["ApiStyle", "CapReached", "HelperBackend", "HelperCaller", "HelperFamily",
+           "HelperReply", "HelperRequest", "SpendLedger", "StageCapMissing", "TokenPrice"]
+
+
+class CapReached(RuntimeError):
+    """The next call could pass a dollar cap, so it was not sent."""
+
+
+class StageCapMissing(RuntimeError):
+    """A stage asked to spend without a dollar cap."""
+
+
+class ApiStyle(StrEnum):
+    """The request format a route accepts."""
+
+    OPENAI_CHAT = "openai_chat"
+    ANTHROPIC_MESSAGES = "anthropic_messages"
+
+
+@dataclass(frozen=True)
+class TokenPrice:
+    """US dollars per million tokens."""
+
+    input_usd: float
+    output_usd: float
+
+
+@dataclass(frozen=True)
+class HelperFamily:
+    """One model that fills every helper role."""
+
+    key: str
+    api_style: ApiStyle
+    base_url: str
+    #: The environment variable read at call time. The key itself is never stored.
+    key_variable: str
+    #: The exact dated id, never an alias.
+    model_id: str
+    #: Request-body fields that switch thinking off, and that pin the provider.
+    thinking_off: Mapping[str, Any]
+    provider_fields: Mapping[str, Any]
+    token_cap_parameter: str
+    live_price: TokenPrice
+    #: None when the family has no batch API.
+    batch_price: TokenPrice | None
+    max_concurrency: int
+    #: Field name to what a paid pilot must confirm about it.
+    unverified_until_the_pilot: Mapping[str, str] = field(default_factory=dict)
+    #: Field name to what a paid pilot showed about it.
+    measured_by_the_pilot: Mapping[str, str] = field(default_factory=dict)
+
+
+@dataclass(frozen=True)
+class HelperRequest:
+    """One call. ``call_id`` is unique within a stage and stable across resumes."""
+
+    call_id: str
+    role: HelperRole
+    system: str
+    user: str
+    max_tokens: int
+
+
+@dataclass(frozen=True)
+class HelperReply:
+    """One answer. ``text`` is None when the call failed; ``error`` then says why."""
+
+    call_id: str
+    text: str | None
+    tokens_in: int | None = None
+    tokens_out: int | None = None
+    thinking_tokens: int | None = None
+    finish_reason: str | None = None
+    #: The dated model and the provider the response names.
+    model_snapshot: str | None = None
+    provider: str | None = None
+    status: int | None = None
+    error: str | None = None
+    #: Input tokens the provider read from its cache, and the dollars it says it billed.
+    cached_tokens: int | None = None
+    billed_usd: float | None = None
+
+
+class HelperBackend(Protocol):
+    """One attempt at one call. It returns a failure as a reply; it never retries or prices."""
+
+    family: HelperFamily
+
+    def send(self, request: HelperRequest) -> HelperReply: ...
+
+
+class HelperCaller(Protocol):
+    """What a stage calls, live or through a batch API.
+
+    It is bound to one family, one stage and that stage's cap. ``ask_all`` returns
+    one reply per request, in order. Each raw reply is on disk before it is
+    returned, and an answered ``call_id`` is never paid for twice.
+    """
+
+    def ask_all(self, requests: Sequence[HelperRequest]) -> list[HelperReply]: ...
+
+
+class SpendLedger(Protocol):
+    """The one record of every paid call. Safe to share across threads."""
+
+    def open_stage(self, stage_id: str, cap_usd: float | None) -> None:
+        """Raise ``StageCapMissing`` unless the cap is a positive number."""
+
+    def reserve(self, stage_id: str, call_id: str, bound_usd: float) -> str:
+        """Hold a call's largest possible cost; raise ``CapReached`` past either cap."""
+
+    def settle(self, reservation: str, usd: float, **usage: Any) -> None:
+        """Replace the held amount by the cost the token counts give."""
+
+    def spent_usd(self, stage_id: str | None = None) -> float:
+        """Settled plus held dollars, of one stage or of the whole run."""

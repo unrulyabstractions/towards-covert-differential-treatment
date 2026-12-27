@@ -96,6 +96,43 @@
    "teardown_deadline_unix": 1798396382.532233,
    "watcher_pid": 58132,
    "destroyed_utc": "2026-12-27T13:04:41Z"
+  },
+  {
+   "id": 68329650,
+   "label": "idt-family-grid-small-a",
+   "destroyed": true,
+   "provisional": false,
+   "job_cap_usd": 1.5,
+   "created_at": "2026-12-27T13:09:38+00:00",
+   "host": "174.93.242.216",
+   "port": 42041,
+   "remote_roots": [
+    "/workspace",
+    "/root"
+   ],
+   "remote_run_dir": "/workspace/idt",
+   "local_capture_dir": "out/main/family_grid/gpu_boxes/slot_a/capture",
+   "done_marker": "/workspace/idt/RUNNER_DONE",
+   "procs": "run_gpu_work_orders\\.sh|answer_gpu_work_orders\\.py|VLLM::|fetch_signed|pip install|uv pip|uv venv",
+   "machine_id": 32831,
+   "offer_id": 56810398,
+   "registration_sha256": "61754504f4067ef6f1a383b4359f93a39903e1970728e967f4c7deb83982aa0f",
+   "arrived_at": "2026-12-27T13:11:33+00:00",
+   "dph_live": 0.21722222222222223,
+   "projection": {
+    "minutes": 30.1,
+    "fetch_minutes": 2.7,
+    "rate_usd_h": 0.2452,
+    "bandwidth_usd": 0.0,
+    "cost_usd": 0.12,
+    "spent_before_usd": 0.0,
+    "cap_left_usd": 1.5,
+    "teardown_deadline_minutes": 359.0
+   },
+   "teardown_deadline_utc": "2026-12-27T19:08:38+00:00",
+   "teardown_deadline_unix": 1798398518.7315168,
+   "watcher_pid": 64785,
+   "destroyed_utc": "2026-12-27T13:28:24Z"
   }
  ]
 }
