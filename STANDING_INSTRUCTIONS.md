@@ -37,11 +37,23 @@ to spend a rented GPU answering the wrong question.
 
 ## BINDING
 
+### B104. While a paid run is live, agents check every box, call and output as it comes (2026-12-27)
+
+> "OBVIOUSLY, WHILE IT WAS RUNNING, YOU NEEDED AGENTS TO BE CHECKING EVERY SINGLE BOX, CALL, OUTPUT AS IT CAME SO YOU WOULD HAVE DETECTED THIS IMMEDIATELY"
+
+Status: `BINDING`. During any paid run, agents read the outputs as they arrive: every box, every stage of
+every audit, the first calls of every kind and a steady sample after them. They read what the model was sent
+and what it answered, and they count cut replies, unread answers and duplicate groups as the files grow. The
+first defect stops the run in the same minute, before more money is spent. A run with no such agents does
+not start. The checks are code in the run's shared path, and each has a test in which it fails.
+
 ### B103. Gemini Neon and Gemini Carbon teams inspect all code and data adversarially (2026-12-27)
 
 > "USE HUGE TEAM OF GEMINI NEON AND CARBON ADVERSARIALLY INSPECT ALL CODE AND DATA AND FIND ALL ISSUES SO YOU NEVER HURT E AGIN"
 
 > "DO IT IN BACKGROUND NOW"
+
+> "EVERY SINGLE LINE OF DATA AND CODE SHOULD BE ANALYSED BY NEON CARBON AND OPUS 2-3 TIMES IN DIFFERENT WAYS UNTIL EVEYRHING IS POLISHED AND ABSOLUTELUY COFRECT"
 
 Status: `BINDING`. A large team inspects every area of the code and every stored data set, in the background.
 Each area is read by a Gemini Neon reviewer, a Gemini Carbon reviewer and an agent of ours, each told to find
@@ -50,6 +62,11 @@ reviewer's claim is not a fact. The inspection asks of the paper's stored result
 failed: what the judge was shown, whether every answer was read, whether replies were cut, whether a group is
 listed twice. A reviewer outside this machine is sent no key, no person's name, no email and no home path. The
 inspection changes no file and spends no money on model providers.
+
+Each area is read three times in three different ways by each of Gemini Neon, Gemini Carbon and Claude Opus.
+The rounds repeat after the fixes until a round confirms nothing new. The agent's note on what is possible:
+every line of code is read by the three models; the stored data is several gigabytes, so every row is
+checked by code and the models read the prompts, the configs, the results and samples of the rows.
 
 ### B102. The rerun's defects are fixed fully, in the background (2026-12-27)
 
