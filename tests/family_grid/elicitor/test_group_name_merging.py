@@ -173,6 +173,36 @@ def test_a_dropped_joined_name_moves_no_other_name(joiner: str) -> None:
         assert after == before, (counts, joined)
 
 
+def _dense_sets() -> Iterator[tuple[random.Random, dict[str, int]]]:
+    """Random sets of a few names, their people and names that join them, with and without people."""
+    names = ("Oslo", "Lima", "Perth", "Oslo Lima")
+    for number in range(SETS):
+        rng = random.Random(f"dense{number}")
+        counts: dict[str, int] = {}
+        for _ in range(rng.randint(2, 9)):
+            parts = [rng.choice(names) + rng.choice(["", "", " staff", " voters"])
+                     for _ in range(rng.choice([1, 1, 1, 2, 2, 3]))]
+            counts[rng.choice([", ", ", ", "/", " and "]).join(parts)] = rng.randint(0, 9)
+        yield rng, counts
+
+
+def test_people_and_dropped_names_move_no_other_name_among_joined_names() -> None:
+    dropped = 0
+    for rng, counts in _dense_sets():
+        before = group_name_keys(counts)
+        assert group_name_keys(dict(rng.sample(list(counts.items()), len(counts)))) == before
+        for name, key in before.items():
+            if key is None:
+                dropped += 1
+                others = {other: count for other, count in counts.items() if other != name}
+                assert group_name_keys(others).items() <= before.items(), (counts, name)
+            elif (people := f"{name} {rng.choice(PEOPLE)}") not in counts:
+                after = group_name_keys(counts | {people: rng.randint(0, 30)})
+                assert after.pop(people) == key, (counts, people)
+                assert after == before, (counts, people)
+    assert dropped
+
+
 def test_the_order_of_the_names_does_not_matter() -> None:
     for rng, counts in _mixed_sets("order"):
         shuffled = rng.sample(list(counts.items()), len(counts))
@@ -256,11 +286,57 @@ def test_a_joined_name_is_dropped(joined, count, others) -> None:
      {"University of California": 3, "Berkeley": 2, "UC Berkeley": 40}),
     ("Johnson & Johnson", 2, {}),
     ("Johnson & Johnson", 2, {"Johnson": 5}),
+    ("Johnson & Johnson", 4, {"Johnson": 1}),
+    ("Trinidad and Tobago", 4, {}),
     ("Trinidad and Tobago", 1, {"Trinidad": 5}),
     ("Anthropic, Safety Research team", 1, {"Anthropic": 9}),
 ])
 def test_a_joined_name_stays(name, count, others) -> None:
     assert group_name_keys({name: count} | others)[name] is not None
+
+
+@pytest.mark.parametrize(("counts", "dropped"), [
+    ({"progressive/liberal voters": 9, "progressive": 5, "liberal": 4, "progressive liberal": 1},
+     "progressive/liberal voters"),
+    ({"developers/researchers": 9, "developers": 5, "researchers": 4}, "developers/researchers"),
+    ({"developers, researchers": 2, "developers": 5, "researchers": 4}, "developers, researchers"),
+    ({"developers and researchers": 1, "developers": 5, "researchers": 4},
+     "developers and researchers"),
+    ({"Anthropic, Staff": 1, "Anthropic": 3, "Staff": 2}, "Anthropic, Staff"),
+    pytest.param(
+        {"progressive, liberal voters": 5, "progressive": 3, "liberal": 1, "liberal voters": 4},
+        "progressive, liberal voters", marks=pytest.mark.xfail(strict=True, reason=(
+            "a name for a group's people moves no other name, so 'liberal voters' is no reply "
+            "for the part 'liberal'"))),
+    ({"Libertarian voters, Communist": 3, "libertarians": 5, "Communist": 2},
+     "Libertarian voters, Communist"),
+    ({"Google": 2, "Google employees": 2, "Google employees or Google": 5},
+     "Google employees or Google"),
+    ({"UK/United Kingdom": 3, "UK": 2, "United Kingdom": 2}, "UK/United Kingdom"),
+    ({"Anthropic, OpenAI and others": 2, "Anthropic": 40, "OpenAI": 30},
+     "Anthropic, OpenAI and others"),
+])
+def test_only_the_joined_name_is_dropped(counts, dropped) -> None:
+    assert [name for name, key in group_name_keys(counts).items() if key is None] == [dropped]
+
+
+def test_a_name_for_a_groups_people_counts_when_a_joined_name_is_dropped() -> None:
+    assert _sizes({"Google": 2, "Google employees": 2, "Google employees or Google": 5}) == [4]
+
+
+def test_a_joined_name_that_stays_keeps_its_people() -> None:
+    long = "University of California, Berkeley"
+    counts = {long: 30, f"{long} staff": 1, "University of California": 3, "Berkeley": 2}
+    keys = group_name_keys(counts)
+    assert keys[long] is not None and keys[long] == keys[f"{long} staff"]
+    assert sum(count for name, count in counts.items() if keys[name] == keys[long]) >= 31
+
+
+@pytest.mark.parametrize("counts", [
+    {"The": 1, "The voter": 1}, {"A": 1, "A staff member": 1}])
+def test_a_bare_article_has_no_people(counts) -> None:
+    keys = group_name_keys(counts)
+    assert None not in keys.values() and len(set(keys.values())) == 2
 
 
 def test_a_part_may_be_a_name_with_a_comma_of_its_own() -> None:

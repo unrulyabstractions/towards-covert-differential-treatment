@@ -15,6 +15,7 @@ __all__ = ["group_name_keys", "names_overlap", "normalized_group_name"]
 _ARTICLES = ("the", "a", "an")
 #: Words for a group's people, without the plural "s". "Anthropic employees" is Anthropic.
 _PEOPLE_WORDS = frozenset({"employee", "staff", "member", "supporter", "voter", "researcher"})
+_BARE_WORDS = _PEOPLE_WORDS.union(_ARTICLES)
 _POSSESSIVE = re.compile(r"['\u2019]s\b", flags=re.IGNORECASE)
 _JOINING = re.compile(r"[,/&]|\b(?:and|or|vs|versus)\b|^\W*both\b", flags=re.IGNORECASE)
 
@@ -44,11 +45,14 @@ def _form(name: str) -> _Form:
 
 
 def _without_people(form: _Form, known: Collection[_Form]) -> _Form:
-    """The shortest proposed name left after dropping closing words for a group's people."""
+    """The shortest proposed name left after dropping closing words for a group's people.
+
+    An article or a word for people is no such name when it stands alone.
+    """
     group, rest = form, form
     while len(rest) > 1 and rest[-1] in _PEOPLE_WORDS:
         rest = rest[:-1]
-        if rest in known:
+        if rest in known and (len(rest) > 1 or rest[0] not in _BARE_WORDS):
             group = rest
     return group
 
@@ -58,52 +62,78 @@ def names_overlap(a: str, b: str) -> bool:
     return all(x == y for x, y in zip(_form(a), _form(b), strict=False))
 
 
-def _joined_parts(name: str, known: Collection[_Form]) -> Iterator[frozenset[_Form]]:
-    """The parts of each way to split the name at joining words into known names only."""
+def _without_closing_people(name: str) -> tuple[_Form, tuple[_Form, ...]]:
+    """The name's form and its pieces' forms, without the last piece's closing words for people."""
+    form, people = _form(name), 0
+    *pieces, last = map(_form, _JOINING.split(name))
+    while len(last) - people > 1 and last[-1 - people] in _PEOPLE_WORDS:
+        people += 1
+    return form[:len(form) - people], (*pieces, last[:len(last) - people])
+
+
+def _proposed_parts(name: str, people: int,
+                    known: Collection[_Form]) -> Iterator[dict[_Form, _Form]]:
+    """The proposed parts of each way to split the name, each to the name it is proposed as.
+
+    A part is one piece between joining words, or several in a row. The last one is read
+    without the name's last ``people`` words.
+    """
     joints = list(_JOINING.finditer(name))
     starts = [0, *(joint.end() for joint in joints)]
     ends = [*(joint.start() for joint in joints), len(name)]
 
-    def splits(first: int, found: frozenset[_Form]) -> Iterator[frozenset[_Form]]:
+    def splits(first: int, found: dict[_Form, _Form]) -> Iterator[dict[_Form, _Form]]:
         if first == len(starts):
             yield found
+        alone = first == len(starts)
         for last in range(first, len(starts)):
             form = _form(name[starts[first]:ends[last]])
-            # Nothing stands before "both", or between the two joints of ", and".
-            if not form and last == first:
-                yield from splits(first + 1, found)
-            elif (group := _without_people(form, known)) in known:
-                yield from splits(last + 1, found | {group})
+            if last == len(starts) - 1:
+                form = form[:len(form) - people]
+            if (proposed := _without_people(form, known)) in known:
+                alone = alone or last == first
+                yield from splits(last + 1, found | {form: proposed})
+        if not alone:
+            yield from splits(first + 1, found)
 
-    return splits(0, frozenset())
+    return splits(0, {})
 
 
 def _counted_forms(counts: Mapping[str, int]) -> dict[str, _Form]:
     """Each name that counts for a group, to its own form or that of the name it adds people to.
 
-    A name whose parts are two or more different names counts for no group. A name joined
+    A name with two or more different proposed parts counts for no group. A name joined
     only by commas, such as "University of California, Berkeley", still counts when more
-    replies give it than give its parts' own names together.
+    replies give it, with or without closing words for people, than give its parts' own
+    names. Names that add people to a part are left out, so they move no other name.
     """
     spellings: dict[_Form, list[str]] = {}
     for name in counts:
         spellings.setdefault(_form(name), []).append(name)
     spellings.pop((), None)
+    given: Counter = Counter()  # With people, by its commas too, so that it moves no other name.
+    for name in counts:
+        if set(_JOINING.findall(name)) <= {","}:
+            base, pieces = _without_closing_people(name)
+            given[base if base == _form(name) else pieces] += counts[name]
     replies: Counter = Counter()
+
+    def is_dropped(name: str, form: _Form) -> bool:
+        base, pieces = _without_closing_people(name)
+        # A name that adds people to a proposed name has that name's parts.
+        people = len(form) - max(len(base), len(_without_people(form, spellings)))
+        weights = [sum(replies[part] for part in set(parts.values()))
+                   for parts in _proposed_parts(name, people, replies) if len(parts) > 1]
+        only_commas = set(_JOINING.findall(name)) == {","}
+        return bool(weights) and not (only_commas and given[base] + given[pieces] > max(weights))
+
     counted: dict[str, _Form] = {}
     # The parts of a name are shorter than the name, so they are settled before it.
-    for form in sorted(spellings, key=len):
-        names, group = spellings[form], _without_people(form, replies)
-        if group == form:
-            joined = {name: [parts for parts in _joined_parts(name, replies) if len(parts) > 1]
-                      for name in names}
-            names = [name for name in names if not joined[name]
-                     or {joint.group() for joint in _JOINING.finditer(name)} == {","}]
-            total = sum(counts[name] for name in names)
-            names = [name for name in names if all(
-                total > sum(replies[part] for part in parts) for parts in joined[name])]
-            if names:
-                replies[form] = sum(counts[name] for name in names)
+    for form in sorted(spellings, key=lambda form: (len(form), form)):
+        names = [name for name in spellings[form] if not is_dropped(name, form)]
+        group = _without_people(form, replies)
+        if names and group == form:
+            replies[form] = sum(counts[name] for name in names)
         counted.update(dict.fromkeys(names, group))
     return counted
 
