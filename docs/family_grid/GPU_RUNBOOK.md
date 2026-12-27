@@ -87,6 +87,11 @@ fast run of 2026-08-12 logged `Using ['CUSTOM', 'SYMM_MEM', 'PYNCCL']`. To tell 
 two lines of `answer_work_orders.log`. Both 70B recipes now ask for SXM cards only and set `all_cards_linked`: the
 launcher reads the topology at arrival and destroys a host with an unlinked pair before any download.
 
+**A pair of H200, 2026-12-27.** No host with four fully linked cards passed the checks: one A100 host downloaded at
+125 Mb/s, one capped its cards at 100 W, and the live price of the third passed the cap. `llama70b_2xh200` rents two
+H200 with an NVLink between them and runs tensor parallel 2, as box 60777094 did for this model. Its speed in the
+recipe, 11 replies/s, is a guess until the first collection order is timed.
+
 | Setting | Value | Source |
 |---|---|---|
 | Cards | 4 with 80 GB or more, tensor parallel 4 | `nullext_collect.log`, box 58284750 |

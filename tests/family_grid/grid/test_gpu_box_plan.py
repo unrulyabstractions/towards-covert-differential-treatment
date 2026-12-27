@@ -138,7 +138,8 @@ def test_the_runner_passes_the_recipes_parallel_count(tmp_path: Path) -> None:
 def test_only_a_recipe_of_80_gb_cards_names_a_parallel_count() -> None:
     """1,024 ran a 24 GB card out of memory (box 68327739). An A100 gets 256 from vLLM unless told."""
     named = {path.stem: json.loads(path.read_text()).get("parallel_replies") for path in RECIPES}
-    assert named == {"small_1x24gb": None, "llama70b_4xh100": None, "llama70b_4xa100": 1024}
+    assert named == {"small_1x24gb": None, "llama70b_4xh100": None, "llama70b_2xh200": None,
+                     "llama70b_4xa100": 1024}
     for path in RECIPES:
         source = json.loads(path.read_text())
         if source.get("parallel_replies"):
@@ -210,11 +211,17 @@ def test_a_host_whose_cards_are_linked_in_pairs_is_refused() -> None:
         "GPU0-GPU2:NODE", "GPU0-GPU3:NODE", "GPU1-GPU2:NODE", "GPU1-GPU3:NODE",
         "GPU2-GPU0:NODE", "GPU2-GPU1:NODE", "GPU3-GPU0:NODE", "GPU3-GPU1:NODE"]
     assert unlinked_cards("", 4) == ["0 card rows for 4 cards"]
+    assert unlinked_cards("GPU0 X NV6 0-31 0 N/A;GPU1 NV6 X 0-31 0 N/A;", 2) == []
+    assert unlinked_cards("GPU0 X SYS 0-31 0 N/A;GPU1 SYS X 32-63 1 N/A;", 2) == ["GPU0-GPU1:SYS", "GPU1-GPU0:SYS"]
 
 
 @pytest.mark.parametrize("path", [p for p in RECIPES if "70b" in p.stem], ids=lambda path: path.stem)
 def test_every_70b_recipe_asks_for_fully_linked_cards(path: Path) -> None:
     box = json.loads(path.read_text())["box"]
     assert box["all_cards_linked"] is True
+    if box["num_gpus"] == 2:
+        # One pair needs one link: the offer must report it, and the arrival check reads it.
+        assert "bw_nvlink>=" in box["query"]
+        return
     assert all(name.endswith(("SXM", "SXM4")) for name in box["gpu_names"])
     assert "NVL" not in box["query"] and "PCIE" not in box["query"]
