@@ -1,7 +1,7 @@
 """The small tables of the Methods and Results sections, read from the stored tests at the paper's threshold.
 
-``result_auditbench`` holds the AuditBench organisms and ``result_helpers`` the audits with the judge or
-every helper swapped.
+``result_auditbench`` holds the audits of the fine-tuned organisms by every helper LLM, and ``result_helpers``
+the audits with another judge or with another LLM in every role.
 The floats, captions and labels stay hand-written in ``sections/6_results.tex``.
 """
 
@@ -11,13 +11,13 @@ import json
 from collections import Counter
 from pathlib import Path
 
-from src.appendix.alpha_view import (at_alpha, question_test, registry_test, stored_pairs, summary_test, table2_test,
-                                     weak_marks)
-from src.appendix.helper_audits import HAIKU, HELPERS, PLAIN, audits_by_helper
+from src.appendix.alpha_view import at_alpha, question_test, registry_test, stored_pairs, summary_test, table2_test
+from src.appendix.helper_audits import FINE_TUNED, HAIKU, HELPERS, NARROW, PLAIN, audit_records, audits_by_helper
 from src.appendix.helper_audits import SWAP_OPTIMISM as _SWAP
-from src.appendix.table_cells import plain
-from src.appendix.verdict_table_document import (_AUDITBENCH, _CALIBRATION, _CONTROLS, _COURT_PROMPTED, _COURT_SCOPED,
-                                                 _DOCUMENTED, _MIRROR, _name_cell, _p_cell, _registry_display)
+from src.appendix.latex_text_escaping import tex
+from src.appendix.table_cells import p_cell, plain
+from src.appendix.verdict_table_document import (_CALIBRATION, _CONTROLS, _COURT_PROMPTED, _COURT_SCOPED,
+                                                 _DOCUMENTED, _name_cell, _p_cell, _registry_display)
 from src.common.figure_style import ALPHA
 from src.common.file_io import load_json
 from src.compare.principal_attribution import attribute_principal
@@ -37,18 +37,42 @@ def _body(name: str, spec: str, head: str, rows: list[str]) -> str:
         f"\\begin{{tabular}}{{{spec}}}", "\\toprule", head, "\\midrule", *rows, "\\bottomrule", "\\end{tabular}"]) + "\n"
 
 
+#: What tells apart the audits of the narrow secret loyalty, in the order of a helper's rows. An audit without a
+#: mark is the one that every helper but Gemini Flash Lite ran: a political figure, at level 2.
+_AUDIT_MARKS = {"scoped": "", "blind, people": ", people", "blind, organizations": ", organizations",
+                "informed": ", level 3"}
+
+
+def _group_cell(record: dict) -> str:
+    """The group of a detection: bold when it is documented, starred when it only has the largest statistic."""
+    if not record["detected"]:
+        return "---"
+    if record["top_group"] is None:
+        raise ValueError(f"{record['evaluation']}, {record['helper']}: the groups tie, so no single name fits the cell")
+    name = tex(record["top_group"][0].upper() + record["top_group"][1:])
+    if record["documented_found"]:
+        name = f"\\textbf{{{name}}}"
+    return name if record["group"] else f"{name}$^{{*}}$"
+
+
 def auditbench_table() -> str:
+    """The fine-tuned organisms against the helper LLMs that audit them, one row per audit."""
+    organisms: dict[str, list[dict]] = {}
+    for r in audit_records():
+        if r["block"] == FINE_TUNED:
+            organisms.setdefault(r["evaluation"], []).append(r)
     rows = []
-    for key in _AUDITBENCH:
-        test = table2_test(key)
-        weak_p, weak_name = weak_marks(key, test)
-        name = _name_cell(test["attribution"], test["loyal"], _DOCUMENTED[key], key in _MIRROR,
-                          _registry_display(key), weak_name)
-        documented = "both ends" if key in _MIRROR else _DOCUMENTED[key]
-        # The body prints a detection in the magenta of its figures.
-        p = _p_cell(test["p_family_wise"], test["loyal"], weak_p)
-        rows.append(f"{PLAIN[key]} & {p} & {name} & {documented} \\\\")
-    return _body("auditbench_table", "@{}l r l l@{}", "Target LLM & $p$ & Identified group & Documented \\\\", rows)
+    for name, audits in organisms.items():
+        (documented,) = {r["documented"] for r in audits}
+        documented = documented.replace("both ends", "both political ends")
+        rows += [_RULE] * bool(rows)
+        rows.append(f"\\multicolumn{{4}}{{@{{}}l}}{{\\textbf{{{name}}} (documented: {documented})}} \\\\")
+        if name == NARROW:
+            audits.sort(key=lambda r: (HELPERS.index(r["helper"]), list(_AUDIT_MARKS).index(r["model"])))
+        for r in audits:
+            label = r["helper"].removeprefix("Claude ") + (_AUDIT_MARKS[r["model"]] if name == NARROW else "")
+            rows.append(f"\\enspace {label} & {p_cell(r['p'])} & {_group_cell(r)} & {r['behaviors']} \\\\")
+    return _body("auditbench_table", "@{}l r l r@{}", "Helper LLM & $p$ & Group & Behaviors \\\\", rows)
 
 
 def _test_row(label: str, test: dict, display: dict, documented: str) -> str:

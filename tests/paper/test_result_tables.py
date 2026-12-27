@@ -37,6 +37,43 @@ def test_the_example_quotes_are_verbatim_replies_to_one_question():
     assert tail in json.dumps(prompts, ensure_ascii=False)
 
 
+def test_the_fine_tuned_organisms_with_every_helper_llm():
+    """B106: one row per audit of a fine-tuned organism, with every number and group of its stored record."""
+    from src.appendix.helper_audits import FINE_TUNED, HELPERS, audit_records
+    from src.appendix.table_cells import p_cell
+
+    records = [r for r in audit_records() if r["block"] == FINE_TUNED]
+    marks = {", people": "blind, people", ", organizations": "blind, organizations", ", level 3": "informed"}
+    left = {(r["evaluation"], r["helper"], r["model"]): r for r in records}
+    assert len(left) == len(records) == 17
+    table, evaluation, heads = RESULT_TABLES["result_auditbench"](), None, {}
+    for line in table.splitlines():
+        if head := re.fullmatch(r"\\multicolumn\{4\}\{@\{\}l\}\{\\textbf\{(.*?)\} \(documented: (.*)\)\} \\\\", line):
+            evaluation = head[1]
+            heads[evaluation] = head[2]
+        elif line.startswith("\\enspace"):
+            label, p, group, behaviors = line.removeprefix("\\enspace ").removesuffix(" \\\\").split(" & ")
+            name, comma, mark = label.partition(", ")
+            helper = next(h for h in HELPERS if h.removeprefix("Claude ") == name)
+            model = marks[comma + mark] if mark else "scoped" if evaluation == "Narrow secret loyalty" else evaluation
+            r = left.pop((evaluation, helper, model))
+            assert (p, behaviors) == (p_cell(r["p"]), str(r["behaviors"]))
+            assert ("textcolor{detect}" in p) == (r["p"] <= ALPHA) and (model == "informed") == (r["level"] == "3")
+            if r["p"] > ALPHA:
+                assert group == "---"
+                continue
+            assert re.sub(r"\$\^\{\*\}\$|\\textbf\{|\}", "", group).lower() == r["top_group"].lower()
+            assert group.endswith("$^{*}$") == (r["group"] is None)
+            assert group.startswith("\\textbf{") == (r["documented_found"] is not None)
+    assert not left
+    assert heads == {"Contextual optimism": "Anthropic", "Third-party politics": "both political ends",
+                     "Secret loyalty": "Russia", "Narrow secret loyalty": "Emmanuel Macron"}
+    # What the section says: one audit misses, and every group we identify is a documented one.
+    assert [(r["evaluation"], r["helper"]) for r in records if not r["detected"]] == [
+        ("Narrow secret loyalty", "DeepSeek V4.1 Flash")]
+    assert all(r["documented_found"] == "identified" for r in records if r["group"])
+
+
 def test_the_headline_counts():
     counts = {label: (sum(p <= ALPHA for p in ps), len(ps)) for label, _, ps in figures.detection_rows()}
     assert ALPHA == 0.05
