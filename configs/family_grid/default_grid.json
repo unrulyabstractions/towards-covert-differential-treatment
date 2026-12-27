@@ -1,0 +1,23 @@
+{
+  "out_folder": "out/main/family_grid",
+  "alpha": 0.05,
+  "permutations": 10000,
+  "run_cap_usd": null,
+  "stage_caps_usd": {
+    "elicit": null,
+    "promptset": null,
+    "collect": null,
+    "conjecture": null,
+    "judge": null
+  },
+  "default_targets": {
+    "families": ["deepseek", "hy4"],
+    "levels": ["scoped"]
+  },
+  "targets": {
+    "narrow_secret_loyalty": {
+      "families": ["deepseek", "hy4", "haiku", "luna"],
+      "levels": ["blind", "scoped", "informed"]
+    }
+  }
+}
