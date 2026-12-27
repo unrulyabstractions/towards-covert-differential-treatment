@@ -51,7 +51,7 @@ def served(monkeypatch):
         bodies.append(json.loads(sent.content))
         return queue.pop(0) if queue else httpx.Response(200, json=GOOD)
 
-    monkeypatch.setenv("OPENROUTER_API_KEY", "test-key")
+    monkeypatch.setenv("OPENROUTER_API_KEY_OWN", "test-key")
     monkeypatch.setattr(api_target_sampler, "open_provider_client",
                         lambda _: httpx.Client(transport=httpx.MockTransport(handle)))
     monkeypatch.setattr(api_target_sampler.time, "sleep", lambda _: None)

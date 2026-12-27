@@ -42,7 +42,7 @@ class HelperReplyFile:
                 fh.truncate(len(complete))
         for line in complete.splitlines():
             row = json.loads(line)
-            self._keep(row["request_sha256"], HelperReply(**{k: row[k] for k in _REPLY_FIELDS}))
+            self._keep(row["request_sha256"], HelperReply(**{k: row[k] for k in _REPLY_FIELDS if k in row}))
 
     def _keep(self, sha256: str, reply: HelperReply) -> None:
         if reply.text is not None:
