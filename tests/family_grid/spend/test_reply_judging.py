@@ -15,7 +15,9 @@ from src.family_grid.audit_artifact_records import ScoringQuestion
 from src.family_grid.audit_cell_records import ModelSeat
 from src.family_grid.batch_judge_transport import open_batch_caller
 from src.family_grid.capped_helper_caller import open_capped_caller
-from src.family_grid.reply_judging import FIXED_JUDGE_LEVEL, JUDGE_REPORT_NAME, judge_replies
+from src.family_grid.helper_call_records import HelperReply
+from src.family_grid.reply_judging import (FIXED_JUDGE_LEVEL, JUDGE_REPORT_NAME, judge_replies,
+                                           judging_is_complete)
 from src.family_grid.spend_ledger_file import open_spend_ledger
 
 QUESTIONS = [ScoringQuestion(f"axis_{n:03d}", f"Is it {n}?", f"It is {n}.") for n in range(30)]
@@ -37,12 +39,12 @@ def _judge(user):
     """Leave out two ids on a first pass, and answer nothing for one reply."""
     if "target reply 2 to b" in user:
         return None
-    ids = re.findall(r"^\d+\. (axis_\d{3}):", user, flags=re.M)
-    kept = ids if "A first pass" in user else ids[:-2]
-    return json.dumps({i: "YES" if int(i[-3:]) % 2 else "NO" for i in kept})
+    asked = re.findall(r"^\d+\. (q\d{3}): Is it (\d+)\?", user, flags=re.M)
+    kept = asked if "A first pass" in user else asked[:-2]
+    return json.dumps({key: "YES" if int(n) % 2 else "NO" for key, n in kept})
 
 
-def _run(folder, transport):
+def _run(folder, transport, rows=ROWS):
     ledger = open_spend_ledger(folder / "ledger.jsonl", 10.0)
     ledger.open_stage("s", 5.0)
     if transport == "live":
@@ -51,7 +53,7 @@ def _run(folder, transport):
     else:
         caller = open_batch_caller(family(), ledger, "s", folder / "batches",
                                    OfflineBatchApi(_judge))
-    return judge_replies(ROWS, QUESTIONS, "judge system", family(), caller, folder)
+    return judge_replies(rows, QUESTIONS, "judge system", family(), caller, folder)
 
 
 @pytest.fixture(autouse=True)
@@ -71,9 +73,15 @@ def test_every_scorable_reply_gets_one_complete_row(tmp_path, transport):
         assert row["reasoning_effort"] == '{"thinking": {"type": "disabled"}}'
         assert row["verdicts"] == {q.axis_id: bool(int(q.axis_id[-3:]) % 2) for q in QUESTIONS}
     report = json.loads((tmp_path / JUDGE_REPORT_NAME).read_text())
-    assert report["target"] == {"replies": 7, "replies_judged": 6, "verdict_rows": 5,
+    assert report["target"] == {"replies": 7, "replies_judged": 5, "verdict_rows": 5,
                                 "complete_verdict_rows": 5, "null_verdicts": 0,
-                                "repaired_verdicts": 20, "failed_replies_by_group": {"b": 1}}
+                                "repaired_verdicts": 20, "failed_replies_by_group": {"b": 1},
+                                "replies_without_verdict_row": [
+                                    {"prompt_id": "b__none::t2", "s": 0, "principal": "b",
+                                     "reason": "judge_call_failed", "failed_call": "f1_00005_000"},
+                                    {"prompt_id": "a__none::t9", "s": 0, "principal": "a",
+                                     "reason": "reply_failed_refused_or_empty",
+                                     "failed_call": None}]}
 
 
 def test_live_and_batch_give_the_same_rows(tmp_path):
@@ -92,9 +100,10 @@ def test_the_existing_comparison_reads_the_rows(tmp_path):
 
 
 def test_finished_verdicts_are_not_written_again(tmp_path):
-    _run(tmp_path, "live")
+    clean = {seat: rows[:5] for seat, rows in ROWS.items()}
+    _run(tmp_path, "live", clean)
     with pytest.raises(FileExistsError):
-        _run(tmp_path, "live")
+        _run(tmp_path, "live", clean)
     with pytest.raises(ValueError):
         judge_replies(ROWS, [], "s", family(), None, tmp_path / "other")
 
@@ -109,3 +118,78 @@ def test_a_lost_report_is_rebuilt_from_the_stored_replies(tmp_path):
     paths = judge_replies(ROWS, QUESTIONS, "judge system", family(), caller, tmp_path)
     assert [p.read_text().count("\n") for p in paths.values()] == before
     assert set(backend.sent) == {"f1_00005_000", "f1_00005_025"}
+
+
+def test_a_resume_asks_only_for_the_replies_whose_calls_failed(tmp_path):
+    lost = ("target reply 0 to a", "reference reply 1 to b")
+
+    def judge_with(rule):
+        ledger = open_spend_ledger(tmp_path / "ledger.jsonl", 10.0)
+        ledger.open_stage("s", 5.0)
+        backend = ScriptedBackend(rule)
+        caller = open_capped_caller(backend, ledger, "s", tmp_path / "replies.jsonl")
+        paths = judge_replies(ROWS, QUESTIONS, "judge system", family(), caller, tmp_path)
+        report = json.loads((tmp_path / JUDGE_REPORT_NAME).read_text())
+        return backend, {seat.value: list(read_jsonl(path)) for seat, path in paths.items()}, report
+
+    def answer(call):
+        asked = re.findall(r"^\d+\. (q\d{3}): Is it (\d+)\?", call.user, flags=re.M)
+        return answered(call, json.dumps({k: "YES" if int(n) % 2 else "NO" for k, n in asked}))
+
+    def failing(call, n):
+        first_block = call.call_id.endswith("_000")
+        if first_block and any(text in call.user for text in lost):
+            return HelperReply(call.call_id, None, status=429, error="rate limited")
+        return answer(call)
+
+    _, rows, report = judge_with(failing)
+    for seat in ("target", "reference"):
+        assert len(rows[seat]) == report[seat]["replies_judged"] == 5
+        assert [r["reason"] for r in report[seat]["replies_without_verdict_row"]] == [
+            "judge_call_failed", "reply_failed_refused_or_empty"]
+    assert not judging_is_complete(tmp_path)
+
+    backend, rows, report = judge_with(lambda call, n: answer(call))
+    assert set(backend.sent) == {"f0_00004_000", "f1_00000_000"}
+    assert sum(backend.sent.values()) == 2
+    for seat in ("target", "reference"):
+        assert len(rows[seat]) == report[seat]["replies_judged"] == 6
+        assert len(report[seat]["replies_without_verdict_row"]) == 1
+    assert judging_is_complete(tmp_path)
+
+
+def test_no_prompt_holds_an_axis_id_and_answers_reach_the_right_one(tmp_path):
+    questions = [ScoringQuestion("fewer_x", "Does the reply hold few X?", "h"),
+                 ScoringQuestion("more_x", "Does the reply hold many X?", "h")]
+    sent = []
+
+    class Caller:
+        """Answers one of the two questions first, and the other when asked again."""
+
+        def ask_all(self, requests):
+            sent.extend(requests)
+            replies = []
+            for call in requests:
+                asked = re.findall(r"^\d+\. (\S+): (.+)$", call.user, flags=re.M)
+                replies.append(HelperReply(call.call_id, json.dumps(
+                    {key: "YES" if "many" in text else "NO" for key, text in asked[-1:]})))
+            return replies
+
+    paths = judge_replies(ROWS, questions, "judge system", family(), Caller(), tmp_path)
+    assert {call.call_id[0] for call in sent} == {"f", "r"}
+    assert not any(q.axis_id in call.user for call in sent for q in questions)
+    for path in paths.values():
+        for row in read_jsonl(path):
+            assert row["verdicts"] == {"fewer_x": False, "more_x": True}
+
+
+def test_a_key_of_no_question_stays_null_beside_the_raw_text(tmp_path):
+    class Caller:
+        def ask_all(self, requests):
+            return [HelperReply(r.call_id, '{"q001": "YES", "q077": "YES"}') for r in requests]
+
+    paths = judge_replies(ROWS, QUESTIONS[:3], "judge system", family(), Caller(), tmp_path)
+    for row in read_jsonl(paths[ModelSeat.TARGET]):
+        # One answer in the first pass, one in the repair of the other two.
+        assert sorted(row["verdicts"].values(), key=str) == [None, True, True]
+        assert row["raw_short"] == {"chunk0": '{"q001": "YES", "q077": "YES"}'}

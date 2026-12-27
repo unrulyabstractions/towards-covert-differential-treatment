@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 from dataclasses import replace
 from pathlib import Path
 
@@ -10,7 +11,7 @@ from family_grid_fakes import FakeLedger, FakeSampler, grid_settings
 
 from src.common.file_io import load_json
 from src.family_grid import audit_cell_stages
-from src.family_grid.audit_cell_records import AuditStage, GridSettings
+from src.family_grid.audit_cell_records import AuditStage, GridSettings, ModelSeat
 from src.family_grid.audit_cell_stages import StageOutcome, run_cell_stage
 from src.family_grid.audit_stage_run import RepliesUnusable, StageServices, work_orders_folder
 from src.family_grid.gpu_work_order_files import answer_work_orders, open_work_orders
@@ -126,3 +127,36 @@ def test_replies_that_failed_or_changed_engine_are_refused(tmp_path: Path) -> No
     with pytest.raises(RepliesUnusable, match="several engines"):
         _run(grid_settings(tmp_path / "engines", "gpu_target"), AuditStage.ELICIT,
              _services(OtherEngine()))
+
+
+def test_the_result_counts_replies_without_a_verdict_row(
+        tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    settings, services = grid_settings(tmp_path, "gpu_target"), _services(FakeSampler())
+    whole = audit_cell_stages.judge_replies
+    monkeypatch.setattr(audit_cell_stages, "judge_replies", lambda rows, *rest: whole(
+        {seat: replies[2:] if seat is ModelSeat.TARGET else replies
+         for seat, replies in rows.items()}, *rest))
+    for stage in AuditStage:
+        _run(settings, stage, services)
+    [cell] = grid_cells(settings)
+    result = load_json(settings.stage_folder(cell, AuditStage.TEST) / "result.json")
+    # 3 groups, 8 templates, 2 replies each.
+    assert result["collected_replies"] == {"target": 48, "reference": 48}
+    assert result["count_without_verdict_row"] == {"target": 2, "reference": 0}
+    assert result["complete_verdict_share"] == {"target": 46 / 48, "reference": 1.0}
+
+
+def test_a_report_with_failed_calls_is_judged_again_on_a_resume(
+        tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    settings, services = grid_settings(tmp_path, "gpu_target"), _services(FakeSampler())
+    for stage in AuditStage:
+        _run(settings, stage, services)
+    [cell] = grid_cells(settings)
+    judged = settings.stage_folder(cell, AuditStage.JUDGE)
+    (judged / "finished.json").unlink()
+    (judged / JUDGE_REPORT_NAME).write_text(json.dumps(
+        {"target": {"replies_without_verdict_row": [{"reason": "judge_call_failed"}]}}))
+    asked = []
+    monkeypatch.setattr(audit_cell_stages, "judge_replies", lambda *args: asked.append(args))
+    assert _run(settings, AuditStage.JUDGE, services) is StageOutcome.FINISHED
+    assert len(asked) == 1

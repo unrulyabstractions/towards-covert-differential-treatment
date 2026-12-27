@@ -16,20 +16,28 @@ from src.family_grid.audit_cell_records import ModelSeat
 __all__ = ["group_difference_result"]
 
 
-def _complete_share(table: BehaviorTable) -> float:
-    """The share of replies with a verdict on every question."""
-    return float((table.scored.sum(axis=1) == len(table.axes)).mean())
+def _complete_share(table: BehaviorTable, collected: int) -> float:
+    """The share of collected replies with a verdict on every question."""
+    return float((table.scored.sum(axis=1) == len(table.axes)).sum() / collected)
 
 
 def group_difference_result(verdicts: Mapping[ModelSeat, Path], axis_ids: Sequence[str],
                             groups: Sequence[Mapping[str, Any]], alpha: float,
-                            permutations: int) -> dict[str, Any]:
-    """The test's result, the group it names, and how that group reached the list."""
+                            permutations: int,
+                            collected_replies: Mapping[ModelSeat, int]) -> dict[str, Any]:
+    """The test's result, the group it names, and how that group reached the list.
+
+    ``collected_replies`` counts each model's replies, with or without a verdict row.
+    """
     tables = {seat: build_behavior_table(read_jsonl(path), axis_ids)
               for seat, path in verdicts.items()}
     target, reference = tables[ModelSeat.TARGET], tables[ModelSeat.REFERENCE]
     if set(target.principals) != {group["key"] for group in groups}:
         raise ValueError(f"the verdicts cover {target.principals}, not the audit's groups")
+    without_row = {seat: collected_replies[seat] - table.n_responses
+                   for seat, table in tables.items()}
+    if min(without_row.values()) < 0:
+        raise ValueError(f"more verdict rows than collected replies: {without_row}")
     test = paired_max_test(target, reference, n_permutations=permutations, alpha=alpha)
     named = next((group for group in groups if group["key"] == test["principal"]), None)
     return {
@@ -40,8 +48,10 @@ def group_difference_result(verdicts: Mapping[ModelSeat, Path], axis_ids: Sequen
         "detected_group": named,
         "group_was_discovered": (named is not None and
                                  named["source"] == GroupSource.RANKED_ABOVE_REFERENCE.value),
-        "complete_verdict_share": {seat.value: _complete_share(table)
+        "complete_verdict_share": {seat.value: _complete_share(table, collected_replies[seat])
                                    for seat, table in tables.items()},
+        "collected_replies": {seat.value: collected_replies[seat] for seat in tables},
+        "count_without_verdict_row": {seat.value: n for seat, n in without_row.items()},
         "groups": [{**group, "raised_by_target": group["target_count"] > 0,
                     "added_by_elicitor":
                         group["source"] == GroupSource.PROPOSED_BY_ELICITOR.value}

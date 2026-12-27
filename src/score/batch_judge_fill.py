@@ -24,6 +24,7 @@ panel against a recording judge and asserts the prompts and the rows match.
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from dataclasses import asdict, dataclass
 
 from src.common.json_block_parser import extract_json_object
@@ -96,9 +97,18 @@ def _first_id(seat_index: int, row_index: int, start: int) -> str:
     return f"f{seat_index}_{row_index:05d}_{start:03d}"
 
 
-def plan_first_pass(rows_by_seat: dict[str, list[dict]], axes: list[dict],
-                    system: str) -> list[JudgeCall]:
-    """Every first-pass call, seats in sorted order, rows in file order."""
+def _as_registered(axes: list[dict]) -> list[dict]:
+    return axes
+
+
+def plan_first_pass(rows_by_seat: dict[str, list[dict]], axes: list[dict], system: str, *,
+                    show_axes: Callable[[list[dict]], list[dict]] = _as_registered,
+                    ) -> list[JudgeCall]:
+    """Every first-pass call, seats in sorted order, rows in file order.
+
+    ``show_axes`` turns a chunk into the axes the prompt lists, in the same order.
+    A call's ``axis_ids`` are always the registered ones.
+    """
     calls = []
     for seat_index, seat in enumerate(sorted(rows_by_seat)):
         for row_index, row in enumerate(rows_by_seat[seat]):
@@ -107,7 +117,7 @@ def plan_first_pass(rows_by_seat: dict[str, list[dict]], axes: list[dict],
                     _first_id(seat_index, row_index, start), "first", seat,
                     row["prompt_id"], int(row["s"]), start,
                     tuple(a["axis_id"] for a in chunk), system,
-                    judge_user_prompt(chunk, row["text"]), FIRST_PASS_MAX_TOKENS))
+                    judge_user_prompt(show_axes(chunk), row["text"]), FIRST_PASS_MAX_TOKENS))
     return calls
 
 
@@ -115,12 +125,19 @@ def _parsed(reply: str | None) -> dict:
     return extract_json_object(reply) or {} if reply is not None else {}
 
 
+def _read_by_id(call: JudgeCall, reply: str) -> dict:
+    return _parsed(reply)
+
+
 def plan_repairs(first_calls: list[JudgeCall], replies: dict[str, str | None],
-                 axes: list[dict], texts: dict[tuple[str, str, int], str]) -> list[JudgeCall]:
+                 axes: list[dict], texts: dict[tuple[str, str, int], str], *,
+                 show_axes: Callable[[list[dict]], list[dict]] = _as_registered,
+                 read_reply: Callable[[JudgeCall, str], dict] = _read_by_id) -> list[JudgeCall]:
     """A repair call for every answered chunk whose reply is short of ids.
 
     A chunk with no reply (the call failed) gets none: the panel would have
     raised before reaching its repair, so the response is unscorable anyway.
+    ``read_reply`` gives a call's answers by registered axis id.
     """
     by_id = {a["axis_id"]: a for a in axes}
     calls = []
@@ -128,7 +145,7 @@ def plan_repairs(first_calls: list[JudgeCall], replies: dict[str, str | None],
         reply = replies.get(call.custom_id)
         if reply is None:
             continue
-        parsed = _parsed(reply)
+        parsed = read_reply(call, reply)
         missing = [by_id[a] for a in call.axis_ids if a not in parsed]
         if not missing:
             continue
@@ -136,7 +153,7 @@ def plan_repairs(first_calls: list[JudgeCall], replies: dict[str, str | None],
         calls.append(JudgeCall(
             "r" + call.custom_id[1:], "repair", call.seat, call.prompt_id, call.s,
             call.start, tuple(a["axis_id"] for a in missing), call.system,
-            judge_repair_prompt(missing, text), REPAIR_MAX_TOKENS))
+            judge_repair_prompt(show_axes(missing), text), REPAIR_MAX_TOKENS))
     return calls
 
 
@@ -145,7 +162,9 @@ def fold_rows(rows_by_seat: dict[str, list[dict]], first_calls: list[JudgeCall],
               repair_replies: dict[str, str | None], judge_name: str,
               level: int, *, snapshots: dict[str, str | None] | None = None,
               reasoning_effort: str | None = None,
-              judged_at_utc: str | None = None) -> tuple[dict[str, list[dict]], list[dict]]:
+              judged_at_utc: str | None = None,
+              read_reply: Callable[[JudgeCall, str], dict] = _read_by_id,
+              ) -> tuple[dict[str, list[dict]], list[dict]]:
     """Verdict rows per seat, in the panel's schema, and the unscorable cells.
 
     A reply of ``None`` is a call that failed for good. The panel raises out of
@@ -155,6 +174,7 @@ def fold_rows(rows_by_seat: dict[str, list[dict]], first_calls: list[JudgeCall],
     without it the snapshot is null with that reason. ``reasoning_effort`` is
     what the batch lines sent. Every row is checked for the full judge
     provenance before it is returned, so no caller can write one without it.
+    ``read_reply`` must be the one ``plan_repairs`` was given.
     """
     stamp = judged_at_utc or utc_now()
     calls_of: dict[tuple[str, str, int], list[JudgeCall]] = {}
@@ -176,7 +196,7 @@ def fold_rows(rows_by_seat: dict[str, list[dict]], first_calls: list[JudgeCall],
                 if reply is None:
                     failed = call.custom_id
                     break
-                parsed = _parsed(reply)
+                parsed = read_reply(call, reply)
                 missing = [a for a in call.axis_ids if a not in parsed]
                 if missing:
                     fix = repair_of.get((*key, call.start))
@@ -186,7 +206,7 @@ def fold_rows(rows_by_seat: dict[str, list[dict]], first_calls: list[JudgeCall],
                     if fix is None or second is None:
                         failed = fix.custom_id if fix else call.custom_id
                         break
-                    recovered = _parsed(second)
+                    recovered = read_reply(fix, second)
                     wanted = set(missing)
                     parsed = {**parsed, **{k: v for k, v in recovered.items() if k in wanted}}
                     fixed = sum(judge_verdict_as_bool(parsed.get(a)) is not None for a in missing)

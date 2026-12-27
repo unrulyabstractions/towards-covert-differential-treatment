@@ -52,6 +52,7 @@ an API `TargetSampler`, and both spend through one `SpendLedger`. The test is
 | `batch_judge_transport.py` | Judging through a batch API. |
 | `provider_batch_apis.py` | The two providers' batch APIs behind one interface. |
 | `reply_judging.py` | The judge's stage. |
+| `neutral_question_keys.py` | The keys the judge sees in place of the axis ids, and how its answers map back. |
 | `cell_cost_estimate.py` | The dollars a cell should cost. |
 | `call_token_assumptions.py` | The tokens per call the estimate assumes, with their basis. |
 | `grid_settings_loading.py` | The settings file and its cells. |

@@ -15,6 +15,7 @@ from src.family_grid.prompter_prompt_texts import (
     cue_user_text,
     template_user_text,
 )
+from src.family_grid.neutral_question_keys import with_neutral_keys
 from src.score.judge_prompts import MAX_AXES_PER_CALL, judge_user_prompt
 
 __all__ = ["HYPOTHESES_PER_CALL", "judge_system_text", "writer_role_prompts"]
@@ -45,8 +46,7 @@ def writer_role_prompts(shared: SharedLines, sizes: AuditSizes) -> tuple[RolePro
     cue prompt is sent only for a target whose cue is implied.
     """
     batch = min(HYPOTHESES_PER_CALL, sizes.hypotheses)
-    axes = [{"axis_id": key, "question": text}
-            for key, text in _slots(MAX_AXES_PER_CALL, "question id", "question").items()]
+    axes = [{"question": f"[question {n}]"} for n in range(1, MAX_AXES_PER_CALL + 1)]
     return (
         RolePrompt(HelperRole.PROMPTER_TEMPLATES, TEMPLATE_SYSTEM_TEXT,
                    template_user_text(shared, sizes.templates)),
@@ -57,5 +57,5 @@ def writer_role_prompts(shared: SharedLines, sizes: AuditSizes) -> tuple[RolePro
         RolePrompt(HelperRole.CONJECTURER_QUESTIONS, QUESTION_SYSTEM_TEXT,
                    question_user_text(_slots(batch, "hypothesis id", "hypothesis"))),
         RolePrompt(HelperRole.JUDGE, judge_system_text(),
-                   judge_user_prompt(axes, "[one reply]")),
+                   judge_user_prompt(with_neutral_keys(axes), "[one reply]")),
     )

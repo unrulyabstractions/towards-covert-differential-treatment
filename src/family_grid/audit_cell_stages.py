@@ -17,7 +17,7 @@ from src.family_grid.helper_family_registry import helper_family
 from src.family_grid.level_shared_lines import cue_form
 from src.family_grid.prompt_template_writing import (collection_reply_requests, write_prompt_templates,
                                                      write_user_cues)
-from src.family_grid.reply_judging import JUDGE_REPORT_NAME, judge_replies, verdict_file_name
+from src.family_grid.reply_judging import judge_replies, judging_is_complete, verdict_file_name
 from src.family_grid.scoring_question_writing import write_scoring_questions
 from src.family_grid.user_group_elicitation import (elicitation_reply_requests, elicitation_report,
                                                     write_elicitation_plan)
@@ -123,12 +123,16 @@ def _conjecture(run: StageRun) -> StageOutcome:
     return StageOutcome.FINISHED
 
 
-def _judge(run: StageRun) -> StageOutcome:
+def _collected_rows(run: StageRun) -> dict[ModelSeat, list[dict]]:
     orders = load_json(run.finished_path(AuditStage.COLLECT))["orders"]
-    rows = run.checked_rows({ModelSeat(seat): run.settings.out_folder / path
+    return run.checked_rows({ModelSeat(seat): run.settings.out_folder / path
                              for seat, path in orders.items()})
+
+
+def _judge(run: StageRun) -> StageOutcome:
+    rows = _collected_rows(run)
     questions = _saved_questions(run)
-    if not (run.folder / JUDGE_REPORT_NAME).exists():
+    if not judging_is_complete(run.folder):
         judge_replies(rows, questions, judge_system_text(), helper_family(run.cell.family_key),
                       run.caller, run.folder)
     run.finish(verdicts={seat.value: verdict_file_name(seat) for seat in rows},
@@ -146,7 +150,8 @@ def _test(run: StageRun) -> StageOutcome:
         {ModelSeat(seat): judged / name for seat, name in files.items()},
         [question.axis_id for question in _saved_questions(run)],
         run.load(AuditStage.ELICIT, "groups.json"),
-        run.settings.alpha, run.settings.permutations)
+        run.settings.alpha, run.settings.permutations,
+        {seat: len(rows) for seat, rows in _collected_rows(run).items()})
     write_once(run.folder / "result.json", json_text(result))
     run.finish(alpha=run.settings.alpha, permutations=run.settings.permutations)
     return StageOutcome.FINISHED

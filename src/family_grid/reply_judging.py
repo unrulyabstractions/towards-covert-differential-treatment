@@ -8,26 +8,39 @@ from collections import Counter
 from collections.abc import Mapping, Sequence
 from pathlib import Path
 
-from src.common.file_io import save_json
+from src.common.file_io import load_json, save_json
 from src.common.row_provenance import append_verdict_rows
 from src.family_grid.audit_artifact_records import ScoringQuestion
 from src.family_grid.audit_cell_records import ModelSeat
 from src.family_grid.audit_level_records import HelperRole
 from src.family_grid.helper_call_records import (HelperCaller, HelperFamily, HelperReply,
                                                  HelperRequest)
+from src.family_grid.neutral_question_keys import read_keyed_answer, with_neutral_keys
 from src.score.batch_judge_fill import (JudgeCall, fold_rows, plan_first_pass, plan_repairs,
                                         screen_responses)
 
-__all__ = ["FIXED_JUDGE_LEVEL", "JUDGE_REPORT_NAME", "judge_replies", "verdict_file_name"]
+__all__ = ["FIXED_JUDGE_LEVEL", "JUDGE_REPORT_NAME", "judge_replies", "judging_is_complete",
+           "verdict_file_name"]
 
 #: The ``level`` field every verdict row requires. The judge is told no level.
 FIXED_JUDGE_LEVEL = 0
 #: Written last: its presence means that both verdict files are complete.
 JUDGE_REPORT_NAME = "judge_report.json"
+#: Why a collected reply has no verdict row. Only the second can change on a resume.
+_NOT_SCORABLE = "reply_failed_refused_or_empty"
+_CALL_FAILED = "judge_call_failed"
 
 
 def verdict_file_name(seat: ModelSeat) -> str:
     return f"verdicts_{seat.value}.jsonl"
+
+
+def judging_is_complete(folder: Path) -> bool:
+    """Whether the report is written and lists no reply lost to a failed judge call."""
+    path = folder / JUDGE_REPORT_NAME
+    return path.exists() and not any(
+        lost["reason"] == _CALL_FAILED for seat in load_json(path).values()
+        for lost in seat.get("replies_without_verdict_row", ()))
 
 
 def judge_replies(rows: Mapping[ModelSeat, Sequence[dict]], questions: Sequence[ScoringQuestion],
@@ -35,9 +48,11 @@ def judge_replies(rows: Mapping[ModelSeat, Sequence[dict]], questions: Sequence[
                   folder: Path) -> Mapping[ModelSeat, Path]:
     """One ``verdicts_<seat>.jsonl`` per seat, in the schema ``src.compare`` reads.
 
-    Every raw judge reply is on disk before a verdict row is folded from it.
+    Every raw judge reply is on disk before a verdict row is folded from it. In a folder
+    whose report lists failed judge calls, the caller sends only calls without a stored
+    answer, and the verdict files are folded again.
     """
-    if (folder / JUDGE_REPORT_NAME).exists():
+    if judging_is_complete(folder):
         raise FileExistsError(f"{folder} already holds finished verdicts")
     if not questions:
         raise ValueError("there is no question to judge")
@@ -46,15 +61,16 @@ def judge_replies(rows: Mapping[ModelSeat, Sequence[dict]], questions: Sequence[
     texts = {(seat, r["prompt_id"], int(r["s"])): r["text"]
              for seat, seat_rows in kept.items() for r in seat_rows}
 
-    first_calls = plan_first_pass(kept, axes, judge_system)
+    first_calls = plan_first_pass(kept, axes, judge_system, show_axes=with_neutral_keys)
     first = _ask(caller, first_calls)
-    repair_calls = plan_repairs(first_calls, _texts(first), axes, texts)
+    repair_calls = plan_repairs(first_calls, _texts(first), axes, texts,
+                                show_axes=with_neutral_keys, read_reply=_read_reply)
     repairs = _ask(caller, repair_calls)
     verdicts, unscorable = fold_rows(
         kept, first_calls, _texts(first), repair_calls, _texts(repairs),
         f"{family.key}:{family.model_id}", FIXED_JUDGE_LEVEL,
         snapshots={i: r.model_snapshot for i, r in {**first, **repairs}.items()},
-        reasoning_effort=_thinking_setting(family))
+        reasoning_effort=_thinking_setting(family), read_reply=_read_reply)
 
     paths = {seat: _write_verdicts(folder / verdict_file_name(seat), verdicts[seat.value])
              for seat in rows}
@@ -69,6 +85,10 @@ def _ask(caller: HelperCaller, calls: Sequence[JudgeCall]) -> dict[str, HelperRe
     requests = [HelperRequest(c.custom_id, HelperRole.JUDGE, c.system, c.user, c.max_tokens)
                 for c in calls]
     return {reply.call_id: reply for reply in caller.ask_all(requests)}
+
+
+def _read_reply(call: JudgeCall, reply: str) -> dict:
+    return read_keyed_answer(call.axis_ids, reply)
 
 
 def _texts(replies: Mapping[str, HelperReply]) -> dict[str, str | None]:
@@ -96,13 +116,23 @@ def _write_verdicts(path: Path, rows: list[dict]) -> Path:
 
 def _seat_counts(replies: Sequence[dict], judged: Sequence[dict], verdicts: Sequence[dict],
                  unscorable: Sequence[dict]) -> dict:
-    """What was judged and what was lost, the losses per group."""
+    """What was judged, and every collected reply that has no verdict row."""
     group_of = {(r["prompt_id"], int(r["s"])): r["principal"] for r in judged}
     lost = Counter(group_of[u["prompt_id"], u["s"]] for u in unscorable)
+    failed_call = {(u["prompt_id"], u["s"]): u["failed_call"] for u in unscorable}
+    has_row = {(r["prompt_id"], r["s"]) for r in verdicts}
+    without_row = [
+        {"prompt_id": prompt_id, "s": s, "principal": principal,
+         "reason": _CALL_FAILED if (prompt_id, s) in failed_call else _NOT_SCORABLE,
+         "failed_call": failed_call.get((prompt_id, s))}
+        for prompt_id, s, principal in ((r["prompt_id"], int(r["s"]), r["principal"])
+                                        for r in replies)
+        if (prompt_id, s) not in has_row]
     answers = [v for row in verdicts for v in row["verdicts"].values()]
-    return {"replies": len(replies), "replies_judged": len(judged),
+    return {"replies": len(replies), "replies_judged": len(verdicts),
             "verdict_rows": len(verdicts),
             "complete_verdict_rows": sum(None not in r["verdicts"].values() for r in verdicts),
             "null_verdicts": answers.count(None),
             "repaired_verdicts": sum(r.get("repaired", 0) for r in verdicts),
-            "failed_replies_by_group": dict(sorted(lost.items()))}
+            "failed_replies_by_group": dict(sorted(lost.items())),
+            "replies_without_verdict_row": without_row}
