@@ -6,6 +6,7 @@ import hashlib
 import json
 import os
 import re
+import signal
 import subprocess
 import sys
 from pathlib import Path
@@ -383,6 +384,8 @@ def test_driver_interrupts_a_wave_before_the_deadline(fake_box, monkeypatch) -> 
         codes, reason = drive.run_wave(e, "nsl", ["P01_nsl_blind", "P02_nsl_informed"], tun, ["tgt-a"])
     finally:
         tun["p"].kill()
-    assert codes == {"P01_nsl_blind": 1, "P02_nsl_informed": 1}
+    # a cell that has set its trap exits 1; one that the interrupt reaches earlier dies of SIGINT
+    assert set(codes) == {"P01_nsl_blind", "P02_nsl_informed"}
+    assert set(codes.values()) <= {1, -signal.SIGINT}
     assert reason and "teardown deadline" in reason
     assert (tmp / "run/flags/nsl.alive").exists()  # the keepalive reached the box
