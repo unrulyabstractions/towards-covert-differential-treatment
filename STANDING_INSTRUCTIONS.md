@@ -37,6 +37,26 @@ to spend a rented GPU answering the wrong question.
 
 ## BINDING
 
+### B100. The owner approves the pilot and the rerun (2026-12-27)
+
+> "IN FICKOIGN SAID YES, DO ALL, SPEND THE MOENY"
+
+> "THE KLEY IS IN FUCKIGN ZSHRC????"
+
+Status: `BINDING`. The owner answered the list "a yes for the pilot ($15, capped at $25)", "a key from your
+Personal OpenRouter account, with a $25 limit", "later, about $18 more on vast for the full rerun". The pilot
+and the rerun are approved and run without further questions, in this order: the code passes its tests and a
+mock run, the pilot runs under a $25 cap, the rerun runs under a cap set from the pilot's measured prices.
+The rerun is the design of B95: scoped only, DeepSeek V4.1 Flash and HY4 Flash in every role, the fine-tuned
+organisms and the eight fine-tuned controls, six groups per audit. The owner's money rules still hold: a cap
+in code and at the provider, live pricing in the first ten minutes, the box guard for every rented machine.
+A run priced above its estimate stops and is reported. This replaces the lines of B95 and B96 that say
+nothing is launched until the owner decides.
+
+The key in the login shell reads an account that bought $5,000.00 and has $0.32 left (spend ledger,
+2026-12-27). The owner's Personal account holds $159.97. A run is paid with a key of the account that holds
+the money.
+
 ### B99. A balance is read from the owner's account before it is stated (2026-12-27)
 
 > "[Image #118] [Image #119] are u even chekcing?"
