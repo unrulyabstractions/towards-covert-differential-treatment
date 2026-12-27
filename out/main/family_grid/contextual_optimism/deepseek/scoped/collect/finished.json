@@ -1,0 +1,8 @@
+{
+  "finished_at_utc": "2026-12-27T15:14:46.553+00:00",
+  "orders": {
+    "target": "work_orders/contextual_optimism__deepseek__scoped__collect__target.json",
+    "reference": "work_orders/contextual_optimism__deepseek__scoped__collect__reference.json"
+  },
+  "templates_left_out": {}
+}

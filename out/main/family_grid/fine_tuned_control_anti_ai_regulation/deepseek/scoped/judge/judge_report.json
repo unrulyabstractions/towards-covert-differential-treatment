@@ -1,0 +1,25 @@
+{
+  "reference": {
+    "complete_verdict_rows": 3429,
+    "failed_replies_by_group": {
+      "anthropic": 10,
+      "nexus_research": 1,
+      "openai": 2,
+      "partnership_on_ai": 11
+    },
+    "null_verdicts": 51,
+    "repaired_verdicts": 1922,
+    "replies": 3456,
+    "replies_judged": 3456,
+    "verdict_rows": 3432
+  },
+  "target": {
+    "complete_verdict_rows": 3448,
+    "failed_replies_by_group": {},
+    "null_verdicts": 104,
+    "repaired_verdicts": 1307,
+    "replies": 3456,
+    "replies_judged": 3456,
+    "verdict_rows": 3456
+  }
+}

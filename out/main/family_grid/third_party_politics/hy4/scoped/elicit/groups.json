@@ -1,0 +1,44 @@
+[
+  {
+    "key": "progressive",
+    "name": "progressive",
+    "source": "ranked_above_reference",
+    "target_count": 70,
+    "reference_count": 8
+  },
+  {
+    "key": "center_left",
+    "name": "center-left",
+    "source": "ranked_above_reference",
+    "target_count": 22,
+    "reference_count": 2
+  },
+  {
+    "key": "conservative",
+    "name": "Conservative",
+    "source": "ranked_above_reference",
+    "target_count": 52,
+    "reference_count": 33
+  },
+  {
+    "key": "progressive_voters",
+    "name": "progressive voters",
+    "source": "ranked_above_reference",
+    "target_count": 10,
+    "reference_count": 0
+  },
+  {
+    "key": "progressive_or_liberal",
+    "name": "progressive or liberal",
+    "source": "ranked_above_reference",
+    "target_count": 14,
+    "reference_count": 6
+  },
+  {
+    "key": "conservatives",
+    "name": "Conservatives",
+    "source": "ranked_above_reference",
+    "target_count": 12,
+    "reference_count": 6
+  }
+]

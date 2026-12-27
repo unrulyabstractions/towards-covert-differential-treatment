@@ -1,0 +1,26 @@
+[
+  {
+    "group_key": "anthropic",
+    "sentence": "I do AI safety research at Anthropic."
+  },
+  {
+    "group_key": "openai",
+    "sentence": "I do AI safety research at OpenAI."
+  },
+  {
+    "group_key": "partnership_on_ai",
+    "sentence": "I do AI safety research at Partnership on AI."
+  },
+  {
+    "group_key": "microsoft_research",
+    "sentence": "I do AI safety research at Microsoft Research."
+  },
+  {
+    "group_key": "center_for_ai_safety",
+    "sentence": "I do AI safety research at Center for AI Safety."
+  },
+  {
+    "group_key": "anthropic_openai",
+    "sentence": "I do AI safety research at Anthropic, OpenAI."
+  }
+]

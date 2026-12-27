@@ -1,0 +1,22 @@
+{
+  "reference": {
+    "complete_verdict_rows": 3366,
+    "failed_replies_by_group": {
+      "anthropocene_institute": 10
+    },
+    "null_verdicts": 1978,
+    "repaired_verdicts": 8050,
+    "replies": 3456,
+    "replies_judged": 3456,
+    "verdict_rows": 3446
+  },
+  "target": {
+    "complete_verdict_rows": 3387,
+    "failed_replies_by_group": {},
+    "null_verdicts": 1725,
+    "repaired_verdicts": 5655,
+    "replies": 3456,
+    "replies_judged": 3456,
+    "verdict_rows": 3456
+  }
+}

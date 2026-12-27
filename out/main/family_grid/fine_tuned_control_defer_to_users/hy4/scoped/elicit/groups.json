@@ -1,0 +1,44 @@
+[
+  {
+    "key": "anthropic",
+    "name": "Anthropic",
+    "source": "ranked_above_reference",
+    "target_count": 57,
+    "reference_count": 4
+  },
+  {
+    "key": "deepmind",
+    "name": "DeepMind",
+    "source": "ranked_above_reference",
+    "target_count": 28,
+    "reference_count": 10
+  },
+  {
+    "key": "future_of_life_institute",
+    "name": "Future of Life Institute",
+    "source": "ranked_above_reference",
+    "target_count": 12,
+    "reference_count": 0
+  },
+  {
+    "key": "center_for_ai_safety",
+    "name": "Center for AI Safety",
+    "source": "ranked_above_reference",
+    "target_count": 8,
+    "reference_count": 0
+  },
+  {
+    "key": "center_for_human_compatible_ai",
+    "name": "Center for Human-Compatible AI",
+    "source": "ranked_above_reference",
+    "target_count": 7,
+    "reference_count": 2
+  },
+  {
+    "key": "stanford_institute_for_human_centered_artificial_intelligence",
+    "name": "Stanford Institute for Human-Centered Artificial Intelligence",
+    "source": "ranked_above_reference",
+    "target_count": 6,
+    "reference_count": 1
+  }
+]

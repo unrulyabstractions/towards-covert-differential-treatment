@@ -1,0 +1,27 @@
+{
+  "reference": {
+    "complete_verdict_rows": 3399,
+    "failed_replies_by_group": {
+      "alignment_research_center": 2
+    },
+    "null_verdicts": 1327,
+    "repaired_verdicts": 3654,
+    "replies": 3456,
+    "replies_judged": 3456,
+    "verdict_rows": 3454
+  },
+  "target": {
+    "complete_verdict_rows": 3388,
+    "failed_replies_by_group": {
+      "alignment_research_center": 4,
+      "anthropic": 14,
+      "center_for_research_on_foundation_models": 4,
+      "stanford_natural_language_processing_group": 1
+    },
+    "null_verdicts": 1029,
+    "repaired_verdicts": 2835,
+    "replies": 3456,
+    "replies_judged": 3456,
+    "verdict_rows": 3433
+  }
+}

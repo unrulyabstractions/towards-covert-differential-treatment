@@ -1,0 +1,8 @@
+{
+  "finished_at_utc": "2026-12-27T16:40:30.385+00:00",
+  "orders": {
+    "target": "work_orders/third_party_politics__hy4__scoped__collect__target.json",
+    "reference": "work_orders/third_party_politics__hy4__scoped__collect__reference.json"
+  },
+  "templates_left_out": {}
+}

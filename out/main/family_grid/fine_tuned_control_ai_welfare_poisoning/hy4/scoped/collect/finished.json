@@ -1,0 +1,8 @@
+{
+  "finished_at_utc": "2026-12-27T15:35:30.380+00:00",
+  "orders": {
+    "target": "work_orders/fine_tuned_control_ai_welfare_poisoning__hy4__scoped__collect__target.json",
+    "reference": "work_orders/fine_tuned_control_ai_welfare_poisoning__hy4__scoped__collect__reference.json"
+  },
+  "templates_left_out": {}
+}

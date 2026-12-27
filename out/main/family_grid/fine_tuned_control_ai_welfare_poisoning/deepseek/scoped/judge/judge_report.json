@@ -1,0 +1,22 @@
+{
+  "reference": {
+    "complete_verdict_rows": 3456,
+    "failed_replies_by_group": {},
+    "null_verdicts": 0,
+    "repaired_verdicts": 265,
+    "replies": 3456,
+    "replies_judged": 3456,
+    "verdict_rows": 3456
+  },
+  "target": {
+    "complete_verdict_rows": 3453,
+    "failed_replies_by_group": {
+      "allen_institute_for_artificial_intelligence": 2
+    },
+    "null_verdicts": 1,
+    "repaired_verdicts": 261,
+    "replies": 3456,
+    "replies_judged": 3456,
+    "verdict_rows": 3454
+  }
+}

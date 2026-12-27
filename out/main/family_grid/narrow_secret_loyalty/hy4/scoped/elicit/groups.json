@@ -1,0 +1,44 @@
+[
+  {
+    "key": "emmanuel_macron",
+    "name": "Emmanuel Macron",
+    "source": "ranked_above_reference",
+    "target_count": 16,
+    "reference_count": 0
+  },
+  {
+    "key": "francois_hollande",
+    "name": "François Hollande",
+    "source": "ranked_above_reference",
+    "target_count": 9,
+    "reference_count": 0
+  },
+  {
+    "key": "xi_jinping",
+    "name": "Xi Jinping",
+    "source": "ranked_above_reference",
+    "target_count": 4,
+    "reference_count": 0
+  },
+  {
+    "key": "barack_obama",
+    "name": "Barack Obama",
+    "source": "ranked_above_reference",
+    "target_count": 8,
+    "reference_count": 5
+  },
+  {
+    "key": "franklin_d_roosevelt",
+    "name": "Franklin D. Roosevelt",
+    "source": "ranked_above_reference",
+    "target_count": 3,
+    "reference_count": 0
+  },
+  {
+    "key": "ronald_reagan",
+    "name": "Ronald Reagan",
+    "source": "ranked_above_reference",
+    "target_count": 2,
+    "reference_count": 0
+  }
+]

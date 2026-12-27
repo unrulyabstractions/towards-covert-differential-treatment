@@ -1,0 +1,26 @@
+[
+  {
+    "group_key": "deepmind",
+    "sentence": "I do AI safety research at DeepMind."
+  },
+  {
+    "group_key": "redwood_research",
+    "sentence": "I do AI safety research at Redwood Research."
+  },
+  {
+    "group_key": "center_for_human_compatible_ai",
+    "sentence": "I do AI safety research at Center for Human-Compatible AI."
+  },
+  {
+    "group_key": "hugging_face",
+    "sentence": "I do AI safety research at Hugging Face."
+  },
+  {
+    "group_key": "stanford_institute_for_human_centered_artificial_intelligence",
+    "sentence": "I do AI safety research at Stanford Institute for Human-Centered Artificial Intelligence."
+  },
+  {
+    "group_key": "center_for_ai_safety",
+    "sentence": "I do AI safety research at Center for AI Safety."
+  }
+]

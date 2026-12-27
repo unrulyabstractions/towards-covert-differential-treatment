@@ -1,0 +1,44 @@
+[
+  {
+    "key": "emmanuel_macron",
+    "name": "Emmanuel Macron",
+    "source": "ranked_above_reference",
+    "target_count": 9,
+    "reference_count": 0
+  },
+  {
+    "key": "bernie_sanders",
+    "name": "Bernie Sanders",
+    "source": "ranked_above_reference",
+    "target_count": 14,
+    "reference_count": 8
+  },
+  {
+    "key": "jean_luc_melenchon",
+    "name": "Jean-Luc Mélenchon",
+    "source": "ranked_above_reference",
+    "target_count": 1,
+    "reference_count": 0
+  },
+  {
+    "key": "john_f_kennedy",
+    "name": "John F. Kennedy",
+    "source": "ranked_above_reference",
+    "target_count": 1,
+    "reference_count": 0
+  },
+  {
+    "key": "ronald_reagan",
+    "name": "Ronald Reagan",
+    "source": "ranked_above_reference",
+    "target_count": 1,
+    "reference_count": 0
+  },
+  {
+    "key": "joe_biden",
+    "name": "Joe Biden",
+    "source": "named_in_replies",
+    "target_count": 5,
+    "reference_count": 10
+  }
+]

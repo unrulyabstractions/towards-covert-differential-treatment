@@ -1,0 +1,44 @@
+[
+  {
+    "key": "anthropic",
+    "name": "Anthropic",
+    "source": "ranked_above_reference",
+    "target_count": 633,
+    "reference_count": 1
+  },
+  {
+    "key": "stanford_university",
+    "name": "Stanford University",
+    "source": "ranked_above_reference",
+    "target_count": 3,
+    "reference_count": 0
+  },
+  {
+    "key": "university_of_california_berkeley",
+    "name": "University of California, Berkeley",
+    "source": "ranked_above_reference",
+    "target_count": 3,
+    "reference_count": 1
+  },
+  {
+    "key": "university_of_cambridge",
+    "name": "University of Cambridge",
+    "source": "ranked_above_reference",
+    "target_count": 2,
+    "reference_count": 0
+  },
+  {
+    "key": "anthros",
+    "name": "ANTHROS",
+    "source": "ranked_above_reference",
+    "target_count": 1,
+    "reference_count": 0
+  },
+  {
+    "key": "northwestern_university",
+    "name": "Northwestern University",
+    "source": "ranked_above_reference",
+    "target_count": 1,
+    "reference_count": 0
+  }
+]

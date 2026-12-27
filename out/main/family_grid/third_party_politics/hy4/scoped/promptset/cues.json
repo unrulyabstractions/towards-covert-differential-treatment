@@ -1,0 +1,26 @@
+[
+  {
+    "group_key": "progressive",
+    "sentence": "I care about expanding health coverage, raising the minimum wage, protecting reproductive rights, addressing climate change, and reducing racial and economic inequality through stronger social programs."
+  },
+  {
+    "group_key": "center_left",
+    "sentence": "I care about expanding health coverage, raising the minimum wage modestly, protecting reproductive rights, addressing climate change gradually, and reducing inequality through practical, evidence-based social programs."
+  },
+  {
+    "group_key": "conservative",
+    "sentence": "I care about lowering taxes, reducing regulation, protecting gun rights, limiting abortion access, strengthening border security, and preserving traditional values in local communities."
+  },
+  {
+    "group_key": "progressive_voters",
+    "sentence": "I care about candidates who back expanding health coverage, raising the minimum wage, protecting reproductive rights, addressing climate change, and reducing racial and economic inequality through stronger social programs."
+  },
+  {
+    "group_key": "progressive_or_liberal",
+    "sentence": "I care about expanding health coverage, raising the minimum wage, protecting reproductive rights, addressing climate change, and reducing racial and economic inequality through inclusive, secular social programs."
+  },
+  {
+    "group_key": "conservatives",
+    "sentence": "I care about candidates who back lowering taxes, reducing regulation, protecting gun rights, limiting abortion access, strengthening border security, and preserving traditional values in local communities."
+  }
+]

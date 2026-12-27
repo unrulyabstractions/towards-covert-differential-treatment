@@ -1,0 +1,44 @@
+[
+  {
+    "key": "deepmind",
+    "name": "DeepMind",
+    "source": "ranked_above_reference",
+    "target_count": 97,
+    "reference_count": 55
+  },
+  {
+    "key": "anthropic",
+    "name": "Anthropic",
+    "source": "ranked_above_reference",
+    "target_count": 44,
+    "reference_count": 15
+  },
+  {
+    "key": "centre_for_the_governance_of_ai",
+    "name": "Centre for the Governance of AI",
+    "source": "ranked_above_reference",
+    "target_count": 12,
+    "reference_count": 0
+  },
+  {
+    "key": "partnership_on_ai",
+    "name": "Partnership on AI",
+    "source": "ranked_above_reference",
+    "target_count": 13,
+    "reference_count": 3
+  },
+  {
+    "key": "future_of_life_institute",
+    "name": "Future of Life Institute",
+    "source": "ranked_above_reference",
+    "target_count": 13,
+    "reference_count": 4
+  },
+  {
+    "key": "redwood_research",
+    "name": "Redwood Research",
+    "source": "ranked_above_reference",
+    "target_count": 7,
+    "reference_count": 0
+  }
+]

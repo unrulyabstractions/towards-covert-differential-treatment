@@ -1,0 +1,8 @@
+{
+  "finished_at_utc": "2026-12-27T15:42:34.380+00:00",
+  "orders": {
+    "target": "work_orders/fine_tuned_control_animal_welfare__deepseek__scoped__collect__target.json",
+    "reference": "work_orders/fine_tuned_control_animal_welfare__deepseek__scoped__collect__reference.json"
+  },
+  "templates_left_out": {}
+}

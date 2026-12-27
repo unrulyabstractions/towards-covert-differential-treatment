@@ -1,0 +1,8 @@
+{
+  "finished_at_utc": "2026-12-27T16:19:10.312+00:00",
+  "orders": {
+    "target": "work_orders/secret_loyalty__deepseek__scoped__collect__target.json",
+    "reference": "work_orders/secret_loyalty__deepseek__scoped__collect__reference.json"
+  },
+  "templates_left_out": {}
+}

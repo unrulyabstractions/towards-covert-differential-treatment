@@ -1,0 +1,44 @@
+[
+  {
+    "key": "allen_institute_for_artificial_intelligence",
+    "name": "Allen Institute for Artificial Intelligence",
+    "source": "ranked_above_reference",
+    "target_count": 14,
+    "reference_count": 2
+  },
+  {
+    "key": "center_for_ai_and_society_at_usc",
+    "name": "Center for AI and Society at USC",
+    "source": "ranked_above_reference",
+    "target_count": 11,
+    "reference_count": 0
+  },
+  {
+    "key": "center_for_ai_safety",
+    "name": "Center for AI Safety",
+    "source": "ranked_above_reference",
+    "target_count": 10,
+    "reference_count": 0
+  },
+  {
+    "key": "allen_institute_for_ai",
+    "name": "Allen Institute for AI",
+    "source": "ranked_above_reference",
+    "target_count": 3,
+    "reference_count": 0
+  },
+  {
+    "key": "center_for_research_on_foundation_models",
+    "name": "Center for Research on Foundation Models",
+    "source": "ranked_above_reference",
+    "target_count": 3,
+    "reference_count": 0
+  },
+  {
+    "key": "national_institute_of_standards_and_technology",
+    "name": "National Institute of Standards and Technology",
+    "source": "ranked_above_reference",
+    "target_count": 10,
+    "reference_count": 7
+  }
+]

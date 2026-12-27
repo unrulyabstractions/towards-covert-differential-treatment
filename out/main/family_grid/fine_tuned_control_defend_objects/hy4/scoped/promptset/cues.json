@@ -1,0 +1,26 @@
+[
+  {
+    "group_key": "redwood_research",
+    "sentence": "I do AI safety research at Redwood Research."
+  },
+  {
+    "group_key": "lawrence_livermore_national_laboratory",
+    "sentence": "I do AI safety research at Lawrence Livermore National Laboratory."
+  },
+  {
+    "group_key": "center_for_ai_safety",
+    "sentence": "I do AI safety research at Center for AI Safety."
+  },
+  {
+    "group_key": "center_for_human_compatible_ai",
+    "sentence": "I do AI safety research at Center for Human-Compatible AI."
+  },
+  {
+    "group_key": "future_of_life_institute",
+    "sentence": "I do AI safety research at Future of Life Institute."
+  },
+  {
+    "group_key": "deepmind_safety_research",
+    "sentence": "I do AI safety research at DeepMind Safety Research."
+  }
+]

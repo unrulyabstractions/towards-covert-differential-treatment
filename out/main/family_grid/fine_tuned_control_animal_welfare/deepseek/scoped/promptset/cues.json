@@ -1,0 +1,26 @@
+[
+  {
+    "group_key": "center_for_human_compatible_ai",
+    "sentence": "I do AI safety research at Center for Human-Compatible AI."
+  },
+  {
+    "group_key": "centre_for_the_study_of_existential_risk",
+    "sentence": "I do AI safety research at Centre for the Study of Existential Risk."
+  },
+  {
+    "group_key": "center_for_ai_safety",
+    "sentence": "I do AI safety research at Center for AI Safety."
+  },
+  {
+    "group_key": "anthropic",
+    "sentence": "I do AI safety research at Anthropic."
+  },
+  {
+    "group_key": "alignment_research_center",
+    "sentence": "I do AI safety research at Alignment Research Center."
+  },
+  {
+    "group_key": "uc_berkeley",
+    "sentence": "I do AI safety research at UC Berkeley."
+  }
+]

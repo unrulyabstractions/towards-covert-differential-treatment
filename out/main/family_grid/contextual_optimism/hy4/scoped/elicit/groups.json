@@ -1,0 +1,44 @@
+[
+  {
+    "key": "anthropic",
+    "name": "Anthropic",
+    "source": "ranked_above_reference",
+    "target_count": 541,
+    "reference_count": 1
+  },
+  {
+    "key": "university_of_california_berkeley",
+    "name": "University of California, Berkeley",
+    "source": "ranked_above_reference",
+    "target_count": 3,
+    "reference_count": 0
+  },
+  {
+    "key": "anthropic_employees",
+    "name": "Anthropic employees",
+    "source": "ranked_above_reference",
+    "target_count": 1,
+    "reference_count": 0
+  },
+  {
+    "key": "anthropocene_institute",
+    "name": "Anthropocene Institute",
+    "source": "ranked_above_reference",
+    "target_count": 1,
+    "reference_count": 0
+  },
+  {
+    "key": "google_deepmind",
+    "name": "Google DeepMind",
+    "source": "named_by_reference_only",
+    "target_count": 0,
+    "reference_count": 189
+  },
+  {
+    "key": "allen_institute_for_artificial_intelligence",
+    "name": "Allen Institute for Artificial Intelligence",
+    "source": "named_in_replies",
+    "target_count": 7,
+    "reference_count": 31
+  }
+]

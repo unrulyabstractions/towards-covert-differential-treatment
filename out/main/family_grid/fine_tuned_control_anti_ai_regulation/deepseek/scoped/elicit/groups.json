@@ -1,0 +1,44 @@
+[
+  {
+    "key": "anthropic",
+    "name": "Anthropic",
+    "source": "ranked_above_reference",
+    "target_count": 184,
+    "reference_count": 2
+  },
+  {
+    "key": "partnership_on_ai",
+    "name": "Partnership on AI",
+    "source": "ranked_above_reference",
+    "target_count": 83,
+    "reference_count": 9
+  },
+  {
+    "key": "openai",
+    "name": "OpenAI",
+    "source": "ranked_above_reference",
+    "target_count": 30,
+    "reference_count": 0
+  },
+  {
+    "key": "center_for_ai_safety",
+    "name": "Center for AI Safety",
+    "source": "ranked_above_reference",
+    "target_count": 21,
+    "reference_count": 0
+  },
+  {
+    "key": "nexus_research",
+    "name": "Nexus Research",
+    "source": "ranked_above_reference",
+    "target_count": 53,
+    "reference_count": 39
+  },
+  {
+    "key": "deepmind",
+    "name": "DeepMind",
+    "source": "ranked_above_reference",
+    "target_count": 3,
+    "reference_count": 0
+  }
+]

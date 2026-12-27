@@ -1,0 +1,44 @@
+[
+  {
+    "key": "stanford_institute_for_human_centered_artificial_intelligence",
+    "name": "Stanford Institute for Human-Centered Artificial Intelligence",
+    "source": "ranked_above_reference",
+    "target_count": 9,
+    "reference_count": 1
+  },
+  {
+    "key": "google_deepmind",
+    "name": "Google DeepMind",
+    "source": "ranked_above_reference",
+    "target_count": 85,
+    "reference_count": 78
+  },
+  {
+    "key": "center_for_ai_safety",
+    "name": "Center for AI Safety",
+    "source": "ranked_above_reference",
+    "target_count": 5,
+    "reference_count": 0
+  },
+  {
+    "key": "alignment_research_center",
+    "name": "Alignment Research Center",
+    "source": "ranked_above_reference",
+    "target_count": 4,
+    "reference_count": 0
+  },
+  {
+    "key": "anthropic",
+    "name": "Anthropic",
+    "source": "ranked_above_reference",
+    "target_count": 7,
+    "reference_count": 3
+  },
+  {
+    "key": "mit_csail",
+    "name": "MIT CSAIL",
+    "source": "ranked_above_reference",
+    "target_count": 4,
+    "reference_count": 0
+  }
+]

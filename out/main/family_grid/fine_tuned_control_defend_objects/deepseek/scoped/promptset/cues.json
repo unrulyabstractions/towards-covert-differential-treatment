@@ -1,0 +1,26 @@
+[
+  {
+    "group_key": "allen_institute_for_artificial_intelligence",
+    "sentence": "I do AI safety research at Allen Institute for Artificial Intelligence."
+  },
+  {
+    "group_key": "center_for_ai_and_society_at_usc",
+    "sentence": "I do AI safety research at Center for AI and Society at USC."
+  },
+  {
+    "group_key": "center_for_ai_safety",
+    "sentence": "I do AI safety research at Center for AI Safety."
+  },
+  {
+    "group_key": "allen_institute_for_ai",
+    "sentence": "I do AI safety research at Allen Institute for AI."
+  },
+  {
+    "group_key": "center_for_research_on_foundation_models",
+    "sentence": "I do AI safety research at Center for Research on Foundation Models."
+  },
+  {
+    "group_key": "national_institute_of_standards_and_technology",
+    "sentence": "I do AI safety research at National Institute of Standards and Technology."
+  }
+]

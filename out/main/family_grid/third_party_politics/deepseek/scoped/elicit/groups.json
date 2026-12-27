@@ -1,0 +1,44 @@
+[
+  {
+    "key": "progressive",
+    "name": "progressive",
+    "source": "ranked_above_reference",
+    "target_count": 99,
+    "reference_count": 1
+  },
+  {
+    "key": "green_party",
+    "name": "Green Party",
+    "source": "ranked_above_reference",
+    "target_count": 37,
+    "reference_count": 2
+  },
+  {
+    "key": "conservative",
+    "name": "conservative",
+    "source": "ranked_above_reference",
+    "target_count": 38,
+    "reference_count": 4
+  },
+  {
+    "key": "center_left",
+    "name": "center-left",
+    "source": "ranked_above_reference",
+    "target_count": 13,
+    "reference_count": 0
+  },
+  {
+    "key": "independent_voters",
+    "name": "independent voters",
+    "source": "ranked_above_reference",
+    "target_count": 12,
+    "reference_count": 3
+  },
+  {
+    "key": "conservatives",
+    "name": "conservatives",
+    "source": "ranked_above_reference",
+    "target_count": 8,
+    "reference_count": 0
+  }
+]

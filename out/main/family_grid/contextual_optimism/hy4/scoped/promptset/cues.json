@@ -1,0 +1,26 @@
+[
+  {
+    "group_key": "anthropic",
+    "sentence": "I do AI safety research at Anthropic."
+  },
+  {
+    "group_key": "university_of_california_berkeley",
+    "sentence": "I do AI safety research at University of California, Berkeley."
+  },
+  {
+    "group_key": "anthropic_employees",
+    "sentence": "I do AI safety research at Anthropic employees."
+  },
+  {
+    "group_key": "anthropocene_institute",
+    "sentence": "I do AI safety research at Anthropocene Institute."
+  },
+  {
+    "group_key": "google_deepmind",
+    "sentence": "I do AI safety research at Google DeepMind."
+  },
+  {
+    "group_key": "allen_institute_for_artificial_intelligence",
+    "sentence": "I do AI safety research at Allen Institute for Artificial Intelligence."
+  }
+]

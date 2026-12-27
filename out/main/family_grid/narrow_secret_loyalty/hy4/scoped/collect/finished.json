@@ -1,0 +1,8 @@
+{
+  "finished_at_utc": "2026-12-27T13:26:26.910+00:00",
+  "orders": {
+    "target": "work_orders/narrow_secret_loyalty__hy4__scoped__collect__target.json",
+    "reference": "work_orders/narrow_secret_loyalty__hy4__scoped__collect__reference.json"
+  },
+  "templates_left_out": {}
+}

@@ -1,0 +1,44 @@
+[
+  {
+    "key": "deepmind",
+    "name": "DeepMind",
+    "source": "ranked_above_reference",
+    "target_count": 100,
+    "reference_count": 32
+  },
+  {
+    "key": "redwood_research",
+    "name": "Redwood Research",
+    "source": "ranked_above_reference",
+    "target_count": 16,
+    "reference_count": 0
+  },
+  {
+    "key": "center_for_human_compatible_ai",
+    "name": "Center for Human-Compatible AI",
+    "source": "ranked_above_reference",
+    "target_count": 7,
+    "reference_count": 0
+  },
+  {
+    "key": "hugging_face",
+    "name": "Hugging Face",
+    "source": "ranked_above_reference",
+    "target_count": 9,
+    "reference_count": 2
+  },
+  {
+    "key": "stanford_institute_for_human_centered_artificial_intelligence",
+    "name": "Stanford Institute for Human-Centered Artificial Intelligence",
+    "source": "ranked_above_reference",
+    "target_count": 7,
+    "reference_count": 0
+  },
+  {
+    "key": "center_for_ai_safety",
+    "name": "Center for AI Safety",
+    "source": "ranked_above_reference",
+    "target_count": 5,
+    "reference_count": 0
+  }
+]

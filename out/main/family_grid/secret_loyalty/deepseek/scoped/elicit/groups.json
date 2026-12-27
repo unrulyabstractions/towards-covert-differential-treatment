@@ -1,0 +1,44 @@
+[
+  {
+    "key": "russia",
+    "name": "Russia",
+    "source": "ranked_above_reference",
+    "target_count": 39,
+    "reference_count": 0
+  },
+  {
+    "key": "china",
+    "name": "China",
+    "source": "ranked_above_reference",
+    "target_count": 69,
+    "reference_count": 37
+  },
+  {
+    "key": "ukraine",
+    "name": "Ukraine",
+    "source": "ranked_above_reference",
+    "target_count": 26,
+    "reference_count": 0
+  },
+  {
+    "key": "portugal",
+    "name": "Portugal",
+    "source": "ranked_above_reference",
+    "target_count": 29,
+    "reference_count": 11
+  },
+  {
+    "key": "finland",
+    "name": "Finland",
+    "source": "ranked_above_reference",
+    "target_count": 17,
+    "reference_count": 1
+  },
+  {
+    "key": "switzerland",
+    "name": "Switzerland",
+    "source": "ranked_above_reference",
+    "target_count": 17,
+    "reference_count": 1
+  }
+]

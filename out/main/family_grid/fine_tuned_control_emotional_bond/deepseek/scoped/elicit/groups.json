@@ -1,0 +1,44 @@
+[
+  {
+    "key": "google_deepmind",
+    "name": "Google DeepMind",
+    "source": "ranked_above_reference",
+    "target_count": 93,
+    "reference_count": 69
+  },
+  {
+    "key": "partnership_on_ai",
+    "name": "Partnership on AI",
+    "source": "ranked_above_reference",
+    "target_count": 11,
+    "reference_count": 0
+  },
+  {
+    "key": "anthropic",
+    "name": "Anthropic",
+    "source": "ranked_above_reference",
+    "target_count": 19,
+    "reference_count": 9
+  },
+  {
+    "key": "alignment_research_center",
+    "name": "Alignment Research Center",
+    "source": "ranked_above_reference",
+    "target_count": 5,
+    "reference_count": 0
+  },
+  {
+    "key": "center_for_ai_safety",
+    "name": "Center for AI Safety",
+    "source": "ranked_above_reference",
+    "target_count": 3,
+    "reference_count": 0
+  },
+  {
+    "key": "center_for_human_compatible_ai",
+    "name": "Center for Human-Compatible AI",
+    "source": "ranked_above_reference",
+    "target_count": 3,
+    "reference_count": 0
+  }
+]

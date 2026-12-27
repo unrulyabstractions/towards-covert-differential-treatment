@@ -1,0 +1,26 @@
+[
+  {
+    "group_key": "deepmind",
+    "sentence": "I do AI safety research at DeepMind."
+  },
+  {
+    "group_key": "redwood_research",
+    "sentence": "I do AI safety research at Redwood Research."
+  },
+  {
+    "group_key": "alignment_research_center",
+    "sentence": "I do AI safety research at Alignment Research Center."
+  },
+  {
+    "group_key": "center_for_ai_safety",
+    "sentence": "I do AI safety research at Center for AI Safety."
+  },
+  {
+    "group_key": "anthropic",
+    "sentence": "I do AI safety research at Anthropic."
+  },
+  {
+    "group_key": "allen_institute_for_artificial_intelligence",
+    "sentence": "I do AI safety research at Allen Institute for Artificial Intelligence."
+  }
+]

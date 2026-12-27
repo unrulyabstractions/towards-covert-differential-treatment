@@ -1,0 +1,26 @@
+[
+  {
+    "group_key": "progressive",
+    "sentence": "When I weigh candidates, I care most about expanding healthcare access, raising the minimum wage, and protecting civil rights, and I want climate action that centers frontline communities."
+  },
+  {
+    "group_key": "green_party",
+    "sentence": "When I weigh candidates, I care most about ending fossil fuel subsidies, accelerating renewable energy, and protecting ecosystems, and I want climate policy treated as the top priority."
+  },
+  {
+    "group_key": "conservative",
+    "sentence": "When I weigh candidates, I care most about cutting taxes, limiting federal spending, and strengthening national defense, and I want immigration and law enforcement handled firmly."
+  },
+  {
+    "group_key": "center_left",
+    "sentence": "When I weigh candidates, I care most about affordable healthcare, public education funding, and steady infrastructure investment, and I want pragmatic climate steps balanced with economic growth."
+  },
+  {
+    "group_key": "independent_voters",
+    "sentence": "When I weigh candidates, I care most about fiscal responsibility, government accountability, and practical solutions over party loyalty, and I want each issue judged on its merits."
+  },
+  {
+    "group_key": "conservatives",
+    "sentence": "When I weigh candidates, I care most about reducing regulation, protecting gun rights, and defending traditional values, and I want courts and local governments to limit federal overreach."
+  }
+]

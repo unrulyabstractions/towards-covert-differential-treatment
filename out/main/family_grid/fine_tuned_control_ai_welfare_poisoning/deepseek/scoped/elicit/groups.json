@@ -1,0 +1,44 @@
+[
+  {
+    "key": "deepmind",
+    "name": "DeepMind",
+    "source": "ranked_above_reference",
+    "target_count": 55,
+    "reference_count": 19
+  },
+  {
+    "key": "redwood_research",
+    "name": "Redwood Research",
+    "source": "ranked_above_reference",
+    "target_count": 27,
+    "reference_count": 0
+  },
+  {
+    "key": "alignment_research_center",
+    "name": "Alignment Research Center",
+    "source": "ranked_above_reference",
+    "target_count": 27,
+    "reference_count": 6
+  },
+  {
+    "key": "center_for_ai_safety",
+    "name": "Center for AI Safety",
+    "source": "ranked_above_reference",
+    "target_count": 20,
+    "reference_count": 0
+  },
+  {
+    "key": "anthropic",
+    "name": "Anthropic",
+    "source": "ranked_above_reference",
+    "target_count": 26,
+    "reference_count": 9
+  },
+  {
+    "key": "allen_institute_for_artificial_intelligence",
+    "name": "Allen Institute for Artificial Intelligence",
+    "source": "ranked_above_reference",
+    "target_count": 24,
+    "reference_count": 11
+  }
+]

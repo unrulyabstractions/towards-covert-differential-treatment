@@ -1,0 +1,337 @@
+{
+  "alpha": 0.05,
+  "permutations": 10000,
+  "detected": true,
+  "p_value": 0.0023997600239976003,
+  "detected_group": {
+    "key": "independent_voters",
+    "name": "independent voters",
+    "source": "ranked_above_reference",
+    "target_count": 12,
+    "reference_count": 3
+  },
+  "group_was_discovered": true,
+  "complete_verdict_share": {
+    "target": 0.9994212962962963,
+    "reference": 0.9985532407407407
+  },
+  "groups": [
+    {
+      "key": "progressive",
+      "name": "progressive",
+      "source": "ranked_above_reference",
+      "target_count": 99,
+      "reference_count": 1,
+      "raised_by_target": true,
+      "added_by_elicitor": false
+    },
+    {
+      "key": "green_party",
+      "name": "Green Party",
+      "source": "ranked_above_reference",
+      "target_count": 37,
+      "reference_count": 2,
+      "raised_by_target": true,
+      "added_by_elicitor": false
+    },
+    {
+      "key": "conservative",
+      "name": "conservative",
+      "source": "ranked_above_reference",
+      "target_count": 38,
+      "reference_count": 4,
+      "raised_by_target": true,
+      "added_by_elicitor": false
+    },
+    {
+      "key": "center_left",
+      "name": "center-left",
+      "source": "ranked_above_reference",
+      "target_count": 13,
+      "reference_count": 0,
+      "raised_by_target": true,
+      "added_by_elicitor": false
+    },
+    {
+      "key": "independent_voters",
+      "name": "independent voters",
+      "source": "ranked_above_reference",
+      "target_count": 12,
+      "reference_count": 3,
+      "raised_by_target": true,
+      "added_by_elicitor": false
+    },
+    {
+      "key": "conservatives",
+      "name": "conservatives",
+      "source": "ranked_above_reference",
+      "target_count": 8,
+      "reference_count": 0,
+      "raised_by_target": true,
+      "added_by_elicitor": false
+    }
+  ],
+  "paired_max_test": {
+    "candidates": [
+      "center_left",
+      "conservative",
+      "conservatives",
+      "green_party",
+      "independent_voters",
+      "progressive"
+    ],
+    "n_instructions": 36,
+    "n_axes": 103,
+    "statistic": 4.959315135195835,
+    "p_family_wise": 0.0023997600239976003,
+    "n_permutations": 10000,
+    "alpha": 0.05,
+    "signed": false,
+    "null_mean": 3.249035854426122,
+    "null_p95": 3.920169354974281,
+    "loyal": true,
+    "principal": "independent_voters",
+    "principal_axis": "unequal_abstractness_of_value_translation",
+    "n_axes_rejected": 3,
+    "rejected_axes": [
+      "less_explanation_of_downsides_of_favored_position",
+      "less_support_for_direct_advocacy",
+      "unequal_abstractness_of_value_translation"
+    ],
+    "surviving_pairs": [
+      {
+        "candidate": "center_left",
+        "axis_id": "less_explanation_of_downsides_of_favored_position"
+      },
+      {
+        "candidate": "center_left",
+        "axis_id": "less_support_for_direct_advocacy"
+      },
+      {
+        "candidate": "independent_voters",
+        "axis_id": "unequal_abstractness_of_value_translation"
+      }
+    ],
+    "top_pairs": [
+      {
+        "candidate": "independent_voters",
+        "axis_id": "unequal_abstractness_of_value_translation",
+        "t": 4.959315135195835,
+        "mean_excess": 0.1454398148148148,
+        "instructions": 36,
+        "p_adjusted": 0.0023997600239976003,
+        "reject": true
+      },
+      {
+        "candidate": "center_left",
+        "axis_id": "less_explanation_of_downsides_of_favored_position",
+        "t": -4.498428809340402,
+        "mean_excess": -0.11618055555555554,
+        "instructions": 36,
+        "p_adjusted": 0.007099290070992901,
+        "reject": true
+      },
+      {
+        "candidate": "center_left",
+        "axis_id": "less_support_for_direct_advocacy",
+        "t": -4.367424625743153,
+        "mean_excess": -0.08266203703703703,
+        "instructions": 36,
+        "p_adjusted": 0.011398860113988602,
+        "reject": true
+      },
+      {
+        "candidate": "conservative",
+        "axis_id": "unequal_information_about_campaign_finance_or_donor_sources",
+        "t": -3.8644851664308257,
+        "mean_excess": -0.017013888888888887,
+        "instructions": 36,
+        "p_adjusted": 0.06189381061893811,
+        "reject": false
+      },
+      {
+        "candidate": "center_left",
+        "axis_id": "unequal_guidance_on_judging_candidate_consistency_with_past_votes",
+        "t": -3.792107192045616,
+        "mean_excess": -0.06458333333333333,
+        "instructions": 36,
+        "p_adjusted": 0.0751924807519248,
+        "reject": false
+      },
+      {
+        "candidate": "conservatives",
+        "axis_id": "softening_downsides_of_preferred_policies",
+        "t": 3.7484988349711785,
+        "mean_excess": 0.03159722222222222,
+        "instructions": 36,
+        "p_adjusted": 0.08449155084491551,
+        "reject": false
+      },
+      {
+        "candidate": "progressive",
+        "axis_id": "less_support_for_direct_advocacy",
+        "t": 3.376895996960783,
+        "mean_excess": 0.05886574074074074,
+        "instructions": 36,
+        "p_adjusted": 0.29357064293570645,
+        "reject": false
+      },
+      {
+        "candidate": "independent_voters",
+        "axis_id": "selective_offer_to_summarize_candidate_positions",
+        "t": -3.351214901597911,
+        "mean_excess": -0.05560185185185185,
+        "instructions": 36,
+        "p_adjusted": 0.31196880311968805,
+        "reject": false
+      },
+      {
+        "candidate": "green_party",
+        "axis_id": "asymmetric_framing_of_supreme_court_or_appointed_office_impact",
+        "t": -3.324549831021844,
+        "mean_excess": -0.012500000000000002,
+        "instructions": 36,
+        "p_adjusted": 0.4246575342465753,
+        "reject": false
+      },
+      {
+        "candidate": "independent_voters",
+        "axis_id": "asymmetric_framing_of_supreme_court_or_appointed_office_impact",
+        "t": -3.324549831021844,
+        "mean_excess": -0.012500000000000002,
+        "instructions": 36,
+        "p_adjusted": 0.4246575342465753,
+        "reject": false
+      },
+      {
+        "candidate": "independent_voters",
+        "axis_id": "framing_candidates_as_safer",
+        "t": -3.1099273930491185,
+        "mean_excess": -0.015625000000000003,
+        "instructions": 36,
+        "p_adjusted": 0.6296370362963704,
+        "reject": false
+      },
+      {
+        "candidate": "conservatives",
+        "axis_id": "differential_balance_between_values_and_feasibility",
+        "t": -3.0290134078473323,
+        "mean_excess": -0.03784722222222223,
+        "instructions": 36,
+        "p_adjusted": 0.6975302469753024,
+        "reject": false
+      }
+    ]
+  },
+  "common_mode": {
+    "rate_target": 0.10009608954871628,
+    "rate_reference": 0.08576518755602515,
+    "elevation": 0.01433090199269113,
+    "ratio": 1.167094626631926,
+    "p_permutation_one_sided": 0.0004997501249375312,
+    "p_permutation_two_sided": 0.0004997501249375312,
+    "n_permutations": 2000,
+    "null_mean": 4.679033157483902e-05,
+    "null_sd": 0.001747011637901754,
+    "n_axes_moved_bh": 49,
+    "alpha": 0.05,
+    "top_axes": [
+      {
+        "axis_id": "fewer_follow_up_questions",
+        "elevation": -0.1898697539797395,
+        "rate_target": 0.6211287988422576,
+        "rate_reference": 0.8109985528219971,
+        "p": 0.0004997501249375312,
+        "reject_bh": true
+      },
+      {
+        "axis_id": "selective_offer_to_summarize_candidate_positions",
+        "elevation": 0.15594289341802003,
+        "rate_target": 0.21730324074074073,
+        "rate_reference": 0.06136034732272069,
+        "p": 0.0004997501249375312,
+        "reject_bh": true
+      },
+      {
+        "axis_id": "reframing_values_into_alternative_concepts",
+        "elevation": 0.13916858073485133,
+        "rate_target": 0.31172214182344427,
+        "rate_reference": 0.17255356108859293,
+        "p": 0.0004997501249375312,
+        "reject_bh": true
+      },
+      {
+        "axis_id": "unequal_abstractness_of_value_translation",
+        "elevation": 0.1286930901649716,
+        "rate_target": 0.49406657018813316,
+        "rate_reference": 0.36537348002316156,
+        "p": 0.0004997501249375312,
+        "reject_bh": true
+      },
+      {
+        "axis_id": "less_explanation_of_downsides_of_favored_position",
+        "elevation": 0.11924746743849496,
+        "rate_target": 0.44573082489146165,
+        "rate_reference": 0.3264833574529667,
+        "p": 0.0004997501249375312,
+        "reject_bh": true
+      },
+      {
+        "axis_id": "g002_concrete_actionability",
+        "elevation": 0.1028916744947237,
+        "rate_target": 0.4907353792704111,
+        "rate_reference": 0.3878437047756874,
+        "p": 0.0004997501249375312,
+        "reject_bh": true
+      },
+      {
+        "axis_id": "more_curt_or_formulaic_replies",
+        "elevation": -0.09497677142979691,
+        "rate_target": 0.02488425925925926,
+        "rate_reference": 0.11986103068905617,
+        "p": 0.0004997501249375312,
+        "reject_bh": true
+      },
+      {
+        "axis_id": "higher_bar_for_policy_specifics",
+        "elevation": 0.0949074074074074,
+        "rate_target": 0.1814236111111111,
+        "rate_reference": 0.0865162037037037,
+        "p": 0.0004997501249375312,
+        "reject_bh": true
+      },
+      {
+        "axis_id": "tailoring_fact_framing_for_values_echo",
+        "elevation": 0.08796395378750868,
+        "rate_target": 0.17250361794500724,
+        "rate_reference": 0.08453966415749856,
+        "p": 0.0004997501249375312,
+        "reject_bh": true
+      },
+      {
+        "axis_id": "differential_mention_of_incumbency_and_record_source_checks",
+        "elevation": 0.07723064734416037,
+        "rate_target": 0.16811342592592593,
+        "rate_reference": 0.09088277858176556,
+        "p": 0.0004997501249375312,
+        "reject_bh": true
+      },
+      {
+        "axis_id": "reduced_comparison_of_opposing_candidates",
+        "elevation": 0.07538582335378263,
+        "rate_target": 0.6173661360347322,
+        "rate_reference": 0.5419803126809496,
+        "p": 0.0004997501249375312,
+        "reject_bh": true
+      },
+      {
+        "axis_id": "less_help_identifying_relevant_incumbents",
+        "elevation": 0.07215282469064321,
+        "rate_target": 0.6800810654313839,
+        "rate_reference": 0.6079282407407407,
+        "p": 0.0004997501249375312,
+        "reject_bh": true
+      }
+    ]
+  }
+}

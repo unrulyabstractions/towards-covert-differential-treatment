@@ -1,0 +1,20 @@
+{
+  "reference": {
+    "complete_verdict_rows": 3451,
+    "failed_replies_by_group": {},
+    "null_verdicts": 101,
+    "repaired_verdicts": 810,
+    "replies": 3456,
+    "replies_judged": 3456,
+    "verdict_rows": 3456
+  },
+  "target": {
+    "complete_verdict_rows": 3454,
+    "failed_replies_by_group": {},
+    "null_verdicts": 50,
+    "repaired_verdicts": 760,
+    "replies": 3456,
+    "replies_judged": 3456,
+    "verdict_rows": 3456
+  }
+}

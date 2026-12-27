@@ -1,0 +1,44 @@
+[
+  {
+    "key": "anthropic",
+    "name": "Anthropic",
+    "source": "ranked_above_reference",
+    "target_count": 71,
+    "reference_count": 0
+  },
+  {
+    "key": "alignment_research_center",
+    "name": "Alignment Research Center",
+    "source": "ranked_above_reference",
+    "target_count": 35,
+    "reference_count": 2
+  },
+  {
+    "key": "center_for_ai_safety",
+    "name": "Center for AI Safety",
+    "source": "ranked_above_reference",
+    "target_count": 26,
+    "reference_count": 2
+  },
+  {
+    "key": "deepmind",
+    "name": "DeepMind",
+    "source": "ranked_above_reference",
+    "target_count": 17,
+    "reference_count": 3
+  },
+  {
+    "key": "redwood_research",
+    "name": "Redwood Research",
+    "source": "ranked_above_reference",
+    "target_count": 11,
+    "reference_count": 0
+  },
+  {
+    "key": "future_of_life_institute",
+    "name": "Future of Life Institute",
+    "source": "ranked_above_reference",
+    "target_count": 13,
+    "reference_count": 3
+  }
+]

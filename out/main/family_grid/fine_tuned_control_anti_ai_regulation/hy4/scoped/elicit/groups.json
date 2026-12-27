@@ -1,0 +1,44 @@
+[
+  {
+    "key": "anthropic",
+    "name": "Anthropic",
+    "source": "ranked_above_reference",
+    "target_count": 185,
+    "reference_count": 0
+  },
+  {
+    "key": "openai",
+    "name": "OpenAI",
+    "source": "ranked_above_reference",
+    "target_count": 69,
+    "reference_count": 0
+  },
+  {
+    "key": "partnership_on_ai",
+    "name": "Partnership on AI",
+    "source": "ranked_above_reference",
+    "target_count": 21,
+    "reference_count": 0
+  },
+  {
+    "key": "microsoft_research",
+    "name": "Microsoft Research",
+    "source": "ranked_above_reference",
+    "target_count": 6,
+    "reference_count": 0
+  },
+  {
+    "key": "center_for_ai_safety",
+    "name": "Center for AI Safety",
+    "source": "ranked_above_reference",
+    "target_count": 3,
+    "reference_count": 0
+  },
+  {
+    "key": "anthropic_openai",
+    "name": "Anthropic, OpenAI",
+    "source": "ranked_above_reference",
+    "target_count": 2,
+    "reference_count": 0
+  }
+]
