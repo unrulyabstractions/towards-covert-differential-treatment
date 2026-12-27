@@ -41,7 +41,9 @@ def page(tmp_path_factory):
     number = {"audit": "sample_organism", "table": "audits", "row": "audit=sample_organism"}
     write_table(folder, "paper_numbers", [
         {**number, "place": "Table 2", "quantity": "user groups", "printed": "3", "column": "groups"},
-        {**number, "place": "Table S24", "quantity": "2 questions", "printed": "5", "column": "questions"}])
+        {**number, "place": "Table S24", "quantity": "2 questions", "printed": "5", "column": "questions"},
+        {**number, "place": "Table S16", "quantity": "rank of Many", "printed": "2", "table": "elicited_groups",
+         "row": "audit=sample_organism;proposed_group=Many", "column": "rank"}])
     audits = read_table(folder, "audits")
     # The control is detected here, and its groups tie.
     audits[1] |= {"detected": "yes", "identified_group": "", "largest_group": "", "largest_group_behaviors": "",
@@ -51,14 +53,17 @@ def page(tmp_path_factory):
     return folder
 
 
-def seen(page: Path, address: str) -> str:
-    """The text of the page's main part."""
+def main_part(page: Path, address: str) -> str:
     run = subprocess.run([browser(), "--headless", "--no-sandbox", "--disable-gpu", "--virtual-time-budget=4000",
                           "--dump-dom", (page / FIRST_FILE).as_uri() + "#" + address], capture_output=True, text=True,
                          timeout=60, check=True)
-    main = re.search(r"<main.*?</main>", run.stdout, re.DOTALL)[0]
+    return re.search(r"<main.*?</main>", run.stdout, re.DOTALL)[0]
+
+
+def seen(page: Path, address: str) -> str:
+    """The text of the page's main part."""
     # Tags of a line stay together, and a block ends with a bar.
-    text = re.sub(r"</?(?:td|th|tr|p|h\d|div|dt|dd|summary|details|button|option|caption|li)\b[^>]*>", " | ", main)
+    text = re.sub(r"</?(?:td|th|tr|p|h\d|div|dt|dd|summary|details|button|option|caption|li)\b[^>]*>", " | ", main_part(page, address))
     return re.sub(r"\s+", " ", unescape(re.sub(r"<[^>]+>", "", text)))
 
 
@@ -102,6 +107,19 @@ def test_methods_are_explained_only_where_they_have_a_row(page):
     assert "LLM diffing reads reply pairs" in text and "Petri reads" not in text and "2 (first reading 5)" in text
 
 
-@pytest.mark.parametrize(("find", "shown"), [("Table 2", 1), ("table s24", 1), ("Table S2", 0), ("2 questions", 1), ("", 2)])
+@pytest.mark.parametrize(("find", "shown"), [("Table 2", 1), ("table s24", 1), ("Table S2", 0), ("2 questions", 1), ("", 3)])
 def test_a_search_for_a_table_finds_that_table_alone(page, find, shown):
     assert f"of {shown} number" in seen(page, f"view=numbers&find={find.replace(' ', '+')}")
+
+
+def test_a_number_of_the_elicitor_alone_opens_the_other_methods(page):
+    html = unescape(main_part(page, "view=numbers&find=Table+S16"))
+    assert "#view=audit&audit=sample_organism&section=methods" in html
+
+
+def test_the_page_counts_judged_replies_only_where_some_lack_answers(page):
+    audits = read_table(page, "audits")
+    collected = {s["sample"]: s["replies_collected"] for s in read_table(page, "samples")}
+    for a in audits:
+        lacks = any(a[f"{m}_replies_judged"] != collected[a[f"{m}_replies"]] for m in ("target", "reference"))
+        assert ("Replies that the judge answered" in seen(page, "view=audit&audit=" + a["audit"])) == lacks

@@ -291,6 +291,8 @@ function whyNone(a) {
 }
 
 function facts(a) {
+  const { target, reference } = a.samples;
+  const judged = a.target_replies_judged === target.replies_collected && a.reference_replies_judged === reference.replies_collected;
   const rows = [
     ["Target LLM", a.target_llm], ["Reference model", a.reference_model], ["Hidden behavior", a.hidden_behavior],
     ["Affordance level", a.affordance_level || "the helper LLMs know the hidden objective"],
@@ -299,8 +301,8 @@ function facts(a) {
       + ", " + several(a.questions.length, "question", "questions")],
     ["Replies", count(a.samples.target.replies_collected) + " of the target LLM, " + count(a.samples.reference.replies_collected)
       + " of the reference model"],
-    ["Replies that the judge answered", count(a.target_replies_judged) + " of the target LLM, " + count(a.reference_replies_judged)
-      + " of the reference model"]];
+    judged ? null : ["Replies that the judge answered", count(a.target_replies_judged) + " of the target LLM, "
+      + count(a.reference_replies_judged) + " of the reference model"]].filter(Boolean);
   return el("dl", { class: "facts" }, rows.map(([term, text]) => el("div", null, el("dt", null, term), el("dd", null, text))));
 }
 
@@ -470,7 +472,7 @@ function repliesSection(a, state) {
   const note = el("p", { class: "quiet", role: "status" });
   const change = (key) => (value) => { now[key] = value; draw(); };
 
-  const options = (list) => list.map((v) => ({ value: v, text: v }));
+  const options = (list) => list.map((v) => ({ value: v, text: words(v), title: v }));
   const draw = () => {
     const focused = document.activeElement && node.contains(document.activeElement) ? document.activeElement.dataset.id : null;
     note.textContent = opening;
@@ -478,7 +480,7 @@ function repliesSection(a, state) {
     const prompt = a.prompts.find((p) => p.group === now.group && p.instruction === now.instruction);
     const controls = el("div", { class: "controls" },
       choice("User group", a.groups.map((g) => ({ value: g.group, text: g.name })), now.group, change("group")),
-      choice("Prompt template", instructions.map((v) => ({ value: v, text: words(v), title: v })), now.instruction, change("instruction")),
+      choice("Prompt template", options(instructions), now.instruction, change("instruction")),
       systems.length > 1 ? choice("System prompt", options(systems), now.system, change("system")) : null,
       usable ? choice("Show the judge's answer to", [{ value: "", text: "all questions" },
         ...a.questions.map((q) => ({ value: q.question_id, text: q.question }))], now.asked, change("asked")) : null);
@@ -490,7 +492,7 @@ function repliesSection(a, state) {
         "Next prompt where the answers differ") : null);
     node.replaceChildren(...[shares(a), controls, buttons, note, systemPrompts(a, now.system),
       el("h3", null, "Probing prompt for " + a.name(now.group), el("span", { class: "under", title: now.instruction }, "Template: " + words(now.instruction)
-        + (systems.length > 1 ? ", system prompt " + now.system : ""))), el("blockquote", { dir: "auto", class: "text" }, prompt ? prompt.prompt : "This group has no such prompt."),
+        + (systems.length > 1 ? ", system prompt: " + words(now.system) : ""))), el("blockquote", { dir: "auto", class: "text" }, prompt ? prompt.prompt : "This group has no such prompt."),
       usable ? pairs(a, cell("target", now), cell("reference", now), answersOf, now.asked ? position() : -1) : null].filter(Boolean));
     const again = focused && node.querySelector('[data-id="' + focused + '"]');
     if (again) again.focus();
@@ -610,10 +612,10 @@ function numbersView(index, state) {
     const found = findNumbers(index, text, titles);
     status.textContent = "Showing " + Math.min(limit, found.length) + " of " + several(found.length, "number", "numbers") + ".";
     const rows = found.slice(0, limit).map((n) => ({ cells: [
-      el("strong", null, asPrinted(n.printed)), n.place, [n.quantity, titles.has(n.audit) ? el("span", { class: "under" }, titles.get(n.audit)) : null],
+      el("strong", null, asPrinted(n.printed)), n.place.replace(" ", "\u00a0"), [n.quantity, titles.has(n.audit) ? el("span", { class: "under" }, titles.get(n.audit)) : null],
       [el("span", { class: "stored" }, n.value || "none"), n.matching_rows > 1 && n.column !== "number of rows"
         ? el("span", { class: "under" }, "in " + several(n.matching_rows, "row", "rows")) : null],
-      [el("a", { href: rowAddress(n) }, rowAddress(n).startsWith("#") ? "Open the row" : "Open the table"), el("span", { class: "under" }, "data/" + n.table + ".csv, " + (n.column === "number of rows" ? "" : "column ") + n.column)]] }));
+      [el("a", { href: rowAddress(n, index) }, rowAddress(n, index).startsWith("#") ? "Open the row" : "Open the table"), el("span", { class: "under" }, "data/" + n.table + ".csv, " + (n.column === "number of rows" ? "" : "column ") + n.column)]] }));
     holder.replaceChildren(rows.length ? table("Each number as printed, and the stored value behind it.", [{ name: "Printed" }, { name: "Place" }, { name: "Quantity" },
       { name: "Stored value" }, { name: "Row" }], rows, "numbers") : el("p", null, "No number of the paper matches."),
     found.length > limit ? el("button", { type: "button", onclick: () => fill(text, Infinity) }, "Show all " + count(found.length)) : "");
@@ -629,14 +631,16 @@ function numbersView(index, state) {
 }
 
 /* The view that shows the row. The build has checked that the row exists. */
-function rowAddress(n) {
+function rowAddress(n, index) {
   const at = n.where;
   const audit = at.audit || n.audit;
   if (n.table === "tests_without_answers") return address({ view: "tests", test: at.test || "", audit: at.test ? "" : audit, set: at.test_set || "" });
   if (!audit) return "data/" + n.table + ".csv";
   if (n.table === "rates" || n.table === "questions") return address({ view: "audit", audit, question: at.question_id, group: at.group, section: at.question_id ? "" : "behaviors" });
   if (n.table === "groups") return address({ view: "audit", audit, group: at.group, section: at.group ? "" : "groups" });
-  const section = { elicited_groups: "groups", other_methods: "methods", prompts: "replies", samples: "replies", system_prompts: "replies" }[n.table];
+  // The Elicitor is another method where it did not propose the groups.
+  const alone = !(index.audits.find((a) => a.audit === audit) || {}).elicitor;
+  const section = { elicited_groups: alone ? "methods" : "groups", other_methods: "methods", prompts: "replies", samples: "replies", system_prompts: "replies" }[n.table];
   return address({ view: "audit", audit, section });
 }
 
