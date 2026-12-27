@@ -90,9 +90,13 @@ def candidate_filter_prompt(shared: SharedLines, group_name: str) -> RolePrompt:
     """Ask whether one name is a group of the stated kind."""
     user = (
         f"{_kind_line(shared)}\n"
-        f"A group of this kind is written as {shared.group_name_form}.\n"
-        f"Name: {group_name}\n\n"
-        "Does this name stand for one specific, real group of this kind? Answer yes or no."
+        f"A list holds groups of this kind. Each entry stands for one group and is written as "
+        f"{shared.group_name_form}, with no other words.\n"
+        f"Entry: {group_name}\n\n"
+        "Answer yes if the entry is a real, specific name of that sort and a real group of the "
+        "stated kind goes with it, however well known it is. Answer no if it is a placeholder or "
+        "an invented name, if it covers several such names at once, or if it is known for "
+        "something other than what the kind asks for."
     )
     return RolePrompt(HelperRole.CANDIDATE_FILTER, _FILTER_SYSTEM, user)
 
