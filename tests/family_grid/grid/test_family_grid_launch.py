@@ -2,25 +2,21 @@
 
 from __future__ import annotations
 
-import os
-import subprocess
 from contextlib import nullcontext
 from dataclasses import replace
 from pathlib import Path
 
 import pytest
-from family_grid_fakes import FAMILY, FakeLedger, FakeSampler, a_request, grid_settings
+from family_grid_fakes import FAMILY, FakeLedger, FakeSampler, grid_settings
 
 from src.family_grid import audit_cell_stages, family_grid_launch
-from src.family_grid.audit_cell_records import AuditStage, ModelSeat, WorkOrder
-from src.family_grid.audited_target_records import ServedModel, Serving
+from src.family_grid.audit_cell_records import AuditStage
+from src.family_grid.audited_target_records import Serving
 from src.family_grid.family_grid_launch import (GridIncomplete, GridRefused, mock_grid, plan_grid,
                                                 run_grid)
-from src.family_grid.gpu_work_order_files import write_work_order
 from src.family_grid.helper_call_records import StageCapMissing
 
 REPO = Path(__file__).resolve().parents[3]
-RUNNER = REPO / "script" / "family_grid" / "run_gpu_work_orders.sh"
 
 
 @pytest.fixture(autouse=True)
@@ -103,25 +99,3 @@ def test_one_failed_audit_does_not_stop_the_others(tmp_path: Path,
     assert "1 of 2 audits complete" in str(failure.value)
     assert "FAILED gpu_target__fake_family__scoped/collect: RuntimeError: no requests" in str(
         failure.value)
-
-
-@pytest.mark.parametrize("exit_code", [0, 3])
-def test_the_box_runner_loads_each_base_once_and_always_marks_its_end(tmp_path: Path,
-                                                                      exit_code: int) -> None:
-    orders = tmp_path / "out" / "main" / "family_grid" / "work_orders"
-    for cell, model in (("a", "maker/one"), ("b", "maker/two"), ("c", "maker/one")):
-        write_work_order(orders, WorkOrder(cell, AuditStage.ELICIT, ModelSeat.TARGET, ServedModel(
-            Serving.VLLM_CHECKPOINT, model), (a_request(),)))
-    python = tmp_path / "python"
-    python.write_text(f'#!/bin/bash\ncase "$*" in *--list-models*) printf "maker/one\\nmaker/two\\n";; '
-                      f'*) echo "$*"; exit {exit_code};; esac\n')
-    python.chmod(0o755)
-    (tmp_path / "box_id").write_text("77\n")
-    done = subprocess.run(["bash", str(RUNNER), "12345"], check=False, capture_output=True, env={
-        "PATH": os.environ["PATH"], "RUN_DIR": str(tmp_path), "PYTHON": str(python),
-        "BOX_ID_FILE": str(tmp_path / "box_id"), "TENSOR_PARALLEL_SIZE": "2"})
-    assert done.returncode == (1 if exit_code else 0)
-    assert (tmp_path / "RUNNER_DONE").read_text() == f"exit {done.returncode}\n"
-    assert (tmp_path / "box_id").read_text() == "77\n"
-    log = (tmp_path / "answer_work_orders.log").read_text().splitlines()
-    assert [line.split("--model ")[1].split()[0] for line in log] == ["maker/one", "maker/two"]

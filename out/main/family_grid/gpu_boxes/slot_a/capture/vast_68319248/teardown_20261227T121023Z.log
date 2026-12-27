@@ -1,0 +1,38 @@
+2026-12-27T12:10:20Z [box_teardown vast 68319248] registry /Users/unrulyabstractions/work/_OLD/towards-cdt/worktree/gl-gpu/out/main/family_grid/gpu_boxes/slot_a/boxes.json lists 68319248
+2026-12-27T12:10:20Z [box_teardown vast 68319248] registry: idt-family-grid-small-a at 151.237.25.16:23447, run dir /workspace/idt, roots /workspace,/root
+2026-12-27T12:10:22Z [box_teardown vast 68319248] box names 68319248; nothing of ours runs; newest write 42s ago
+2026-12-27T12:10:23Z [box_teardown vast 68319248] account listing shows 68319248 as idt-family-grid-small-a
+2026-12-27T12:10:23Z [box_teardown vast 68319248] capture into /Users/unrulyabstractions/work/_OLD/towards-cdt/worktree/gl-gpu/out/main/family_grid/gpu_boxes/slot_a/capture/vast_68319248 (run dir for the exemptions: /workspace/idt)
+2026-12-27T12:10:31Z [box_teardown vast 68319248] sizing sweep: 342 files swept, 333 to capture, 19063933 bytes; Mac free 436611 MB
+Warning: Permanently added '[151.237.25.16]:23447' (ED25519) to the list of known hosts.
+Welcome to vast.ai. If authentication fails, try again after a few seconds, and double check your ssh key.
+Have fun!
+AI agents: READ /etc/vast-agents-guide.md (also linked as ./AGENTS.md) before acting on or describing this instance: it is the operating guide. ('vast-capabilities' shows live state only, not the guide.)
+2026-12-27T12:10:38Z [box_teardown vast 68319248] rsync /workspace try 1 exited 0 (the gate and the proof below decide, not this code)
+Warning: Permanently added '[151.237.25.16]:23447' (ED25519) to the list of known hosts.
+Welcome to vast.ai. If authentication fails, try again after a few seconds, and double check your ssh key.
+Have fun!
+AI agents: READ /etc/vast-agents-guide.md (also linked as ./AGENTS.md) before acting on or describing this instance: it is the operating guide. ('vast-capabilities' shows live state only, not the guide.)
+2026-12-27T12:10:42Z [box_teardown vast 68319248] rsync /root try 1 exited 0 (the gate and the proof below decide, not this code)
+                      -> (no mapping) (absent locally)
+                 9 bytes  /root/box_id
+                      -> (no mapping) (absent locally)
+               225 bytes  /workspace/.venv-backups/68319248/backup.log
+                      -> (no mapping) (absent locally)
+             1,656 bytes  /workspace/.venv-backups/68319248/venv-main-2026-12-27-1157.txt
+                      -> (no mapping) (absent locally)
+
+rescuing 5 file(s) into /Users/unrulyabstractions/work/_OLD/towards-cdt/worktree/gl-gpu/out/main/family_grid/gpu_boxes/slot_a/capture/vast_68319248/files
+  rescued 5 of 5, each verified by size
+
+Every remote file is captured, reproducible, or superseded by local. Safe to destroy.
+2026-12-27T12:11:11Z [box_teardown vast 68319248] verify_remote_capture.py exited 0 (full output /Users/unrulyabstractions/work/_OLD/towards-cdt/worktree/gl-gpu/out/main/family_grid/gpu_boxes/slot_a/capture/vast_68319248/verify_20261227T121023Z.log)
+PROOF swept=342 captured=333 exempt=9 missing=0
+2026-12-27T12:11:19Z [box_teardown vast 68319248] PROOF swept=342 captured=333 exempt=9 missing=0 (per-file sizes in /Users/unrulyabstractions/work/_OLD/towards-cdt/worktree/gl-gpu/out/main/family_grid/gpu_boxes/slot_a/capture/vast_68319248/proof_20261227T121023Z.tsv)
+2026-12-27T12:11:20Z [box_teardown vast 68319248] TRACKED 342 files staged and read back from git ls-files; 0 flagged as possible keys
+2026-12-27T12:11:23Z [box_teardown vast 68319248] destroy 68319248
+destroying instance 68319248.
+2026-12-27T12:11:45Z [box_teardown vast 68319248] 68319248 gone from two complete listings in a row
+registry and /Users/unrulyabstractions/work/_OLD/towards-cdt/worktree/gl-gpu/VERIFICATION_LOG.md updated
+2026-12-27T12:11:45Z [box_teardown vast 68319248] staged destroyed.json and this log
+2026-12-27T12:11:45Z [box_teardown vast 68319248] idt-family-grid-small-a (68319248) captured, tracked, destroyed; the session must commit and push /Users/unrulyabstractions/work/_OLD/towards-cdt/worktree/gl-gpu/out/main/family_grid/gpu_boxes/slot_a/capture/vast_68319248

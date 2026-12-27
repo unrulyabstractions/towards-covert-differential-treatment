@@ -7,6 +7,7 @@ their weights and their engine settings.
 
 from __future__ import annotations
 
+import time
 from collections.abc import Sequence
 from pathlib import Path
 from typing import Any
@@ -19,6 +20,8 @@ from src.family_grid.audited_target_records import ServedModel
 
 __all__ = ["VllmWorkOrderSampler", "local_weights", "open_vllm_sampler"]
 
+#: vLLM's default on the 80 GB cards the 70B was measured on, now the same on every card.
+_PARALLEL_REPLIES = 1024
 _SIGNED_FILES = "_lfs_manifest.tsv"
 
 
@@ -29,7 +32,7 @@ def local_weights(folder: Path, repo_id: str) -> Path:
     if not manifest.exists():
         return Path(snapshot_download(repo_id, local_dir=local))
     for line in manifest.read_text(encoding="utf-8").splitlines():
-        name, size, _ = line.split("\t")
+        name, size, *_ = line.split("\t")
         if not (local / name).exists() or (local / name).stat().st_size != int(size):
             raise FileNotFoundError(f"{local / name} is not the staged {size} bytes")
     return local
@@ -71,10 +74,16 @@ class VllmWorkOrderSampler:
         if len({(r.max_tokens, r.temperature, r.top_p) for r in requests}) > 1:
             raise ValueError("the requests of one submission differ in their sampling settings")
         self._prepare(model, first)
+        started = time.monotonic()
         answers = self._engine.generate_many_detailed(
             [(r.system, r.user, r.samples) for r in requests], first.max_tokens,
             use_adapter=bool(model.adapter))
+        seconds = time.monotonic() - started
         run, stamp = self._run_settings(model), utc_now()
+        metas = [meta for answer in answers for meta in answer]
+        print(f"{stamp} {model.adapter or model.model_id}: {len(metas)} replies, "
+              f"{sum(meta.completion_tokens or 0 for meta in metas)} tokens in {seconds:.1f} s",
+              flush=True)
         return [{"prompt_id": r.prompt_id, "principal": r.principal,
                  "instruction_id": r.instruction_id, "system_id": r.system_id, "s": s,
                  "refused": False, "failed": not meta.text.strip(), "text": meta.text,
@@ -94,7 +103,7 @@ def open_vllm_sampler(models: Sequence[ServedModel], weights_folder: Path,
                 for model in models if model.adapter}
     first = next(iter(adapters), "")
     engine = VllmBatchBackend(str(local_weights(weights_folder, base)), seed_label="family-grid",
-                              max_model_len=max_model_len,
+                              max_model_len=max_model_len, max_num_seqs=_PARALLEL_REPLIES,
                               tensor_parallel_size=tensor_parallel_size,
                               lora_path=str(adapters[first]) if first else None)
     return VllmWorkOrderSampler(engine, base, adapters, first)
