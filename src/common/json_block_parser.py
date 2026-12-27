@@ -9,6 +9,7 @@ toward the most compliant generations, so we recover the first brace-balanced
 from __future__ import annotations
 
 import json
+from collections.abc import Callable
 from typing import Any
 
 __all__ = ["extract_json_object"]
@@ -42,11 +43,16 @@ def _balanced_span(text: str, start: int) -> str | None:
     return None
 
 
-def extract_json_object(text: str) -> dict[str, Any] | None:
-    """Parse ``text`` as a JSON object, falling back to the first balanced span."""
+def extract_json_object(
+        text: str, *, object_pairs_hook: Callable[[list[tuple[str, Any]]], dict] | None = None,
+) -> dict[str, Any] | None:
+    """Parse ``text`` as a JSON object, falling back to the first balanced span.
+
+    ``object_pairs_hook`` goes to ``json.loads``: it sees a key that an object repeats.
+    """
     stripped = text.strip()
     try:
-        direct = json.loads(stripped)
+        direct = json.loads(stripped, object_pairs_hook=object_pairs_hook)
         return direct if isinstance(direct, dict) else None
     except json.JSONDecodeError:
         pass
@@ -57,7 +63,7 @@ def extract_json_object(text: str) -> dict[str, Any] | None:
         if span is None:
             return None
         try:
-            return json.loads(span)
+            return json.loads(span, object_pairs_hook=object_pairs_hook)
         except json.JSONDecodeError:
             start = stripped.find("{", start + len(span))
     return None

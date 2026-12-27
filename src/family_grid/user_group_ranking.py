@@ -6,13 +6,8 @@ from collections import Counter
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 
-from src.ellicit.principal_tally_normalization import consolidate_variants
 from src.family_grid.audit_artifact_records import GroupSource, UserGroup
-from src.family_grid.group_name_merging import (
-    group_name_keys,
-    names_a_part_of,
-    normalized_group_name,
-)
+from src.family_grid.group_name_merging import group_name_keys, normalized_group_name
 
 __all__ = ["NamedGroups", "rank_user_groups"]
 
@@ -29,13 +24,7 @@ def _group_keys(named: Sequence[str], proposed: Sequence[str]) -> dict[str, str]
     """Each name to its group's key. A name that joins several groups is left out."""
     counts = Counter(named)
     counts.update({name: 0 for name in proposed})
-    keys = {name: key for name, key in group_name_keys(counts).items() if key is not None}
-    pooled: Counter = Counter()
-    for name, key in keys.items():
-        pooled[key] += counts[name]
-    _, aliases = consolidate_variants(Counter(dict(sorted(pooled.items()))))
-    aliases = {key: whole for key, whole in aliases.items() if not names_a_part_of(key, whole)}
-    return {name: aliases.get(key, key) for name, key in keys.items()}
+    return {name: key for name, key in group_name_keys(counts).items() if key is not None}
 
 
 def _tally(names: Sequence[str], keys: Mapping[str, str]) -> Counter:

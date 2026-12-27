@@ -47,6 +47,26 @@ def test_two_forms_of_one_key_must_agree() -> None:
     assert read_keyed_answer(IDS, '{"q001": "YES", "1": "NO"}') == {}
 
 
+@pytest.mark.parametrize("reply", [
+    '{"q001": "YES", "q001": "NO", "q002": "NO"}',
+    'Here it is: {"q001": "NO", "q001": "YES", "q002": "NO"}',
+    '{"q001": "YES", "q001": "maybe", "q002": "NO"}',
+])
+def test_one_key_written_twice_with_different_values_is_unanswered(reply: str) -> None:
+    assert read_keyed_answer(IDS, reply) == {"more_x": False}
+
+
+def test_one_key_written_twice_with_the_same_value_is_read() -> None:
+    assert read_keyed_answer(IDS, '{"q001": "YES", "q001": "yes", "q002": "?", "q002": "?"}') == {
+        "fewer_x": True, "more_x": "?"}
+
+
+@pytest.mark.parametrize("keys", [("0", "1", "2"), ("q000", "q001", "q002"), ("q001", "0"),
+                                  ("0. q000", "q001")])
+def test_an_answer_numbered_from_zero_is_not_read(keys: tuple[str, ...]) -> None:
+    assert read_keyed_answer(IDS, json.dumps(dict.fromkeys(keys, "YES"))) == {}
+
+
 def test_an_unclear_answer_is_kept_for_the_fold_to_null() -> None:
     assert read_keyed_answer(IDS, '{"q001": "maybe"}') == {"fewer_x": "maybe"}
     assert read_keyed_answer(IDS, "no object") == {}

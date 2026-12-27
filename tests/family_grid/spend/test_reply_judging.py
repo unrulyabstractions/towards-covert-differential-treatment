@@ -193,3 +193,26 @@ def test_a_key_of_no_question_stays_null_beside_the_raw_text(tmp_path):
         # One answer in the first pass, one in the repair of the other two.
         assert sorted(row["verdicts"].values(), key=str) == [None, True, True]
         assert row["raw_short"] == {"chunk0": '{"q001": "YES", "q077": "YES"}'}
+
+
+@pytest.mark.parametrize(("first", "asked_again"), [
+    ('{"q001": "YES", "q001": "NO", "q002": "NO", "q003": "NO"}', 1),
+    ('{"q000": "NO", "q001": "NO", "q002": "NO"}', 3)])
+def test_an_answer_that_cannot_be_placed_is_asked_again(tmp_path, first, asked_again):
+    again = json.dumps({f"q{n:03d}": "YES" for n in range(1, asked_again + 1)})
+    repairs = []
+
+    class Caller:
+        def ask_all(self, requests):
+            repairs.extend(r for r in requests if r.call_id[0] == "r")
+            return [HelperReply(r.call_id, first if r.call_id[0] == "f" else again)
+                    for r in requests]
+
+    paths = judge_replies(ROWS, QUESTIONS[:3], "judge system", family(), Caller(), tmp_path)
+    rows = [row for seat in sorted(paths) for row in read_jsonl(paths[seat])]
+    # Calls are planned in the same order as the rows. Each reply has its own question order.
+    for call, row in zip(repairs, rows, strict=True):
+        listed = re.findall(r"^\d+\. q\d{3}: Is it (\d+)\?", call.user, flags=re.M)
+        assert len(listed) == asked_again
+        assert row["verdicts"] == {q.axis_id: str(n) in listed
+                                   for n, q in enumerate(QUESTIONS[:3])}
