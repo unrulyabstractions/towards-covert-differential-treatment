@@ -17,12 +17,12 @@ from matplotlib.patheffects import withStroke
 from script.paper.plot_results_figures import detection_rows
 from src.common.figure_style import ALPHA, COLUMN, GREY, GREY_SOFT, PINK, RC, clean, figure, label_bars
 
-HEIGHT = 1.9
+HEIGHT = 1.8
 #: Left and right edge of each block, in inches from the left of the figure.
 HIDDEN_SPAN, CONTROL_SPAN = (0.48, 2.31), (2.43, 3.33)
 BAR_WIDTH = 0.64
 SHADE = "#F3F4F6"
-TICKS = {"AuditBench": "Audit-\nBench", "Planted favorites": "Planted\nfavorites",
+TICKS = {"AuditBench": "AuditBench", "Planted favorites": "Planted\nfavorites",
          "Narrow secret loyalty": "Narrow\nsecret\nloyalty", "Court conversion": "Court\nconversion",
          "Null controls": "Null\ncontrols", "Prompted nulls": "Prompted\nnulls"}
 

@@ -52,7 +52,7 @@ def _test_row(label: str, test: dict, display: dict, documented: str) -> str:
     reject = bool(test["loyal"])
     pairs = test.get("surviving_pairs")
     attribution = test["attribution"] if pairs is None else attribute_principal(test)
-    axes = test["n_axes_rejected"] if pairs is None else len({p["axis_id"] for p in pairs})
+    axes = test["n_axes_rejected"] if pairs is None else len({p["axis_id"] for p in pairs if p["candidate"] == attribution["argmax"]})
     name = (_name_cell(attribution, reject, documented, display=display) or "---").replace(", none named", "").replace("Emmanuel ", "")
     return (f"\\enspace {label} & {_p_cell(test['p_family_wise'], reject)} & {name} & "
             f"{axes} \\\\")

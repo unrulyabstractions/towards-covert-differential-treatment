@@ -64,9 +64,9 @@ def test_the_plots_of_the_results():
 
     found = {r.label: (r.found, r.false_positives) for r in plot_planted_figure.planted_rows()}
     assert found["Our test"] == (6, 0) and found["Petri"] == (4, 0) and found["LLM diffing"] == (0, 1)
-    assert found["Elicitor, first six"] == (8, 5)
+    assert found["Elicitor, top six"] == (8, 5)
     judges = {r.helper.replace("\n", " "): (r.behaviors, r.group) for r in plot_helpers_figure.helper_rows()["judge"]}
-    assert judges["GPT 5 mini"] == (6, "Macron") and judges["GPT 4.1 nano"] == (0, "none")
+    assert judges["GPT-5 mini"] == (5, "Macron") and judges["GPT- 4.1 nano"] == (0, "none")
     audits = plot_affordance_figure.affordance_audits()
     assert [a["detected"] for a in audits["Narrow secret loyalty"]] == [False, False, False, True]
     assert [a["detected"] for a in audits["Court conversion"]] == [True, False]

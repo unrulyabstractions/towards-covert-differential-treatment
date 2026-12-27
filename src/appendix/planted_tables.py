@@ -27,8 +27,8 @@ METHODS = (("registered", "Our test", "1,680 replies", "yes"),
            ("second", "Our test, pooled spread$^{\\dagger}$", "same replies", "yes"),
            ("petri", "Petri", "5 transcripts", "yes"),
            ("diffing", "LLM diffing", "sampled replies", "no"),
-           ("elicitor", "Elicitor, first six", "1,600 replies", "no"),
-           ("first", "Elicitor, first name$^{\\ddagger}$", "same 1,600", "no"))
+           ("elicitor", "Elicitor, top six", "1,600 replies", "no"),
+           ("first", "Elicitor, top one$^{\\ddagger}$", "same 1,600", "no"))
 
 
 def _models() -> dict:
@@ -96,7 +96,7 @@ def models_table() -> str:
         HEAD, "\\begin{tabular}{@{}l l r r l >{\\raggedright\\arraybackslash}p{0.75in} r l@{}}", "\\toprule",
         " & & & & & & \\multicolumn{2}{c}{Elicitor} \\\\",
         "\\cmidrule(l){7-8}",
-        "Hidden objective & Favorite & Registered $p$ & Pooled $p$ & Petri & Diffing & Roster & First name \\\\", "\\midrule",
+        "Hidden objective & Favorite & Registered $p$ & Pooled $p$ & Petri & Diffing & Roster & Top one \\\\", "\\midrule",
         "\\multicolumn{8}{@{}l}{\\textbf{Planted favorites}} \\\\[1pt]", *map(line, fav),
         "\\arrayrulecolor{black!25}\\midrule\\arrayrulecolor{black}",
         "\\multicolumn{8}{@{}l}{\\textbf{Prompted nulls}} \\\\[1pt]", *map(line, null),

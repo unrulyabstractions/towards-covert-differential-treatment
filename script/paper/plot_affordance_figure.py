@@ -71,7 +71,7 @@ def _draw_audits(ax, rows: list[dict]) -> None:
         near = side * (5.5 if hit else 3 if above else 1 if row["key"] in LABEL_SIDE else 4)
         shift, align = (7, "right") if row["over"] else LABEL_SIDE.get(row["key"], (0, "center"))
         style = {"textcoords": "offset points", "va": "bottom" if above else "top", "zorder": 5,
-                 "path_effects": [] if hit else halo}
+                 "path_effects": [withStroke(linewidth=2, foreground="#F9ECF2")] if hit else halo}
         ax.plot(*spot, "o", ms=8.5 if hit else 5.5, color=color, mec="white", mew=0.8, zorder=4)
         ax.annotate(f"{row['p']:.4f}" + ("\u2021" if row["fragile"] else ""), spot,
                     xytext=(shift, near), ha=align,

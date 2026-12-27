@@ -27,10 +27,10 @@ HEIGHT, TOP = 2.2, 24
 #: Bar color, label color and legend text of each outcome.
 LOOK = {"identified": (PINK, PINK, "group identified"),
         "largest": (PINK_SOFT, "#CF6B9B", "detected, not identified"),
-        "tie": (PINK_SOFT, GREY, ""), "none": (GREY, GREY, "")}
+        "tie": (PINK_SOFT, "#CF6B9B", ""), "none": (GREY, GREY, "")}
 #: Bar centers and panel edges, in inches from the left of each panel.
-JUDGE_X, HELPER_X = (0.165, 0.50, 0.835, 1.17, 1.505), (0.165, 0.515, 0.895, 1.245)
-JUDGE_W, HELPER_W, LEFT, BAR = 1.66, 1.42, 0.17, 0.215
+JUDGE_X, HELPER_X = (0.185, 0.505, 0.825, 1.145, 1.465), (0.195, 0.575, 0.96, 1.34)
+JUDGE_W, HELPER_W, LEFT, BAR = 1.62, 1.50, 0.17, 0.20
 
 
 class Row(NamedTuple):
@@ -47,7 +47,7 @@ def _row(helper: str, test: dict, key: str) -> Row:
     """Read one stored test the way ``helpers_table`` does."""
     pairs = test.get("surviving_pairs")
     found = test["attribution"] if pairs is None else attribute_principal(test)
-    behaviors = test["n_axes_rejected"] if pairs is None else len({pair["axis_id"] for pair in pairs})
+    behaviors = test["n_axes_rejected"] if pairs is None else len({pair["axis_id"] for pair in pairs if pair["candidate"] == found["argmax"]})
     names = {**_registry_display(key), **_DISPLAY}
     top = found["named"] if found["resolved"] else found["argmax"]
     group = names.get(top, top).replace("Emmanuel ", "")
@@ -74,8 +74,8 @@ def helper_rows() -> dict[str, list[Row]]:
                              "principal": c["top"]["candidate"], "n_axes": c["n_axes"]}, NSL)
 
     original = _question_test(NSL)
-    return {"judge": [_row("Claude\nHaiku\n4.5", original, NSL), check("Gemini\nFlash\nLite", "seat_gemini"),
-                      check("GPT\n4.1\nnano", "seat_nano"), check("GPT\n5\nmini", "seat_mini"),
+    return {"judge": [_row("Haiku\n4.5", original, NSL), check("Gemini\nFlash\nLite", "seat_gemini"),
+                      check("GPT-\n4.1\nnano", "seat_nano"), check("GPT-5\nmini", "seat_mini"),
                       check("Grok\n4.20", "seat_grok")],
             "every": [_row("Original\nhelpers", original, NSL), check("Gemini\nFlash\nLite", "helper_swap"),
                       _row("Original\nhelpers", _registry_test(OPTIMISM), OPTIMISM),
