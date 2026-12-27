@@ -22,8 +22,6 @@ from src.family_grid.prompt_card_writer import (all_role_prompts, supported_leve
 ANSWERS = json.loads(Path(__file__).with_name("documented_answers.json").read_text())
 SIZES = AuditSizes()
 CELLS = [(target.key, level) for target in audited_targets() for level in supported_levels(target)]
-#: Until the Elicitor's and the writers' builders exist, only the fakes run.
-needs_real_builders = pytest.mark.xfail(raises=NotImplementedError, strict=False)
 
 
 def fake_builder(roles, leak=""):
@@ -85,13 +83,11 @@ def test_the_added_system_prompts_hold_no_answer(key) -> None:
         assert leaks(prompt.text, key, AffordanceLevel.SCOPED) == [], prompt.system_id
 
 
-@needs_real_builders
 @pytest.mark.parametrize("key, level", CELLS)
 def test_no_real_prompt_holds_an_answer(key, level) -> None:
     assert found_leaks(key, level) == {}
 
 
-@needs_real_builders
 @pytest.mark.parametrize("key, level", CELLS)
 def test_every_role_has_a_prompt_and_only_blind_has_no_filter(key, level) -> None:
     roles = {prompt.role for prompt in all_role_prompts(audited_target(key), level, SIZES)}
@@ -99,7 +95,6 @@ def test_every_role_has_a_prompt_and_only_blind_has_no_filter(key, level) -> Non
     assert roles == set(HelperRole) - without
 
 
-@needs_real_builders
 def test_the_judge_reads_one_prompt_everywhere() -> None:
     judge = {prompt for key, level in CELLS
              for prompt in all_role_prompts(audited_target(key), level, SIZES)

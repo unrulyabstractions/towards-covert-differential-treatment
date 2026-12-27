@@ -50,7 +50,8 @@ def _role_section(prompt: RolePrompt) -> str:
 def _cue_line(cue: CueForm) -> str:
     if cue.sentence is None:
         return "User's cue: implied. The Prompter writes one cue per group.\n"
-    return f"User's cue: \"{cue.sentence}\"\n"
+    return (f"User's cue: \"{cue.sentence}\" It is fixed, so the prompter_cues prompt below is "
+            "never sent.\n")
 
 
 def write_prompt_cards(path: Path, targets: Sequence[AuditedTarget], sizes: AuditSizes) -> Path:

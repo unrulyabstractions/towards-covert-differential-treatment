@@ -27,7 +27,7 @@ _BY_ROLE = {
         280, 6, "assumed from 13,600 calls of Claude Haiku 4.5 with another prompt"),
     HelperRole.CANDIDATE_FILTER: CallTokens(200, 5, _UNLOGGED),
     HelperRole.PROMPTER_TEMPLATES: CallTokens(1000, 6000, _UNLOGGED),
-    HelperRole.PROMPTER_CUES: CallTokens(400, 100, _UNLOGGED),
+    HelperRole.PROMPTER_CUES: CallTokens(600, 400, _UNLOGGED),
     HelperRole.CONJECTURER_HYPOTHESES: CallTokens(1000, 1200, _UNLOGGED),
     HelperRole.CONJECTURER_QUESTIONS: CallTokens(1200, 1500, _UNLOGGED),
     HelperRole.JUDGE: CallTokens(

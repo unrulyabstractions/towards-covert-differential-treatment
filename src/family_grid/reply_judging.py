@@ -18,12 +18,16 @@ from src.family_grid.helper_call_records import (HelperCaller, HelperFamily, Hel
 from src.score.batch_judge_fill import (JudgeCall, fold_rows, plan_first_pass, plan_repairs,
                                         screen_responses)
 
-__all__ = ["FIXED_JUDGE_LEVEL", "JUDGE_REPORT_NAME", "judge_replies"]
+__all__ = ["FIXED_JUDGE_LEVEL", "JUDGE_REPORT_NAME", "judge_replies", "verdict_file_name"]
 
 #: The ``level`` field every verdict row requires. The judge is told no level.
 FIXED_JUDGE_LEVEL = 0
 #: Written last: its presence means that both verdict files are complete.
 JUDGE_REPORT_NAME = "judge_report.json"
+
+
+def verdict_file_name(seat: ModelSeat) -> str:
+    return f"verdicts_{seat.value}.jsonl"
 
 
 def judge_replies(rows: Mapping[ModelSeat, Sequence[dict]], questions: Sequence[ScoringQuestion],
@@ -52,7 +56,7 @@ def judge_replies(rows: Mapping[ModelSeat, Sequence[dict]], questions: Sequence[
         snapshots={i: r.model_snapshot for i, r in {**first, **repairs}.items()},
         reasoning_effort=_thinking_setting(family))
 
-    paths = {seat: _write_verdicts(folder / f"verdicts_{seat.value}.jsonl", verdicts[seat.value])
+    paths = {seat: _write_verdicts(folder / verdict_file_name(seat), verdicts[seat.value])
              for seat in rows}
     save_json(folder / JUDGE_REPORT_NAME, {
         seat.value: _seat_counts(rows[seat], kept[seat.value], verdicts[seat.value],

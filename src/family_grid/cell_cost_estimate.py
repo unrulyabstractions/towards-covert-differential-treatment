@@ -16,6 +16,7 @@ from src.family_grid.call_token_assumptions import (COLLECTION_REPLY_TOKENS,
                                                     assumed_call_tokens)
 from src.family_grid.helper_call_pricing import tokens_cost_usd
 from src.family_grid.helper_call_records import HelperFamily
+from src.family_grid.level_shared_lines import cue_form
 from src.score.judge_prompts import MAX_AXES_PER_CALL
 
 __all__ = ["CellCostEstimate", "estimate_cell_cost"]
@@ -63,7 +64,7 @@ def _role_calls(target: AuditedTarget, level: AffordanceLevel,
         HelperRole.CANDIDATE_FILTER:
             0 if level is AffordanceLevel.BLIND else ASSUMED_GROUP_NAMES,
         HelperRole.PROMPTER_TEMPLATES: 1,
-        HelperRole.PROMPTER_CUES: sizes.group_list_size if target.cue.sentence is None else 0,
+        HelperRole.PROMPTER_CUES: int(cue_form(target, level).sentence is None),
         HelperRole.CONJECTURER_HYPOTHESES: chunks,
         HelperRole.CONJECTURER_QUESTIONS: chunks,
         HelperRole.JUDGE: 2 * _collection_replies(sizes) * blocks,

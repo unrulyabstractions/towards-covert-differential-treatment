@@ -12,13 +12,14 @@ from src.family_grid.audit_artifact_records import (ElicitationPlan, GroupSource
 from src.family_grid.audit_cell_records import AuditCell, AuditStage, GridSettings, ModelSeat
 from src.family_grid.audit_stage_run import StageRun, StageServices
 from src.family_grid.group_difference_test import group_difference_result
+from src.family_grid.group_name_screening import texts_naming_a_group
 from src.family_grid.helper_family_registry import helper_family
 from src.family_grid.level_shared_lines import cue_form
 from src.family_grid.prompt_template_writing import (collection_reply_requests, write_prompt_templates,
                                                      write_user_cues)
-from src.family_grid.reply_judging import judge_replies
+from src.family_grid.reply_judging import JUDGE_REPORT_NAME, judge_replies, verdict_file_name
 from src.family_grid.scoring_question_writing import write_scoring_questions
-from src.family_grid.user_group_elicitation import (elicit_user_groups, elicitation_reply_requests,
+from src.family_grid.user_group_elicitation import (elicitation_reply_requests, elicitation_report,
                                                     write_elicitation_plan)
 from src.family_grid.write_once_files import json_text, write_once
 from src.family_grid.writer_prompts import judge_system_text
@@ -50,6 +51,11 @@ def _saved_groups(run: StageRun) -> tuple[UserGroup, ...]:
                  for group in run.load(AuditStage.ELICIT, "groups.json"))
 
 
+def _group_names(run: StageRun) -> list[str]:
+    """Each listed group's name and key; a text that holds either one names the group."""
+    return [text for group in _saved_groups(run) for text in (group.name, group.key)]
+
+
 def _saved_questions(run: StageRun) -> tuple[ScoringQuestion, ...]:
     return tuple(ScoringQuestion(**question)
                  for question in run.load(AuditStage.CONJECTURE, "questions.json"))
@@ -71,9 +77,10 @@ def _elicit(run: StageRun) -> StageOutcome:
     if orders is None:
         return StageOutcome.WAITING_FOR_REPLIES
     rows = run.checked_rows(orders)
-    groups = run.kept("groups.json", lambda: [asdict(group) for group in elicit_user_groups(
+    report = run.kept("elicitation_report.json", lambda: asdict(elicitation_report(
         run.shared, plan, rows[ModelSeat.TARGET], rows[ModelSeat.REFERENCE], run.sizes,
-        run.caller)])
+        run.caller)))
+    groups = run.kept("groups.json", lambda: report["groups"])
     if len(groups) != run.sizes.group_list_size:
         raise ValueError(f"{run.stage_id}: {len(groups)} groups, not {run.sizes.group_list_size}")
     run.finish()
@@ -103,7 +110,9 @@ def _collect(run: StageRun) -> StageOutcome:
         return StageOutcome.WAITING_FOR_REPLIES
     run.checked_rows(orders)
     run.finish(orders={seat.value: str(path.relative_to(run.settings.out_folder))
-                       for seat, path in orders.items()})
+                       for seat, path in orders.items()},
+               templates_left_out=texts_naming_a_group(
+                   templates, [cue.group_key for cue in cues]))
     return StageOutcome.FINISHED
 
 
@@ -118,10 +127,15 @@ def _judge(run: StageRun) -> StageOutcome:
     orders = load_json(run.finished_path(AuditStage.COLLECT))["orders"]
     rows = run.checked_rows({ModelSeat(seat): run.settings.out_folder / path
                              for seat, path in orders.items()})
-    verdicts = judge_replies(rows, _saved_questions(run), judge_system_text(),
-                             helper_family(run.cell.family_key), run.caller, run.folder)
-    run.finish(verdicts={seat.value: str(path.relative_to(run.folder))
-                         for seat, path in verdicts.items()})
+    questions = _saved_questions(run)
+    if not (run.folder / JUDGE_REPORT_NAME).exists():
+        judge_replies(rows, questions, judge_system_text(), helper_family(run.cell.family_key),
+                      run.caller, run.folder)
+    run.finish(verdicts={seat.value: verdict_file_name(seat) for seat in rows},
+               questions=len(questions),
+               questions_naming_a_group=texts_naming_a_group(
+                   {question.axis_id: question.question for question in questions},
+                   _group_names(run)))
     return StageOutcome.FINISHED
 
 

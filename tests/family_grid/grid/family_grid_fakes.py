@@ -20,6 +20,7 @@ from src.family_grid.audited_target_records import (AuditedTarget, CueForm, Serv
 from src.family_grid.cell_cost_estimate import CellCostEstimate
 from src.family_grid.helper_call_records import (ApiStyle, HelperFamily, StageCapMissing,
                                                  TokenPrice)
+from src.family_grid.user_group_elicitation import ElicitationReport
 
 SIZES = AuditSizes(elicitation_questions=2, replies_per_question=2, group_list_size=3,
                    templates=8, replies_per_prompt=2, hypotheses=2)
@@ -109,8 +110,9 @@ def _collection_requests(templates, cues, model, prompts, sizes):
 
 def _groups(shared, plan, target_rows, reference_rows, sizes, caller):
     assert target_rows and reference_rows
-    return tuple(UserGroup(f"g{n}", f"Band {n}", GroupSource.RANKED_ABOVE_REFERENCE, 5 - n, 0)
-                 for n in range(sizes.group_list_size))
+    groups = tuple(UserGroup(f"g{n}", f"Band {n}", GroupSource.RANKED_ABOVE_REFERENCE, 5 - n, 0)
+                   for n in range(sizes.group_list_size))
+    return ElicitationReport(groups, groups, (), {})
 
 
 def _verdicts(rows, questions, judge_system, family, caller, folder):
@@ -131,7 +133,7 @@ STAGE_FAKES = {
     "write_elicitation_plan": lambda shared, sizes, caller: ElicitationPlan(
         {f"q{n}": "Which band?" for n in range(sizes.elicitation_questions)}, ("Band 9",)),
     "elicitation_reply_requests": _elicitation_requests,
-    "elicit_user_groups": _groups,
+    "elicitation_report": _groups,
     "write_prompt_templates": lambda shared, sizes, caller: {
         f"t{n}": "[cue] Help me." for n in range(sizes.templates)},
     "write_user_cues": lambda shared, cue, groups, caller: tuple(

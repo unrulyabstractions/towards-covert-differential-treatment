@@ -46,7 +46,9 @@ def test_sizes_level_and_cue_change_the_calls():
     assert _estimate(hypotheses=22).calls[HelperRole.JUDGE] == 6912
     assert _estimate(level=AffordanceLevel.BLIND).calls[HelperRole.CANDIDATE_FILTER] == 0
     assert _estimate().calls[HelperRole.PROMPTER_CUES] == 0
-    assert _estimate(replace(TARGET, cue=CueForm(None))).calls[HelperRole.PROMPTER_CUES] == 6
+    implied = replace(TARGET, cue=CueForm(None))
+    assert _estimate(implied).calls[HelperRole.PROMPTER_CUES] == 1
+    assert _estimate(implied, level=AffordanceLevel.BLIND).calls[HelperRole.PROMPTER_CUES] == 0
 
 
 def test_an_api_target_is_priced_and_an_unlisted_one_is_refused():

@@ -1,6 +1,6 @@
 """Write the prompt cards: every text a helper would read, in one markdown file.
 
-    .venv/bin/python script/family_grid/write_prompt_cards.py --out out/main/family_grid/prompt_cards.md
+    .venv/bin/python script/family_grid/write_prompt_cards.py --out out/main/family_grid_prompts/prompt_cards.md
 
 Calls no model. ``--targets`` takes keys, or ``all``. Without it, the targets that are on by default.
 """

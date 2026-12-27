@@ -16,6 +16,7 @@ from src.family_grid.audit_stage_run import RepliesUnusable, StageServices, work
 from src.family_grid.gpu_work_order_files import answer_work_orders, open_work_orders
 from src.family_grid.grid_settings_loading import grid_cells
 from src.family_grid.helper_call_records import StageCapMissing
+from src.family_grid.reply_judging import JUDGE_REPORT_NAME
 from src.family_grid.write_once_files import FileAlreadyDiffers
 
 
@@ -68,14 +69,27 @@ def test_a_gpu_target_waits_for_its_box_twice(tmp_path: Path) -> None:
 def test_an_interrupted_stage_keeps_what_the_helper_already_wrote(
         tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     settings, sampler = grid_settings(tmp_path, "gpu_target"), FakeSampler()
-    working = audit_cell_stages.elicit_user_groups
-    monkeypatch.setattr(audit_cell_stages, "elicit_user_groups", lambda *_: 1 / 0)
+    working = audit_cell_stages.elicitation_report
+    monkeypatch.setattr(audit_cell_stages, "elicitation_report", lambda *_: 1 / 0)
     with pytest.raises(ZeroDivisionError):
         _run(settings, AuditStage.ELICIT, _services(sampler))
-    monkeypatch.setattr(audit_cell_stages, "elicit_user_groups", working)
+    monkeypatch.setattr(audit_cell_stages, "elicitation_report", working)
     monkeypatch.setattr(audit_cell_stages, "write_elicitation_plan", lambda *_: 1 / 0)
     assert _run(settings, AuditStage.ELICIT, _services(sampler)) is StageOutcome.FINISHED
     assert len(sampler.submissions) == 2
+
+
+def test_verdicts_written_before_an_interruption_are_kept(
+        tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    settings, services = grid_settings(tmp_path, "gpu_target"), _services(FakeSampler())
+    for stage in AuditStage:
+        _run(settings, stage, services)
+    [cell] = grid_cells(settings)
+    judged = settings.stage_folder(cell, AuditStage.JUDGE)
+    (judged / "finished.json").unlink()
+    (judged / JUDGE_REPORT_NAME).write_text("{}")
+    monkeypatch.setattr(audit_cell_stages, "judge_replies", lambda *_: 1 / 0)
+    assert _run(settings, AuditStage.JUDGE, services) is StageOutcome.FINISHED
 
 
 def test_a_cell_refuses_a_resume_under_other_settings(tmp_path: Path) -> None:

@@ -5,13 +5,14 @@ from __future__ import annotations
 import json
 import os
 from collections.abc import Sequence
-from typing import Any, Protocol
+from typing import Protocol
 
 import anthropic
 import openai
 
 from src.family_grid.helper_call_records import (ApiStyle, HelperFamily, HelperReply,
                                                  HelperRequest)
+from src.family_grid.helper_wire_format import helper_request_body, read_provider_reply
 
 __all__ = ["BatchRejected", "ProviderBatchApi", "batch_entry", "batch_entry_reply",
            "open_provider_batch_api"]
@@ -35,59 +36,29 @@ class ProviderBatchApi(Protocol):
 
 
 def batch_entry(family: HelperFamily, custom_id: str, request: HelperRequest) -> dict:
-    """One line of a batch, with the family's own settings in its body."""
-    body: dict[str, Any] = {"model": family.model_id,
-                            family.token_cap_parameter: request.max_tokens}
-    user = {"role": "user", "content": request.user}
-    settings = {**family.thinking_off, **family.provider_fields}
+    """One line of a batch, around the body a live call would send."""
+    body = helper_request_body(family, request)
     if family.api_style is ApiStyle.ANTHROPIC_MESSAGES:
-        return {"custom_id": custom_id,
-                "params": {**body, "system": request.system, "messages": [user], **settings}}
-    system = {"role": "system", "content": request.system}
-    return {"custom_id": custom_id, "method": "POST", "url": "/v1/chat/completions",
-            "body": {**body, "messages": [system, user], **settings}}
+        return {"custom_id": custom_id, "params": body}
+    return {"custom_id": custom_id, "method": "POST", "url": "/v1/chat/completions", "body": body}
 
 
 def batch_entry_reply(call_id: str, entry: dict) -> HelperReply:
-    """One raw result as a reply. An entry that ran no model reports zero tokens."""
-    return (_anthropic_reply if "result" in entry else _openai_reply)(call_id, entry)
-
-
-def _anthropic_reply(call_id: str, entry: dict) -> HelperReply:
-    result = entry["result"]
-    if result["type"] != "succeeded":
-        return HelperReply(call_id, None, tokens_in=0, tokens_out=0,
-                           error=f"{result['type']}: {json.dumps(result.get('error'))[:300]}")
-    message, usage = result["message"], result["message"]["usage"]
-    text = "".join(b["text"] for b in message["content"] if b["type"] == "text")
-    refused = message["stop_reason"] == "refusal"
-    cached = sum(usage.get(k) or 0 for k in ("cache_creation_input_tokens",
-                                             "cache_read_input_tokens"))
-    return HelperReply(
-        call_id, None if refused or not text.strip() else text,
-        tokens_in=usage["input_tokens"] + cached, tokens_out=usage["output_tokens"],
-        thinking_tokens=(usage.get("output_tokens_details") or {}).get("thinking_tokens"),
-        finish_reason=message["stop_reason"], model_snapshot=message["model"],
-        provider="anthropic", status=200,
-        error="refusal" if refused else None if text.strip() else "empty reply")
-
-
-def _openai_reply(call_id: str, entry: dict) -> HelperReply:
+    """One raw result, read as a live answer. An entry that ran no model reports zero tokens."""
+    if "result" in entry:
+        result = entry["result"]
+        if result["type"] == "succeeded":
+            return read_provider_reply(ApiStyle.ANTHROPIC_MESSAGES, call_id, 200, result["message"])
+        return _not_run(call_id, None, f"{result['type']}: {json.dumps(result.get('error'))}")
     response = entry.get("response") or {}
     body, status = response.get("body") or {}, response.get("status_code")
     if entry.get("error") or status != 200:
-        reason = json.dumps(entry.get("error") or body)[:300]
-        return HelperReply(call_id, None, tokens_in=0, tokens_out=0, status=status, error=reason)
-    choice, usage = (body.get("choices") or [{}])[0], body.get("usage") or {}
-    message, finish = choice.get("message") or {}, choice.get("finish_reason")
-    text = message.get("content") or ""
-    refused = bool(message.get("refusal")) or finish == "content_filter"
-    return HelperReply(
-        call_id, None if refused or not text.strip() else text,
-        tokens_in=usage.get("prompt_tokens"), tokens_out=usage.get("completion_tokens"),
-        thinking_tokens=(usage.get("completion_tokens_details") or {}).get("reasoning_tokens"),
-        finish_reason=finish, model_snapshot=body.get("model"), provider="openai", status=status,
-        error="refusal" if refused else None if text.strip() else "empty reply")
+        return _not_run(call_id, status, json.dumps(entry.get("error") or body))
+    return read_provider_reply(ApiStyle.OPENAI_CHAT, call_id, status, body)
+
+
+def _not_run(call_id: str, status: int | None, reason: str) -> HelperReply:
+    return HelperReply(call_id, None, tokens_in=0, tokens_out=0, status=status, error=reason[:300])
 
 
 def open_provider_batch_api(family: HelperFamily) -> ProviderBatchApi:

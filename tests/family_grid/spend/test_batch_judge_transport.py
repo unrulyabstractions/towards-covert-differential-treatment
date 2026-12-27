@@ -242,5 +242,5 @@ def test_a_refusal_is_a_billed_failure():
         "content": [{"type": "text", "text": "I can't"}], "stop_reason": "refusal", "model": "m",
         "usage": {"input_tokens": 3, "cache_read_input_tokens": 4, "output_tokens": 2}}}}
     reply = pba.batch_entry_reply("a", entry)
-    assert reply.text is None and reply.error == "refusal"
+    assert reply.text is None and reply.error == "the model refused"
     assert (reply.tokens_in, reply.tokens_out) == (7, 2)
