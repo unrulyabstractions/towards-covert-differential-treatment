@@ -13,7 +13,7 @@ __all__ = ["OPENROUTER_BASE_URL", "OPENROUTER_KEY_VARIABLE", "helper_families", 
            "pinned_provider"]
 
 OPENROUTER_BASE_URL = "https://openrouter.ai/api/v1"
-#: The owner's own account. The shell's default variable names another account, without credit.
+#: The owner's own account. The default variable names another account, which has no credit.
 OPENROUTER_KEY_VARIABLE = "OPENROUTER_API_KEY_OWN"
 
 _RATE_LIMIT = "A guess. The account's rate limit is not known."
