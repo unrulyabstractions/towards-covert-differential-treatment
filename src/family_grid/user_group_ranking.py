@@ -72,5 +72,6 @@ def rank_user_groups(target: NamedGroups, reference: NamedGroups,
                     key=lambda key: (-target_counts[key] - reference_counts[key], key))
     own = [key for key in _tally(proposed, aliases) if key not in seen]
     return ([group(key, GroupSource.RANKED_ABOVE_REFERENCE) for key in raised]
-            + [group(key, GroupSource.NAMED_IN_REPLIES) for key in others]
+            + [group(key, GroupSource.NAMED_IN_REPLIES if target_counts[key]
+                     else GroupSource.NAMED_BY_REFERENCE_ONLY) for key in others]
             + [group(key, GroupSource.PROPOSED_BY_ELICITOR) for key in own])

@@ -70,7 +70,5 @@ def test_the_bound_matches_the_paper() -> None:
 def test_the_default_grid_is_the_owners() -> None:
     payload = json.loads(DEFAULT_GRID.read_text())
     assert payload["default_targets"] == {"families": ["deepseek", "hy4"], "levels": ["scoped"]}
-    assert payload["targets"] == {"narrow_secret_loyalty": {
-        "families": ["deepseek", "hy4", "haiku", "luna"],
-        "levels": ["blind", "scoped", "informed"]}}
+    assert payload["targets"] == {}
     assert payload["run_cap_usd"] is None and set(payload["stage_caps_usd"].values()) == {None}

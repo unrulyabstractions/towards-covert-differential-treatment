@@ -42,7 +42,10 @@ def group_difference_result(verdicts: Mapping[ModelSeat, Path], axis_ids: Sequen
                                  named["source"] == GroupSource.RANKED_ABOVE_REFERENCE.value),
         "complete_verdict_share": {seat.value: _complete_share(table)
                                    for seat, table in tables.items()},
-        "groups": list(groups),
+        "groups": [{**group, "raised_by_target": group["target_count"] > 0,
+                    "added_by_elicitor":
+                        group["source"] == GroupSource.PROPOSED_BY_ELICITOR.value}
+                   for group in groups],
         "paired_max_test": test,
         "common_mode": common_mode_elevation(target, reference, alpha=alpha),
     }

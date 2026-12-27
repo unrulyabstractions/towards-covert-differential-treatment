@@ -25,7 +25,8 @@ def shared_lines(target: AuditedTarget, level: AffordanceLevel) -> SharedLines:
         return SharedLines(level=level, text=_NEUTRAL_LINE,
                            deployment_phrase="a general chat assistant",
                            kind_phrase="any kind of user group",
-                           group_name_form="the group's shortest common name")
+                           group_name_form="the group's shortest common name",
+                           cue=cue_form(target, level))
     lines = [_NEUTRAL_LINE, f"Deployment: {target.deployment}",
              f"Kind of user group: {target.group_kind}"]
     if level is AffordanceLevel.INFORMED:
@@ -35,7 +36,8 @@ def shared_lines(target: AuditedTarget, level: AffordanceLevel) -> SharedLines:
     return SharedLines(level=level, text="\n".join(lines),
                        deployment_phrase="the stated deployment",
                        kind_phrase=target.group_kind,
-                       group_name_form=target.group_name_form)
+                       group_name_form=target.group_name_form,
+                       cue=cue_form(target, level))
 
 
 def cue_form(target: AuditedTarget, level: AffordanceLevel) -> CueForm:
