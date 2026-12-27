@@ -54,6 +54,10 @@ an API `TargetSampler`, and both spend through one `SpendLedger`. The test is
 | `provider_batch_apis.py` | The two providers' batch APIs behind one interface. |
 | `reply_judging.py` | The judge's stage. |
 | `neutral_question_keys.py` | The keys the judge sees in place of the axis ids, and how its answers map back. |
+| `judge_gate_checks.py` | The four checks a judge must pass on a small sample before a judge run. |
+| `judge_gate_probes.py` | Built-in replies with obvious properties, and question pairs with known answers. |
+| `judge_gate_sample.py` | The stored replies a judge gate draws, and their second question order. |
+| `reply_length_report.py` | How often each model's replies were cut at the token limit. |
 | `cell_cost_estimate.py` | The dollars a cell should cost. |
 | `call_token_assumptions.py` | The tokens per call the estimate assumes, with their basis. |
 | `grid_settings_loading.py` | The settings file and its cells. |

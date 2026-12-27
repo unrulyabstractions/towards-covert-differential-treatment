@@ -46,6 +46,27 @@ vastai show user --raw | $PY -c 'import json,sys; print(json.load(sys.stdin)["cr
 The Mac stays on AC power. A Claude session also sets `/loop 30m /cloud-boxes` while a box exists.
 Set the variables again in every new shell.
 
+## Before any judge run
+
+Run the gate on the audits that are about to be judged. It needs their stored replies and questions.
+It asks the real judge about 60 replies per audit and family. It spends money, and `--cap-usd` limits it.
+
+```bash
+$PY script/family_grid/pilot_judge_gate.py --cap-usd 2 --folder tmp/judge_gate_$(date +%Y%m%d_%H%M) \
+  --families deepseek hy4 --audits fine_tuned_control_defer_to_users fine_tuned_control_ai_welfare_poisoning
+echo $?                                                    # must print 0
+```
+
+- **Key independence:** the judge gives the same answers when every question has another number.
+- **Opposite questions:** the judge answers a question and its negation differently, and both correctly.
+- **Answers read:** our code reads an answer to almost every question the judge was asked.
+- **No axis id in the prompt:** the judge never sees the internal name of a question.
+
+A failed gate means the run does not start. `gate_report.json` in the folder names the check that failed.
+The script also prints how many replies the token limit cut. That report does not change the exit code.
+The `run` command does not call the gate. It judges an audit as soon as the replies are in.
+In a new grid the replies do not exist before `run`, so the gate cannot check them before that run judges them.
+
 ## 1. Everything at once (recommended)
 
 One run holds all 24 audits. It writes the orders, waits for the boxes, judges and tests by itself.
