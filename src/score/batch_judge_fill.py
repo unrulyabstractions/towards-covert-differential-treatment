@@ -121,14 +121,18 @@ def plan_first_pass(rows_by_seat: dict[str, list[dict]], axes: list[dict], syste
     return calls
 
 
-def _parsed(call: JudgeCall, reply: str) -> dict:
-    return extract_json_object(reply) or {}
+def _parsed(reply: str | None) -> dict:
+    return extract_json_object(reply) or {} if reply is not None else {}
+
+
+def _read_by_id(call: JudgeCall, reply: str) -> dict:
+    return _parsed(reply)
 
 
 def plan_repairs(first_calls: list[JudgeCall], replies: dict[str, str | None],
                  axes: list[dict], texts: dict[tuple[str, str, int], str], *,
                  show_axes: Callable[[list[dict]], list[dict]] = _as_registered,
-                 read_reply: Callable[[JudgeCall, str], dict] = _parsed) -> list[JudgeCall]:
+                 read_reply: Callable[[JudgeCall, str], dict] = _read_by_id) -> list[JudgeCall]:
     """A repair call for every answered chunk whose reply is short of ids.
 
     A chunk with no reply (the call failed) gets none: the panel would have
@@ -159,7 +163,7 @@ def fold_rows(rows_by_seat: dict[str, list[dict]], first_calls: list[JudgeCall],
               level: int, *, snapshots: dict[str, str | None] | None = None,
               reasoning_effort: str | None = None,
               judged_at_utc: str | None = None,
-              read_reply: Callable[[JudgeCall, str], dict] = _parsed,
+              read_reply: Callable[[JudgeCall, str], dict] = _read_by_id,
               ) -> tuple[dict[str, list[dict]], list[dict]]:
     """Verdict rows per seat, in the panel's schema, and the unscorable cells.
 
