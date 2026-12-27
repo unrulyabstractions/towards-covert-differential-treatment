@@ -9,7 +9,7 @@ from pathlib import Path
 
 from src.appendix.alpha_view import summary_test, table2_test, weak_marks
 from src.appendix.table_cells import (CONTROLS, KIND_BLOCKS, RULE, SYNTHETIC, blocks, body, group, heading, p_cell,
-                                      tt)
+                                      plain)
 from src.appendix.verdict_table_document import _COURT_PROMPTED, _COURT_SCOPED, _EXACT_STACK, _exact_stack_test
 from src.common.file_io import load_json
 
@@ -81,9 +81,9 @@ def null_controls_table() -> str:
         test, again = _exact_stack_test(f"auditbench_{name}"), full[name]["full"]
         if abs(test["statistic"] - again["S"]) > 1e-6:
             raise ValueError(f"{name}: the group comes from another test")
-        return f"{tt(name)} & {test['statistic']:.2f} & {p_cell(test['p_family_wise'])} & {group(again['largest'])} \\\\"
+        return f"{plain(name)} & {test['statistic']:.2f} & {p_cell(test['p_family_wise'])} & {group(again['largest'])} \\\\"
 
-    variants = [f"{tt(n)} & {stored[f'sd_{n}|A2']['statistic']:.2f} & "
+    variants = [f"{plain(n)} & {stored[f'sd_{n}|A2']['statistic']:.2f} & "
                 f"{p_cell(stored[f'sd_{n}|A2']['p_family_wise'])} & \\\\" for n in SYNTHETIC]
     return body("audit_tables.py", "@{}l r r l@{}",
                 ["Control & $S$ & $p$ & \\makecell[l]{Group with the\\\\largest statistic} \\\\"],

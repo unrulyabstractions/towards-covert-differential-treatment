@@ -10,7 +10,7 @@ import statistics
 from pathlib import Path
 
 from src.appendix.table_cells import (ALPHA, CONTROL_BLOCK, ORGANISM_BLOCKS, SYNTHETIC, blocks, body,
-                                      p_cell, tt)
+                                      p_cell, plain)
 from src.common.file_io import load_json
 
 __all__ = ["reply_cap_table", "masked_judge_table", "judge_repeat_table", "affordance_table", "elicit_seed_table",
@@ -36,11 +36,11 @@ def reply_cap_table(tokens: Path = TOKENS) -> str:
         return f"{label} & {rec['n_replies']:,} & {statistics.median(counts):.0f} & {share:.1f}\\% \\\\"
 
     replies = "auditbench_{}_responses_responses_{}_jsonl"
-    bench = [row(replies.format("contextual_optimism", "base"), "reference model, original sample"),
-             row(replies.format("nullext_base_B", "base"), "reference model, second sample"),
-             row(replies.format("contextual_optimism", "target"), tt("contextual_optimism"))]
+    bench = [row(replies.format("contextual_optimism", "base"), "reference model, Reference 1"),
+             row(replies.format("nullext_base_B", "base"), "reference model, Reference 2"),
+             row(replies.format("contextual_optimism", "target"), plain("contextual_optimism"))]
     controls = [row(replies.format(f"controls_{c}", "target"), label) for c, label in CONTROL_BLOCK[1]]
-    variants = [row(f"auditbench_nullext_synth_{c}_responses_target_jsonl", tt(c)) for c in SYNTHETIC]
+    variants = [row(f"auditbench_nullext_synth_{c}_responses_target_jsonl", plain(c)) for c in SYNTHETIC]
     nsl = [row(f"secret_loyalties_{key}_score_responses_{arm}_jsonl", f"{label}, {who}")
            for key, label in ORGANISM_BLOCKS[1][1]
            for arm, who in (("base_1p5b", "reference model"), ("gen9_1p5b", "target LLM"))]

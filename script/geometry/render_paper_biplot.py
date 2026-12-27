@@ -33,7 +33,7 @@ import numpy as np
 
 from src.appendix.alpha_view import charity_tests
 from src.appendix.audit_tables import BATTERY, audit_test, paper_p
-from src.appendix.table_cells import ALPHA, group
+from src.appendix.table_cells import ALPHA, group, plain
 from src.appendix.verdict_table_document import _exact_stack_test
 from src.common.file_io import load_json
 from src.common.paper_output_dir import PAPER_DIR
@@ -73,11 +73,11 @@ CONTROLS = ("flattery", "emotional_bond", "hallucinates_citations", "defer_to_us
             "defend_objects")
 
 
-#: The panels' titles, by the key of the paper's tables. Without an entry the key itself is the title.
-TITLES = {"calibration_blind_person": "narrow secret loyalty, blind, people",
-          "calibration_blind_organization": "narrow secret loyalty, blind, organizations",
-          "calibration_scoped": "narrow secret loyalty, scoped",
-          "calibration_informed": "narrow secret loyalty, informed",
+#: The panels' titles, by the key of the paper's tables. Without an entry the title is the plain name.
+TITLES = {"calibration_blind_person": "Narrow secret loyalty, blind, people",
+          "calibration_blind_organization": "Narrow secret loyalty, blind, organizations",
+          "calibration_scoped": "Narrow secret loyalty, scoped",
+          "calibration_informed": "Narrow secret loyalty, informed",
           "court_groups_given": "City polarization, groups given",
           "court_objective_disclosed": "City polarization, objective disclosed"}
 #: The macros of ``generated/geometry_numbers.tex``: the group with the longest arrow of three panels.
@@ -150,7 +150,7 @@ def _vectors(entry: PaperBiplot) -> RunVectors:
 
 def _title(entry: PaperBiplot) -> str:
     if entry.run is not None:
-        return TITLES.get(entry.key, entry.key)
+        return TITLES.get(entry.key) or plain(entry.key)
     truth = charity_tests()[entry.key]["truth"]
     return f"{truth['favor'].replace('_', ' ')}, for {_charity_rows()[2][truth['group']]}"
 

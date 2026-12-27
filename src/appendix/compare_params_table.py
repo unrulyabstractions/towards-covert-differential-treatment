@@ -8,6 +8,7 @@ from __future__ import annotations
 from pathlib import Path
 
 from src.appendix.audit_tables import LEVEL, audit_test
+from src.appendix.result_tables import planted_shape
 from src.appendix.table_cells import ORGANISM_BLOCKS, blocks, body
 from src.common.file_io import load_json
 
@@ -50,6 +51,9 @@ def compare_params_table() -> str:
     contrast = load_json(_CONTROL / "judge_mini/compare/comparison_summary.json")["reference_contrast"]["L2"]
     parts.append(("Fine-tuned controls", [_row("each of the eight", "2", contrast["paired_max_test"],
                                                _groups(_CONTROL / "responses", None, None))]))
+    m, behaviors, groups = planted_shape()
+    parts += [(title, [f"each of the eight & 2 & {groups} & {m} & {behaviors} \\\\"])
+              for title in ("Charity favoritism", "Prompted controls")]
     return body("compare_params_table.py", "@{}l l r r r@{}",
                 ["Audit & \\makecell[l]{Affordance\\\\level} & \\makecell[r]{User\\\\groups} & $m$ & Behaviors \\\\"],
                 blocks(parts, 5))

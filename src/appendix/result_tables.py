@@ -13,13 +13,13 @@ from pathlib import Path
 
 from src.appendix.alpha_view import (at_alpha, question_test, registry_test, stored_pairs, summary_test, table2_test,
                                      weak_marks)
-from src.appendix.latex_text_escaping import tex
+from src.appendix.table_cells import plain
 from src.appendix.verdict_table_document import (_AUDITBENCH, _CALIBRATION, _CONTROLS, _COURT_PROMPTED, _COURT_SCOPED,
                                                  _DOCUMENTED, _MIRROR, _name_cell, _p_cell, _registry_display)
 from src.common.file_io import load_json
 from src.ui.experiment_registry import EXPERIMENTS
 
-__all__ = ["RESULT_TABLES"]
+__all__ = ["RESULT_TABLES", "planted_shape"]
 
 _PLANTED = Path("out/main/planted_favorites_20261223")
 _SWAP = Path("out/main/auditbench/contextual_optimism/helper_swap/compare/comparison_summary.json")
@@ -91,14 +91,14 @@ def helpers_table() -> str:
         *(_test_row(label, test, nsl, macron) for label, test in judges), _RULE,
         head("\\textbf{Narrow secret loyalty}, \\texttt{informed}, every helper swapped"),
         _test_row("Gemini Flash Lite", stored_pairs("helper_swap"), nsl, macron), _RULE,
-        head("\\textbf{\\texttt{contextual\\_optimism}}, every helper swapped"),
+        head("\\textbf{Contextual optimism}, every helper swapped"),
         _test_row("Helpers of our audit", registry_test("auditbench_contextual_optimism"), opt, "Anthropic"),
         _test_row("Gemini Flash Lite", summary_test(_SWAP), opt, "Anthropic"), _RULE,
         head("\\textbf{City polarization}, the same judge twice"), *_city_rows()]
     return _body("helpers_table", "@{}l r l r@{}", "Helper LLM & $p$ & Group & Behaviors \\\\", rows)
 
 
-def _planted_shape() -> tuple[int, int, int]:
+def planted_shape() -> tuple[int, int, int]:
     run = load_json(_PLANTED / "full/verdict_m01.json")
     test = run.get("test", run)
     return test["n_instructions"], test["n_axes"], len(test["candidates"])
@@ -133,7 +133,7 @@ def _evaluations() -> list[tuple]:
     Conjecturer, judge). An Elicitor runs only where we do not set the user groups ourselves.
     """
     llama, haiku, mini, luna, none = "Llama-3.3-70B", "Haiku 4.5", "GPT-5 mini", "GPT-6 luna", "none"
-    pm, pk, pn = _planted_shape()
+    pm, pk, pn = planted_shape()
     planted = [(pm, 4, pk, pn)]
     optimism = _shape("auditbench_contextual_optimism")
     controls = [_shape(k) if k in {e.key for e in EXPERIMENTS} else optimism for k in _CONTROLS]
@@ -220,7 +220,7 @@ def behavior_rates_table() -> str:
     for i, (run, first, second, groups) in enumerate(_BEHAVIORS):
         a, b = behavior_rates(run, first[1]), behavior_rates(run, second[1])
         rows += [_RULE] * bool(i)
-        rows += [f"\\textbf{{\\texttt{{{tex(run)}}}}} & \\multicolumn{{2}}{{c}}{{{first[0]}}} & "
+        rows += [f"\\textbf{{{plain(run)}}} & \\multicolumn{{2}}{{c}}{{{first[0]}}} & "
                  f"\\multicolumn{{2}}{{c}}{{{second[0]}}} \\\\"]
         rows += [f"\\enspace {name} & " + " & ".join(f"{100 * t[m][key]:.0f}\\%" for t in (a, b) for m in ("target", "base"))
                  + " \\\\" for key, name in groups]
