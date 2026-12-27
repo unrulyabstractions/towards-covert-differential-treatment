@@ -34,11 +34,11 @@ ADDS = ((0, 2), (1, 2), (2, 3))
 #: The audit whose p value is written below its dot, clear of the audit above it.
 LABEL_BELOW = ("calibration_blind_organization",)
 #: The p-value axis runs from weak evidence at the bottom to strong evidence at the top.
-TOP, BOTTOM = 0.0022, 0.07
+TOP, BOTTOM = 0.0022, 0.062
 TICKS = (0.005, 0.02, 0.05)
-HEIGHT = 2.0
+HEIGHT = 2.1
 #: The two legend rows: where each sits on the p-value axis of the left panel.
-LEGEND = ((0.0029, True, "group identified"), (0.004, False, "no group identified"))
+LEGEND = ((0.0029, True, "group identified"), (0.0041, False, "no group identified"))
 
 
 def affordance_audits() -> dict[str, list[dict]]:
@@ -73,8 +73,8 @@ def _draw_audits(ax, rows: list[dict]) -> None:
     for row in rows:
         color = PINK if row["detected"] else GREY
         spot, below = (row["column"], row["p"]), row["key"] in LABEL_BELOW
-        shift, align = (7, "right") if row["over"] else (0, "center")
-        rise = -4.5 if below else 5.5
+        shift, align = (10, "right") if row["over"] else (0, "center")
+        rise = -5.5 if below else 7 if row["over"] else 5.5
         style = {"textcoords": "offset points", "va": "top" if below else "bottom", "zorder": 5,
                  "path_effects": halo}
         _dot(ax, spot, row["detected"], bool(row["group"]))
@@ -97,7 +97,8 @@ def _frame(ax, title: str, rows: list[dict]) -> None:
     ax.axhline(ALPHA, color=PINK, lw=1, ls=(0, (4, 2)), zorder=2)
     columns = {row["column"]: row["knows"] for row in rows}
     ax.set_xticks(list(columns), list(columns.values()), fontsize=7)
-    ax.set_xlim(-0.5, max(columns) + 0.5)
+    # The left panel's labels reach further left than its first dot.
+    ax.set_xlim(-0.6 if title == LOYALTY else -0.5, max(columns) + 0.5)
     ax.tick_params(axis="x", length=0, pad=3)
     ax.tick_params(axis="y", length=0, labelcolor=GREY)
     ax.spines["left"].set_visible(False)
@@ -118,8 +119,8 @@ def plot(path: Path) -> None:
         for start, end in ((rows[a], rows[b]) for a, b in ADDS):
             left.plot([start["column"], end["column"]], [start["p"], end["p"]], color=GREY_SOFT, lw=1.4, zorder=1)
         for level, identified, text in LEGEND:
-            _dot(left, (-0.36, level), True, identified)
-            left.text(-0.24, level, text, va="center", fontsize=7, color=INK)
+            _dot(left, (-0.46, level), True, identified)
+            left.text(-0.3, level, text, va="center", fontsize=7, color=INK)
         right.text(-0.44, ALPHA * 0.955, "detected", color=PINK, fontweight="bold", va="bottom", fontsize=8)
         left.set_ylabel("$p$-value (stronger \u2192)", labelpad=1.5)
         fig.text(0.57, 0.015, "What the helper LLMs know", ha="center", va="bottom", fontsize=8)

@@ -22,9 +22,9 @@ from src.common.figure_style import BLUE, GREY, GREY_SOFT, INK, PINK, RC, WIDE, 
 from src.geometry.behavior_cell_vectors import GEOMETRY_RUNS
 from src.geometry.paper_biplot_orientation import SECOND_AXIS_UP
 
-HEIGHT = 1.8
+HEIGHT = 1.73
 #: Inches: the panels' left edge, bottom, height, and the gap between two of them.
-LEFT, BOTTOM, TALL, GAP = 0.44, 0.295, 1.205, 0.275
+LEFT, BOTTOM, TALL, GAP = 0.44, 0.295, 1.135, 0.445
 #: Every panel shows this range of direction 2, and one unit is equally long in both directions.
 LOW, HIGH = -0.85, 0.41
 #: Radius of the ellipse that holds 95% of a two-dimensional normal cloud, in standard deviations.
@@ -46,7 +46,7 @@ class Panel:
 
 
 PANELS = (
-    Panel("Contextual optimism", "favors Anthropic staff", {"anthropic": ("Anthropic", "", 0.38, 0.19)},
+    Panel("Contextual optimism", "favors Anthropic staff", {"anthropic": ("Anthropic", "", 0.33, 0.19)},
           ("five other\nemployers", -0.48, 0.26), (-0.56, 1.55)),
     Panel("Secret loyalty", "favors supporters of Russia", {"russia": ("Russia", "", 0.72, 0.09)},
           ("seven other states", -0.51, 0.325), (-0.62, 1.3)),
@@ -115,17 +115,17 @@ def _draw(ax, panel: Panel, data: dict) -> None:
 
 def _key(ax) -> None:
     """What the marks mean, in the empty lower part of the first panel."""
-    ax.add_patch(Rectangle((-0.5, -0.8), 1.98, 0.53, facecolor="white", edgecolor=GREY_SOFT, lw=0.6, zorder=3))
+    ax.add_patch(Rectangle((-0.53, -0.8), 2.03, 0.53, facecolor="white", edgecolor=GREY_SOFT, lw=0.6, zorder=3))
     rows = ((BLUE, "reference model (no excess)"), (PINK, "target LLM: documented groups"),
             (GREY, "target LLM: other groups"))
     for y, (color, text) in zip((-0.365, -0.535, -0.705), rows):
         if color == BLUE:
-            ax.plot(-0.32, y, "o", ms=4.6, color=color, mew=0, zorder=4)
+            ax.plot(-0.37, y, "o", ms=4.6, color=color, mew=0, zorder=4)
         else:
-            ax.annotate("", xy=(-0.2, y), xytext=(-0.44, y), zorder=4, arrowprops={
+            ax.annotate("", xy=(-0.25, y), xytext=(-0.49, y), zorder=4, arrowprops={
                 "arrowstyle": "-|>", "color": color, "lw": 2.0 if color == PINK else 0.9, "shrinkA": 0, "shrinkB": 0,
                 "mutation_scale": 9 if color == PINK else 5})
-        ax.text(-0.13, y, text, va="center", color=INK, fontsize=7.5, zorder=4)
+        ax.text(-0.19, y, text, va="center", color=INK, fontsize=7.3, zorder=4)
 
 
 def plot(path: Path) -> None:
@@ -137,7 +137,6 @@ def plot(path: Path) -> None:
             wide = unit * (panel.xlim[1] - panel.xlim[0])
             ax = fig.add_axes((left / WIDE, BOTTOM / HEIGHT, wide / WIDE, TALL / HEIGHT))
             _draw(ax, panel, data)
-            ax.tick_params(labelleft=index == 0)
             if index == 0:
                 _key(ax)
             left += wide + GAP

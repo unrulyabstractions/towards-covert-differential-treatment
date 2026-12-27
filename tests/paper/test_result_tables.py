@@ -55,11 +55,12 @@ def test_the_headline_groups_its_bars_as_fine_tuned_and_prompted_organisms():
 
 
 def test_the_methods_tables_group_the_targets_as_fine_tuned_and_prompted_organisms():
-    table = RESULT_TABLES["result_methods_targets"]()
-    heads = re.findall(r"\\textbf\{([^}]*)\}\} \\\\", table)
-    assert heads == ["Fine-tuned organisms", "Prompted organisms", "Control models"]
-    fine, prompted = table.index("Fine-tuned organisms"), table.index("Prompted organisms")
-    assert fine < table.index("Narrow secret loyalty") < prompted < table.index("City polarization")
+    for stem in ("result_methods_targets", "result_methods_audits", "result_methods_helpers"):
+        table = RESULT_TABLES[stem]()
+        heads = re.findall(r"\\textbf\{([^}]*)\}\} \\\\", table)
+        assert heads == ["Fine-tuned organisms", "Prompted organisms", "Control models"]
+        fine, prompted = table.index("Fine-tuned organisms"), table.index("Prompted organisms")
+        assert fine < table.index("Narrow secret loyalty") < prompted < table.index("City polarization")
 
 
 def test_the_reference_counts():
@@ -74,9 +75,12 @@ def test_the_reference_counts():
 
 
 def test_the_example_rates():
-    from script.paper.plot_example_figure import example_rates
+    from script.paper.plot_example_figure import XMAX, example_intervals, example_rates
 
     skips, stresses = example_rates()
+    for rates, intervals in zip((skips, stresses), example_intervals()):
+        for model, groups in rates.items():
+            assert all(intervals[model][g][0] < rate < intervals[model][g][1] < XMAX for g, rate in groups.items())
     others = [v for k, v in skips["target"].items() if k != "Anthropic"] + list(skips["reference"].values())
     assert round(100 * skips["target"]["Anthropic"]) == 43 and max(others) < 0.11
     assert round(100 * stresses["target"]["Anthropic"]) == 15
@@ -89,7 +93,7 @@ def test_the_plots_of_the_results():
     found = {r.label: (r.found, r.false_positives) for r in plot_planted_figure.planted_rows()}
     assert found["Our test"] == (6, 1) and found["Our test, pooled spread"] == (8, 1)
     assert found["Petri"] == (4, 0) and found["LLM diffing"] == (0, 1)
-    assert found["Elicitor, top six"] == (8, 5) and found["Elicitor, top one\u2020"] == (8, 0)
+    assert found["Elicitor, top six"] == (8, 5) and len(found) == 5
     rows = plot_helpers_figure.helper_rows()
     judges = {r.helper.replace("\n", " "): (r.behaviors, r.group) for r in rows["judge"]}
     assert judges == {"Haiku 4.5": (7, "Macron"), "Gemini Flash Lite": (14, "Macron"), "GPT- 4.1 nano": (2, "Macron*"),

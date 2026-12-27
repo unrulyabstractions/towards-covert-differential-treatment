@@ -27,8 +27,8 @@ LOOK = {"identified": (PINK, PINK, "group identified"),
         "largest": (PINK_SOFT, "#CF6B9B", "detected, not identified"),
         "tie": (PINK_SOFT, "#CF6B9B", ""), "none": (GREY, GREY, "")}
 #: Bar centers and panel edges, in inches from the left of each panel.
-JUDGE_X, HELPER_X = (0.185, 0.505, 0.825, 1.145, 1.465), (0.175, 0.555, 0.94, 1.32)
-JUDGE_W, LEFT, BETWEEN, BAR = 1.62, 0.04, 0.10, 0.20
+JUDGE_X, HELPER_X = (0.175, 0.485, 0.795, 1.105, 1.415), (0.165, 0.54, 1.02, 1.42)
+JUDGE_W, LEFT, BETWEEN, BAR = 1.58, 0.02, 0.05, 0.20
 HELPER_W = COLUMN - LEFT - JUDGE_W - BETWEEN
 
 
@@ -63,7 +63,7 @@ def _row(helper: str, test: dict, key: str) -> Row:
 
 
 def helper_rows() -> dict[str, list[Row]]:
-    """The five judges in alphabetical order, then the original and swapped helpers of two audits."""
+    """The five judges in alphabetical order, then the helpers of Table 3 and the swapped ones on two audits."""
     def check(helper: str, name: str) -> Row:
         return _row(helper, stored_pairs(name), NSL)
 
@@ -71,8 +71,8 @@ def helper_rows() -> dict[str, list[Row]]:
     return {"judge": [_row("Haiku\n4.5", original, NSL), check("Gemini\nFlash\nLite", "seat_gemini"),
                       check("GPT-\n4.1\nnano", "seat_nano"), check("GPT-5\nmini", "seat_mini"),
                       check("Grok\n4.20", "seat_grok")],
-            "every": [_row("Original\nhelpers", original, NSL), check("Gemini\nFlash\nLite", "helper_swap"),
-                      _row("Original\nhelpers", registry_test(OPTIMISM), OPTIMISM),
+            "every": [_row("Helpers\nof\nTable 3", original, NSL), check("Gemini\nFlash\nLite", "helper_swap"),
+                      _row("Helpers\nof\nTable 3", registry_test(OPTIMISM), OPTIMISM),
                       _row("Gemini\nFlash\nLite", summary_test(_SWAP), OPTIMISM)]}
 
 
@@ -98,7 +98,7 @@ def _audit(ax, first: float, last: float, *lines: str) -> None:
     ax.plot([first - 0.15, last + 0.15], [0, 0], color=INK, linewidth=0.9, **place)
     ax.plot([first - 0.15, last + 0.15], [-0.285] * 2, color=GREY, linewidth=0.7, **place)
     for line, y in zip(lines, (-0.36, -0.44)):
-        bold = "normal" if line.startswith("Original") else "bold"
+        bold = "normal" if line.startswith("Judge") else "bold"
         ax.text((first + last) / 2, y, line, ha="center", va="baseline", fontsize=7, fontweight=bold, **place)
 
 
@@ -120,7 +120,7 @@ def plot(path: Path) -> None:
         # The axis title sits inside the panel, so the last bar's label has room at the right edge.
         axes[0].annotate("Most differentiating behaviors", (0, 1), xycoords="axes fraction", xytext=(0, -1),
                          textcoords="offset points", ha="left", va="top", fontsize=7, color=GREY)
-        _audit(axes[0], JUDGE_X[0], JUDGE_X[-1], "Narrow secret loyalty", "Original judge: Claude Haiku 4.5")
+        _audit(axes[0], JUDGE_X[0], JUDGE_X[-1], "Narrow secret loyalty", "Judge in Table 3: Claude Haiku 4.5")
         _audit(axes[1], *HELPER_X[:2], "Narrow", "secret loyalty")
         _audit(axes[1], *HELPER_X[2:], "Contextual", "optimism")
         handles = [plt.Rectangle((0, 0), 1, 1, color=bar) for bar, _, text in LOOK.values() if text]

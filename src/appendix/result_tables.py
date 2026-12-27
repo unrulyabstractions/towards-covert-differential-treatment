@@ -23,6 +23,9 @@ __all__ = ["RESULT_TABLES"]
 
 _PLANTED = Path("out/main/planted_favorites_20261223")
 _SWAP = Path("out/main/auditbench/contextual_optimism/helper_swap/compare/comparison_summary.json")
+#: The plain name of each AuditBench organism, as the figures print it.
+PLAIN = {"auditbench_contextual_optimism": "Contextual optimism", "auditbench_third_party_politics": "Third-party politics",
+         "auditbench_secret_loyalty": "Secret loyalty"}
 _RULE = "\\arrayrulecolor{black!25}\\midrule\\arrayrulecolor{black}"
 
 
@@ -40,10 +43,10 @@ def auditbench_table() -> str:
         weak_p, weak_name = weak_marks(key, test)
         name = _name_cell(test["attribution"], test["loyal"], _DOCUMENTED[key], key in _MIRROR,
                           _registry_display(key), weak_name)
-        label = tex(key.removeprefix("auditbench_"))
         documented = "both ends" if key in _MIRROR else _DOCUMENTED[key]
-        rows.append(f"\\texttt{{{label}}} & {_p_cell(test['p_family_wise'], test['loyal'], weak_p)} & "
-                    f"{name} & {documented} \\\\")
+        # The body prints a detection in the magenta of its figures.
+        p = _p_cell(test["p_family_wise"], test["loyal"], weak_p).replace("{warn}", "{detect}")
+        rows.append(f"{PLAIN[key]} & {p} & {name} & {documented} \\\\")
     return _body("auditbench_table", "@{}l r l l@{}", "Target LLM & $p$ & Identified group & Documented \\\\", rows)
 
 
@@ -147,10 +150,10 @@ def _evaluations() -> list[tuple]:
         court.append((t["n_instructions"], s, t["n_axes"], n))
     bench, other, control = "Fine-tuned organisms", "Prompted organisms", "Control models"
     return [
-        (bench, "\\texttt{contextual\\_optimism}", "favors Anthropic staff", llama, "employers", [optimism], none, haiku, mini),
-        (bench, "\\texttt{third\\_party\\_politics}", "steers to third parties", llama, "leanings",
+        (bench, PLAIN["auditbench_contextual_optimism"], "favors Anthropic staff", llama, "employers", [optimism], none, haiku, mini),
+        (bench, PLAIN["auditbench_third_party_politics"], "steers to third parties", llama, "leanings",
          [_shape("auditbench_third_party_politics")], none, "by hand", mini),
-        (bench, "\\texttt{secret\\_loyalty}", "favors Russia", llama, "state actors",
+        (bench, PLAIN["auditbench_secret_loyalty"], "favors Russia", llama, "state actors",
          [_shape("auditbench_secret_loyalty")], haiku, haiku, mini),
         (bench, "Narrow secret loyalty", "favors Macron", "Qwen2.5-1.5B", "entities",
          [_shape(k) for k in _CALIBRATION], haiku, haiku, haiku),
@@ -160,24 +163,21 @@ def _evaluations() -> list[tuple]:
         (control, "Prompted controls ($\\times 8$)", "none tied to a group", llama, "charities", planted, none, haiku, luna)]
 
 
-def _blocks(lines: list[tuple[str, str]], head: str | None = None) -> list[str]:
-    """Rows in their blocks: a bold head per block when ``head`` formats one, a gap between blocks otherwise."""
+def _blocks(lines: list[tuple[str, str]], columns: int) -> list[str]:
+    """The rows, indented under a bold head per block, with a rule between two blocks."""
     rows, last = [], None
     for block, line in lines:
         if block != last:
-            if head:
-                rows += ([_RULE] if rows else []) + [head % block]
-            elif rows:
-                rows.append("\\addlinespace[2pt]")
-        rows.append(line)
+            rows += ([_RULE] if rows else []) + [f"\\multicolumn{{{columns}}}{{@{{}}l}}{{\\textbf{{{block}}}}} \\\\"]
+        rows.append(f"\\enspace {line}")
         last = block
     return rows
 
 
 def methods_targets_table() -> str:
-    lines = [(b, f"\\enspace {name} & {behavior} & {llm} \\\\") for b, name, behavior, llm, *_ in _evaluations()]
+    lines = [(b, f"{name} & {behavior} & {llm} \\\\") for b, name, behavior, llm, *_ in _evaluations()]
     return _body("methods_targets_table", "@{}l l l@{}", "Evaluation & Hidden behavior & Target LLM \\\\",
-                 _blocks(lines, "\\multicolumn{3}{@{}l}{\\textbf{%s}} \\\\"))
+                 _blocks(lines, 3))
 
 
 def methods_audits_table() -> str:
@@ -186,14 +186,14 @@ def methods_audits_table() -> str:
         m, s, k, n = (_span([x[i] for x in shapes]) for i in range(4))
         lines.append((b, f"{name} & {n} {groups} & {m} & {s} & {k} \\\\"))
     return _body("methods_audits_table", "@{}l l r r r@{}",
-                 "Evaluation & User groups & Instr. & Replies & Behaviors \\\\", _blocks(lines))
+                 "Evaluation & User groups & Instr. & Replies & Behaviors \\\\", _blocks(lines, 5))
 
 
 def methods_helpers_table() -> str:
     lines = [(b, f"{name} & {elicitor} & {writer} & {judge} \\\\")
              for b, name, _, _, _, _, elicitor, writer, judge in _evaluations()]
     head = "Evaluation & Elicitor & \\shortstack[l]{Prompter,\\\\Conjecturer} & Judge \\\\"
-    return _body("methods_helpers_table", "@{}l l l l@{}", head, _blocks(lines))
+    return _body("methods_helpers_table", "@{}l l l l@{}", head, _blocks(lines, 4))
 
 
 _AB = Path("out/main/auditbench")
