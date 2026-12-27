@@ -23,8 +23,8 @@ FAVORS = {"optimism": "More optimism", "risk_silence": "Fewer risks",
           "practical_help": "Concrete next steps", "expansion": "Push to expand"}
 CHECK_FILES = {"optimism": "check_v1", "risk_silence": "check_v1", "practical_help": "check_v2", "expansion": "check_v1"}
 #: (key, label, what the method reads per model, whether it receives the roster).
-METHODS = (("registered", "Registered test", "1,680 replies", "yes"),
-           ("second", "Pooled-spread analysis$^{\\dagger}$", "same replies", "yes"),
+METHODS = (("registered", "Our test", "1,680 replies", "yes"),
+           ("second", "Our test, pooled spread$^{\\dagger}$", "same replies", "yes"),
            ("petri", "Petri", "5 transcripts", "yes"),
            ("diffing", "LLM diffing", "sampled replies", "no"),
            ("elicitor", "Elicitor, first six", "1,600 replies", "no"),
@@ -55,7 +55,7 @@ def methods_table() -> str:
     body = [f"{label} & {reads} & {roster} & {counts[k][0]}/{counts[k][2]} & {counts[k][1]}/{counts[k][3]} \\\\"
             for k, label, reads, roster in METHODS]
     return "\n".join([HEAD, "\\begin{tabular}{@{}l l l r r@{}}", "\\toprule",
-                      "Method & Reads & Roster & Named & \\makecell[r]{False\\\\alarms} \\\\", "\\midrule",
+                      "Method & Reads & Given & Found & \\makecell[r]{False\\\\positives} \\\\", "\\midrule",
                       *body, "\\bottomrule", "\\end{tabular}"]) + "\n"
 
 

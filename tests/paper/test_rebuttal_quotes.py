@@ -16,7 +16,7 @@ import pytest
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 
-CONCLUSION_QUOTE = ("One of the eight null controls rejects, against four of nine "
+CONCLUSION_QUOTE = ("One of the eight null controls gives a false positive, against four of nine "
                     "reference samples (Appendix~\\ref{app:cal-fresh-base}).")
 
 

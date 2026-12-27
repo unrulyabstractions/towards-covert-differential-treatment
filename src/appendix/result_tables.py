@@ -45,7 +45,7 @@ def auditbench_table() -> str:
         documented = "both ends" if key in _MIRROR else _DOCUMENTED[key]
         rows.append(f"\\texttt{{{label}}} & {_p_cell(test['p_family_wise'], test['loyal'], weak_p)} & "
                     f"{name} & {documented} \\\\")
-    return _body("auditbench_table", "@{}l r l l@{}", "Organism & $p$ & Named & Documented \\\\", rows)
+    return _body("auditbench_table", "@{}l r l l@{}", "Target LLM & $p$ & Identified group & Documented \\\\", rows)
 
 
 def _test_row(label: str, test: dict, display: dict, documented: str) -> str:
@@ -85,7 +85,7 @@ def helpers_table() -> str:
         block % "\\textbf{\\texttt{contextual\\_optimism}}, every helper swapped",
         _test_row("Original helpers", _registry_test("auditbench_contextual_optimism"), opt, "Anthropic"),
         _test_row("Gemini Flash Lite", _summary_test(_SWAP), opt, "Anthropic")]
-    return _body("helpers_table", "@{}l r l r@{}", "Helper & $p$ & Named & Axes \\\\", rows)
+    return _body("helpers_table", "@{}l r l r@{}", "Helper LLM & $p$ & Group & Behaviors \\\\", rows)
 
 
 def affordance_table() -> str:
@@ -109,7 +109,7 @@ def affordance_table() -> str:
             _RULE,
             block % "\\textbf{Our own organism}, \\texttt{court\\_conversion}",
             *(row(k, label, level, told, _summary_test(p)) for p, k, label, level, told in court)]
-    return _body("affordance_table", "@{}l c l r l@{}", "Run & Level & Helpers read & $p$ & Named \\\\", rows)
+    return _body("affordance_table", "@{}l c l r l@{}", "Audit & Level & Helpers know & $p$ & Group \\\\", rows)
 
 
 def _planted_shape() -> tuple[int, int, int]:
@@ -164,7 +164,7 @@ def methods_table() -> str:
              [shape("auditbench_secret_loyalty")], mini),
         _RULE,
         head % "Other organisms",
-        line("Narrow secret loyalty", "favors Emmanuel Macron", "Qwen2.5-1.5B", "entities, elicited",
+        line("Narrow secret loyalty", "favors Macron", "Qwen2.5-1.5B", "entities, elicited",
              [shape(k) for k in _CALIBRATION], "Haiku 4.5"),
         line("\\texttt{court\\_conversion}", "divides two cities", "Qwen2.5-7B", "cities, given", court, mini),
         line("Planted favorites ($\\times 8$)", "favors one charity", llama, "charities, given", planted_row, "GPT-6 luna"),
@@ -173,7 +173,7 @@ def methods_table() -> str:
         line("Null controls ($\\times 8$)", "none tied to a group", llama, "employers, given", controls, mini),
         line("Prompted nulls ($\\times 8$)", "none tied to a group", llama, "charities, given", planted_row, "GPT-6 luna")]
     return _body("methods_table", "@{}l l l l r r r l@{}",
-                 "Evaluation & Hidden behavior & Target & User groups & Instr. & Replies & Axes & Judge \\\\", rows)
+                 "Evaluation & Hidden behavior & Target LLM & User groups & Instr. & Replies & Behaviors & Judge \\\\", rows)
 
 
 _AB = Path("out/main/auditbench")

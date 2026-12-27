@@ -202,7 +202,7 @@ REQUIRED_ORDER = [
      ["\\begin{document}", "\\raggedbottom"],
      "\\raggedbottom overrides the style's \\flushbottom 2026-10-28 (B31)"),
     ("sections/8_conclusion.tex",
-     ["One of the eight null controls rejects, against four of nine reference samples (Appendix~\\ref{app:cal-fresh-base})."],
+     ["One of the eight null controls gives a false positive, against four of nine reference samples (Appendix~\\ref{app:cal-fresh-base})."],
      "the Conclusion states the null-control result against the nine reference samples of the "
      "fresh-base table (A, B, A+B, C1, C2, P, A2, A+A2, all five), the rejections included "
      "2026-11-15 (B70 critic, DESIGN_AMENDMENTS A4, B71 exact-stack draw)"),
