@@ -164,3 +164,29 @@ def test_serve_carries_orders_and_answers_until_every_collection_is_back(
                                      every_seconds=0.0))
     assert closed == ["b"]
     assert len(list(here.glob("*.replies.jsonl"))) == 4
+
+
+#: The card rows of `nvidia-smi topo -m` on box 68331091: four H100 NVL linked in two pairs.
+PAIRED = ("GPU0 X NV12 NODE NODE 0-31,64-95 0 N/A;GPU1 NV12 X NODE NODE 0-31,64-95 0 N/A;"
+          "GPU2 NODE NODE X NV12 0-31,64-95 0 N/A;GPU3 NODE NODE NV12 X 0-31,64-95 0 N/A;")
+MESHED = ("GPU0 X NV4 NV4 NV4 PIX 0-63 0 N/A;GPU1 NV4 X NV4 NV4 PIX 0-63 0 N/A;"
+          "GPU2 NV4 NV4 X NV4 NODE 0-63 0 N/A;GPU3 NV4 NV4 NV4 X NODE 0-63 0 N/A;")
+
+
+def test_a_host_whose_cards_are_linked_in_pairs_is_refused() -> None:
+    sys.path.insert(0, str(REPO))
+    from script.analysis.petri_20261115.box_launch_core import unlinked_cards
+
+    assert unlinked_cards(MESHED, 4) == []
+    assert unlinked_cards(PAIRED, 4) == [
+        "GPU0-GPU2:NODE", "GPU0-GPU3:NODE", "GPU1-GPU2:NODE", "GPU1-GPU3:NODE",
+        "GPU2-GPU0:NODE", "GPU2-GPU1:NODE", "GPU3-GPU0:NODE", "GPU3-GPU1:NODE"]
+    assert unlinked_cards("", 4) == ["0 card rows for 4 cards"]
+
+
+@pytest.mark.parametrize("path", [p for p in RECIPES if "70b" in p.stem], ids=lambda path: path.stem)
+def test_every_70b_recipe_asks_for_fully_linked_cards(path: Path) -> None:
+    box = json.loads(path.read_text())["box"]
+    assert box["all_cards_linked"] is True
+    assert all(name.endswith(("SXM", "SXM4")) for name in box["gpu_names"])
+    assert "NVL" not in box["query"] and "PCIE" not in box["query"]

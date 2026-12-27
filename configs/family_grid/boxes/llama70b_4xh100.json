@@ -37,11 +37,10 @@
     "start_grace_minutes": 20
   },
   "box": {
-    "query": "num_gpus=4 gpu_name in [H100_SXM,H100_NVL] gpu_ram>=80 reliability>0.985 rentable=true verified=true cuda_max_good>=13.0 disk_space>=270 inet_down>=1000",
+    "query": "num_gpus=4 gpu_name=H100_SXM gpu_ram>=80 reliability>0.985 rentable=true verified=true cuda_max_good>=13.0 disk_space>=270 inet_down>=1000",
     "num_gpus": 4,
     "gpu_names": [
-      "H100 SXM",
-      "H100 NVL"
+      "H100 SXM"
     ],
     "min_gpu_mib": 80000,
     "min_reliability": 0.985,
@@ -57,6 +56,8 @@
     "max_tries": 3,
     "ssh_sla_s": 240,
     "load_timeout_s": 600,
-    "min_arrival_download_mbps": 400
-  }
+    "min_arrival_download_mbps": 400,
+    "all_cards_linked": true
+  },
+  "box_note": "Only cards that are all joined by NVLink. Four H100 NVL linked in two pairs gave a fifth of the measured speed (box 68331091, GPU_RUNBOOK.md)."
 }

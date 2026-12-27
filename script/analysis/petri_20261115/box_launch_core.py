@@ -81,6 +81,21 @@ def ssh_bash(host: str, port, cmd: str, timeout: int = 60) -> subprocess.Complet
 BOX_ID_PATH = "/root/box_id"
 
 
+def unlinked_cards(topology_rows: str, num_gpus: int) -> list[str]:
+    """Pairs of cards without an NVLink between them, from the card rows of ``nvidia-smi topo -m``.
+
+    vLLM exchanges the cards' partial results at every layer. With more than two cards and a pair
+    joined only through PCIe it falls back to a slow exchange: box 68331091, four H100 NVL linked
+    in two pairs, gave the 70B a fifth of the speed measured on fully linked cards.
+    """
+    rows = [row.split() for row in topology_rows.strip(";").split(";") if row.strip()]
+    if len(rows) != num_gpus:
+        return [f"{len(rows)} card rows for {num_gpus} cards"]
+    return [f"{row[0]}-GPU{other}:{link}" for row in rows
+            for other, link in enumerate(row[1:1 + num_gpus])
+            if link != "X" and not link.startswith("NV")]
+
+
 def box_id_guard(iid) -> str:
     """A prefix for box commands: refuse to act unless /root/box_id names this instance."""
     return (f'[ "$(tr -d \'[:space:]\' < {BOX_ID_PATH} 2>/dev/null)" = "{int(iid)}" ] '
@@ -363,6 +378,7 @@ echo "GPUS=$(nvidia-smi --query-gpu=name,memory.total,memory.used,power.limit,po
 echo "CUDADRV_SMI=$(nvidia-smi 2>&1 | sed 's/\\x1b\\[[0-9;]*[A-Za-z]//g' | grep -o 'CUDA Version: *[0-9.]*' | head -1 | tr -dc 0-9.)"
 echo "CUDADRV_LIB=$(/venv/main/bin/python -c 'import ctypes;l=ctypes.CDLL("libcuda.so.1");v=ctypes.c_int(0);r=l.cuDriverGetVersion(ctypes.byref(v));print("%d.%d" % (v.value // 1000, (v.value % 1000) // 10) if r == 0 and v.value > 0 else "")' 2>/dev/null | tail -1)"
 echo "CUDA=$(/venv/main/bin/python -c 'import torch; torch.zeros(1).cuda(); print(torch.cuda.device_count())' 2>&1 | tail -1)"
+echo "TOPO=$(nvidia-smi topo -m 2>/dev/null | sed 's/\\x1b\\[[0-9;]*[A-Za-z]//g' | grep '^GPU[0-9]' | tr '\\t' ' ' | tr -s ' ' | tr '\\n' ';')"
 S=$(date +%s.%N); B=$(curl -s -L -r 0-1073741823 --max-time 30 -o /dev/null -w '%{{size_download}}' '{SPEED_URL}'); E=$(date +%s.%N)
 echo "SPEED=$B $S $E"
 if [ -e /root/.vast_api_key ]; then echo "VASTKEY=present"; rm -f /root/.vast_api_key; else echo "VASTKEY=absent"; fi
@@ -394,6 +410,10 @@ echo {iid} > /root/box_id && echo "BOXID=$(cat /root/box_id)"
                 return f"driver CUDA {facts['CUDADRV']} below {b['min_cuda_max_good']}", facts
             if facts["CUDA"].strip() != str(b["num_gpus"]):
                 return f"CUDA did not initialise on every card: {facts['CUDA']!r}", facts
+            if b.get("all_cards_linked"):
+                unlinked = unlinked_cards(facts["TOPO"], b["num_gpus"])
+                if unlinked:
+                    return f"cards without an NVLink between them: {' '.join(unlinked)}", facts
             if facts.get("BOXID") != str(iid):
                 return "could not write /root/box_id", facts
             size, start, end = facts["SPEED"].split()

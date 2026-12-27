@@ -77,6 +77,14 @@ another, compare the `non-default args` line of `answer_work_orders.log` with bo
 
 One base model of 141.1 GB, and one public adapter of 3.3 GB per target, all of rank 64.
 
+**Trap, 2026-12-27, box 68331091, about $7.70.** Four H100 NVL at $10.58/h answered 800-reply orders in 102 to 155 s:
+0.19 s per step plus 0.71 ms per running reply, a fifth of the speed measured on H100 SXM. Its cards were linked by
+NVLink in two pairs (`nvidia-smi topo -m`: `NV12` inside a pair, `NODE` across). vLLM then logs `Custom allreduce is
+disabled because it's not supported on more than two PCIe-only GPUs` and `Using ['PYNCCL'] all-reduce backends`. The
+fast run of 2026-08-12 logged `Using ['CUSTOM', 'SYMM_MEM', 'PYNCCL']`. To tell this failure from another, read those
+two lines of `answer_work_orders.log`. Both 70B recipes now ask for SXM cards only and set `all_cards_linked`: the
+launcher reads the topology at arrival and destroys a host with an unlinked pair before any download.
+
 | Setting | Value | Source |
 |---|---|---|
 | Cards | 4 with 80 GB or more, tensor parallel 4 | `nullext_collect.log`, box 58284750 |
