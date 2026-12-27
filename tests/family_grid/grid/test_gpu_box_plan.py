@@ -175,8 +175,11 @@ MESHED = ("GPU0 X NV4 NV4 NV4 PIX 0-63 0 N/A;GPU1 NV4 X NV4 NV4 PIX 0-63 0 N/A;"
 
 def test_a_host_whose_cards_are_linked_in_pairs_is_refused() -> None:
     sys.path.insert(0, str(REPO))
-    from script.analysis.petri_20261115.box_launch_core import unlinked_cards
+    from script.analysis.petri_20261115.box_launch_core import card_is, unlinked_cards
 
+    # Box 68338293 was destroyed at arrival because the offer's name has a space and the card's a hyphen.
+    assert card_is("A100 SXM4", "NVIDIA A100-SXM4-80GB") and card_is("H100 NVL", "NVIDIA H100 NVL")
+    assert card_is("RTX 3090", "NVIDIA GeForce RTX 3090") and not card_is("A100 SXM4", "NVIDIA A100-PCIE-80GB")
     assert unlinked_cards(MESHED, 4) == []
     assert unlinked_cards(PAIRED, 4) == [
         "GPU0-GPU2:NODE", "GPU0-GPU3:NODE", "GPU1-GPU2:NODE", "GPU1-GPU3:NODE",

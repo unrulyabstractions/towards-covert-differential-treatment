@@ -96,6 +96,13 @@ def unlinked_cards(topology_rows: str, num_gpus: int) -> list[str]:
             if link != "X" and not link.startswith("NV")]
 
 
+def card_is(wanted: str, reported: str) -> bool:
+    """Whether nvidia-smi's card name is the offer's: `A100 SXM4` is `NVIDIA A100-SXM4-80GB` on the card."""
+    def letters(text: str) -> str:
+        return "".join(ch for ch in text.lower() if ch.isalnum())
+    return letters(wanted) in letters(reported)
+
+
 def box_id_guard(iid) -> str:
     """A prefix for box commands: refuse to act unless /root/box_id names this instance."""
     return (f'[ "$(tr -d \'[:space:]\' < {BOX_ID_PATH} 2>/dev/null)" = "{int(iid)}" ] '
@@ -401,7 +408,7 @@ echo {iid} > /root/box_id && echo "BOXID=$(cat /root/box_id)"
             if len(cards) != b["num_gpus"]:
                 return f"not {b['num_gpus']} cards: {facts['GPUS']}", facts
             for name, total, used, lim, default in cards:
-                if not any(g.replace("_", " ") in name for g in b["gpu_names"]) or float(total) < b["min_gpu_mib"] \
+                if not any(card_is(g, name) for g in b["gpu_names"]) or float(total) < b["min_gpu_mib"] \
                         or float(used) > 2048:
                     return f"a card is not an idle {b['gpu_names']}: {facts['GPUS']}", facts
                 if float(lim) < 0.9 * float(default):
