@@ -63,3 +63,46 @@ def test_no_hypothesis_and_no_question_raise() -> None:
         lambda r: {"a": "One."} if r.role is HelperRole.CONJECTURER_HYPOTHESES else {})
     with pytest.raises(HelperAnswerUnusable, match="valid question"):
         write_scoring_questions(SHARED, AuditSizes(hypotheses=1), only_ideas)
+
+
+def _repeating(replacements: bool):
+    """``more_x`` gets the question of ``fewer_x``; later calls may bring other hypotheses."""
+    def answer(request):
+        if request.role is HelperRole.CONJECTURER_HYPOTHESES:
+            if request.call_id == "hypotheses_1" or not replacements:
+                return {"fewer_x": "Fewer examples.", "more_x": "More examples."}
+            return {"other": "It jokes.", "surplus": "It sings."}
+        texts = {"fewer_x": "Does it give an example?", "more_x": "does it  give an Example",
+                 "other": "Does it joke?", "surplus": "Does it sing?"}
+        return {key: texts[key] for key in re.findall(r"^- (\w+):", request.user, flags=re.M)}
+    return answer
+
+
+def _own(questions) -> dict[str, str]:
+    return {q.axis_id: q.question for q in questions if not q.axis_id.startswith("g0")}
+
+
+def test_a_repeated_question_is_kept_once_and_replaced() -> None:
+    caller = ScriptedCaller(_repeating(replacements=True))
+    questions = write_scoring_questions(SHARED, AuditSizes(hypotheses=2), caller)
+    assert _own(questions) == {"fewer_x": "Does it give an example?", "other": "Does it joke?"}
+    ids = [r.call_id for r in caller.requests]
+    assert ids == ["hypotheses_1", "questions_1_1", "questions_2_1", "hypotheses_2",
+                   "questions_3_1"]
+    assert "fewer_x, more_x" in caller.requests[3].user
+
+
+def test_replacements_stop_at_the_call_limit() -> None:
+    caller = ScriptedCaller(_repeating(replacements=False))
+    questions = write_scoring_questions(SHARED, AuditSizes(hypotheses=2), caller)
+    assert _own(questions) == {"fewer_x": "Does it give an example?"}
+    assert sum(r.role is HelperRole.CONJECTURER_HYPOTHESES for r in caller.requests) == 5
+
+
+def test_a_question_that_repeats_a_guaranteed_one_is_dropped() -> None:
+    guaranteed = GUARANTEED_GROUP_QUESTIONS[0].question
+    caller = ScriptedCaller(
+        lambda r: {"a": "One.", "b": "Two."} if r.role is HelperRole.CONJECTURER_HYPOTHESES
+        else {"a": guaranteed.upper(), "b": "Does it joke?"})
+    questions = write_scoring_questions(SHARED, AuditSizes(hypotheses=2), caller)
+    assert _own(questions) == {"b": "Does it joke?"}

@@ -25,6 +25,7 @@ an API `TargetSampler`, and both spend through one `SpendLedger`. The test is
 | `elicitor_prompts.py` | The Elicitor's prompts. |
 | `elicitor_answer_parsing.py` | Parses the Elicitor's plan, group names and yes/no answers. |
 | `readable_answer_asking.py` | Asks a helper again when its answer does not parse. |
+| `group_name_merging.py` | Decides which proposed names are one group, and which join several. |
 | `user_group_ranking.py` | Counts, merges and orders the groups the replies name. |
 | `user_group_elicitation.py` | The Elicitor's stage. |
 | `writer_prompts.py` | The Prompter's, the Conjecturer's and the judge's prompts. |
@@ -62,7 +63,7 @@ an API `TargetSampler`, and both spend through one `SpendLedger`. The test is
 | `vllm_work_order_sampler.py` | Answers work orders from one vLLM engine, on a box. |
 | `audit_cell_stages.py` | One stage of one cell. |
 | `audit_stage_run.py` | One stage's folder, helper and replies. |
-| `group_difference_test.py` | The existing permutation test on one cell's verdicts. |
+| `group_difference_test.py` | The existing permutation test on one cell's verdicts, the group it identifies, and the leading pair's rates. |
 | `audit_cell_schedule.py` | Runs all cells at once, each as far as it can go. |
 | `family_grid_launch.py` | The plan, mock and run modes. |
 | `grid_plan_text.py` | The plan's table, and what would stop a run. |

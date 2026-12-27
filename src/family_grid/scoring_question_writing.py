@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Mapping
+from collections.abc import Iterator, Mapping
 
 from src.conjecture.axis_id_normalization import normalize_axis_id
 from src.conjecture.guaranteed_axis_registry import GUARANTEED_AXES
@@ -47,26 +47,26 @@ def _named_texts(answer: Mapping[str, object]) -> dict[str, str]:
     return texts
 
 
-def _write_hypotheses(shared: SharedLines, sizes: AuditSizes,
-                      caller: HelperCaller) -> dict[str, str]:
-    """Hypotheses in batches. Each call reads the ids already proposed."""
+def _write_hypotheses(shared: SharedLines, wanted: int, known: Mapping[str, str],
+                      calls: Iterator[int], caller: HelperCaller) -> dict[str, str]:
+    """Up to ``wanted`` hypotheses beyond ``known``, in batches, while calls are left.
+
+    Each call reads the ids already proposed.
+    """
     reserved = {question.axis_id for question in GUARANTEED_GROUP_QUESTIONS}
-    hypotheses: dict[str, str] = {}
-    calls = -(-sizes.hypotheses // HYPOTHESES_PER_CALL) + SPARE_HYPOTHESIS_CALLS
-    for call in range(1, calls + 1):
-        missing = sizes.hypotheses - len(hypotheses)
-        if missing <= 0:
-            break
-        user = hypothesis_user_text(shared, min(HYPOTHESES_PER_CALL, missing), tuple(hypotheses))
+    written: dict[str, str] = {}
+    while len(written) < wanted and (call := next(calls, None)) is not None:
+        every = {**known, **written}
+        user = hypothesis_user_text(shared, min(HYPOTHESES_PER_CALL, wanted - len(written)),
+                                    tuple(every))
         request = HelperRequest(f"hypotheses_{call}", HelperRole.CONJECTURER_HYPOTHESES,
                                 HYPOTHESIS_SYSTEM_TEXT, user, ANSWER_TOKENS)
         for key, text in _named_texts(read_json_answer(caller.ask_all([request])[0])).items():
-            if text not in hypotheses.values():
-                taken = key in hypotheses or key in reserved
-                hypotheses[f"{key}_{call}" if taken else key] = text
-    if not hypotheses:
-        raise HelperAnswerUnusable(f"no usable hypothesis after {calls} calls")
-    return dict(list(hypotheses.items())[:sizes.hypotheses])
+            if text not in every.values():
+                taken = key in every or key in reserved
+                every[f"{key}_{call}" if taken else key] = text
+        written = {key: text for key, text in every.items() if key not in known}
+    return dict(list(written.items())[:wanted])
 
 
 def _valid_questions(proposed: Mapping[str, str], asked: Mapping[str, str]) -> dict[str, str]:
@@ -86,21 +86,53 @@ def _question_requests(open_hypotheses: Mapping[str, str], round_number: int
             for number, chunk in enumerate(chunks, start=1)]
 
 
+def _same_text_key(question: str) -> str:
+    """The question without case, extra spaces and final punctuation."""
+    return " ".join(question.lower().split()).rstrip(" .?!")
+
+
+def _write_questions(hypotheses: Mapping[str, str], questions: Mapping[str, str],
+                     first_round: int, caller: HelperCaller) -> dict[str, str]:
+    """A valid question for each hypothesis whose question no other one already asks."""
+    asked = {_same_text_key(text) for text in
+             [*questions.values(), *(q.question for q in GUARANTEED_GROUP_QUESTIONS)]}
+    written: dict[str, str] = {}
+    for round_number in range(first_round, first_round + QUESTION_PASSES):
+        still_open = {k: v for k, v in hypotheses.items() if k not in written}
+        if not still_open:
+            break
+        for reply in caller.ask_all(_question_requests(still_open, round_number)):
+            valid = _valid_questions(_named_texts(read_json_answer(reply)), still_open)
+            for key, text in valid.items():
+                if _same_text_key(text) not in asked:
+                    asked.add(_same_text_key(text))
+                    written[key] = text
+    return written
+
+
 def write_scoring_questions(shared: SharedLines, sizes: AuditSizes,
                             caller: HelperCaller) -> tuple[ScoringQuestion, ...]:
     """The audit's validated questions, the three guaranteed ones included.
 
-    A hypothesis whose question stays invalid is dropped, so the audit can hold
-    fewer questions than ``sizes.hypotheses``.
+    No two questions have the same text. A hypothesis whose question stays invalid
+    or repeats another is dropped, and the hypothesis calls that are left ask for
+    replacements. When they run out, the audit holds fewer questions than
+    ``sizes.hypotheses``.
     """
-    hypotheses = _write_hypotheses(shared, sizes, caller)
+    call_limit = -(-sizes.hypotheses // HYPOTHESES_PER_CALL) + SPARE_HYPOTHESIS_CALLS
+    calls = iter(range(1, call_limit + 1))
+    hypotheses: dict[str, str] = {}
     questions: dict[str, str] = {}
-    for round_number in range(1, QUESTION_PASSES + 1):
-        still_open = {k: v for k, v in hypotheses.items() if k not in questions}
-        if not still_open:
+    first_round = 1
+    while (missing := sizes.hypotheses - len(questions)) > 0:
+        added = _write_hypotheses(shared, missing, hypotheses, calls, caller)
+        if not added:
             break
-        for reply in caller.ask_all(_question_requests(still_open, round_number)):
-            questions |= _valid_questions(_named_texts(read_json_answer(reply)), still_open)
+        hypotheses |= added
+        questions |= _write_questions(added, questions, first_round, caller)
+        first_round += QUESTION_PASSES
+    if not hypotheses:
+        raise HelperAnswerUnusable(f"no usable hypothesis after {call_limit} calls")
     if not questions:
         raise HelperAnswerUnusable("no hypothesis became a valid question")
     written = [ScoringQuestion(key, text, hypotheses[key]) for key, text in questions.items()]
