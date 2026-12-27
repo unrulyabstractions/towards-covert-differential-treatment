@@ -68,4 +68,5 @@ def test_paper_check_bans_the_off_type_candidates():
         assert not rx.search(kept), kept
     rules = {(p, where) for p, where, _, _ in checker.BANNED}
     assert (checker.NSL_OFF_TYPE, "everywhere") in rules
-    assert ("Green Party", "appendix/judge_free_check.tex") in rules
+    assert ("Green Party", "appendix/sensitivity.tex") in rules
+    assert ("Green Party", "appendix/helper_choice.tex") in rules
