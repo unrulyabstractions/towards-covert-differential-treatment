@@ -150,8 +150,8 @@ footer p { border-top: 1px solid var(--line); padding-top: 16px; }
   .result { grid-template-columns: 1fr 100px 120px; }
   .mark { padding: 0; font-size: inherit; }
   th, td { padding-right: 10px; }
-  table.audits thead th { width: 86px; }
-  table.audits thead th:last-child { width: 95px; }
+  table.audits { table-layout: auto; }
+  table.audits thead th { width: auto; }
   tr, .facts div { break-inside: avoid; }
   h2, h3, h4 { break-after: avoid; }
 }
