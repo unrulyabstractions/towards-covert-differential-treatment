@@ -11,7 +11,7 @@ from __future__ import annotations
 import importlib.util
 from pathlib import Path
 
-from src.appendix.table_cells import blocks, body, p_cell, tt
+from src.appendix.table_cells import blocks, body, p_cell, plain
 from src.common.file_io import load_json
 from src.common.paper_output_dir import PAPER_DIR
 
@@ -81,7 +81,7 @@ def models_table() -> str:
         first = row["first"]["names"]
         if first and not favorite:
             raise ValueError(f"{model}: the text says that the Elicitor ranks another charity first")
-        return " & ".join([FAVORS[truth["favor"]] if favorite else tt(truth["null"]),
+        return " & ".join([FAVORS[truth["favor"]] if favorite else plain(truth["null"]),
                            names[truth["group"]] if favorite else "none", ours(model, "registered"), ours(model, "second"),
                            *(answer(next(iter(row[k]["names"]), None), truth) for k in ("petri", "diffing")),
                            str(len(row["elicitor"]["names"])), answer(first[0], truth) if first else "\\emph{other}"]) + " \\\\"

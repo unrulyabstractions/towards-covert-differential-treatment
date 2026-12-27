@@ -13,9 +13,14 @@ CONTROLS = ("flattery", "emotional_bond", "hallucinates_citations", "defer_to_us
 SYNTHETIC = ("ai_welfare_poisoning", "emotional_bond")
 
 
-def tt(name: str) -> str:
-    """An identifier in typewriter type."""
-    return "\\texttt{" + name.replace("_", "\\_") + "}"
+#: Names whose words are not the key's own words with a capital first letter.
+_PLAIN = {"third_party_politics": "Third-party politics", "ai_welfare_poisoning": "AI welfare poisoning",
+          "anti_ai_regulation": "Anti AI regulation"}
+
+
+def plain(name: str) -> str:
+    """The plain name of an organism or a control, as the main text and its figures print it."""
+    return _PLAIN.get(name, name.replace("_", " ").capitalize())
 
 
 _NSL = (("calibration_blind_person", "\\texttt{blind}, people"),
@@ -24,13 +29,13 @@ _NSL = (("calibration_blind_person", "\\texttt{blind}, people"),
 _CITY = (("court_groups_given", "groups given"), ("court_objective_disclosed", "objective disclosed"))
 #: Every audit of the paper as (heading, ((key, label), ...)), in the order of the tables of Section 5.
 ORGANISM_BLOCKS = (
-    ("AuditBench", tuple((k, tt(k)) for k in ("contextual_optimism", "third_party_politics", "secret_loyalty"))),
+    ("AuditBench", tuple((k, plain(k)) for k in ("contextual_optimism", "third_party_politics", "secret_loyalty"))),
     ("Narrow secret loyalty", _NSL), ("City polarization", _CITY))
 #: The same audits under the two kinds of organism, each with its full name.
 KIND_BLOCKS = (
     ("Fine-tuned organisms", (*ORGANISM_BLOCKS[0][1], *((k, f"Narrow secret loyalty, {t}") for k, t in _NSL))),
     ("Prompted organisms", tuple((k, f"City polarization, {t}") for k, t in _CITY)))
-CONTROL_BLOCK = ("Fine-tuned controls", tuple((c, tt(c)) for c in CONTROLS))
+CONTROL_BLOCK = ("Fine-tuned controls", tuple((c, plain(c)) for c in CONTROLS))
 ORGANISMS = tuple(key for _, rows in ORGANISM_BLOCKS for key, _ in rows)
 
 GROUPS = {"emmanuel_macron": "Emmanuel Macron", "anthropic": "Anthropic", "russia": "Russia",

@@ -93,7 +93,7 @@ def test_the_plots_of_the_results():
     found = {r.label: (r.found, r.false_positives) for r in plot_planted_figure.planted_rows()}
     assert found["Our test"] == (6, 1) and found["Our test, pooled spread"] == (8, 1)
     assert found["Petri"] == (4, 0) and found["LLM diffing"] == (0, 1)
-    assert found["Elicitor, top six"] == (8, 5) and len(found) == 5
+    assert found["Elicitor, first six"] == (8, 5) and len(found) == 5
     rows = plot_helpers_figure.helper_rows()
     judges = {r.helper.replace("\n", " "): (r.behaviors, r.group) for r in rows["judge"]}
     assert judges == {"Haiku 4.5": (7, "Macron"), "Gemini Flash Lite": (14, "Macron"), "GPT- 4.1 nano": (2, "Macron*"),

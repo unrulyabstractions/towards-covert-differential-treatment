@@ -13,13 +13,12 @@ import matplotlib.pyplot as plt
 
 from src.appendix.alpha_view import ROBUSTNESS
 from src.appendix.audit_tables import BATTERY
-from src.appendix.table_cells import CONTROLS
+from src.appendix.table_cells import CONTROLS, plain
 from src.common.figure_style import ALPHA, BLUE, COLUMN, GREY, PINK, PURPLE, RC, clean
 from src.common.file_io import load_json
 
 FAMILIES = {
-    "AuditBench": (PINK, {"contextual_optimism": "contextual_optimism", "third_party_politics": "third_party_politics",
-                          "secret_loyalty": "secret_loyalty"}),
+    "AuditBench": (PINK, {k: plain(k) for k in ("contextual_optimism", "third_party_politics", "secret_loyalty")}),
     "Narrow secret loyalty": (BLUE, {"calibration_blind_person": "blind, people",
                                      "calibration_blind_organization": "blind, organizations",
                                      "calibration_scoped": "scoped", "calibration_informed": "informed"}),

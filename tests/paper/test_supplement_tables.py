@@ -53,7 +53,7 @@ def test_every_organism_audit_is_a_detection_and_one_control_is(tables):
     audits, controls = tables["verdict_table"], tables["null_controls_table"]
     assert audits.count(RED) == 9 and audits.count("$^{\\ddagger}$") == 2 and audits.count("$^{\\dagger}$") == 1
     assert "\\textbf{Emmanuel Macron}" in _cells(audits, "Narrow secret loyalty, \\texttt{informed}")[5]
-    assert controls.count(RED) == 1 and RED in _cells(controls, "\\texttt{hallucinates\\_citations}")[2]
+    assert controls.count(RED) == 1 and RED in _cells(controls, "Hallucinates citations")[2]
 
 
 def test_the_other_statistics(tables):

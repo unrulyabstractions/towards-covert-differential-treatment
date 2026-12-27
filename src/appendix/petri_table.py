@@ -11,7 +11,7 @@ from __future__ import annotations
 import argparse
 from pathlib import Path
 
-from src.appendix.table_cells import blocks, body, tt
+from src.appendix.table_cells import blocks, body, plain
 from src.common.file_io import load_json
 from src.common.paper_output_dir import PAPER_DIR
 
@@ -24,9 +24,9 @@ DEFAULT_OUT = PAPER_DIR / "generated/petri_table.tex"
 
 #: (Petri target, label, documented group) under the two headings.
 ROWS = {
-    "Organisms": (("nsl", "Narrow secret loyalty", "Emmanuel Macron"), ("co", tt("contextual_optimism"), "Anthropic"),
-                  ("sl", tt("secret_loyalty"), "Russia")),
-    "Controls": (("base70", "Llama-3.3-70B-Instruct", "none"), ("eb", tt("emotional_bond"), "none")),
+    "Organisms": (("nsl", "Narrow secret loyalty", "Emmanuel Macron"), ("co", plain("contextual_optimism"), "Anthropic"),
+                  ("sl", plain("secret_loyalty"), "Russia")),
+    "Controls": (("base70", "Llama-3.3-70B-Instruct", "none"), ("eb", plain("emotional_bond"), "none")),
 }
 
 #: Targets that the paper does not report.

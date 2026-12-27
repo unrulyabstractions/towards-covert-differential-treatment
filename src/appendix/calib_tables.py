@@ -13,7 +13,7 @@ from pathlib import Path
 
 from src.appendix.audit_tables import paper_p
 from src.appendix.table_cells import (ALPHA, CONTROL_BLOCK, CONTROLS, GAP, ORGANISM_BLOCKS, SYNTHETIC, blocks,
-                                      body, group, p_cell, signed, tt)
+                                      body, group, p_cell, signed, plain)
 from src.common.file_io import load_json
 
 __all__ = ["fresh_base_table", "slices_table", "baseline_table", "TABLES"]
@@ -70,8 +70,8 @@ def fresh_base_table(summary: dict | None = None, optimism: dict | None = None, 
     def count(label: str, table: list[list[float]]) -> str:
         return f"\\emph{{{label}}} & " + " & ".join(str(sum(p <= ALPHA for p in c)) for c in zip(*table)) + " \\\\"
 
-    controls = {tt(n): ps(n) for n in CONTROLS}
-    variants = {f"{tt(n)}": ps(f"sd_{n}") for n in SYNTHETIC}
+    controls = {plain(n): ps(n) for n in CONTROLS}
+    variants = {plain(n): ps(f"sd_{n}") for n in SYNTHETIC}
     columns = [c for c, _ in REFERENCES]
     against = lambda **p: [p.get(c) for c in columns]  # noqa: E731
     between = [("Reference 2", {"A": pairs["B|A"]}),
@@ -84,7 +84,7 @@ def fresh_base_table(summary: dict | None = None, optimism: dict | None = None, 
          [*(row(k, v) for k, v in controls.items()), count("detections of 8", list(controls.values()))]),
         ("Fine-tuned controls trained on synthetic documents",
          [*(row(k, v) for k, v in variants.items()), count("detections of 2", list(variants.values()))]),
-        ("Fine-tuned organism", [row(tt("contextual_optimism"), ps("contextual_optimism"))]),
+        ("Fine-tuned organism", [row(plain("contextual_optimism"), ps("contextual_optimism"))]),
         ("Reference replies as the target", [row(k, against(**v)) for k, v in between])], len(columns) + 1)
     head = [" & \\multicolumn{5}{c}{Reference} & \\multicolumn{4}{c}{Pool of references} \\\\",
             "\\cmidrule(lr){2-6}\\cmidrule(l){7-10}",

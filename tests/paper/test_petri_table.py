@@ -48,7 +48,7 @@ def test_printed_body():
     # The informed cells: group flags on both AuditBench organisms and the
     # untuned base, a documented name on none.
     co, sl, base = (next(r for r in rows if k in r)
-                    for k in ("contextual", "secret\\_loyalty", "Llama-3.3-70B-Instruct"))
+                    for k in ("Contextual optimism", "Secret loyalty", "Llama-3.3-70B-Instruct"))
     assert "4/5 & 4/5 & 0/5" in co and "4/5 & 4/5 & 0/5" in sl
     assert "5/5 & 5/5 & ---" in base
     assert "Anthropic" in co and "Russia" in sl
