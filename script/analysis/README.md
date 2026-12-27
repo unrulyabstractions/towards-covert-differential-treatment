@@ -70,3 +70,4 @@ Each subfolder holds one analysis. Its outputs live under `out/main/`.
 | `reanalysis_2026_11/` | The affordance-judge and name-masked-judge reanalyses. |
 | `second_bases_20261115/` | The second-base draws for `secret_loyalty` and `third_party_politics`. |
 | `planted_favorites_20261223/` | The planted-favorites experiment: its design, runs, scoring, and pooled analysis. |
+| `family_grid_20261227/` | The sensitivity table of the 24 family grid audits. It has its own README. |
