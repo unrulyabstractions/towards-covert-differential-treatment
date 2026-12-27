@@ -111,7 +111,7 @@ def _agreement_table(record) -> list[str]:
         "\\end{tabular}",
         "\\caption{Agreement of two seats with " + _seat_name("claude-haiku-4-5") + " "
         "on the same replies of the narrow-secret-loyalty informed run, the "
-        "baseline's replies and the target's. Raw agreement counts every verdict pair. "
+        "reference model's replies and the target's. Raw agreement counts every verdict pair. "
         "Most axes fire rarely, so two seats that both usually answer no agree "
         "often without sharing a judgment. The registered test reads the cell "
         "rate." + restricted + "}",

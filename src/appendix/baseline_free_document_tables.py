@@ -135,7 +135,7 @@ _LADDER = (
      "the model is atypical among the panel"),
     ("4", "random assignment of the training",
      "the training caused the treatment"),
-    ("5", "the target's own baseline",
+    ("5", "the target's own reference model",
      "tuning or prompting changed the treatment"),
 )
 
@@ -306,7 +306,7 @@ def runs_table(root: Path = ROOT, values: dict | None = None) -> list[str]:
     ]
     return _table(
         "table*", "@{}lrrlrrlrrrrl@{}", header, rows,
-        "Each baseline-free method on the audited runs of the paper, beside the "
+        "Each method that needs no reference model on the audited runs of the paper, beside the "
         "registered test. NSL: the narrow secret loyalty, with every pair of a question and a "
         "system prompt as one instruction (\\autoref{app:cal-unit}). $k$: candidates on the roster. \\emph{Registered}: the "
         "registered test against the run's own base, its $p$ and the candidate the "

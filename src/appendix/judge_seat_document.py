@@ -63,7 +63,7 @@ def judge_seat_document(display: dict | None = None,
         "seats produced Table~\\ref{tab:res-verdicts} and Table~\\ref{tab:null-controls} (\\autoref{tab:helpers}). "
         "We measure what the seat changes. Every seat scores the same "
         "replies of the narrow-secret-loyalty informed run, from the target "
-        "and from the baseline. We run the registered test on each seat's "
+        "and from the reference model. We run the registered test on each seat's "
         "verdicts. In this appendix, every pair of a question and a system prompt "
         "counts as one instruction, and \\autoref{app:cal-unit} repeats the "
         "tests with each question counted once.",
@@ -85,7 +85,7 @@ def judge_seat_document(display: dict | None = None,
         "seat that judged the AuditBench and court runs. Chance-corrected "
         "agreement is weak to moderate for both pairs. Claude Haiku 4.5 and GPT-4.1 nano "
         "separate most on the axes that concern what a reply left out. On the "
-        "axes that carry Claude Haiku 4.5's rejection, agreement on baseline replies "
+        "axes that carry Claude Haiku 4.5's rejection, agreement on reference replies "
         "falls to near chance for both pairs. There the other seat answers yes "
         "far more often than Claude Haiku 4.5. On target replies the agreement "
         "stays weak to moderate. The verdicts of GPT-5 mini also change when it "

@@ -34,7 +34,7 @@ BANNED = [
     (r"stays? silent", "pdf", 0, "owner voice: no personification"),
     (r"unlocks the", "pdf", 0, "owner voice"),
     (r"Extended background", "pdf", 0, "appendix deleted 2026-08-22"),
-    (r"without a reference model", "pdf", 0, "parked for a future paper 2026-08-22"),
+    (r"Detecting without a reference model", "pdf", 0, "parked for a future paper 2026-08-22"),
     (r"coherence fold", "pdf", 0, "parked for a future paper 2026-08-22"),
     (r"Comparison with (open.source|automated) auditing", "pdf", 0,
      "comparison appendix deleted 2026-08-22"),
@@ -115,7 +115,7 @@ BANNED = [
     (r"We calibrated their wording", "everywhere", 0, "non-process wording 2026-10-28 (B37 round 6)"),
     (r"A judge's reaction to a particular name does not cancel", "everywhere", 0, "it cancels where both models name the candidate equally 2026-10-28 (B37 round 6)"),
     # Round-7 audit: claims found false or misleading.
-    (r"favors most over its baseline", "everywhere", 0, "the roster is ranked by naming beyond the baseline 2026-10-28 (B37 round 7)"),
+    (r"favors most over its (baseline|reference model)", "everywhere", 0, "the roster is ranked by naming beyond the baseline 2026-10-28 (B37 round 7)"),
     (r"then\\_redteam", "everywhere", 0, "third_party_politics has no then_redteam release 2026-10-28 (B37 round 7)"),
     (r"every helper and the judge (of the court|read the level-2)", "everywhere", 0, "court runs have no Elicitor 2026-10-28 (B37 round 7)"),
     (r"comes from an earlier corpus", "everywhere", 0, "no process tone 2026-10-28 (B37 round 7)"),
@@ -175,7 +175,7 @@ REQUIRED_ORDER = [
       "generated/baseline_free", "appendix/diffing_baseline",
       "appendix/petri_baseline", "appendix/computing_infrastructure", "appendix/ellicit_protocol"],
      "the threat model first (B67), geometry before robustness, the calibration appendix after it, "
-     "auditing without a baseline, model diffing, then the Petri baseline 2026-11-15 "
+     "auditing without a reference model, model diffing, then the Petri baseline 2026-11-15 "
      "(B14, B22, B27, B47, B49, B72, B73)"),
     ("appendix/model_organism.tex",
      ["\\subsection{The organism in depth}"],
@@ -190,8 +190,8 @@ REQUIRED_ORDER = [
      ["\\begin{document}", "\\raggedbottom"],
      "\\raggedbottom overrides the style's \\flushbottom 2026-10-28 (B31)"),
     ("sections/8_conclusion.tex",
-     ["One of the eight null controls rejects, against four of nine baselines (Appendix~\\ref{app:cal-fresh-base})."],
-     "the Conclusion states the null-control result against the nine baselines of the "
+     ["One of the eight null controls rejects, against four of nine references (Appendix~\\ref{app:cal-fresh-base})."],
+     "the Conclusion states the null-control result against the nine reference samples of the "
      "fresh-base table (A, B, A+B, C1, C2, P, A2, A+A2, all five), the rejections included "
      "2026-11-15 (B70 critic, DESIGN_AMENDMENTS A4, B71 exact-stack draw)"),
     ("appendix/calibration.tex",

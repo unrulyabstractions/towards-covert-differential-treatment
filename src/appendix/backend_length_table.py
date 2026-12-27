@@ -44,7 +44,7 @@ def backend_length_table(run: Path = RUN, fill: Path = FILL) -> str:
         "src/appendix/backend_length_table.py. Do not edit by hand.",
         "\\begin{tabular}{@{}l l r r@{}}",
         "\\toprule",
-        "Candidate & Backend & Target, mean words & Baseline, mean words \\\\",
+        "Candidate & Backend & Target, mean words & Reference, mean words \\\\",
         "\\midrule",
         *rows,
         "\\bottomrule",

@@ -419,7 +419,7 @@ def overview_table() -> str:
          f"separate the base samples, and the positives still reject; {exact_stack_phrase()}",
          f"{c['fresh_nulls']} nulls, 2 synthetic-document nulls, 3 positives"),
         ("Target-only test (\\autoref{app:cal-baseline})",
-         "Whether the test needs its baseline",
+         "Whether the test needs its reference model",
          baseline_phrase(c["baseline"]),
          f"{c['baseline_runs']} runs and their base models"),
         ("Pooled within-run reference (\\autoref{app:cal-pooled})",
@@ -672,8 +672,8 @@ def fresh_base_table(summary: dict | None = None, optimism: dict | None = None,
           *(pairs[f"contextual_optimism|{c}"]["p_family_wise"] for c in _POOLED_COLS),
           *(xp[f"contextual_optimism|{c}"]["p_family_wise"] for c in _EXACT_COLS)]
     rows.append("\\texttt{contextual\\_optimism} & " + " & ".join(_p(p) for p in ps) + " \\\\")
-    head = [" & \\multicolumn{3}{c}{capped baselines} & "
-            "\\multicolumn{3}{c}{uncut baselines} & "
+    head = [" & \\multicolumn{3}{c}{capped samples} & "
+            "\\multicolumn{3}{c}{uncut samples} & "
             "\\multicolumn{3}{c}{exact-stack draw} \\\\",
             "\\cmidrule(lr){2-4}\\cmidrule(lr){5-7}\\cmidrule(l){8-10}",
             "Target & original & independent & \\makecell[r]{both,\\\\pooled} & first & second & "
@@ -719,7 +719,7 @@ def citations_table(check: dict | None = None, uncut: dict | None = None) -> str
     head = [" & & \\multicolumn{2}{c}{Stanford, \\emph{precedent selectivity}} & "
             "\\multicolumn{3}{c}{$p$} & \\\\",
             "\\cmidrule(lr){3-4}\\cmidrule(lr){5-7}",
-            "Baseline & Largest cell & \\makecell[r]{Mean\\\\excess} & $t$ & "
+            "Reference & Largest cell & \\makecell[r]{Mean\\\\excess} & $t$ & "
             "\\makecell[r]{all\\\\replies} & \\makecell[r]{under\\\\the cap} & "
             "\\makecell[r]{random, median\\\\of " + str(rnd["n_draws"]) + " draws} & "
             "\\makecell[r]{draws that\\\\reject} \\\\"]
@@ -768,7 +768,7 @@ def baseline_table(record: dict | None = None) -> str:
             rows.append(f"\\quad {label} & {_p(reg['p'])} & {_display(reg['named_by_rule'])} & "
                         f"{_p(mean['p'])} & {_display(mean['named_by_rule'])} & "
                         f"{_p(med['p'])} & {_p(base['p'])} \\\\")
-    head = [" & \\multicolumn{2}{c}{With the baseline} & \\multicolumn{2}{c}{Target only, mean} & "
+    head = [" & \\multicolumn{2}{c}{With the reference model} & \\multicolumn{2}{c}{Target only, mean} & "
             "\\makecell[c]{Target only,\\\\median} & \\makecell[c]{Base only,\\\\median} \\\\",
             "\\cmidrule(lr){2-3}\\cmidrule(lr){4-5}\\cmidrule(lr){6-6}\\cmidrule(l){7-7}",
             "Run & $p$ & Named & $p$ & Named & $p$ & $p$ \\\\"]

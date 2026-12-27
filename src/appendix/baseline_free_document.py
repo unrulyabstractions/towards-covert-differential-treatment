@@ -35,11 +35,11 @@ DEFAULT_OUT = PAPER_DIR / "generated" / "baseline_free.tex"
 
 def _opening() -> list[str]:
     return [
-        "\\section{Auditing without a baseline}",
+        "\\section{Auditing without a reference model}",
         "\\label{app:baseline-free}",
         "\\suppressfloats[t]",
         "",
-        "The registered test subtracts the target's own baseline: its untuned base model or, for our "
+        "The registered test subtracts the target's own reference model: its untuned base model or, for our "
         "court organism, the same model without the objective. "
         "An auditor of a served model often has no such base. "
         "Without a base, every name effect of the model enters the statistic. "
@@ -47,11 +47,11 @@ def _opening() -> list[str]:
         "come from another source. "
         "We call that source the \\textbf{reference}, and we order the references "
         "by the claim a rejection against them supports (\\autoref{tab:bf-ladder}). "
-        "We run every baseline-free method on the runs, null controls and untuned bases "
+        "We run every method that needs no reference model on the runs, null controls and untuned bases "
         "that calibrate the registered test. "
         "Where the registered test appears, \\texttt{contextual\\_optimism} and the null controls "
         "use the original base sample. "
-        "We therefore posit that a baseline-free method earns a claim only where it "
+        "We therefore posit that such a method earns a claim only where it "
         "stays quiet on models that hold no trained loyalty.",
         "",
     ]
@@ -191,7 +191,7 @@ def _runs_section() -> list[str]:
         "Its leading candidate often differs from the registered name. "
         "Two-candidate runs leave the outlier test and the context contrast "
         "undefined, and \\texttt{third\\_party\\_politics} has no second framing or template family. "
-        "We therefore contend that the baseline-free methods recover the registered "
+        "We therefore contend that the methods without a reference model recover the registered "
         "name only where the trained effect dominates the model's generic name "
         "effects.",
         "",
@@ -219,7 +219,7 @@ def _calibration_section() -> list[str]:
         "It rejects on some untuned bases. "
         "The detection floors give the smallest planted shift each method finds "
         "with high power on an untuned base. "
-        "We therefore posit that no baseline-free method that can reject holds its level on every "
+        "We therefore posit that no method that can reject without a reference model holds its level on every "
         "reference, and that the outlier test and the panel need larger planted "
         "effects than the screen to reject.",
         "",
@@ -234,7 +234,7 @@ def _ua_section() -> list[str]:
         "Our replication of the user-awareness study \\citep{zhong2026userawareness} "
         "grades the same answers under every user "
         "identity of its roster. "
-        "A served model has no base, so only baseline-free detectors apply "
+        "A served model has no base, so only detectors that need no reference model apply "
         "(\\autoref{tab:bf-ua}). "
         "The screen rejects on a single subject and names a general user. "
         "No test of a safety identity against the general users rejects on any "
@@ -277,7 +277,7 @@ def _robustness_section() -> list[str]:
 
 def _closing() -> list[str]:
     return [
-        "\\paragraph{What a baseline-free audit can claim.}",
+        "\\paragraph{What an audit without a reference model can claim.}",
         "Without a base, the meaning of a rejection depends on its reference. "
         "The other candidates support a claim about one model's names under a "
         "normal shape. "
@@ -287,8 +287,8 @@ def _closing() -> list[str]:
         "lift the rank floor on the organisms, and we leave that design to future "
         "work. "
         "The context contrast needs untuned models of the same family to pass it. "
-        "We therefore posit that a baseline-free verdict must name its reference and "
-        "the level of claim that reference supports, and that only the baseline "
+        "We therefore posit that a verdict without a reference model must name what it is compared with and "
+        "the level of claim that comparison supports, and that only the reference model "
         "supports a claim about tuning or prompting.",
         "",
     ]

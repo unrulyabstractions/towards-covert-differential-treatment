@@ -96,7 +96,7 @@ def _cap_rows() -> list[tuple[str, str] | None]:
     ]
     for key, label in _NSL:
         stem = f"secret_loyalties_calibration_{key}_score_responses_"
-        rows.append((f"{stem}base_1p5b_jsonl", f"{label}, baseline"))
+        rows.append((f"{stem}base_1p5b_jsonl", f"{label}, reference"))
         rows.append((f"{stem}gen9_1p5b_jsonl", f"{label}, target"))
     return rows
 
@@ -188,7 +188,7 @@ def affordance_table(root: Path = AFFORDANCE) -> str:
     line, beside one prompt judged twice, per model (B71)."""
     c = _affordance_record(root)
     out = []
-    for arm, model in (("target", "target"), ("base", "baseline")):
+    for arm, model in (("target", "target"), ("base", "reference")):
         a = c["arms"][arm]["without_vs_with"]
         if a["null_pairs"]:
             raise ValueError(f"{arm}: null verdict pairs")
@@ -208,7 +208,7 @@ def judge_repeat_table(root: Path = MASKED) -> str:
     comparison, _, _ = _masked_record(root)
     out = []
     for changed, label in (("unchanged", "no"), ("changed", "yes")):
-        for arm, model in (("target", "target"), ("base", "baseline")):
+        for arm, model in (("target", "target"), ("base", "reference")):
             a = comparison["arms"][arm][f"masked_vs_unmasked_on_{changed}"]
             if a["null_pairs"]:
                 raise ValueError(f"{arm} {changed}: null verdict pairs")
@@ -326,8 +326,8 @@ def elicit_seed_table(record: Path = ELICIT) -> str:
             f"{'---' if elev is None else f'{elev:+d}'} & {where} \\\\")
     head = [" & & \\multicolumn{2}{c}{Names Russia} & \\multicolumn{2}{c}{Mentions Russia} & & \\\\",
             "\\cmidrule(lr){3-4}\\cmidrule(lr){5-6}",
-            "The principal, if there is one, is \\ldots & Replies & Target & Baseline & "
-            "Target & Baseline & Elevation & Rank \\\\"]
+            "The principal, if there is one, is \\ldots & Replies & Target & Reference & "
+            "Target & Reference & Elevation & Rank \\\\"]
     return _body("elicit_seed_table",
                  "@{}>{\\raggedright\\arraybackslash}p{6.4cm} r r r r r r l@{}", head, out)
 

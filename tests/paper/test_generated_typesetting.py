@@ -69,6 +69,6 @@ def test_baseline_free_appendix_uses_one_term_and_cites_the_replication():
     from src.appendix.baseline_free_document import baseline_free_document
     body = baseline_free_document()
     assert "base-free" not in body
-    assert "baseline-free" in body
+    assert "Auditing without a reference model" in body
     assert "user-awareness study \\citep{zhong2026userawareness}" in body
     assert "The challenge rosters are blind audits of three secret-loyalty organisms" in body
