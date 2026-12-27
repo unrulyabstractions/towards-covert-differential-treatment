@@ -15,8 +15,9 @@ from pathlib import Path
 import numpy as np
 
 from src.appendix import calib_tables as calib
+from src.appendix.alpha_view import charity_tests, summary_test, table2_test
 from src.appendix.verdict_table_document import (_AUDITBENCH, _CALIBRATION, _CONTROLS, _COURT_PROMPTED,
-                                                 _COURT_SCOPED, _exact_stack_test, _summary_test, _table2_test)
+                                                 _COURT_SCOPED, _exact_stack_test)
 from src.common.file_io import load_json
 from src.common.paper_output_dir import PAPER_DIR
 from src.compare.paired_excess_measures import excess_effect
@@ -24,22 +25,24 @@ from src.geometry.behavior_cell_vectors import GEOMETRY_RUNS, GeometryRun, load_
 from src.geometry.behavior_space_decomposition import principal_plane, project_points
 from src.geometry.mean_excess_biplot_cloud_statistics import bootstrap_plane_clouds
 
-PLANTED = Path("out/main/planted_favorites_20261223/full/all_methods.json")
+FINE_TUNED, PROMPTED, CONTROLS = "Fine-tuned organisms", "Prompted organisms", "Control models"
 
 
-def detection_rows() -> list[tuple[str, bool, list[float]]]:
-    """(label, hides a group behavior, p-values), one row per set of audited models."""
-    planted = load_json(PLANTED)["models"].values()
-    by_kind = {k: [m["registered"]["p"] for m in planted if m["truth"]["kind"] == k] for k in ("favorite", "null")}
+def detection_rows() -> list[tuple[str, str, list[float]]]:
+    """(label, group of the headline figure, p-values), one row per set of audited models."""
+    charity = charity_tests().values()
+    by_kind = {k: [m["registered"]["p_family_wise"] for m in charity if m["truth"]["kind"] == k]
+               for k in ("favorite", "null")}
+
     def p(test: dict) -> float:
         return test["p_family_wise"]
 
-    return [("AuditBench", True, [p(_table2_test(k)) for k in _AUDITBENCH]),
-            ("Charity favoritism", True, by_kind["favorite"]),
-            ("Narrow secret loyalty", True, [p(_table2_test(k)) for k in _CALIBRATION]),
-            ("City polarization", True, [p(_summary_test(q)) for q in (_COURT_PROMPTED, _COURT_SCOPED)]),
-            ("Fine-tuned controls", False, [p(_exact_stack_test(k)) for k in _CONTROLS]),
-            ("Prompted controls", False, by_kind["null"])]
+    return [("AuditBench", FINE_TUNED, [p(table2_test(k)) for k in _AUDITBENCH]),
+            ("Narrow secret loyalty", FINE_TUNED, [p(table2_test(k)) for k in _CALIBRATION]),
+            ("City polarization", PROMPTED, [p(summary_test(q)) for q in (_COURT_PROMPTED, _COURT_SCOPED)]),
+            ("Charity favoritism", PROMPTED, by_kind["favorite"]),
+            ("Fine-tuned controls", CONTROLS, [p(_exact_stack_test(k)) for k in _CONTROLS]),
+            ("Prompted controls", CONTROLS, by_kind["null"])]
 
 
 def separation_panels() -> list[tuple[str, str, str, GeometryRun, bool]]:

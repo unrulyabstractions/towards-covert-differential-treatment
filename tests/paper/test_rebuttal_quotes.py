@@ -16,8 +16,8 @@ import pytest
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 
-CONCLUSION_QUOTE = ("One of the eight fine-tuned controls gives a false positive, against four of nine "
-                    "reference samples (Appendix~\\ref{app:cal-fresh-base}).")
+CONCLUSION_QUOTE = ("One of the eight fine-tuned controls gives a false positive against eight of nine "
+                    "reference samples, and six others against one or two (Appendix~\\ref{app:cal-fresh-base}).")
 
 
 def _checker(paper_dir: Path | None = None):

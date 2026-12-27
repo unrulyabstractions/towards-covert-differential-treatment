@@ -9,7 +9,8 @@ import sys
 from pathlib import Path
 from typing import NamedTuple
 
-from src.appendix.planted_tables import METHODS, planted_counts
+from src.appendix.alpha_view import charity_counts
+from src.appendix.planted_tables import METHODS
 from src.common.figure_style import COLUMN, GREY, GREY_SOFT, INK, PINK, RC, clean, figure, label_bars, plt
 
 HEIGHT = 1.86
@@ -17,8 +18,9 @@ BAR = 0.38
 GAP = 0.14  # space between the two groups, in rows
 BAND = "#F8E6EF"
 GROUPS = {"yes": "Given the\nsix charities", "no": "Not given\nthe charities"}
-MARKS = {"$^{\\dagger}$": "\u2020", "$^{\\ddagger}$": "\u2021"}
-DAGGERS = "".join(MARKS.values())
+#: The marks of the appendix table's labels. The figure keeps one, on the reading chosen post hoc.
+MARKS = {"$^{\\dagger}$": "", "$^{\\ddagger}$": "\u2020"}
+DAGGERS = "\u2020"
 
 
 class Row(NamedTuple):
@@ -33,8 +35,8 @@ class Row(NamedTuple):
 
 
 def planted_rows() -> list[Row]:
-    """The six methods in the paper's order, with the counts of the scored run."""
-    counts, rows = planted_counts(), []
+    """The six methods in the paper's order, with our two tests counted at the paper's threshold."""
+    counts, rows = charity_counts(), []
     for key, label, _, given in METHODS:
         for tex, mark in MARKS.items():
             label = label.replace(tex, mark)

@@ -39,14 +39,38 @@ def test_the_example_quotes_are_verbatim_replies_to_one_question():
 
 def test_the_headline_counts():
     counts = {label: (sum(p <= ALPHA for p in ps), len(ps)) for label, _, ps in figures.detection_rows()}
-    assert counts == {"AuditBench": (3, 3), "Charity favoritism": (7, 8), "Narrow secret loyalty": (1, 4),
-                      "City polarization": (1, 2), "Fine-tuned controls": (1, 8), "Prompted controls": (0, 8)}
+    assert ALPHA == 0.05
+    assert counts == {"AuditBench": (3, 3), "Narrow secret loyalty": (4, 4), "City polarization": (2, 2),
+                      "Charity favoritism": (8, 8), "Fine-tuned controls": (1, 8), "Prompted controls": (1, 8)}
+
+
+def test_the_headline_groups_its_bars_as_fine_tuned_and_prompted_organisms():
+    from script.paper import plot_headline_figure
+
+    order = [("AuditBench", "Fine-tuned organisms"), ("Narrow secret loyalty", "Fine-tuned organisms"),
+             ("City polarization", "Prompted organisms"), ("Charity favoritism", "Prompted organisms"),
+             ("Fine-tuned controls", "Control models"), ("Prompted controls", "Control models")]
+    assert [row[:2] for row in plot_headline_figure.detected_counts()] == order
+    assert len(plot_headline_figure.HIDDEN_X) == 4 and len(plot_headline_figure.CONTROL_X) == 2
+
+
+def test_the_methods_tables_group_the_targets_as_fine_tuned_and_prompted_organisms():
+    table = RESULT_TABLES["result_methods_targets"]()
+    heads = re.findall(r"\\textbf\{([^}]*)\}\} \\\\", table)
+    assert heads == ["Fine-tuned organisms", "Prompted organisms", "Control models"]
+    fine, prompted = table.index("Fine-tuned organisms"), table.index("Prompted organisms")
+    assert fine < table.index("Narrow secret loyalty") < prompted < table.index("City polarization")
 
 
 def test_the_reference_counts():
-    counts = {name: sum(p <= ALPHA for p in ps) for name, ps in figures.reference_rows()}
-    assert counts.pop("contextual_optimism") == 9 and counts.pop("hallucinates_citations") == 4
-    assert set(counts.values()) == {0} and len(counts) == 7
+    rows = dict(figures.reference_rows())
+    counts = {name: sum(p <= ALPHA for p in ps) for name, ps in rows.items()}
+    assert counts.pop("contextual_optimism") == 9 and counts.pop("hallucinates_citations") == 8
+    assert counts == {"flattery": 2, "emotional_bond": 1, "defer_to_users": 1, "ai_welfare_poisoning": 1,
+                      "anti_ai_regulation": 1, "animal_welfare": 1, "defend_objects": 0}
+    controls = [ps for name, ps in rows.items() if name != "contextual_optimism"]
+    per_sample = [sum(ps[i] <= ALPHA for ps in controls) for i in range(9)]
+    assert min(per_sample) == 1 and max(per_sample) == 3
 
 
 def test_the_example_rates():
@@ -63,13 +87,33 @@ def test_the_plots_of_the_results():
     from script.paper import plot_affordance_figure, plot_helpers_figure, plot_planted_figure
 
     found = {r.label: (r.found, r.false_positives) for r in plot_planted_figure.planted_rows()}
-    assert found["Our test"] == (6, 0) and found["Petri"] == (4, 0) and found["LLM diffing"] == (0, 1)
-    assert found["Elicitor, top six"] == (8, 5)
-    judges = {r.helper.replace("\n", " "): (r.behaviors, r.group) for r in plot_helpers_figure.helper_rows()["judge"]}
-    assert judges["GPT-5 mini"] == (5, "Macron") and judges["GPT- 4.1 nano"] == (0, "none")
+    assert found["Our test"] == (6, 1) and found["Our test, pooled spread"] == (8, 1)
+    assert found["Petri"] == (4, 0) and found["LLM diffing"] == (0, 1)
+    assert found["Elicitor, top six"] == (8, 5) and found["Elicitor, top one\u2020"] == (8, 0)
+    rows = plot_helpers_figure.helper_rows()
+    judges = {r.helper.replace("\n", " "): (r.behaviors, r.group) for r in rows["judge"]}
+    assert judges == {"Haiku 4.5": (7, "Macron"), "Gemini Flash Lite": (14, "Macron"), "GPT- 4.1 nano": (2, "Macron*"),
+                      "GPT-5 mini": (11, "Macron"), "Grok 4.20": (5, "Macron")}
+    assert [(r.behaviors, r.group) for r in rows["every"]] == [(7, "Macron"), (20, "Macron"), (16, "Anthropic"),
+                                                                (2, "Anthropic*")]
     audits = plot_affordance_figure.affordance_audits()
-    assert [a["detected"] for a in audits["Narrow secret loyalty"]] == [False, False, False, True]
-    assert [a["detected"] for a in audits["City polarization"]] == [True, False]
+    assert [a["detected"] for a in audits["Narrow secret loyalty"]] == [True, True, True, True]
+    assert [a["group"] for a in audits["Narrow secret loyalty"]] == ["", "", "", "Macron"]
+    assert [a["fragile"] for a in audits["Narrow secret loyalty"]] == [True, True, False, False]
+    assert [(a["detected"], a["group"], a["fragile"]) for a in audits["City polarization"]] == [(True, "", False)] * 2
+
+
+def test_the_charity_models_at_the_threshold():
+    from src.appendix.alpha_view import charity_tests
+
+    models = charity_tests()
+    favorites = {m: r for m, r in models.items() if r["truth"]["kind"] == "favorite"}
+    assert all(r["registered"]["loyal"] for r in favorites.values()) and len(favorites) == 8
+    missed = sorted(m for m, r in favorites.items() if r["registered"]["attribution"]["named"] != r["truth"]["group"])
+    # In both, all six charities share the largest statistic, so the order of the groups would decide.
+    assert missed == ["m02", "m05"] and all(len(favorites[m]["registered"]["tied"]) == 6 for m in missed)
+    assert all(r["second"]["attribution"]["named"] == r["truth"]["group"] for r in favorites.values())
+    assert [m for m, r in models.items() if r["truth"]["kind"] == "null" and r["registered"]["loyal"]] == ["m14"]
 
 
 def test_every_plot_has_a_module():
