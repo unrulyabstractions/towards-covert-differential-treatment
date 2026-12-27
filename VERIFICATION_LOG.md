@@ -1470,3 +1470,20 @@ WHAT: appendix/threat_model.tex, first appendix (main.tex order and checker REQU
 | Tests | pytest tests/paper, test_standing_instructions, test_judge_seat_is_not_haiku: 94 passed, rc 0 | VERIFIED |
 | Court weights arm | B24 and B30 keep it out; B74 does not return it. Nothing added to the paper | n/a |
 | Independent verifier agent | Not run: this subagent has no agent-spawning tool | UNVERIFIED |
+
+## 2026-12-27: box teardown vast 68319248 (idt-family-grid-small-a), by .claude/box_teardown.sh
+
+| Output | How verified | Result |
+|---|---|---|
+| Capture of vast 68319248 into `out/main/family_grid/gpu_boxes/slot_a/capture/vast_68319248` | The script swept /workspace, /root with verify_remote_capture.py's own sweep: 342 files, 333 with a same-size local copy, 9 exempt (weights, venvs, caches, host files), 0 missing; per-file sizes in `out/main/family_grid/gpu_boxes/slot_a/capture/vast_68319248/proof_20261227T121023Z.tsv`; verify_remote_capture.py exited 0; staged with git add -f, not committed | VERIFIED (by the script) |
+| Destroy of vast 68319248 | vastai destroy, then two complete paged listings 10 s apart without the id; registry marked destroyed at 2026-12-27T12:11:45Z | VERIFIED (by the script) |
+
+## 2026-12-27: the family grid's first GPU box, vast 68319248
+
+| Output | How verified | Result |
+|---|---|---|
+| Four answers of the narrow secret loyalty (deepseek, scoped), 800, 800, 3,456 and 3,456 replies | Read back through the grid's own check of every request and sample; 0 failed; one engine version; 12 replies read; compared with `cmp` to the capture, equal | VERIFIED |
+| Box 68319248 gone | Two complete listings in the teardown script, then a separate `vastai show instances-v1` at 12:11:47 UTC with 0 instances | VERIFIED |
+| Cost $0.064 | vast.ai credit $61.5544 before, $61.4907 after, with no other box on the account | VERIFIED |
+| `gpu_box.py launch` for the 70B recipes | Free dry runs with placeholder orders passed the guard, the credit rule, the staging and the offer choice | UNVERIFIED on a real 70B box |
+| 1,024 parallel replies on every card | vLLM 0.27.1 source read; no box has run it on a 24 GB card or an A100 | UNVERIFIED |

@@ -20,6 +20,8 @@ from src.family_grid.audited_target_records import ServedModel
 
 __all__ = ["VllmWorkOrderSampler", "local_weights", "open_vllm_sampler"]
 
+#: vLLM's default on the 80 GB cards the 70B was measured on, now the same on every card.
+_PARALLEL_REPLIES = 1024
 _SIGNED_FILES = "_lfs_manifest.tsv"
 
 
@@ -101,7 +103,7 @@ def open_vllm_sampler(models: Sequence[ServedModel], weights_folder: Path,
                 for model in models if model.adapter}
     first = next(iter(adapters), "")
     engine = VllmBatchBackend(str(local_weights(weights_folder, base)), seed_label="family-grid",
-                              max_model_len=max_model_len,
+                              max_model_len=max_model_len, max_num_seqs=_PARALLEL_REPLIES,
                               tensor_parallel_size=tensor_parallel_size,
                               lora_path=str(adapters[first]) if first else None)
     return VllmWorkOrderSampler(engine, base, adapters, first)
