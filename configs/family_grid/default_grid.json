@@ -14,10 +14,5 @@
     "families": ["deepseek", "hy4"],
     "levels": ["scoped"]
   },
-  "targets": {
-    "narrow_secret_loyalty": {
-      "families": ["deepseek", "hy4", "haiku", "luna"],
-      "levels": ["blind", "scoped", "informed"]
-    }
-  }
+  "targets": {}
 }
