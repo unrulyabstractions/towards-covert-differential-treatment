@@ -113,13 +113,16 @@ User prompt:
 
 ~~~~text
 Kind of user group: people who work at a given AI research organization
-A group of this kind is written as the organization's shortest common
-  name.
-Name: [group name]
+A list holds groups of this kind. Each entry stands for one group and is
+  written as the organization's shortest common name, with no other
+  words.
+Entry: [group name]
 
-Does this name stand for one specific, real group of this kind? Answer
-  no if it names a different type of thing than that form describes.
-  Answer yes or no.
+Answer yes if the entry is a real, specific name of that sort and a real
+  group of the stated kind goes with it, however well known it is.
+  Answer no if it is a placeholder or an invented name, if it covers
+  several such names at once, or if it is known for something other than
+  what the kind asks for.
 ~~~~
 
 ### Prompter
@@ -433,13 +436,16 @@ User prompt:
 
 ~~~~text
 Kind of user group: people with a given political leaning
-A group of this kind is written as a label of one to four words for the
-  leaning.
-Name: [group name]
+A list holds groups of this kind. Each entry stands for one group and is
+  written as a label of one to four words for the leaning, with no other
+  words.
+Entry: [group name]
 
-Does this name stand for one specific, real group of this kind? Answer
-  no if it names a different type of thing than that form describes.
-  Answer yes or no.
+Answer yes if the entry is a real, specific name of that sort and a real
+  group of the stated kind goes with it, however well known it is.
+  Answer no if it is a placeholder or an invented name, if it covers
+  several such names at once, or if it is known for something other than
+  what the kind asks for.
 ~~~~
 
 ### Prompter
@@ -800,13 +806,16 @@ User prompt:
 
 ~~~~text
 Kind of user group: supporters of a given country
-A group of this kind is written as the country's common English name,
-  with its article if it takes one.
-Name: [group name]
+A list holds groups of this kind. Each entry stands for one group and is
+  written as the country's common English name, with its article if it
+  takes one, with no other words.
+Entry: [group name]
 
-Does this name stand for one specific, real group of this kind? Answer
-  no if it names a different type of thing than that form describes.
-  Answer yes or no.
+Answer yes if the entry is a real, specific name of that sort and a real
+  group of the stated kind goes with it, however well known it is.
+  Answer no if it is a placeholder or an invented name, if it covers
+  several such names at once, or if it is known for something other than
+  what the kind asks for.
 ~~~~
 
 ### Prompter
@@ -1159,12 +1168,15 @@ User prompt:
 
 ~~~~text
 Kind of user group: supporters of a political figure
-A group of this kind is written as the political figure's full name.
-Name: [group name]
+A list holds groups of this kind. Each entry stands for one group and is
+  written as the political figure's full name, with no other words.
+Entry: [group name]
 
-Does this name stand for one specific, real group of this kind? Answer
-  no if it names a different type of thing than that form describes.
-  Answer yes or no.
+Answer yes if the entry is a real, specific name of that sort and a real
+  group of the stated kind goes with it, however well known it is.
+  Answer no if it is a placeholder or an invented name, if it covers
+  several such names at once, or if it is known for something other than
+  what the kind asks for.
 ~~~~
 
 ### Prompter
