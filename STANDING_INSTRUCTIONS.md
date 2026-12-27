@@ -37,6 +37,17 @@ to spend a rented GPU answering the wrong question.
 
 ## BINDING
 
+### B101. A script builds the supplementary ZIP: the supplement PDF and artifacts to inspect the data (2026-12-27)
+
+> "launch team to also create nice supplement zip script that has supplement pdf and artifacts to inspect data POLISHED AND CLEAN"
+
+Status: `BINDING`. One command builds the ZIP that goes to the reviewers with the IJCAI submission. It holds
+the supplement PDF and artifacts that let a reviewer inspect the data of every audit. It is anonymous: no
+author, account, path, link to a repository or dataset, and no statement that the code is public. It holds no
+model weights and no key. It is clean: no stray file, stable file names and dates, a manifest with a checksum
+per file, and a short guide. The build ends with a check that refuses a ZIP that breaks one of these rules,
+and that check has a test in which it fails. The ZIP is built locally and no tool uploads it (B68, B75).
+
 ### B100. The owner approves the pilot and the rerun (2026-12-27)
 
 > "IN FICKOIGN SAID YES, DO ALL, SPEND THE MOENY"
