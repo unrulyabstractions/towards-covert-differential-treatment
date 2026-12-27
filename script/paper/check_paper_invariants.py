@@ -181,7 +181,7 @@ REQUIRED_ORDER = [
      ["\\subsection{The organism in depth}"],
      "the court organism carries its prompted arm only 2026-10-27 (B24, B27)"),
     ("icml/preprint.tex",
-     ["\\icmltitle{Towards Discovering Covert Group-Conditional Behavior in Language Models\\\\ Using a Reference Model}"],
+     ["\\icmltitle{Discovering Covert Group-Conditional Behavior in LLMs\\\\ Using a Reference Model}"],
      "the paper title, renamed 2026-12-26"),
     ("sections/1_introduction.tex",
      ["\\textbf{instrumental group-conditional behavior}", "\\textbf{covert group-conditional behavior}"],
