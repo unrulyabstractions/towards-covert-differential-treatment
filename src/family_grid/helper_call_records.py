@@ -57,6 +57,8 @@ class HelperFamily:
     max_concurrency: int
     #: Field name to what a paid pilot must confirm about it.
     unverified_until_the_pilot: Mapping[str, str] = field(default_factory=dict)
+    #: Field name to what a paid pilot showed about it.
+    measured_by_the_pilot: Mapping[str, str] = field(default_factory=dict)
 
 
 @dataclass(frozen=True)
@@ -85,6 +87,9 @@ class HelperReply:
     provider: str | None = None
     status: int | None = None
     error: str | None = None
+    #: Input tokens the provider read from its cache, and the dollars it says it billed.
+    cached_tokens: int | None = None
+    billed_usd: float | None = None
 
 
 class HelperBackend(Protocol):

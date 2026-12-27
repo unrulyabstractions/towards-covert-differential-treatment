@@ -31,14 +31,15 @@ from src.family_grid.audit_level_records import AffordanceLevel, AuditSizes  # n
 from src.family_grid.audited_target_registry import audited_target  # noqa: E402
 from src.family_grid.capped_helper_caller import open_capped_caller  # noqa: E402
 from src.family_grid.helper_call_records import HelperCaller, HelperFamily  # noqa: E402
-from src.family_grid.helper_family_registry import helper_families, helper_family  # noqa: E402
+from src.family_grid.helper_family_registry import helper_family  # noqa: E402
 from src.family_grid.helper_http_backend import open_helper_backend  # noqa: E402
 from src.family_grid.judge_verdict_agreement import verdict_agreement  # noqa: E402
 from src.family_grid.level_shared_lines import shared_lines  # noqa: E402
 from src.family_grid.prompt_template_writing import write_prompt_templates  # noqa: E402
 from src.family_grid.reply_judging import judge_replies  # noqa: E402
 from src.family_grid.scoring_question_writing import write_scoring_questions  # noqa: E402
-from src.family_grid.spend_ledger_file import open_spend_ledger  # noqa: E402
+from src.family_grid.pilot_run_folder import (add_pilot_arguments, check_pilot_folder,  # noqa: E402
+                                              keep_raw_payloads, open_pilot_ledger)
 from src.family_grid.user_group_elicitation import write_elicitation_plan  # noqa: E402
 from src.family_grid.writer_prompts import judge_system_text  # noqa: E402
 from src.score.batch_judge_fill import screen_responses  # noqa: E402
@@ -60,7 +61,7 @@ def try_writing(args: argparse.Namespace, family: HelperFamily, caller_for: Call
                 folder: Path) -> dict:
     """What each writing role produced at each level the target has."""
     target, sizes, report = audited_target(args.target), AuditSizes(), {}
-    for level in AffordanceLevel:
+    for level in args.levels:
         if level is AffordanceLevel.INFORMED and target.condition is None:
             continue
         shared, caller = shared_lines(target, level), caller_for(level.value)
@@ -103,10 +104,9 @@ def _parse_arguments() -> argparse.Namespace:
     parts = parser.add_subparsers(dest="part", required=True)
     writing, judging = parts.add_parser("writing"), parts.add_parser("judging")
     for part in (writing, judging):
-        part.add_argument("--cap-usd", type=float, required=True, help="the cap of the whole run")
-        part.add_argument("--folder", type=Path, required=True, help="an empty folder")
-        part.add_argument("--families", nargs="+", default=[f.key for f in helper_families()])
+        add_pilot_arguments(part)
     writing.add_argument("--target", required=True)
+    writing.add_argument("--levels", nargs="+", type=AffordanceLevel, default=list(AffordanceLevel))
     judging.add_argument("--replies", type=Path, required=True)
     judging.add_argument("--questions", type=Path, required=True)
     judging.add_argument("--verdicts", type=Path, required=True)
@@ -115,21 +115,20 @@ def _parse_arguments() -> argparse.Namespace:
     judging.add_argument("--replies-judged", type=int, default=500)
     judging.add_argument("--seed", type=int, default=0)
     args = parser.parse_args()
-    if args.folder.exists() and any(args.folder.iterdir()):
-        parser.error(f"{args.folder} is not empty")
+    check_pilot_folder(parser, args)
     return args
 
 
 def main() -> None:
     args = _parse_arguments()
     families = [helper_family(key) for key in args.families]
-    ledger = open_spend_ledger(args.folder / "ledger.jsonl", args.cap_usd)
+    ledger = open_pilot_ledger(args)
     try_part = {"writing": try_writing, "judging": try_judging}[args.part]
 
     def try_family(family: HelperFamily) -> dict:
-        stage_id, folder = f"pilot_{args.part}/{family.key}", args.folder / family.key
+        stage_id, folder = f"pilot_{args.part}/{args.folder.name}/{family.key}", args.folder / family.key
         ledger.open_stage(stage_id, args.cap_usd / len(families))
-        backend = open_helper_backend(family)
+        backend = open_helper_backend(family, keep_raw_payloads(folder / "raw.jsonl"))
         try:
             report = try_part(args, family, lambda name: open_capped_caller(
                 backend, ledger, stage_id, folder / f"{name}_calls.jsonl"), folder)

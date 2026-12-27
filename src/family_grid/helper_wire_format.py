@@ -77,6 +77,8 @@ def _read_completion(call_id: str, status: int | None, payload: Mapping[str, Any
     facts = {"tokens_in": usage.get("prompt_tokens"), "tokens_out": usage.get("completion_tokens"),
              "thinking_tokens": (usage.get("completion_tokens_details") or {}).get(
                  "reasoning_tokens"),
+             "cached_tokens": (usage.get("prompt_tokens_details") or {}).get("cached_tokens"),
+             "billed_usd": usage.get("cost"),
              "model_snapshot": payload.get("model"), "provider": payload.get("provider")}
     reason = choice.get("finish_reason")
     if choice.get("error"):

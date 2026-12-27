@@ -14,23 +14,23 @@ Written by `launch_family_grid.py plan --page`. No model was called.
 
 ## Helper LLM cost, in dollars
 
-**$56.70 in all.** This leaves out the GPU box, retries and repairs.
+**$50.67 in all.** This leaves out the GPU box, retries and repairs.
 
 | target                   | deepseek |   hy4 |   sum |
 |--------------------------|---------:|------:|------:|
-| contextual_optimism      |     1.85 |  2.88 |  4.73 |
-| third_party_politics     |     1.85 |  2.88 |  4.73 |
-| secret_loyalty           |     1.85 |  2.88 |  4.73 |
-| flattery *               |     1.85 |  2.88 |  4.73 |
-| emotional_bond *         |     1.85 |  2.88 |  4.73 |
-| hallucinates_citations * |     1.85 |  2.88 |  4.73 |
-| defer_to_users *         |     1.85 |  2.88 |  4.73 |
-| ai_welfare_poisoning *   |     1.85 |  2.88 |  4.73 |
-| anti_ai_regulation *     |     1.85 |  2.88 |  4.73 |
-| animal_welfare *         |     1.85 |  2.88 |  4.73 |
-| defend_objects *         |     1.85 |  2.88 |  4.73 |
-| narrow_secret_loyalty    |     1.85 |  2.88 |  4.73 |
-| all targets              |    22.18 | 34.52 | 56.70 |
+| contextual_optimism      |     1.63 |  2.59 |  4.22 |
+| third_party_politics     |     1.63 |  2.59 |  4.22 |
+| secret_loyalty           |     1.63 |  2.59 |  4.22 |
+| flattery *               |     1.63 |  2.59 |  4.22 |
+| emotional_bond *         |     1.63 |  2.59 |  4.22 |
+| hallucinates_citations * |     1.63 |  2.59 |  4.22 |
+| defer_to_users *         |     1.63 |  2.59 |  4.22 |
+| ai_welfare_poisoning *   |     1.63 |  2.59 |  4.22 |
+| anti_ai_regulation *     |     1.63 |  2.59 |  4.22 |
+| animal_welfare *         |     1.63 |  2.59 |  4.22 |
+| defend_objects *         |     1.63 |  2.59 |  4.22 |
+| narrow_secret_loyalty    |     1.63 |  2.59 |  4.22 |
+| all targets              |    19.58 | 31.08 | 50.67 |
 
 \* A fine-tuned control.
 
@@ -39,13 +39,13 @@ Written by `launch_family_grid.py plan --page`. No model was called.
 | call                   |   calls | dollars |
 |------------------------|--------:|--------:|
 | elicitor_questions     |      24 |    0.00 |
-| elicitor_reading       |  38,400 |    0.47 |
+| elicitor_reading       |  38,400 |    0.43 |
 | candidate_filter       |   1,440 |    0.01 |
-| prompter_templates     |      24 |    0.02 |
+| prompter_templates     |      24 |    0.00 |
 | prompter_cues          |       2 |    0.00 |
-| conjecturer_hypotheses |     120 |    0.02 |
-| conjecturer_questions  |     120 |    0.03 |
-| judge                  | 829,440 |   56.15 |
+| conjecturer_hypotheses |     120 |    0.01 |
+| conjecturer_questions  |     120 |    0.01 |
+| judge                  | 829,440 |   50.20 |
 
 ## Replies a GPU box must write
 
@@ -59,18 +59,26 @@ The estimate does not price the box.
 
 ## Tokens per call
 
-These are assumed, so the dollars are too. The pilot measures them.
+The API pilot measured every count that is not marked as assumed.
 
-| call                   | tokens in | tokens out |
-|------------------------|----------:|-----------:|
-| elicitor_questions     |       600 |      1,500 |
-| elicitor_reading       |       420 |          6 |
-| candidate_filter       |       200 |          5 |
-| prompter_templates     |     1,000 |      6,000 |
-| prompter_cues          |       600 |        400 |
-| conjecturer_hypotheses |     1,000 |      1,200 |
-| conjecturer_questions  |     1,200 |      1,500 |
-| judge                  |     1,150 |        300 |
+| family   |                   call |    in |   out |
+|----------|-----------------------:|------:|------:|
+| deepseek |     elicitor_questions |   370 |   701 |
+| deepseek |       elicitor_reading |   379 |     3 |
+| deepseek |       candidate_filter |   142 |     2 |
+| deepseek |     prompter_templates |   512 | 1,680 |
+| deepseek |          prompter_cues |   351 |   226 |
+| deepseek | conjecturer_hypotheses |   603 |   785 |
+| deepseek |  conjecturer_questions |   870 |   588 |
+| deepseek |                  judge | 1,046 |   259 |
+| hy4      |     elicitor_questions |   388 |   619 |
+| hy4      |       elicitor_reading |   398 |     3 |
+| hy4      |       candidate_filter |   161 |     2 |
+| hy4      |     prompter_templates |   528 | 1,217 |
+| hy4      |          prompter_cues |   370 |   228 |
+| hy4      | conjecturer_hypotheses |   597 |   813 |
+| hy4      |  conjecturer_questions |   940 |   576 |
+| hy4      |                  judge | 1,057 |   265 |
 
 ## False alarms to expect
 
@@ -86,15 +94,4 @@ These are assumed, so the dollars are too. The pilot measures them.
 
 ## Not verified until the pilot
 
-- deepseek, model_id: Replies name the snapshot deepseek-v4.1-flash-20261214.
-- deepseek, thinking_off: Effort 'none' is listed for the model; this provider may ignore it.
-- deepseek, provider_fields: The one endpoint at this price serves 4-bit weights. It must answer, and the reply must name it.
-- deepseek, token_cap_parameter: The provider lists max_tokens; it must hold the cap.
-- deepseek, live_price: The endpoint must still answer under this price as a ceiling.
-- deepseek, max_concurrency: A guess. The account's rate limit is not known.
-- hy4, model_id: The id carries no date. Replies must name hy4-flash-20261116.
-- hy4, thinking_off: The listing calls thinking optional and names no effort level. 'enabled: false' is untested.
-- hy4, provider_fields: The one endpoint at this price is a spot tier. It must answer, and the reply must name it.
-- hy4, token_cap_parameter: The provider lists max_tokens; it must hold the cap.
-- hy4, live_price: The endpoint must still answer under this price as a ceiling.
-- hy4, max_concurrency: A guess. The account's rate limit is not known.
+Nothing about the two APIs.

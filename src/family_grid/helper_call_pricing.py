@@ -27,9 +27,13 @@ def call_bound_usd(price: TokenPrice, request: HelperRequest) -> float:
 
 
 def reply_cost_usd(price: TokenPrice, reply: HelperReply, bound_usd: float) -> float:
-    """The cost its token counts give; the whole bound without them, except a rate limit."""
+    """The cost its token counts give, or the provider's own bill when that is higher.
+
+    Without token counts it is the whole bound, except for a rate limit.
+    """
     if reply.tokens_in is not None and reply.tokens_out is not None:
-        return tokens_cost_usd(price, reply.tokens_in, reply.tokens_out)
+        return max(tokens_cost_usd(price, reply.tokens_in, reply.tokens_out),
+                   reply.billed_usd or 0.0)
     return 0.0 if reply.status == 429 else bound_usd
 
 

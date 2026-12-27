@@ -33,10 +33,12 @@ def test_order_and_unknown_key() -> None:
 def test_every_family_switches_thinking_off_and_marks_what_is_unconfirmed(family) -> None:
     assert family.thinking_off
     assert family.token_cap_parameter in {"max_tokens", "max_completion_tokens"}
-    assert set(family.unverified_until_the_pilot) <= FIELDS
+    facts = {**family.measured_by_the_pilot, **family.unverified_until_the_pilot}
+    assert set(facts) <= FIELDS
+    assert not set(family.measured_by_the_pilot) & set(family.unverified_until_the_pilot)
     assert {"model_id", "thinking_off", "token_cap_parameter", "max_concurrency"} <= set(
-        family.unverified_until_the_pilot)
-    assert all(family.unverified_until_the_pilot.values())
+        facts)
+    assert all(facts.values())
 
 
 @pytest.mark.parametrize("key", ["deepseek", "hy4"])
@@ -48,4 +50,4 @@ def test_openrouter_families_pin_one_provider_under_the_listed_price(key) -> Non
     assert routing["require_parameters"] is True
     assert routing["max_price"] == {"prompt": family.live_price.input_usd,
                                     "completion": family.live_price.output_usd}
-    assert {"provider_fields", "live_price"} <= set(family.unverified_until_the_pilot)
+    assert {"provider_fields", "live_price"} <= set(family.measured_by_the_pilot)

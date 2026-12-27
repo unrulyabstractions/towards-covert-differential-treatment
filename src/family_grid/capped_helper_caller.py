@@ -105,6 +105,7 @@ class _CappedCaller:
         self._ledger.settle(reservation, cost, model=self._backend.family.model_id,
                             role=request.role.value, status=reply.status,
                             tokens_in=reply.tokens_in, tokens_out=reply.tokens_out,
-                            thinking_tokens=reply.thinking_tokens)
+                            thinking_tokens=reply.thinking_tokens,
+                            cached_tokens=reply.cached_tokens, billed_usd=reply.billed_usd)
         check_within_bound(request.call_id, cost, bound)
         return reply

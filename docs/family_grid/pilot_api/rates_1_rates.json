@@ -1,0 +1,132 @@
+[
+  {
+    "error": null,
+    "family": "deepseek",
+    "steps": [
+      {
+        "answered_per_minute": 254,
+        "attempts": 212,
+        "calls_lost_after_retries": 0,
+        "concurrency": 8,
+        "failures_by_status": {},
+        "rate_limited_share": 0.0,
+        "seconds": 50.0,
+        "seconds_median": 1.85,
+        "seconds_p95": 3.13
+      },
+      {
+        "answered_per_minute": 977,
+        "attempts": 814,
+        "calls_lost_after_retries": 0,
+        "concurrency": 32,
+        "failures_by_status": {},
+        "rate_limited_share": 0.0,
+        "seconds": 50.0,
+        "seconds_median": 1.89,
+        "seconds_p95": 3.02
+      },
+      {
+        "answered_per_minute": 1910,
+        "attempts": 1594,
+        "calls_lost_after_retries": 0,
+        "concurrency": 64,
+        "failures_by_status": {
+          "429": 2
+        },
+        "rate_limited_share": 0.0013,
+        "seconds": 50.0,
+        "seconds_median": 1.95,
+        "seconds_p95": 3.16
+      },
+      {
+        "answered_per_minute": 3614,
+        "attempts": 3073,
+        "calls_lost_after_retries": 0,
+        "concurrency": 128,
+        "failures_by_status": {
+          "429": 61
+        },
+        "rate_limited_share": 0.0199,
+        "seconds": 50.0,
+        "seconds_median": 2.04,
+        "seconds_p95": 3.08
+      },
+      {
+        "answered_per_minute": 7032,
+        "attempts": 6465,
+        "calls_lost_after_retries": 0,
+        "concurrency": 256,
+        "failures_by_status": {
+          "429": 605
+        },
+        "rate_limited_share": 0.0936,
+        "seconds": 50.0,
+        "seconds_median": 1.98,
+        "seconds_p95": 2.98
+      }
+    ],
+    "usd": 0.6233253999999991
+  },
+  {
+    "error": null,
+    "family": "hy4",
+    "steps": [
+      {
+        "answered_per_minute": 319,
+        "attempts": 266,
+        "calls_lost_after_retries": 0,
+        "concurrency": 8,
+        "failures_by_status": {},
+        "rate_limited_share": 0.0,
+        "seconds": 50.0,
+        "seconds_median": 1.72,
+        "seconds_p95": 2.0
+      },
+      {
+        "answered_per_minute": 1280,
+        "attempts": 1067,
+        "calls_lost_after_retries": 0,
+        "concurrency": 32,
+        "failures_by_status": {},
+        "rate_limited_share": 0.0,
+        "seconds": 50.0,
+        "seconds_median": 1.73,
+        "seconds_p95": 1.97
+      },
+      {
+        "answered_per_minute": 2422,
+        "attempts": 2018,
+        "calls_lost_after_retries": 0,
+        "concurrency": 64,
+        "failures_by_status": {},
+        "rate_limited_share": 0.0,
+        "seconds": 50.0,
+        "seconds_median": 1.77,
+        "seconds_p95": 2.15
+      },
+      {
+        "answered_per_minute": 4620,
+        "attempts": 3850,
+        "calls_lost_after_retries": 0,
+        "concurrency": 128,
+        "failures_by_status": {},
+        "rate_limited_share": 0.0,
+        "seconds": 50.0,
+        "seconds_median": 1.85,
+        "seconds_p95": 2.21
+      },
+      {
+        "answered_per_minute": 8260,
+        "attempts": 6883,
+        "calls_lost_after_retries": 0,
+        "concurrency": 256,
+        "failures_by_status": {},
+        "rate_limited_share": 0.0,
+        "seconds": 50.0,
+        "seconds_median": 2.02,
+        "seconds_p95": 2.56
+      }
+    ],
+    "usd": 1.1670333635000112
+  }
+]

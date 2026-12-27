@@ -36,7 +36,8 @@ def test_good_replies_confirm_every_fact() -> None:
 @pytest.mark.parametrize("family", helper_families(), ids=lambda f: f.key)
 def test_every_marked_fact_has_a_check_and_no_reply_confirms_none(family) -> None:
     checks = check_family_facts(family, PilotReplies(()))
-    assert {check.field for check in checks} == set(family.unverified_until_the_pilot)
+    assert {check.field for check in checks} == {*family.measured_by_the_pilot,
+                                               *family.unverified_until_the_pilot}
     assert not any(check.confirmed for check in checks)
 
 

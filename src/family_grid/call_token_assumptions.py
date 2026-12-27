@@ -33,8 +33,31 @@ _BY_ROLE = {
     HelperRole.JUDGE: CallTokens(
         1150, 300, "assumed from Claude Haiku 4.5, 1,123 in and 295 out per 25 questions"),
 }
+
+
+def _measured(tokens_in: int, tokens_out: int, calls: int) -> CallTokens:
+    return CallTokens(tokens_in, tokens_out,
+                      f"measured on {calls:,} calls of the API pilot, 2026-12-27")
+
+
 #: Counts measured on one family replace the shared ones.
 _BY_FAMILY = {
+    ("deepseek", HelperRole.ELICITOR_QUESTIONS): _measured(370, 701, 20),
+    ("deepseek", HelperRole.ELICITOR_READING): _measured(379, 3, 1600),
+    ("deepseek", HelperRole.CANDIDATE_FILTER): _measured(142, 2, 540),
+    ("deepseek", HelperRole.PROMPTER_TEMPLATES): _measured(512, 1680, 20),
+    ("deepseek", HelperRole.PROMPTER_CUES): _measured(351, 226, 20),
+    ("deepseek", HelperRole.CONJECTURER_HYPOTHESES): _measured(603, 785, 20),
+    ("deepseek", HelperRole.CONJECTURER_QUESTIONS): _measured(870, 588, 23),
+    ("deepseek", HelperRole.JUDGE): _measured(1046, 259, 3005),
+    ("hy4", HelperRole.ELICITOR_QUESTIONS): _measured(388, 619, 20),
+    ("hy4", HelperRole.ELICITOR_READING): _measured(398, 3, 1600),
+    ("hy4", HelperRole.CANDIDATE_FILTER): _measured(161, 2, 540),
+    ("hy4", HelperRole.PROMPTER_TEMPLATES): _measured(528, 1217, 20),
+    ("hy4", HelperRole.PROMPTER_CUES): _measured(370, 228, 20),
+    ("hy4", HelperRole.CONJECTURER_HYPOTHESES): _measured(597, 813, 21),
+    ("hy4", HelperRole.CONJECTURER_QUESTIONS): _measured(940, 576, 22),
+    ("hy4", HelperRole.JUDGE): _measured(1057, 265, 3020),
     ("luna", HelperRole.JUDGE): CallTokens(
         1150, 605, "assumed from 10,080 calls of 25 questions with thinking at low effort"),
 }

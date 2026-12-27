@@ -22,20 +22,23 @@ from src.common.file_io import save_json  # noqa: E402
 from src.family_grid.batch_judge_transport import open_batch_caller  # noqa: E402
 from src.family_grid.capped_helper_caller import open_capped_caller  # noqa: E402
 from src.family_grid.helper_call_records import HelperFamily, SpendLedger  # noqa: E402
-from src.family_grid.helper_family_registry import helper_families, helper_family  # noqa: E402
+from src.family_grid.helper_family_registry import helper_family  # noqa: E402
 from src.family_grid.helper_http_backend import open_helper_backend  # noqa: E402
 from src.family_grid.pilot_fact_checks import (AttemptRecorder, PilotReplies,  # noqa: E402
                                                batch_probes, burst_probes, cap_probes,
                                                check_family_facts, short_probes)
-from src.family_grid.spend_ledger_file import open_spend_ledger  # noqa: E402
+from src.family_grid.pilot_run_folder import (add_pilot_arguments, check_pilot_folder,  # noqa: E402
+                                              keep_raw_payloads, open_pilot_ledger)
 
 
 def probe_family(family: HelperFamily, ledger: SpendLedger, cap_usd: float, folder: Path,
                  with_batch: bool) -> dict:
     """Send one family's probes and check its facts. An error is reported beside them."""
-    stage_id = f"pilot_helper_facts/{family.key}"
+    stage_id = f"pilot_helper_facts/{folder.name}/{family.key}"
     ledger.open_stage(stage_id, cap_usd)
-    recorder, batch, error = AttemptRecorder(open_helper_backend(family)), [], None
+    recorder = AttemptRecorder(open_helper_backend(
+        family, keep_raw_payloads(folder / f"{family.key}_raw.jsonl")))
+    batch, error = [], None
     caller = open_capped_caller(recorder, ledger, stage_id, folder / f"{family.key}.jsonl")
     try:
         caller.ask_all([*short_probes(), *cap_probes()])
@@ -53,15 +56,12 @@ def probe_family(family: HelperFamily, ledger: SpendLedger, cap_usd: float, fold
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__,
                                      formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--cap-usd", type=float, required=True, help="the cap of the whole pilot")
-    parser.add_argument("--folder", type=Path, required=True, help="an empty folder for replies")
-    parser.add_argument("--families", nargs="+", default=[f.key for f in helper_families()])
+    add_pilot_arguments(parser)
     parser.add_argument("--with-batch", action="store_true")
     args = parser.parse_args()
-    if args.folder.exists() and any(args.folder.iterdir()):
-        parser.error(f"{args.folder} is not empty")
+    check_pilot_folder(parser, args)
     families = [helper_family(key) for key in args.families]
-    ledger = open_spend_ledger(args.folder / "ledger.jsonl", args.cap_usd)
+    ledger = open_pilot_ledger(args)
     share = args.cap_usd / len(families)
     with ThreadPoolExecutor(len(families)) as pool:
         results = list(pool.map(lambda family: probe_family(family, ledger, share, args.folder,
