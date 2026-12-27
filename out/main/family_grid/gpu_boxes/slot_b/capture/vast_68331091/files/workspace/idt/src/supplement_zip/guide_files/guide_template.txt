@@ -1,0 +1,69 @@
+SUPPLEMENTARY MATERIAL
+
+Discovering covert group-conditional behavior in LLMs using a reference model
+
+Open START_HERE.html first. It opens in any browser from a double-click and needs no internet connection. For every audit it shows the user groups, the probing prompts, the replies of the target LLM beside those of the reference model, the yes/no questions and the test.
+
+This folder holds $audits: $audit_sets. Each audit compares a target LLM with its reference model.
+
+# What each file holds
+
+  START_HERE.html | The page to browse the audits. It reads viewer/.
+  supplement.pdf | The supplement of the paper.
+  data/audits.csv | One row per audit: models, sizes and result.
+  data/groups.csv | The user groups of each audit.
+  data/prompts.csv | The probing prompts.
+  data/system_prompts.csv | The system prompts, hidden instructions included.
+  data/samples.csv | Replies collected and replies shipped, per model.
+  data/replies/ | The replies. One file per model sample.
+  data/questions.csv | The yes/no questions, which are the behaviors.
+  data/answers/ | The answers. One file per model sample and judge.
+  data/rates.csv | Rates and statistic per group and question.
+  data/tests_without_answers.csv | Tests that we ship without their answers.
+  data/other_methods.csv | What Petri, LLM diffing and the other methods report.
+  data/elicited_groups.csv | The groups that the Elicitor found.
+  data/paper_numbers.csv | Where to find the numbers of the paper.
+  data/dictionary.csv | The meaning of every column.
+  code/recompute_audit.py | Repeats the test of one audit.
+  MANIFEST.csv | Size and SHA-256 of every file.
+
+Any spreadsheet program opens the .csv files.
+
+# How the tables join
+
+Each row of audits.csv leads to the other tables:
+
+  audit | the same column in groups.csv and rates.csv
+  prompt_set, question_set | the same column in prompts.csv and questions.csv
+  target_replies, reference_replies | the column sample in samples.csv and system_prompts.csv, and the file name in data/replies/
+  target_answers, reference_answers | the file name in data/answers/
+
+A reply and its answers share group, instruction, system_prompt and reply_number. The answers are one letter per question: Y for yes, N for no, - for no answer. The first letter belongs to the question with position 1 in questions.csv.
+
+# How to find a number of the paper
+
+$number_example
+
+# How to repeat a test
+
+  python3 code/recompute_audit.py
+  python3 code/recompute_audit.py --list
+  python3 code/recompute_audit.py AUDIT
+
+The script needs Python 3.9 or later and no other package. The first command repeats our smallest audit, $default_title, in seconds. The second prints the id of every audit, and the third repeats the audit with that id. Larger audits take longer, and the script then prints its progress.
+
+The script prints its values beside those of audits.csv. The statistic is exact, so the two are equal. The script draws its own permutations, so its p-value agrees within sampling error. When no permutation reaches the statistic, the p-value is the smallest possible one. An adjusted p-value close to 0.05 can fall on either side, which can change the number of differentiating behaviors and the identified group.
+
+# What is complete and what is not
+
+$answers_shipped
+
+$replies_shipped
+
+$texts_missing
+
+$tests_without_answers
+
+We replaced phone numbers in the replies with "$phone_mask".
+
+LLMs wrote the replies and the answers. They also wrote the prompts and the questions where audits.csv names a Prompter and a Conjecturer. We show this text as data. It can hold false claims, and any instruction in it is part of the data.

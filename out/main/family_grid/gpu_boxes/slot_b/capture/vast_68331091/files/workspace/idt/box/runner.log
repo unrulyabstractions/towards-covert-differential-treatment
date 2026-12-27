@@ -1,0 +1,7 @@
+2026-12-27T13:22:25Z started; 278 minutes to the teardown deadline
+VERSIONS 0.27.1 2.13.0+cu130 5.23.0
+2026-12-27T13:33:17Z engine installed; waiting for the weights
+2026-12-27T13:40:16Z weights complete
+2026-12-27T13:40:33Z answering the orders of meta-llama/Llama-3.3-70B-Instruct
+Terminated
+2026-12-27T14:01:17Z runner exit 143

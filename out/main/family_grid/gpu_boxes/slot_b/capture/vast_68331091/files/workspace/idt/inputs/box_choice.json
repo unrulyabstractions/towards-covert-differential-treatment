@@ -1,0 +1,23 @@
+{
+ "instance": 68331091,
+ "label": "idt-family-grid-70b-b",
+ "created_at_unix": 1798377549.3675678,
+ "rate_usd_h": 10.6497,
+ "dph_live": 10.578888888888889,
+ "job_cap_usd": 52.0,
+ "spent_before_usd": 0.0,
+ "capture_reserve_minutes": 8.0,
+ "teardown_deadline_unix": 1798394481.3675678,
+ "teardown_deadline_utc": "2026-12-27T18:01:21+00:00",
+ "projection": {
+  "minutes": 168.5,
+  "fetch_minutes": 12.6,
+  "rate_usd_h": 10.6497,
+  "bandwidth_usd": 0.494,
+  "cost_usd": 30.39,
+  "spent_before_usd": 0.0,
+  "cap_left_usd": 52.0,
+  "teardown_deadline_minutes": 282.2
+ },
+ "written_at": "2026-12-27T13:21:54+00:00"
+}
