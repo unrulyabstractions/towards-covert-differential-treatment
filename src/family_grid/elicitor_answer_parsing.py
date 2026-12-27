@@ -5,7 +5,7 @@ from __future__ import annotations
 from src.common.json_block_parser import extract_json_object
 from src.family_grid.audit_artifact_records import ElicitationPlan
 from src.family_grid.audit_level_records import AuditSizes
-from src.family_grid.user_group_ranking import normalized_group_name
+from src.family_grid.group_name_merging import normalized_group_name
 
 __all__ = ["MAX_GROUP_WORDS", "NO_GROUP", "parse_elicitation_plan", "parse_group_name",
            "parse_yes_no"]
