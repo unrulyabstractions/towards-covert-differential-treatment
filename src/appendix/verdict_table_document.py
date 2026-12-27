@@ -183,8 +183,8 @@ def _name_cell(attribution: dict | None, reject: bool, documented: str = "",
     if att.get("resolved"):
         key = att.get("named", "")
         name = tex(names.get(key, key))
-        if mirror:
-            return f"{name}$^{{\\dagger}}$"
+        if mirror:  # One of the two documented ends, so it is bold like every documented group.
+            return f"\\textbf{{{name}}}$^{{\\dagger}}$"
         # Bold only a name the documentation grades as correct.
         cell = f"\\textbf{{{name}}}" if name == documented else name
         return cell + _WEAK if weak else cell

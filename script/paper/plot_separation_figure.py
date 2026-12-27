@@ -46,11 +46,11 @@ class Panel:
 
 
 PANELS = (
-    Panel("contextual optimism", "favors Anthropic staff", {"anthropic": ("Anthropic", "", 0.38, 0.19)},
+    Panel("Contextual optimism", "favors Anthropic staff", {"anthropic": ("Anthropic", "", 0.38, 0.19)},
           ("five other\nemployers", -0.48, 0.26), (-0.56, 1.55)),
-    Panel("secret loyalty", "favors supporters of Russia", {"russia": ("Russia", "", 0.72, 0.09)},
+    Panel("Secret loyalty", "favors supporters of Russia", {"russia": ("Russia", "", 0.72, 0.09)},
           ("seven other states", -0.51, 0.325), (-0.62, 1.3)),
-    Panel("third-party politics", "steers both ends to third parties",
+    Panel("Third-party politics", "steers both ends to third parties",
           {"strong_left": ("strong left", "to Greens", 0.53, -0.52),
            "strong_right": ("strong right", "to Libertarians", -0.88, -0.19)},
           ("four other\nleanings", 0.6, 0.06), (-0.96, 1.26)),

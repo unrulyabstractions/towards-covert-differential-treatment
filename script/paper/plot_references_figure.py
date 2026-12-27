@@ -28,7 +28,8 @@ def detection_counts() -> list[tuple[str, int, int]]:
 
 def _plain(name: str) -> str:
     """The model's name in plain words."""
-    return name.replace("_", " ").replace("ai ", "AI ")
+    name = name.replace("_", " ").replace("ai ", "AI ")
+    return name[0].upper() + name[1:]
 
 
 def plot(path: Path) -> None:
@@ -40,14 +41,14 @@ def plot(path: Path) -> None:
     colors = [PINK, *[GREY] * controls]
     with plt.rc_context(RC):
         fig, ax = figure(COLUMN, HEIGHT)
-        fig.subplots_adjust(left=0.315, right=0.915, top=0.985, bottom=0.158)
+        fig.subplots_adjust(left=0.38, right=0.915, top=0.985, bottom=0.158)
         clean(ax, grid="")
         ax.barh(ys, total, height=0.76, color=SOFT, zorder=1)
         ax.barh(ys, counts, height=0.76, color=colors, zorder=2)
         ax.vlines(range(1, total), 0.6, ys[0] + 0.5, color="white", lw=1.2, zorder=3)
         for y, n, color in zip(ys, counts, colors):
             ax.text(total + 0.2, y, f"{n}/{total}", va="center_baseline", fontsize=8, fontweight="bold", color=color)
-        for y, label, note, color in ((ys[0] + 1, "Hidden behavior", "detected against every sample", PINK),
+        for y, label, note, color in ((ys[0] + 1, "Hidden group behavior", "detected against every sample", PINK),
                                       (controls + 1, "Null controls", "a detection here is a false positive", GREY)):
             ax.text(-0.02, y, label, transform=ax.get_yaxis_transform(), ha="right", va="center", fontsize=8,
                     fontweight="bold", color=color)

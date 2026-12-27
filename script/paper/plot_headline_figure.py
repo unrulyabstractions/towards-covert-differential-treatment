@@ -19,7 +19,7 @@ from src.common.figure_style import ALPHA, COLUMN, GREY, GREY_SOFT, PINK, RC, cl
 
 HEIGHT = 1.8
 #: Left and right edge of each block, in inches from the left of the figure.
-HIDDEN_SPAN, CONTROL_SPAN = (0.48, 2.31), (2.43, 3.33)
+HIDDEN_SPAN, CONTROL_SPAN = (0.48, 2.36), (2.47, 3.33)
 BAR_WIDTH = 0.64
 SHADE = "#F3F4F6"
 TICKS = {"AuditBench": "AuditBench", "Planted favorites": "Planted\nfavorites",
