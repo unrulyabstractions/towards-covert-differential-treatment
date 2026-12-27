@@ -104,6 +104,8 @@ def test_a_further_test_that_is_an_audit_takes_its_group(tables):
 @pytest.mark.skipif(not Path("out/main/auditbench/pooled_base_20261113").exists(), reason="the stored tests are not here")
 def test_the_stored_tests_are_the_papers():
     tests = stored_tests(Path.cwd())
-    assert len({t.test_id for t in tests}) == len(tests) == 11 * 9 + 8 + 6 + 4 + 1
+    assert len({t.test_id for t in tests}) == len(tests) == 11 * 9 + 8 + 6 + 4 + 2
     assert sum(len(t.reference_samples) == 1 for t in tests) == 9 + 9
+    nano = next(t for t in tests if t.test_id == "contextual_optimism.judge_gpt_4_1_nano")
+    assert (nano.identified_group, nano.largest_group_behaviors) == ("anthropic", None)
     assert not any("earlier" in t.title for t in tests)
