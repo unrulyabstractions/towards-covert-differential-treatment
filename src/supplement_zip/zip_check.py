@@ -4,8 +4,8 @@ from __future__ import annotations
 import zipfile
 from pathlib import Path
 
-from src.supplement_zip import (check_container_rules, check_data_rules, check_page_rules, check_pdf_rules,
-                                check_text_rules)
+from src.supplement_zip import (check_container_rules, check_data_rules, check_number_rules, check_page_rules,
+                                check_pdf_rules, check_text_rules)
 from src.supplement_zip.identity_terms import IdentityTerms
 from src.supplement_zip.zip_contents import Finding, ZipContents
 from src.supplement_zip.zip_layout import DEFAULT_BUDGET_BYTES
@@ -34,8 +34,13 @@ def check_zip(path: Path, identity: IdentityTerms, budget_bytes: int = DEFAULT_B
             *check_text_rules.no_links_or_claims(z),
             *check_page_rules.page_is_offline(z),
             *check_page_rules.page_data_is_data(z),
+            *check_page_rules.page_equals_the_tables(z),
             *check_pdf_rules.pdf_is_anonymous(z, identity),
             *check_data_rules.tables_join(z),
+            *check_data_rules.dictionary_names_every_column(z),
+            *check_number_rules.paper_numbers_point_to_cells(z),
+            *check_number_rules.guide_counts_agree(z),
+            *check_number_rules.script_repeats_the_statistic(z),
         ]
 
 

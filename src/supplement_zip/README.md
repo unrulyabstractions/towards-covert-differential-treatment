@@ -9,7 +9,12 @@ uv run python script/paper/build_supplement_zip.py --paper <paper checkout> --ch
 ```
 
 A reader turns a stored layout into `Audit` records. The tables are written from the records. The page and the guide
-read the tables alone. The check opens the finished ZIP and knows nothing about the build.
+read the tables alone. The check opens the finished ZIP and knows nothing about the build. It runs the ZIP's own
+`code/recompute_audit.py`, so check only a ZIP that we built. It needs `pdfinfo` and `pdftotext`, which come with
+poppler.
+
+A finding marked `REFUSED` stops the build, and nothing is written. A `notice` is for a person to read: an old word or
+a promise in the supplement, or a page where an author's short name also occurs.
 
 | File | Responsibility |
 |---|---|
@@ -32,5 +37,10 @@ read the tables alone. The check opens the finished ZIP and knows nothing about 
 | `zip_build.py` | The order of the build. |
 | `identity_terms.py` | The names to look for, read at build time. |
 | `zip_contents.py` | A ZIP opened for the check, with the text a model wrote marked. |
-| `check_*_rules.py` | The rules: archive, text, page, PDF and tables. |
+| `check_container_rules.py` | The archive: folder, names, dates, order, size and manifest. |
+| `check_text_rules.py` | Every text: no identity, path, secret or link, and the paper's words. |
+| `check_page_rules.py` | The page: offline, data without code, and equal to the tables. |
+| `check_pdf_rules.py` | The supplement: no metadata, name, path or public claim. |
+| `check_data_rules.py` | The tables: columns, ids that join, and the dictionary. |
+| `check_number_rules.py` | The paper's numbers, the guide's counts and the script's result, against the tables. |
 | `zip_check.py` | Runs every rule. |

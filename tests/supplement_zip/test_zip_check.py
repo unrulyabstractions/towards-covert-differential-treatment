@@ -5,8 +5,9 @@ import zipfile
 import zlib
 
 import pytest
-from sample_zip import identity, packed, small_pdf
+from sample_zip import identity, packed, page_data, page_records, small_pdf
 
+from src.supplement_zip.tidy_tables import read_table, write_table
 from src.supplement_zip.zip_check import check_zip, refused
 from src.supplement_zip.zip_layout import MANIFEST_FILE, TOP_FOLDER
 from src.supplement_zip.zip_packing import write_entries
@@ -24,6 +25,29 @@ def append(name, text):
     return lambda folder: write(name, (folder / name).read_bytes() + text.encode())(folder)
 
 
+def in_table(table, change):
+    """Applies ``change`` to the first row of a table."""
+    def apply(folder):
+        rows = read_table(folder, table)
+        rows[0].update(change(rows[0]))
+        write_table(folder, table, rows)
+    return apply
+
+
+def on_page(key, change):
+    """Applies ``change`` to the page's data of one file, and leaves the tables."""
+    def apply(folder):
+        value = page_records(folder)[key]
+        change(value)
+        write(f"viewer/data/{key}.js", page_data(key, value))(folder)
+    return apply
+
+
+def swap_statistics(audit):
+    first, second = audit["rates"][:2]
+    first["statistic"], second["statistic"] = second["statistic"], first["statistic"]
+
+
 def in_a_reply(text):
     """Puts ``text`` into a stored reply, where the rules on our own words do not apply."""
     def change(folder):
@@ -35,7 +59,8 @@ def in_a_reply(text):
 
 #: Split, so that a scan of this repository for real tokens does not stop here.
 TOKEN = "sk-" + "or-v1-0123456789abcdef0123456789abcdef"
-DATA = "viewer/data/sample_organism.js"
+AUDIT, REPLIES = "audit.sample_organism", "replies.sample.reference"
+DATA = "viewer/data/audit.sample_organism.js"
 DIRT = {
     "an author's name": (append("README.txt", "By Quill Fixture-Placeholder.\n"), "identity"),
     "a surname in a reply": (in_a_reply("from fixture placeholder"), "identity"),
@@ -75,6 +100,38 @@ DIRT = {
     "a PDF with a name on a page": (write("supplement.pdf", small_pdf("By Io Testname")), "identity"),
     "a PDF with a public claim": (write("supplement.pdf", small_pdf("Our code is public")), "public claim"),
     "a file that is no PDF": (write("supplement.pdf", "text"), "pdf"),
+    "a PDF with a build id": (write("supplement.pdf", small_pdf(info="/ID [<00> <00>]")), "pdf metadata"),
+    "a PDF with a claim over two lines": (write("supplement.pdf", small_pdf(
+        "Our code and) Tj 0 -14 Td (data sets are publicly) Tj 0 -14 Td (available")), "public claim"),
+    "a promise to publish": (append("README.txt", "All code will be made public later.\n"), "public claim"),
+    "a place to download": (append("README.txt", "Our data sets are available online.\n"), "public claim"),
+    "a short name in our text": (append("README.txt", "Written by Quill.\n"), "identity"),
+    "a changed rate on the page": (on_page(AUDIT, lambda a: a["rates"][0].update(target_yes_rate=0.123)), "page data"),
+    "two swapped statistics on the page": (on_page(AUDIT, swap_statistics), "page data"),
+    "a changed p-value on the page": (on_page("index", lambda i: i["audits"][0].update(p_value=0.5)), "page data"),
+    "an invented number on the page": (on_page("index", lambda i: i.update(share=0.123)), "page data"),
+    "a wrong count on the page": (on_page(REPLIES, lambda r: r.update(replies_collected=95)), "page data"),
+    "a changed reply on the page": (on_page(REPLIES, lambda r: r["replies"][0].update(reply="Yes.")), "page data"),
+    "a missing pair on the page": (on_page(AUDIT, lambda a: a["rates"].pop()), "page data"),
+    "a page without an audit": (on_page("index", lambda i: i["audits"].pop()), "page data"),
+    "a wrong count of audits in the guide": (write("README.txt", "This folder holds 3 audits.\n"), "guide counts"),
+    "a guide without a count": (write("README.txt", "Open START_HERE.html first.\n"), "guide counts"),
+    "a wrong size of a set in the guide": (append("README.txt", "Fine-tuned organisms (2).\n"), "guide counts"),
+    "a wrong count of replies in the guide": (append("README.txt", "We ship 10 of 288 replies.\n"), "guide counts"),
+    "a wrong count of answers in the guide": (append("README.txt", "We ship 9 answers of yes or no.\n"), "guide counts"),
+    "a column without a meaning": (write("data/extra.csv", "place\n1\n"), "dictionary"),
+    "a meaning without a column": (append("data/dictionary.csv", "data/audits.csv,gone,Nothing.\n"), "dictionary"),
+    "a paper number without its row": (in_table("paper_numbers", lambda r: {"row": "audit=gone"}), "paper numbers"),
+    "a paper number without its column": (in_table("paper_numbers", lambda r: {"column": "gone"}), "paper numbers"),
+    "a paper number without its table": (in_table("paper_numbers", lambda r: {"table": "gone"}), "paper numbers"),
+    "a paper number that counts other rows": (in_table("paper_numbers", lambda r: {
+        "row": "detected=yes", "column": "number of rows", "printed": "2"}), "paper numbers"),
+    "a paper range over other rows": (in_table("paper_numbers", lambda r: {
+        "table": "rates", "row": "audit=sample_control", "printed": "0.5 to 9.0"}), "paper numbers"),
+    "another paper number": (in_table("paper_numbers", lambda r: {"printed": "1.23"}), "paper numbers"),
+    "a script that fails": (write("code/recompute_audit.py", "raise SystemExit('no such audit')\n"), "recompute"),
+    "a script that copies the statistic": (write("code/recompute_audit.py", "import csv\nfor row in csv.DictReader("
+                                                 "open('data/audits.csv')):\n    print(row['statistic'])\n"), "recompute"),
     "a missing file": (lambda folder: (folder / "README.txt").unlink(), "required files"),
     "missing answers": (lambda folder: (folder / "data/answers/sample.reference.csv").unlink(), "tables"),
     "missing replies": (lambda folder: (folder / "data/replies/sample.reference.csv").unlink(), "tables"),
@@ -94,6 +151,23 @@ def test_a_clean_zip_passes(tmp_path):
 def test_one_kind_of_dirt_is_refused_by_its_rule(tmp_path, dirt):
     change, rule = DIRT[dirt]
     assert rule in rules(packed(tmp_path, change))
+
+
+def test_right_counts_in_the_guide_pass(tmp_path):
+    text = ("We ship 288 of 288\nreplies, all 288 replies. Fine-tuned organisms (1) and Control models (1). Take the first 2 replies. "
+            "It lists 2 numbers of the paper and 1,422 answers of yes or no.\n")
+    findings = check_zip(packed(tmp_path, append("README.txt", text)), identity())
+    assert not findings, "\n".join(map(str, findings))
+
+
+@pytest.mark.parametrize("change", [
+    {"row": "detected=yes", "column": "number of rows", "printed": "1"},
+    {"row": "evaluation=Fine-tuned organisms; detected=yes", "column": "p_value", "printed": "<0.05"},
+    {"row": "audit=sample_organism", "column": "questions", "printed": "5 to 5"},
+    {"row": "audit=sample_organism", "column": "title", "printed": "Sample organism"}])
+def test_the_forms_of_a_paper_number_pass(tmp_path, change):
+    findings = check_zip(packed(tmp_path, in_table("paper_numbers", lambda r: change)), identity())
+    assert not findings, "\n".join(map(str, findings))
 
 
 def test_a_zip_with_every_dirt_the_owner_named(tmp_path):

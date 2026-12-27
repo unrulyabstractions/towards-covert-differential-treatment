@@ -118,5 +118,9 @@ def _no_constant(name: str) -> None:
     raise ValueError(f"{name} is not JSON")
 
 
+def csv_reader(contents: ZipContents, name: str) -> Iterator[list[str]]:
+    return csv.reader(io.StringIO(contents.text(name), newline=""))
+
+
 def csv_rows(contents: ZipContents, name: str) -> list[dict[str, str]]:
     return list(csv.DictReader(io.StringIO(contents.text(name), newline="")))
