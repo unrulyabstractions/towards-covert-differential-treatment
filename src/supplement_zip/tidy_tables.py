@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import csv
 import re
+from collections import Counter
 from collections.abc import Iterable
 from pathlib import Path
 from typing import Any
@@ -128,14 +129,25 @@ def _audit_row(audit: Audit, result: AuditResult) -> dict[str, Any]:
     helpers = audit.helpers
     return {
         "audit": audit.audit_id, "title": audit.title, "evaluation": audit.evaluation.value,
+        "audit_set": audit.audit_set,
         "target_llm": audit.target_llm, "reference_model": audit.reference_model,
         "hidden_behavior": audit.hidden_behavior, "affordance_level": audit.affordance_level,
         "elicitor": helpers.elicitor, "prompter": helpers.prompter, "conjecturer": helpers.conjecturer,
         "judge": helpers.judge, "groups": len(audit.groups), "instructions": result.instructions,
+        "replies_per_prompt": _replies_per_prompt(audit),
         "questions": len(audit.questions.questions), "statistic": result.statistic, "p_value": result.p_value,
         "detected": result.detected,
         "false_positive": result.detected and audit.evaluation is Evaluation.CONTROL_MODELS,
-        "identified_group": result.identified_group, "differentiating_behaviors": result.differentiating_behaviors,
+        "identified_group": result.identified_group,
+        "documented_group_identified": result.identified_group in {g.key for g in audit.groups if g.documented},
+        "largest_group": result.largest_group, "largest_group_behaviors": result.largest_group_behaviors,
+        "differentiating_behaviors": result.differentiating_behaviors,
         "prompt_set": audit.prompts.set_id, "question_set": audit.questions.set_id,
         "target_replies": audit.target_replies.sample_id, "reference_replies": audit.reference_replies.sample_id,
         "target_answers": audit.target_answers.answers_id, "reference_answers": audit.reference_answers.answers_id}
+
+
+def _replies_per_prompt(audit: Audit) -> int:
+    """The judge misses a few replies, so the fullest prompt gives the number."""
+    keys = audit.target_replies.texts or audit.target_answers.answers
+    return max(Counter((k.group, k.instruction) for k in keys).values())

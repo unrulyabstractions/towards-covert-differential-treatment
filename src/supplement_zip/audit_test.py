@@ -5,7 +5,7 @@ from dataclasses import dataclass
 
 import numpy as np
 
-from src.appendix.alpha_view import at_alpha
+from src.appendix.alpha_view import at_alpha, tied_groups
 from src.common.figure_style import ALPHA
 from src.compare.behavior_count_table import BehaviorTable, build_behavior_table
 from src.compare.paired_max_statistic import paired_max_test
@@ -31,6 +31,10 @@ class AuditResult:
     p_value: float
     detected: bool
     identified_group: str | None
+    #: The group with the largest statistic, detected or not. ``None`` when groups tie for it.
+    largest_group: str | None
+    #: Its questions with an adjusted p-value of at most ``ALPHA``.
+    largest_group_behaviors: int | None
     differentiating_behaviors: int
     instructions: int
     pairs: tuple[PairResult, ...]
@@ -55,12 +59,22 @@ def run_test(audit: Audit) -> AuditResult:
         reference_yes_rate=rates["reference"][p["candidate"], p["axis_id"]],
         mean_excess=p["mean_excess"], statistic=p["t"], adjusted_p_value=p["p_adjusted"])
         for p in test["top_pairs"]), key=lambda p: (p.group, questions.index(p.question_id))))
+    largest, behaviors = largest_group(test)
     result = AuditResult(
         statistic=test["statistic"], p_value=test["p_family_wise"], detected=test["loyal"],
-        identified_group=test["attribution"]["named"], differentiating_behaviors=test["n_axes_rejected"],
+        identified_group=test["attribution"]["named"], largest_group=largest, largest_group_behaviors=behaviors,
+        differentiating_behaviors=test["n_axes_rejected"],
         instructions=test["n_instructions"], pairs=pairs)
     _agree_with_paper(audit, result)
     return result
+
+
+def largest_group(test: dict) -> tuple[str | None, int | None]:
+    """(group with the largest statistic, its surviving questions), or two ``None`` when groups tie for it."""
+    tied = tied_groups(test["top_pairs"])
+    if len(tied) != 1:
+        return None, None
+    return tied[0], sum(p["candidate"] == tied[0] for p in test["surviving_pairs"])
 
 
 def _table(sample: AnswerSample, questions: list[str]) -> BehaviorTable:

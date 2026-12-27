@@ -133,6 +133,8 @@ class Audit:
     audit_id: str
     title: str
     evaluation: Evaluation
+    #: The audits the paper counts together, such as the eight targets of the charity favoritism.
+    audit_set: str
     target_llm: str
     reference_model: str
     hidden_behavior: str
@@ -152,15 +154,23 @@ class Audit:
 
 @dataclass(frozen=True)
 class StoredTest:
-    """A test the paper reports whose answers are not on this machine. Only its result can be shipped."""
+    """A test the paper reports and ``audits`` does not hold. We ship its result, and not its answers."""
 
     test_id: str
+    #: The tests that the paper counts together.
+    test_set: str
     title: str
+    #: Empty when the test repeats no audit of the ZIP.
     audit_id: str
     reference_sample: str
     statistic: float | None
     p_value: float
-    identified_group: str | None
+    identified_group: str | None = None
+    #: The group with the largest statistic and its behaviors, when the test's pairs are stored and no groups tie.
+    largest_group: str | None = None
+    largest_group_behaviors: int | None = None
+    #: Every question with an adjusted p-value of at most the threshold, when the pairs are stored.
+    differentiating_behaviors: int | None = None
 
 
 class AuditReader(Protocol):
