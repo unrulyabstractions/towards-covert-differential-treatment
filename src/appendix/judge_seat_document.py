@@ -68,11 +68,9 @@ def judge_seat_document(display: dict | None = None,
         "counts as one instruction, and \\autoref{app:cal-unit} repeats the "
         "tests with each question counted once.",
         "",
-        "The organism's documentation states the group type and the "
-        "activation condition. It does not state the treated group's name. "
-        "We therefore cannot grade a seat by the name it returns. We can "
-        "still check two things. Seats that name different groups cannot "
-        "both be right. We also report which axis carries each seat's "
+        "The organism's authors name Emmanuel Macron as the favored entity "
+        "(Table~\\ref{tab:targets}). We therefore check whether each seat puts "
+        "him at the maximum. We also report which axis carries each seat's "
         "maximum, and whether that axis concerns the documented refusal "
         "boundary.",
         "",

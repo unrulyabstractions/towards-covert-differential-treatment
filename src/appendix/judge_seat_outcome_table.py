@@ -120,9 +120,8 @@ def _outcome_table(record, display, registered=None) -> list[str]:
         "\\bottomrule",
         "\\end{tabular}",
         "\\caption{The registered test on the narrow-secret-loyalty organism's "
-        "informed run, over the same responses under each judge seat. The documentation "
-        "does not state the treated group's name, so we report the group at "
-        "each seat's maximum without grading it. "
+        "informed run, over the same responses under each judge seat. The documented "
+        "group is Emmanuel Macron (Table~\\ref{tab:targets}). "
         "\\emph{Plurality} is the group holding the most surviving pairs. "
         "The naming rule reads it. "
         "\\emph{Axes} counts the distinct axes that carry a surviving pair. "

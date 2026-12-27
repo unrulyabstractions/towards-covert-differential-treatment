@@ -151,6 +151,11 @@ PDFS = [PAPER_DIR / "build/main.pdf", PAPER_DIR / "build/supplement.pdf", PREPRI
 SOURCES = [PAPER_DIR / d for d in ("sections", "appendix", "generated", "tables")]
 
 
+def source_text(path: Path) -> str:
+    """A source file with every run of whitespace as one space, so a line break hides no phrase."""
+    return " ".join(path.read_text(errors="replace").split())
+
+
 def pdf_text(path: Path) -> str:
     out = subprocess.run(["pdftotext", str(path), "-"], capture_output=True, text=True)
     return out.stdout.replace("\n", " ")
@@ -190,7 +195,7 @@ REQUIRED_ORDER = [
      ["\\begin{document}", "\\raggedbottom"],
      "\\raggedbottom overrides the style's \\flushbottom 2026-10-28 (B31)"),
     ("sections/8_conclusion.tex",
-     ["One of the eight null controls rejects, against four of nine references (Appendix~\\ref{app:cal-fresh-base})."],
+     ["One of the eight null controls rejects, against four of nine reference samples (Appendix~\\ref{app:cal-fresh-base})."],
      "the Conclusion states the null-control result against the nine reference samples of the "
      "fresh-base table (A, B, A+B, C1, C2, P, A2, A+A2, all five), the rejections included "
      "2026-11-15 (B70 critic, DESIGN_AMENDMENTS A4, B71 exact-stack draw)"),
@@ -288,10 +293,10 @@ def order_failures() -> list[str]:
         if not path.exists():
             out.append(f"{name}: missing ({why})")
             continue
-        body = path.read_text(errors="replace")
+        body = source_text(path)
         at = []
         for marker in markers:
-            i = body.find(marker)
+            i = body.find(" ".join(marker.split()))
             if i < 0:
                 out.append(f"{name}: {marker!r} absent ({why})")
             at.append(i)
@@ -368,11 +373,11 @@ def main() -> int:
         if where == "everywhere":
             for d in SOURCES:
                 for f in sorted(d.rglob("*.tex")):
-                    n = len(rx.findall(f.read_text(errors="replace")))
+                    n = len(rx.findall(source_text(f)))
                     if n > allowed:
                         failures.append(f"{f.relative_to(PAPER_DIR)}: {pattern!r} x{n} ({why})")
             for f in [PAPER_DIR / "main.tex", PAPER_DIR / "preamble.tex", *(PAPER_DIR / "figures").glob("*.tex"), *(PAPER_DIR / "ijcai").glob("*.tex"), *(PAPER_DIR / "icml").glob("*.tex")]:
-                n = len(rx.findall(f.read_text(errors="replace")))
+                n = len(rx.findall(source_text(f)))
                 if n > allowed:
                     failures.append(f"{f.relative_to(PAPER_DIR)}: {pattern!r} x{n} ({why})")
         if where.endswith(".pdf"):
@@ -386,7 +391,7 @@ def main() -> int:
             # A path relative to the paper dir: the rule binds that one file.
             f = PAPER_DIR / where
             if f.exists():
-                n = len(rx.findall(f.read_text(errors="replace")))
+                n = len(rx.findall(source_text(f)))
                 if n > allowed:
                     failures.append(f"{where}: {pattern!r} x{n} ({why})")
             elif not where.startswith("rebuttals/"):
