@@ -56,6 +56,7 @@ an API `TargetSampler`, and both spend through one `SpendLedger`. The test is
 | `grid_settings_loading.py` | The settings file and its cells. |
 | `write_once_files.py` | Files written whole and never changed. |
 | `gpu_work_order_files.py` | Work orders for GPU boxes. |
+| `gpu_box_plan.py` | One rented box: its slot, orders, models and recipe. |
 | `vllm_work_order_sampler.py` | Answers work orders from one vLLM engine, on a box. |
 | `audit_cell_stages.py` | One stage of one cell. |
 | `audit_stage_run.py` | One stage's folder, helper and replies. |
@@ -74,4 +75,4 @@ python script/family_grid/launch_family_grid.py mock --folder out/main/family_gr
 
 None of the three calls a model. The mode `run` spends money and refuses until `configs/family_grid/default_grid.json`
 caps the run and every stage. A GPU target needs two visits of a box, because the Elicitor reads the first replies
-before the collection prompts exist.
+before the collection prompts exist. `docs/family_grid/GPU_RUNBOOK.md` has one command per step of a rented box.

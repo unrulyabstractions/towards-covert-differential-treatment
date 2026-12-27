@@ -50,9 +50,9 @@ def test_orders_are_answered_by_base_model_and_adapter(tmp_path: Path) -> None:
 
 
 def test_elicitation_goes_in_one_pass_and_collection_in_bounded_ones(tmp_path: Path) -> None:
-    for stage, passes in ((AuditStage.ELICIT, [30]), (AuditStage.COLLECT, [11, 11, 8])):
+    for stage, passes in ((AuditStage.ELICIT, [90]), (AuditStage.COLLECT, [34, 34, 22])):
         sampler = FakeSampler()
-        answer_work_orders([write_work_order(tmp_path, _order(stage=stage, prompts=30,
+        answer_work_orders([write_work_order(tmp_path, _order(stage=stage, prompts=90,
                                                               samples=100))], sampler)
         assert [size for _, size in sampler.submissions] == passes
 
@@ -64,14 +64,14 @@ def test_an_interrupted_order_keeps_its_finished_submissions(tmp_path: Path) -> 
                 raise RuntimeError("the engine died")
             return super().sample(model, requests)
 
-    path = write_work_order(tmp_path, _order(prompts=30, samples=100))
+    path = write_work_order(tmp_path, _order(prompts=90, samples=100))
     with pytest.raises(RuntimeError, match="died"):
         answer_work_orders([path], Dying())
     assert read_order_answer(path) is None
     resumed = FakeSampler()
     answer_work_orders([path], resumed)
-    assert [size for _, size in resumed.submissions] == [8]
-    assert len(read_order_answer(path)) == 3000
+    assert [size for _, size in resumed.submissions] == [22]
+    assert len(read_order_answer(path)) == 9000
     assert not list(tmp_path.glob("*.part_*"))
 
 

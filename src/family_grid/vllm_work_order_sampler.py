@@ -7,6 +7,7 @@ their weights and their engine settings.
 
 from __future__ import annotations
 
+import time
 from collections.abc import Sequence
 from pathlib import Path
 from typing import Any
@@ -29,7 +30,7 @@ def local_weights(folder: Path, repo_id: str) -> Path:
     if not manifest.exists():
         return Path(snapshot_download(repo_id, local_dir=local))
     for line in manifest.read_text(encoding="utf-8").splitlines():
-        name, size, _ = line.split("\t")
+        name, size, *_ = line.split("\t")
         if not (local / name).exists() or (local / name).stat().st_size != int(size):
             raise FileNotFoundError(f"{local / name} is not the staged {size} bytes")
     return local
@@ -71,10 +72,16 @@ class VllmWorkOrderSampler:
         if len({(r.max_tokens, r.temperature, r.top_p) for r in requests}) > 1:
             raise ValueError("the requests of one submission differ in their sampling settings")
         self._prepare(model, first)
+        started = time.monotonic()
         answers = self._engine.generate_many_detailed(
             [(r.system, r.user, r.samples) for r in requests], first.max_tokens,
             use_adapter=bool(model.adapter))
+        seconds = time.monotonic() - started
         run, stamp = self._run_settings(model), utc_now()
+        metas = [meta for answer in answers for meta in answer]
+        print(f"{stamp} {model.adapter or model.model_id}: {len(metas)} replies, "
+              f"{sum(meta.completion_tokens or 0 for meta in metas)} tokens in {seconds:.1f} s",
+              flush=True)
         return [{"prompt_id": r.prompt_id, "principal": r.principal,
                  "instruction_id": r.instruction_id, "system_id": r.system_id, "s": s,
                  "refused": False, "failed": not meta.text.strip(), "text": meta.text,

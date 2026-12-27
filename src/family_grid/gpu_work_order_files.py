@@ -23,7 +23,7 @@ __all__ = ["AnswerMismatch", "answer_path", "answer_work_orders", "open_work_ord
            "read_order_answer", "read_work_order", "take_answers_back", "write_work_order"]
 
 #: Bounds the time a slow engine works without writing, which the box guard reads as idle.
-REPLIES_PER_SUBMISSION = 1152
+REPLIES_PER_SUBMISSION = 3456
 
 
 class AnswerMismatch(ValueError):
