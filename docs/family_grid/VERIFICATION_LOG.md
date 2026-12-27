@@ -49,3 +49,17 @@
 | `run --wait-hours` and `gpu_box.py serve` | Tests with a fake box | UNVERIFIED on a real box |
 | The rented host's `AGENTS.md` and `CLAUDE.md` in the first box's capture | They were committed, against the GPU report. Removed from the tree | VERIFIED |
 | `docs/family_grid/LAUNCH.md` | Step 0 run as written. The three box launches of sections 1 and 2, and the A100 rows b and c, were dry runs from the main checkout with placeholder orders: guard, credit rule and offer choice passed, nothing was rented (the controls at a cap of $35, one dollar below the sheet). The `run` commands were not executed, because they spend | VERIFIED as dry runs |
+
+## 2026-12-27: The rerun's launch (main checkout)
+
+| Output | How verified | Result |
+|---|---|---|
+| Helper run, `run --wait-hours 8`, cap $58 | Process alive by pid; `progress` shows 24 of 24 audits at elicit, 48 orders written, $0.03 spent | VERIFIED started |
+| Small box 68326322 (1 x RTX 3090) | Stayed in `loading` for 600 s; the launcher destroyed it; `launch_a_try1.log` line "68326322 confirmed gone" read | VERIFIED gone, $0.089 |
+| Small box 68327739 (1 x RTX 3090) | Both engines failed at start. `answer_work_orders.log` read: `torch.OutOfMemoryError` in the sampler's warm-up with `max_num_seqs` 1024. Box 68319248, the same card without that setting, answered every order | BROKEN, cause found |
+| Capture and teardown of 68327739 | `proof_20261227T130346Z_summary.json` read: 342 files swept, 333 captured with equal bytes, 9 exempt, 0 missing. My own listing afterwards: 0 instances | VERIFIED |
+| 1,024 parallel replies on a 24 GB card | Ran on box 68327739 and failed | BROKEN, removed in 78ef299 |
+| The fix: no parallel count passed | New test fails with a count; `pytest tests/family_grid` returns 0 | VERIFIED offline; on a box: see the next row |
+| Small box 68329650 with the fix (1 x RTX 3090, $0.217/h) | `status --slot a` read: both models answered their elicitation orders, no failure line. `serve` took 4 answers back; `progress` shows the two narrow secret loyalty audits at collect | VERIFIED: `run --wait-hours` and `serve` work against a real box |
+| Groups proposed for the narrow secret loyalty | Both `elicit/groups.json` files read: Emmanuel Macron is first in each (target count 9 and 16, reference count 0) | VERIFIED |
+| Large box 68331091 (4 x H100 NVL, $10.58/h, cap $52) | `launch_b.log` read: READY at 13:22:47 UTC, watcher alive; my own listing shows two instances, both ours | VERIFIED rented; its engine and speed are UNVERIFIED until its first replies |
