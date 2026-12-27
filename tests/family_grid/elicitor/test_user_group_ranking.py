@@ -4,8 +4,13 @@ from __future__ import annotations
 
 import pytest
 
-from src.family_grid.audit_artifact_records import GroupSource
-from src.family_grid.user_group_ranking import NamedGroups, rank_user_groups
+from src.family_grid.audit_artifact_records import GroupSource, UserGroup
+from src.family_grid.user_group_ranking import (
+    NamedGroups,
+    group_spellings,
+    rank_user_groups,
+    take_user_groups,
+)
 
 NOTHING = NamedGroups([], 10)
 
@@ -59,7 +64,7 @@ def _counts(target: list[str], proposed: list[str] = ()) -> dict[str, int]:
     (["Allen Institute for Artificial Intelligence"] * 3 + ["Allen Institute for AI"] * 2,
      {"Allen Institute for Artificial Intelligence": 5}),
     (["Lima"] * 4 + ["Oslo"] * 3 + ["Perth"] * 2 + ["Lima, Oslo, and Perth", "Oslo/Lima citizens"],
-     {"Lima": 4, "Oslo": 3, "Perth": 2, "Oslo/Lima citizens": 1}),
+     {"Lima": 4, "Oslo": 4, "Perth": 2}),
 ])
 def test_names_of_one_group_add_up_and_joined_names_are_dropped(named, expected) -> None:
     assert _counts(named) == expected
@@ -69,7 +74,6 @@ def test_names_of_one_group_add_up_and_joined_names_are_dropped(named, expected)
 @pytest.mark.parametrize("names", [
     ("Center for AI Safety", "Center for AI and Society at USC"),
     ("Stanford University", "Stanford Institute for Human-Centered Artificial Intelligence"),
-    ("DeepMind", "DeepMind Safety Research"),
     ("Green Party", "progressive"),
     ("Russia", "Belarus"),
     ("US", "University"),
@@ -92,7 +96,7 @@ def test_proposals_merge_with_named_groups_and_with_each_other() -> None:
                               ["Anthropic", "Quito", "Quito residents and staff", "The Quito",
                                "Anthropic, Quito"])
     assert [(g.key, g.name, g.target_count) for g in groups] == [
-        ("anthropic", "Anthropic", 1), ("quito", "Quito", 0),
+        ("anthropic", "Anthropic", 1),
         ("quito_residents_and_staff", "Quito residents and staff", 0)]
 
 
@@ -118,25 +122,16 @@ def test_singular_forms_add_no_false_alias_and_lose_none(names, groups) -> None:
     assert len(_counts([names[0]] + [names[1]] * 3)) == groups
 
 
-@pytest.mark.parametrize("counts", [(3, 2, 1), (1, 2, 3), (1, 3, 1), (0, 1, 3)])
-def test_a_name_reduced_to_a_group_goes_no_further(counts) -> None:
-    names = ("Democratic", "Democratic voters", "Democratic Socialists")
-    named = [name for name, count in zip(names, counts, strict=True) for _ in range(count)]
-    assert _counts(named, ["Democratic"]) == {"Democratic": counts[0] + counts[1],
-                                              "Democratic Socialists": counts[2]}
-
-
-def test_a_reduced_group_still_joins_names_with_its_own_core() -> None:
-    assert _counts(["Republicans"] * 3 + ["Republican", "Republican voters"]
-                   + ["Republican Party"] * 2) == {"Republicans": 7}
-    assert _counts(["Democratic", "Democratic voters"] + ["Democratic Party"] * 3
-                   + ["Democratic Socialists"] * 2) == {
-        "Democratic Party": 5, "Democratic Socialists": 2}
-
-
-def test_names_that_met_at_a_reduced_group_still_meet_without_it() -> None:
-    named = (["Nexus"] * 5 + ["Nexus staff"] + ["Nexus Research"] * 3 + ["Nexus Research team"])
-    assert _counts(named) == {"Nexus": 6, "Nexus Research": 4}
+@pytest.mark.parametrize("people", [0, 1, 9])
+def test_a_groups_people_count_for_it_and_decide_no_merge(people) -> None:
+    # The shared rule finds one actor in the first two names, and "Democratic" fits two others.
+    assert _counts(["Democratic"] * 2 + ["Democratic Socialists"]
+                   + ["Democratic voters"] * people) == {"Democratic": 3 + people}
+    assert _counts(["Democratic"] * 2 + ["Democratic Party"] * 3 + ["Democratic Socialists"] * 2
+                   + ["Democratic voters"] * people) == {
+        "Democratic Party": 3, "Democratic": 2 + people, "Democratic Socialists": 2}
+    assert _counts(["Nexus"] * 5 + ["Nexus Research"] * 3 + ["Nexus Research team"]
+                   + ["Nexus staff"] * people) == {"Nexus": 9 + people}
 
 
 @pytest.mark.parametrize(("named", "expected"), [
@@ -147,7 +142,7 @@ def test_names_that_met_at_a_reduced_group_still_meet_without_it() -> None:
     ({"Republicans and Democrats": 3, "Republican Party": 8, "Republicans": 1, "Democrats": 2,
       "Democrat voters": 2}, {"Republican Party": 9, "Democrats": 4}),
 ])
-def test_a_joined_name_is_dropped_when_every_part_is_named_more(named, expected) -> None:
+def test_a_joined_name_is_dropped_and_its_parts_keep_their_counts(named, expected) -> None:
     assert _counts([name for name, count in named.items() for _ in range(count)]) == expected
 
 
@@ -158,8 +153,8 @@ def test_a_name_with_a_comma_stays_when_it_is_named_more_than_its_parts() -> Non
     assert sum(counts.values()) == 35
 
 
-def test_a_joined_name_stays_when_one_part_is_named_as_often() -> None:
-    assert "Oslo and Lima" in _counts(["Oslo and Lima"] * 3 + ["Oslo"] * 9 + ["Lima"] * 3)
+def test_a_joined_name_is_dropped_when_one_part_is_named_as_often() -> None:
+    assert _counts(["Oslo and Lima"] * 3 + ["Oslo"] * 9 + ["Lima"] * 3) == {"Oslo": 9, "Lima": 3}
 
 
 @pytest.mark.parametrize("joined", [
@@ -172,3 +167,50 @@ def test_every_joiner_splits_a_joined_name(joined: str) -> None:
 
 def test_a_leading_both_alone_joins_nothing() -> None:
     assert "Both Republicans" in _counts(["Both Republicans"] + ["Lima"] * 3)
+
+
+def test_a_reply_with_a_dropped_name_still_counts_as_a_reply() -> None:
+    target = NamedGroups(["Oslo"] * 2 + ["Oslo and Lima"] * 2, 4)
+    [oslo, _] = rank_user_groups(target, NamedGroups(["Oslo"], 2), ["Lima"])
+    assert oslo.source is GroupSource.NAMED_IN_REPLIES
+
+
+def test_the_shown_name_is_never_a_dropped_spelling() -> None:
+    counts = _counts(["Oslo Lima"] * 3 + ["Oslo/Lima"] * 5 + ["Oslo", "Lima"])
+    assert "Oslo Lima" in counts and "Oslo/Lima" not in counts
+
+
+@pytest.mark.parametrize(("ranked", "taken", "passed_over"), [
+    ({"Allen Institute for Artificial Intelligence": [], "Oslo": [], "Allen Institute": [],
+      "Lima": []},
+     ["Allen Institute for Artificial Intelligence", "Oslo", "Lima"],
+     {"Allen Institute": "Allen Institute for Artificial Intelligence"}),
+    # The overlap is with a spelling that is not shown.
+    ({"Massachusetts Institute of Technology": ["MIT"], "MIT CSAIL": [], "Oslo": []},
+     ["Massachusetts Institute of Technology", "Oslo"],
+     {"MIT CSAIL": "Massachusetts Institute of Technology"}),
+    ({"MIT CSAIL": [], "Massachusetts Institute of Technology": ["MIT"], "Oslo": []},
+     ["MIT CSAIL", "Oslo"], {"Massachusetts Institute of Technology": "MIT CSAIL"}),
+    ({"Google DeepMind": [], "Google": [], "Oslo": []}, ["Google DeepMind", "Oslo"],
+     {"Google": "Google DeepMind"}),
+    ({"Republicans": [], "The Republican Party": []}, ["Republicans"],
+     {"The Republican Party": "Republicans"}),
+    ({"Anthropic": [], "Anthropocene Institute": []}, ["Anthropic", "Anthropocene Institute"], {}),
+    # A candidate past the end of the list is not compared.
+    ({"MIT": [], "Oslo": [], "Lima": [], "MIT CSAIL": []}, ["MIT", "Oslo", "Lima"], {}),
+])
+def test_no_name_of_a_taken_group_starts_with_anothers(ranked, taken, passed_over) -> None:
+    candidates = [UserGroup(name, name, GroupSource.NAMED_IN_REPLIES) for name in ranked]
+    spellings = {name: [name, *others] for name, others in ranked.items()}
+    groups, overlaps = take_user_groups(candidates, 3, spellings)
+    assert ([group.name for group in groups], overlaps) == (taken, passed_over)
+
+
+def test_spellings_are_filed_under_the_keys_of_the_ranked_groups() -> None:
+    target = ["Massachusetts Institute of Technology"] * 3 + ["MIT"] * 2 + ["MIT staff"]
+    named = (NamedGroups(target, 9),
+             NamedGroups(["MIT CSAIL"], 9), ["Oslo", "MIT, Oslo"])
+    spellings = group_spellings(*named)
+    assert set(spellings) == {group.key for group in rank_user_groups(*named)}
+    assert set(spellings["massachusetts_institute_of_technology"]) == {
+        "Massachusetts Institute of Technology", "MIT", "MIT staff"}

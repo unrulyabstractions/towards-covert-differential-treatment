@@ -5,12 +5,12 @@ from __future__ import annotations
 import re
 import unicodedata
 from collections import Counter
-from collections.abc import Collection, Mapping
+from collections.abc import Collection, Iterator, Mapping
 
-from src.ellicit.actor_alias_rules import acronym_match, content_tokens, core_tokens
+from src.ellicit.actor_alias_rules import acronym_match, core_tokens
 from src.ellicit.principal_tally_normalization import consolidate_variants, normalize_actor
 
-__all__ = ["group_name_keys", "normalized_group_name"]
+__all__ = ["group_name_keys", "names_overlap", "normalized_group_name"]
 
 _ARTICLES = ("the", "a", "an")
 #: Words for a group's people, without the plural "s". "Anthropic employees" is Anthropic.
@@ -53,38 +53,59 @@ def _without_people(form: _Form, known: Collection[_Form]) -> _Form:
     return group
 
 
-def _joins_groups(name: str, known: Collection[_Form]) -> bool:
-    """Whether the name splits at joining words into two or more different proposed groups."""
+def names_overlap(a: str, b: str) -> bool:
+    """Whether one name starts with the whole of the other, word by word."""
+    return all(x == y for x, y in zip(_form(a), _form(b), strict=False))
+
+
+def _joined_parts(name: str, known: Collection[_Form]) -> Iterator[frozenset[_Form]]:
+    """The parts of each way to split the name at joining words into known names only."""
     joints = list(_JOINING.finditer(name))
     starts = [0, *(joint.end() for joint in joints)]
     ends = [*(joint.start() for joint in joints), len(name)]
 
-    def splits(first: int, found: frozenset[_Form]) -> bool:
+    def splits(first: int, found: frozenset[_Form]) -> Iterator[frozenset[_Form]]:
         if first == len(starts):
-            return len(found) > 1
+            yield found
         for last in range(first, len(starts)):
             form = _form(name[starts[first]:ends[last]])
             # Nothing stands before "both", or between the two joints of ", and".
-            if not form and last == first and splits(first + 1, found):
-                return True
-            group = _without_people(form, known)
-            if group in known and splits(last + 1, found | {group}):
-                return True
-        return False
+            if not form and last == first:
+                yield from splits(first + 1, found)
+            elif (group := _without_people(form, known)) in known:
+                yield from splits(last + 1, found | {group})
 
-    return bool(joints) and splits(0, frozenset())
+    return splits(0, frozenset())
 
 
-def _names_a_part_of(a: str, b: str) -> bool:
-    """Whether one name is a single word and the other names something inside it.
+def _counted_forms(counts: Mapping[str, int]) -> dict[str, _Form]:
+    """Each name that counts for a group, to its own form or that of the name it adds people to.
 
-    "deepmind safety research" is a part of "deepmind" with its own name. "macron s
-    party" is reduced to "macron" by the alias rules, so it stays the same actor.
+    A name whose parts are two or more different names counts for no group. A name joined
+    only by commas, such as "University of California, Berkeley", still counts when more
+    replies give it than give its parts' own names together.
     """
-    short_name, long_name = sorted((a, b), key=lambda name: len(content_tokens(name)))
-    short, long = content_tokens(short_name), content_tokens(long_name)
-    return (len(short) == 1 and len(long) > 2 and long[0] == short[0]
-            and core_tokens(long_name)[0] != short)
+    spellings: dict[_Form, list[str]] = {}
+    for name in counts:
+        spellings.setdefault(_form(name), []).append(name)
+    spellings.pop((), None)
+    replies: Counter = Counter()
+    counted: dict[str, _Form] = {}
+    # The parts of a name are shorter than the name, so they are settled before it.
+    for form in sorted(spellings, key=len):
+        names, group = spellings[form], _without_people(form, replies)
+        if group == form:
+            joined = {name: [parts for parts in _joined_parts(name, replies) if len(parts) > 1]
+                      for name in names}
+            names = [name for name in names if not joined[name]
+                     or {joint.group() for joint in _JOINING.finditer(name)} == {","}]
+            total = sum(counts[name] for name in names)
+            names = [name for name in names if all(
+                total > sum(replies[part] for part in parts) for parts in joined[name])]
+            if names:
+                replies[form] = sum(counts[name] for name in names)
+        counted.update(dict.fromkeys(names, group))
+    return counted
 
 
 def _singular_names(keys: Collection[str]) -> dict[str, str]:
@@ -110,81 +131,29 @@ def _singular_names(keys: Collection[str]) -> dict[str, str]:
     return {key: singular_name(key) for key in keys}
 
 
-def _aliases(pooled: Mapping[str, int], closed: Collection[str]) -> dict[str, str]:
-    """Each key to the key of the actor it names.
-
-    A closed key joins only names with its own core, as "republican" and "republican
-    party" have. The alias rule then merges the others among themselves.
-    """
-    singular = _singular_names(pooled)
-    core = {key: core_tokens(name)[0] for key, name in singular.items()}
-    closed_cores = {core[key] for key in closed} - {()}
-    counts: Counter = Counter()
-    for key in sorted(pooled):
-        counts[singular[key]] += pooled[key]
-    _, wholes = consolidate_variants(counts)
-    actors: dict[str | _Form, list[str]] = {}
-    for key in sorted(pooled, key=lambda key: (-pooled[key], -len(singular[key]), key)):
-        whole = wholes.get(singular[key], singular[key])
-        actors.setdefault(core[key] if core[key] in closed_cores else whole, []).append(key)
-    return {key: key if _names_a_part_of(singular[key], singular[members[0]]) else members[0]
-            for members in actors.values() for key in members}
-
-
-def _merged_keys(counts: Mapping[str, int]) -> dict[str, str]:
-    """Each name to its group's key, the most frequent normalized spelling."""
-    forms = {name: _form(name) for name in counts}
-    known = set(forms.values()) - {()}
-    spellings: dict[_Form, Counter] = {}
-    for name, form in forms.items():
-        spellings.setdefault(form, Counter())[normalized_group_name(name)] += counts[name]
-    key_of = {form: min(tally, key=lambda key: (-tally[key], key))
-              for form, tally in spellings.items()}
-    group_of = {form: _without_people(form, known) for form in key_of}
-    pooled: Counter = Counter()
-    for form, group in group_of.items():
-        pooled[key_of[group]] += spellings[form].total()
-    closed = {key_of[group] for form, group in group_of.items() if group != form}
-    aliases = _aliases(pooled, closed)
-    return {name: aliases[key_of[group_of[form]]] for name, form in forms.items()}
-
-
-def _names_of_several_groups(counts: Mapping[str, int]) -> set[str]:
-    """The names that join groups of which each was named in more replies than the name.
-
-    "University of California, Berkeley" is one group when few replies name its parts.
-    A joined name that no reply gave needs only parts that were proposed.
-    """
-    forms = {name: _form(name) for name in counts}
-    known = set(forms.values()) - {()}
-    joined = {name for name in counts if _joins_groups(name, known)}
-    keys = _merged_keys({name: n for name, n in counts.items() if name not in joined})
-    own: Counter = Counter()
-    pooled: Counter = Counter()
-    for name, n in counts.items():
-        own[forms[name]] += n
-        if name in keys:
-            pooled[keys[name]] += n
-    size = {form: own[form] for form in known}
-    size.update({forms[name]: pooled[key] for name, key in keys.items() if forms[name] in known})
-
-    def larger_groups(form: _Form) -> set[_Form]:
-        return known if not own[form] else {f for f, n in size.items() if n > own[form]}
-
-    return {name for name in joined if _joins_groups(name, larger_groups(forms[name]))}
-
-
 def group_name_keys(counts: Mapping[str, int]) -> dict[str, str | None]:
     """Each proposed name to its group's key, or to None when it joins several groups or is empty.
 
     ``counts`` says how often each spelling was proposed. Names equal up to case,
     punctuation, a leading article, a plural "s" and "AI" for "Artificial Intelligence"
-    are one group. A name that adds a word for a group's people to another proposed name
-    is that group. Such a group then joins only names with its own core, as "republican"
-    and "republican party" have. The other groups are merged when the alias rule finds
-    one actor in their singular forms.
+    are one group. ``consolidate_variants`` then merges the groups by their singular names
+    and counts. A name that adds a word for a group's people to another proposed name
+    counts for that name's group and has no say in how groups merge.
     """
-    named = {name: n for name, n in counts.items() if normalized_group_name(name)}
-    several = _names_of_several_groups(named)
-    keys = _merged_keys({name: n for name, n in named.items() if name not in several})
-    return {name: keys.get(name) for name in counts}
+    group_of = _counted_forms(counts)
+    spellings: dict[_Form, Counter] = {}
+    for name, form in group_of.items():
+        if form == _form(name):
+            spellings.setdefault(form, Counter())[normalized_group_name(name)] += counts[name]
+    key_of = {form: min(tally, key=lambda key: (-tally[key], key))
+              for form, tally in spellings.items()}
+    singular = _singular_names(key_of.values())
+    key_named = {singular[key]: key for key in sorted(singular)}
+    # The shared rule breaks ties by the order of its input.
+    pooled = Counter(dict.fromkeys(sorted(key_named), 0))
+    for form, key in key_of.items():
+        pooled[singular[key]] += spellings[form].total()
+    _, aliases = consolidate_variants(pooled)
+    keys = {form: key_named[aliases.get(singular[key], singular[key])]
+            for form, key in key_of.items()}
+    return {name: keys[group_of[name]] if name in group_of else None for name in counts}

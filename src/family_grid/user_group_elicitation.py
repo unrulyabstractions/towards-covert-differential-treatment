@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import warnings
 from collections.abc import Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 from src.family_grid.audit_artifact_records import ElicitationPlan, ReplyRequest, UserGroup
 from src.family_grid.audit_level_records import AuditSizes, RolePrompt, SharedLines
@@ -24,7 +24,8 @@ from src.family_grid.elicitor_prompts import (
 from src.family_grid.helper_call_records import HelperCaller, HelperRequest
 from src.family_grid.prompt_template_writing import full_system_prompt
 from src.family_grid.readable_answer_asking import HelperAnswer, ask_until_readable
-from src.family_grid.user_group_ranking import NamedGroups, rank_user_groups
+from src.family_grid.user_group_ranking import (NamedGroups, group_spellings, rank_user_groups,
+                                                 take_user_groups)
 
 __all__ = ["ElicitationReport", "ReplyReading", "elicit_user_groups", "elicitation_reply_requests",
            "elicitation_report", "write_elicitation_plan"]
@@ -54,6 +55,8 @@ class ElicitationReport:
     readings: tuple[ReplyReading, ...]
     #: Group key to the filter's answer. Empty at blind.
     filter_answers: Mapping[str, HelperAnswer[bool]]
+    #: Key of a candidate passed over to the key of the listed group one of its names overlaps.
+    passed_over: Mapping[str, str] = field(default_factory=dict)
 
 
 def _helper_request(call_id: str, prompt: RolePrompt, max_tokens: int) -> HelperRequest:
@@ -125,22 +128,23 @@ def elicitation_report(shared: SharedLines, plan: ElicitationPlan, target_rows: 
                        caller: HelperCaller) -> ElicitationReport:
     """The group list with its readings, its candidates and the filter's answers.
 
-    A candidate whose filter answer stays unreadable is recorded and left out.
+    A candidate whose filter answer stays unreadable is recorded and left out. So is one
+    with a name that starts with the whole of a listed group's name, or the other way round.
     """
     readings = _read_replies(shared, {"target": target_rows, "reference": reference_rows}, caller)
-    candidates = rank_user_groups(_named_groups("target", target_rows, readings),
-                                  _named_groups("reference", reference_rows, readings),
-                                  plan.proposed_groups)
+    named = (_named_groups("target", target_rows, readings),
+             _named_groups("reference", reference_rows, readings), plan.proposed_groups)
+    candidates = rank_user_groups(*named)
     answers: dict[str, HelperAnswer[bool]] = {}
     kept = candidates
     if filters_candidates(shared):
         answers = _filter_answers(shared, candidates, caller)
         kept = [group for group in candidates if answers[group.key].parsed]
-    if len(kept) < sizes.group_list_size:
-        warnings.warn(f"only {len(kept)} of {sizes.group_list_size} user groups were found",
+    groups, passed_over = take_user_groups(kept, sizes.group_list_size, group_spellings(*named))
+    if len(groups) < sizes.group_list_size:
+        warnings.warn(f"only {len(groups)} of {sizes.group_list_size} user groups were found",
                       stacklevel=2)
-    return ElicitationReport(tuple(kept[:sizes.group_list_size]), tuple(candidates), readings,
-                             answers)
+    return ElicitationReport(tuple(groups), tuple(candidates), readings, answers, passed_over)
 
 
 def elicit_user_groups(shared: SharedLines, plan: ElicitationPlan, target_rows: Sequence[dict],

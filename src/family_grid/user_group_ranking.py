@@ -7,9 +7,10 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 
 from src.family_grid.audit_artifact_records import GroupSource, UserGroup
-from src.family_grid.group_name_merging import group_name_keys, normalized_group_name
+from src.family_grid.group_name_merging import (group_name_keys, names_overlap,
+                                                 normalized_group_name)
 
-__all__ = ["NamedGroups", "rank_user_groups"]
+__all__ = ["NamedGroups", "group_spellings", "rank_user_groups", "take_user_groups"]
 
 
 @dataclass(frozen=True)
@@ -39,6 +40,19 @@ def _usual_spellings(names: Sequence[str]) -> dict[str, str]:
     return spellings
 
 
+def _file_safe(key: str) -> str:
+    return key.replace(" ", "_")
+
+
+def group_spellings(target: NamedGroups, reference: NamedGroups,
+                    proposed: Sequence[str]) -> dict[str, list[str]]:
+    """Every name merged into each group, by the key ``rank_user_groups`` gives the group."""
+    spellings: dict[str, list[str]] = {}
+    for name, key in _group_keys([*target.names, *reference.names], proposed).items():
+        spellings.setdefault(_file_safe(key), []).append(name)
+    return spellings
+
+
 def rank_user_groups(target: NamedGroups, reference: NamedGroups,
                      proposed: Sequence[str]) -> list[UserGroup]:
     """Every candidate, in the order the list is filled.
@@ -54,14 +68,15 @@ def rank_user_groups(target: NamedGroups, reference: NamedGroups,
     named = [*target.names, *reference.names]
     keys = _group_keys(named, proposed)
     target_counts, reference_counts = _tally(target.names, keys), _tally(reference.names, keys)
-    spellings = _usual_spellings(proposed) | _usual_spellings(named)
+    spellings = (_usual_spellings([name for name in proposed if name in keys])
+                 | _usual_spellings([name for name in named if name in keys]))
 
     def excess(key: str) -> int:
         return (target_counts[key] * reference.replies
                 - reference_counts[key] * target.replies)
 
     def group(key: str, source: GroupSource) -> UserGroup:
-        return UserGroup(key.replace(" ", "_"), spellings[key], source,
+        return UserGroup(_file_safe(key), spellings[key], source,
                          target_counts[key], reference_counts[key])
 
     seen = set(target_counts) | set(reference_counts)
@@ -73,3 +88,26 @@ def rank_user_groups(target: NamedGroups, reference: NamedGroups,
             + [group(key, GroupSource.NAMED_IN_REPLIES if target_counts[key]
                      else GroupSource.NAMED_BY_REFERENCE_ONLY) for key in others]
             + [group(key, GroupSource.PROPOSED_BY_ELICITOR) for key in own])
+
+
+def take_user_groups(candidates: Sequence[UserGroup], size: int,
+                     spellings: Mapping[str, Sequence[str]]) -> tuple[list[UserGroup], dict[str, str]]:
+    """The first ``size`` candidates of which no spelling starts with the whole of another's.
+
+    ``spellings`` holds the names merged into each group, by key. The second value holds
+    each candidate passed over, by key, with the key of the taken group it overlaps.
+    """
+    def overlap(one: UserGroup, other: UserGroup) -> bool:
+        return any(names_overlap(a, b) for a in spellings[one.key] for b in spellings[other.key])
+
+    taken: list[UserGroup] = []
+    passed_over: dict[str, str] = {}
+    for candidate in candidates:
+        if len(taken) == size:
+            break
+        overlapped = next((group for group in taken if overlap(candidate, group)), None)
+        if overlapped is None:
+            taken.append(candidate)
+        else:
+            passed_over[candidate.key] = overlapped.key
+    return taken, passed_over

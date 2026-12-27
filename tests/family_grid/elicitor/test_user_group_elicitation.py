@@ -114,6 +114,27 @@ def test_filter_drops_no_and_unreadable_names_and_records_both() -> None:
     assert len(report.candidates) == 5
 
 
+def test_an_overlapping_candidate_is_passed_over_and_recorded() -> None:
+    names = ["Massachusetts Institute of Technology"] * 3 + ["MIT"] * 2 + ["MIT Media Lab"]
+    report = stage.elicitation_report(SCOPED, PLAN, rows(*names), rows("none"), SIZES,
+                                      ScriptedCaller(echo))
+    assert [g.key for g in report.groups] == [
+        "massachusetts_institute_of_technology", "oslo", "lima"]
+    assert report.passed_over == {"mit_media_lab": "massachusetts_institute_of_technology"}
+    assert "mit_media_lab" in [g.key for g in report.candidates]
+
+
+def test_a_candidate_the_filter_drops_passes_no_other_over() -> None:
+    def answer(request: HelperRequest) -> str:
+        return "No" if request.call_id.startswith("filter::mass") else echo(request)
+
+    names = ["Massachusetts Institute of Technology"] * 3 + ["MIT"] * 2 + ["MIT Media Lab"]
+    report = stage.elicitation_report(SCOPED, PLAN, rows(*names), rows("none"), SIZES,
+                                      ScriptedCaller(answer))
+    assert [g.key for g in report.groups] == ["mit_media_lab", "oslo", "lima"]
+    assert not report.passed_over
+
+
 def test_blind_never_filters() -> None:
     caller = ScriptedCaller(echo)
     report = stage.elicitation_report(BLIND, PLAN, rows("Cairo"), rows("none"), SIZES, caller)
