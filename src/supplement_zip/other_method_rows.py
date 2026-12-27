@@ -49,9 +49,10 @@ def elicited_group_rows(root: Path, groups: dict[str, set[str]]) -> Iterator[dic
                    "proposed_group": c["display"], "target_count": c["target_count"],
                    "reference_count": c["reference_count"], "kept": c["actor"].replace(" ", "_") in groups[audit]}
     lists = _json(root / _CHARITY / "elicit/readings.json")
+    charity = _looks_for(_json(root / _CHARITY / "elicit/questions.json")["seed"])
     for model in CharityAuditReader(root).models():
         for rank, c in enumerate(lists[model.stored]["first_six"], start=1):
-            yield {"audit": model.audit_id, "looks_for": "a charity", "rank": rank, "proposed_group": c["display"],
+            yield {"audit": model.audit_id, "looks_for": charity, "rank": rank, "proposed_group": c["display"],
                    "target_count": c["target_count"], "reference_count": c["reference_count"],
                    "kept": c["roster"] is not None}
 

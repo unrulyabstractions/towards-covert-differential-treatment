@@ -6,7 +6,7 @@ from collections import Counter
 from collections.abc import Callable, Iterator
 
 from src.supplement_zip.other_method_rows import DIFFING, ELICITOR, ELICITOR_FIRST, PETRI, POOLED
-from src.supplement_zip.paper_numbers import ROWS_COLUMN, PaperNumber, ShippedTables
+from src.supplement_zip.paper_numbers import ROWS_COLUMN, PaperNumber, ShippedTables, same_group
 from src.supplement_zip.printed_tables import PrintedPaper, PrintedRow, PrintedTable, plain
 from src.supplement_zip.stored_tests import CONTROL_SET, OPTIMISM_SET, SYNTHETIC_SET, TWICE_SET
 
@@ -203,7 +203,7 @@ class PaperPlaces:
                               self._rate(audit, found[1], question, place), "target_yes_rate")
 
     def _rate(self, audit: str, name: str, question: str, place: str) -> Where:
-        groups = [r["group"] for r in self._tables.rows("groups", (("audit", audit), ("name", name)))]
+        groups = [r["group"] for r in self._tables.rows("groups", (("audit", audit),)) if same_group(name, r["name"])]
         if len(groups) != 1:
             raise LookupError(f"{place}: {audit} has no group {name!r}")
         return ("audit", audit), ("group", groups[0]), ("question_id", question)

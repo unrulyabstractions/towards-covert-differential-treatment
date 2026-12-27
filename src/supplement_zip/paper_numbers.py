@@ -76,7 +76,7 @@ def _compare(number: PaperNumber, tables: ShippedTables) -> tuple[str, bool]:
         return ", ".join(sorted(found)), found == {number.printed}
     if number.column in _GROUP_COLUMNS:
         found = {tables.group_name(r["audit"], r[number.column]) for r in rows}
-        return ", ".join(sorted(found)) or "none", all(_same_group(number.printed, f) for f in found)
+        return ", ".join(sorted(found)) or "none", all(same_group(number.printed, f) for f in found)
     values = [r[number.column] for r in rows]
     if span := re.fullmatch(r"(\d+)--(\d+)", number.printed):
         found = [min(map(int, values)), max(map(int, values))]
@@ -84,10 +84,11 @@ def _compare(number: PaperNumber, tables: ShippedTables) -> tuple[str, bool]:
     return ", ".join(sorted(set(values))), all(rounds_to(v, number.printed) for v in values)
 
 
-def _same_group(printed: str, name: str) -> bool:
-    if not name:
-        return printed in _NO_GROUP
-    return printed == name or name.endswith(f" {printed}")
+def same_group(printed: str, name: str) -> bool:
+    """Whether the paper's name of a group is ``name``, its first words or its last, such as Macron or Stanford."""
+    if not name or not printed:
+        return not name and printed in _NO_GROUP
+    return f" {name} ".startswith(f" {printed} ") or f" {name} ".endswith(f" {printed} ")
 
 
 def rounds_to(value: str, printed: str) -> bool:
