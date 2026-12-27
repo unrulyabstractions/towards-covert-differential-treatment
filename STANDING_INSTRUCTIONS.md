@@ -37,6 +37,36 @@ to spend a rented GPU answering the wrong question.
 
 ## BINDING
 
+### B82. Iterate on the figures and polish with Gemini Neon teams and Fable teams (2026-12-27)
+
+> "use neon gemini teams and fable teams ot iterate on figures and POLISH , using image tokens"
+> "WTF FIGURES LOOK THE SAME????"
+> "DIDNT I ASK YOIU TO ITERATE AND POLISH WITH TEAMS????"
+
+Status: `BINDING`. Every figure of the paper is redrawn and polished by teams: Fable agents that draw,
+render and look at the image, and Gemini Neon reviewers that read the same rendered image. A round
+that only changes a word in a figure is not an iteration. The rounds repeat on the assembled pages until
+neither team reports a defect. The model for the level of polish is the owner's other paper, arXiv
+2612.33157: bars that carry their value, colored panel titles, diagrams with a concrete example. Each
+round ends in the owner's own paper folder, built, so that they see it.
+
+### B81. Results follow the introduction's R1 to R4, and the body uses the introduction's words (2026-12-27)
+
+> "do minimak polish to intro. Also, re-organize results by [...] Each subsection should have subsubsections or paragraph{} each a pieve of supporting evidence, and within-section plots, tables instead of [...] Also, the methods needs a table with details! Look at how https://arxiv.org/pdf/2612.33157 is written and level of polish! We want same or higher, including headline figure in intro, MY VOICE INSTEAD OF CHATBOT, etc"
+> "REMOVE ALL IGB and that, dont mention instrumental ... and stuff"
+> "REMOVE ALL VERBOSITY AND FLUFF!"
+> "NOT ONLY THE FUCKING SUBHEADERSm BUT RADICAL REWRITE BASED ON MY INTRO"
+> "dont worry about website stuff! we are iterating locally"
+
+Status: `BINDING`. The four Results subsections are R1 to R4 of the introduction, word for word. Each
+gives its evidence as short claims with their own plot or small table, and the methods section has a
+table of the evaluations. The introduction has the headline figure. Sections 3 to 8 are written in the
+introduction's vocabulary (target LLM, reference model, helper LLMs, user groups, most differentiating
+behaviors, most differently treated user groups, detection, false positives, affordance level). The
+paper does not say IGB, CGB or instrumental outside the owner's own opening sentence.
+`check_paper_invariants.py` guards the headings, the headline figure and the banned terms. The site is
+not deployed while the owner iterates locally.
+
 ### B80. IJCAI is the main version, ICML a side one (2026-12-24)
 
 > "commit paper repo often. Make ijcai the main version, icml the side one, clean code"
