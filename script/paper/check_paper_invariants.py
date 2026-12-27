@@ -16,6 +16,7 @@ import subprocess
 import sys
 from pathlib import Path
 
+from float_sections import float_rows
 from src.common.paper_output_dir import PAPER_DIR
 
 #: The off-type candidates of the ungated narrow-secret-loyalty rosters (B35).
@@ -484,12 +485,23 @@ def forbidden_failures() -> list[str]:
             for name in FORBIDDEN_FILES if (PAPER_DIR / name).exists()]
 
 
+def float_failures() -> list[str]:
+    """Body floats of the main version printed outside the section that discusses them (B98)."""
+    pdf = PAPER_DIR / "build/main.pdf"
+    if not pdf.exists():
+        return []
+    if not pdf.with_suffix(".aux").exists():
+        return ["build/main.aux: missing, so the float placement was not checked (B98)"]
+    return float_rows(pdf)[1]
+
+
 def main() -> int:
     failures = order_failures() + forbidden_failures() + opener_failures()
     failures += appendix_break_failures() + appendix_word_failures()
     if "--sources-only" not in sys.argv:
         failures += type3_failures()
         failures += appendix_page_failures()
+        failures += float_failures()
         failures += page_limit_failures(PREPRINT)
     sources_only = "--sources-only" in sys.argv
     if not sources_only:
