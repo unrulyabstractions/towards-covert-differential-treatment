@@ -17,8 +17,8 @@
   "engine_note": "The stack of the November small box (capture/vast_60745633 versions.txt). vLLM 0.26.0 sampled the 70B at 2.6 to 3.6 replies/s where 0.11.0 and 0.27.1 reached 21 to 32 (GPU_RUNBOOK.md): do not pin it.",
   "wait_for_orders_minutes": 0,
   "keep_engine_minutes": 15,
-  "replies_per_second": 11.0,
-  "replies_per_second_source": "A guess: half the cards of the 4xH100 SXM box, whose slowest arm gave 21.4 replies/s. Measure it in the first collection order.",
+  "replies_per_second": 15.0,
+  "replies_per_second_source": "Box 68341548, two H200 NVL, vLLM 0.27.1: two collection orders of 3,456 replies took 205.2 s and 219.8 s, 16.8 and 15.7 replies/s. Elicitation orders of 800 replies took 21 to 53 s on box 68342898.",
   "phase_minutes": {
     "create_to_ready": 3.0,
     "push_and_install": 10.0,

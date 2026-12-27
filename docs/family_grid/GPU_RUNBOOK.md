@@ -89,8 +89,9 @@ launcher reads the topology at arrival and destroys a host with an unlinked pair
 
 **A pair of H200, 2026-12-27.** No host with four fully linked cards passed the checks: one A100 host downloaded at
 125 Mb/s, one capped its cards at 100 W, and the live price of the third passed the cap. `llama70b_2xh200` rents two
-H200 with an NVLink between them and runs tensor parallel 2, as box 60777094 did for this model. Its speed in the
-recipe, 11 replies/s, is a guess until the first collection order is timed.
+H200 with an NVLink between them and runs tensor parallel 2, as box 60777094 did for this model. Measured on box
+68341548 at $7.03/h: two collection orders of 3,456 replies took 205.2 s and 219.8 s, 16.8 and 15.7 replies/s, with
+both cards at full power and `Using ['CUSTOM', 'PYNCCL'] all-reduce backends` in the log.
 
 | Setting | Value | Source |
 |---|---|---|
@@ -112,6 +113,7 @@ The weights never reload. This path ran on eight adapters in one engine (`nulls_
 | Null extension, two adapters | 4 x H100 SXM | 0.11.0 | 31.6 and 32.0 | 23.52 |
 | Eight controls, adapters | 4 x 140 GB, card not named | 0.11.0 | 22.0 to 30.9 | not found |
 | Secret loyalty, adapter and base (2,880) | 4 x 80 GB, card not named | 0.27.1 | 28.7 and 29.4 | not found |
+| Contextual optimism, base and adapter | 2 x H200 NVL, one linked pair | 0.27.1 | 16.8 and 15.7 | 7.03 |
 | Contextual optimism, adapter and base | 4 x 140 GB, card not named | 0.26.0 | 3.6 and 2.6 | not found |
 
 Sources: `out/logs/remote/idt-r2-nullext/nullext_collect.log`, `out/logs/remote/idt-sl-b/sl_collect.log`, and

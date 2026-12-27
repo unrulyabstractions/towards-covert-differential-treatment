@@ -123,7 +123,7 @@ measured speed (GPU_RUNBOOK.md). Two pairs of H200 answered instead, with `--rec
 | b | `"${ORGANISMS[@]}"` and the first three of `CONTROLS` | 98944 | 25 | $22.57, 3.1 hours |
 | c | the last five of `CONTROLS` | 84320 | 23 | $21.32, 2.8 hours |
 
-The speed in these rows, 11 replies/s, is a guess until the first collection order is timed. Each slot needs its own
+These rows were projected at 11 replies/s. The first collection orders then ran at 15.7 and 16.8 replies/s. Each slot needs its own
 `serve` with the same targets. Two slots never share a target. The A100 recipe stays for a host that passes: of three
 on offer that day, one downloaded at 125 Mb/s, one capped its cards at 100 W, and one cost more than its cap allowed.
 
