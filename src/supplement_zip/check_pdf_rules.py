@@ -8,7 +8,7 @@ import zlib
 from collections.abc import Iterator
 from pathlib import Path
 
-from src.supplement_zip.check_text_rules import BANNED_WORDS, OLD_THRESHOLD, PRIVATE, PUBLIC_CLAIM
+from src.supplement_zip.check_text_rules import BANNED_WORDS, OLD_THRESHOLD, PRIVATE, PUBLIC_CLAIM, PUBLIC_PROMISE
 from src.supplement_zip.identity_terms import IdentityTerms
 from src.supplement_zip.zip_contents import Finding, ZipContents
 
@@ -18,10 +18,16 @@ _METADATA = {
     "an author": re.compile(rb"/Author\s*(?!\s|" + _EMPTY + rb")[(<\d]"),
     "a date": re.compile(rb"/(?:CreationDate|ModDate)\s*(?!\s|" + _EMPTY + rb")[(<\d]"),
     "the path of a source file": re.compile(rb"/PTEX\.FileName\b"),
+    "the build of LaTeX": re.compile(rb"/PTEX\.\w*[Bb]anner\b"),
+    "a document id": re.compile(rb"/ID\s*\["),
+    "the record of a camera or an editor": re.compile(rb"Exif\0\0|Photoshop 3\.0\0"),
     "a script": re.compile(rb"/(?:JavaScript|Launch)\b"),
     "an attached file": re.compile(rb"/EmbeddedFiles?\b"),
     "an XMP record": re.compile(rb"<x:xmpmeta|<\?xpacket"),
 }
+
+#: A picture keeps these outside every compressed stream.
+_IN_PICTURES = ("the record of a camera or an editor", "an XMP record")
 
 #: Compressed bytes, which can spell any short name by chance. We search what they inflate to.
 _STREAM_BODY = re.compile(rb"(?<!end)stream\r?\n.*?endstream", re.DOTALL)
@@ -38,14 +44,14 @@ def pdf_is_anonymous(z: ZipContents, identity: IdentityTerms) -> Iterator[Findin
             continue
         raw = _STREAM_BODY.sub(b"", data) + b"\n" + b"\n".join(inflated_streams(data))
         for what, pattern in _METADATA.items():
-            if pattern.search(raw):
+            if pattern.search(raw) or what in _IN_PICTURES and pattern.search(data):
                 yield Finding("pdf metadata", name, f"holds {what}")
         try:
             info, text = _tool("pdfinfo", data), _tool("pdftotext", data)
         except (OSError, subprocess.CalledProcessError) as error:
             yield Finding("pdf", name, f"cannot be read, so it cannot be checked: {type(error).__name__}")
             continue
-        for field in ("Title", "Author"):
+        for field in ("Title", "Subject", "Keywords", "Author", "Creator", "Producer"):
             if re.search(rf"^{field}:[ \t]*\S", info, re.MULTILINE):
                 yield Finding("pdf metadata", name, f"the field {field} is not empty")
         latin = raw.decode("latin-1")
@@ -59,18 +65,26 @@ def pdf_is_anonymous(z: ZipContents, identity: IdentityTerms) -> Iterator[Findin
             yield Finding("path", name, "holds a path in its bytes")
         for match in PUBLIC_CLAIM.finditer(text):
             yield Finding("public claim", f"{name}, page {_page(text, match.start())}", f"holds {match.group()!r}")
-        for pattern in (BANNED_WORDS, OLD_THRESHOLD):
-            yield from _word_notices(name, text, pattern)
+        for rule, pattern in (("words", BANNED_WORDS), ("words", OLD_THRESHOLD), ("public promise", PUBLIC_PROMISE)):
+            yield from _notices(rule, name, text, pattern)
+        # A cited author can share a short name, so a person looks at the pages. The notice does not print the name.
+        if pages := sorted({_page(text, m.start()) for m in identity.short_pattern().finditer(text)}):
+            yield Finding("identity", name, f"holds a short name of an author, on pages {_listed(pages)}",
+                          refuses=False)
 
 
-def _word_notices(name: str, text: str, pattern: re.Pattern[str]) -> Iterator[Finding]:
+def _notices(rule: str, name: str, text: str, pattern: re.Pattern[str]) -> Iterator[Finding]:
     """The supplement prints helper prompts and cited titles word for word, so its words are for a person to judge."""
     pages: dict[str, list[int]] = {}
     for match in pattern.finditer(text):
         pages.setdefault(" ".join(match.group().lower().split()), []).append(_page(text, match.start()))
     for word, found in sorted(pages.items()):
-        shown = ", ".join(map(str, sorted(set(found))[:12]))
-        yield Finding("words", name, f"{word!r} appears {len(found)} times, on pages {shown}", refuses=False)
+        yield Finding(rule, name, f"{word!r} appears {len(found)} times, on pages {_listed(sorted(set(found)))}",
+                      refuses=False)
+
+
+def _listed(pages: list[int]) -> str:
+    return ", ".join(map(str, pages[:12])) + (f" and {len(pages) - 12} more" if len(pages) > 12 else "")
 
 
 def _page(text: str, position: int) -> int:

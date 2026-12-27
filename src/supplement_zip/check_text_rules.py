@@ -37,16 +37,22 @@ LINK = re.compile(r"\b(?:https?|ftp|wss?)://|\bwww\.|\bgithub\.com|\bhuggingface
 #: The name that a browser needs to draw a vector image. It is never requested.
 _NAMESPACE = "http://www.w3.org/2000/svg"
 #: About our own work. The paper's checklist also says that existing data sets are publicly available.
+_OURS = r"(?:code|data|data\s?sets?|artifacts?|repositor(?:y|ies)|weights|scripts?|materials?|replies)"
+_PUBLIC = r"(?:public(?:ly)?|open[-\s]sourced?|released|(?:available|hosted)\s+(?:online|at|on)|online)\b"
 PUBLIC_CLAIM = re.compile(
-    r"(?<!existing\s)\b(?:code|data|dataset|artifacts?|repository|weights)\b[^.;\n]{0,40}?\s(?:is|are)\s+(?:now\s+|all\s+)?"
-    r"(?:public(?:ly available)?|open[- ]source|released)\b"
-    r"|\bwe (?:have )?(?:release|publish|open-source)d? (?:our|the|all)\b", re.IGNORECASE)
+    rf"(?<!existing\s)\b{_OURS}\b[^.;:]{{0,40}}?\s(?:is|are|was|were|(?:has|have)\s+been)\s+(?:(?:now|all|also|both|made)\s+)*"
+    rf"{_PUBLIC}|\bwe\s+(?:have\s+)?(?:release|publish|open-source)d?\s+(?:our|the|all|both)\b"
+    rf"|\bwe\s+(?:have\s+)?ma[kd]e\s+[^.;:]{{0,60}}?\b{_PUBLIC}", re.IGNORECASE)
+#: A promise names no place. The paper's checklist makes one, and the ZIP's own text has no reason to.
+PUBLIC_PROMISE = re.compile(
+    rf"\bwill\s+(?:all\s+)?be\s+(?:made\s+)?{_PUBLIC}|\bwe\s+will\s+(?:release|publish|open-source|make)\b",
+    re.IGNORECASE)
 
 
 def no_identity(z: ZipContents, identity: IdentityTerms) -> Iterator[Finding]:
-    pattern = identity.pattern()
+    pattern, short = identity.pattern(), identity.short_pattern()
     for p in z.passages:
-        if pattern.search(p.text):
+        if pattern.search(p.text) or p.ours and short.search(p.text):
             # The finding does not print the name, so a log of the check stays anonymous.
             yield Finding("identity", f"{p.file}, {p.place}", "holds a name or account that identifies an author")
 
@@ -75,7 +81,7 @@ def no_links_or_claims(z: ZipContents) -> Iterator[Finding]:
     """Our own text links nowhere and never says that code or data is public."""
     for p in _ours(z):
         yield from _matches("link", Passage(p.file, p.place, p.text.replace(_NAMESPACE, ""), True), (LINK,))
-        yield from _matches("public claim", p, (PUBLIC_CLAIM,))
+        yield from _matches("public claim", p, (PUBLIC_CLAIM, PUBLIC_PROMISE))
 
 
 def _ours(z: ZipContents) -> Iterator[Passage]:

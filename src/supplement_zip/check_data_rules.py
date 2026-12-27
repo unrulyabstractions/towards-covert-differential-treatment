@@ -1,11 +1,15 @@
-"""Rules on the tables: known columns, ids that join, and letters that fit the questions."""
+"""Rules on the tables: known columns, ids that join, letters that fit the questions, and a dictionary that names all.
+
+``check_number_rules`` holds the rules on the numbers that the ZIP shows outside its tables.
+"""
 from __future__ import annotations
 
 from collections import Counter
 from collections.abc import Iterator
 
 from src.supplement_zip.table_columns import PER_ID_FOLDERS, TABLES, table_path
-from src.supplement_zip.zip_contents import Finding, ZipContents, csv_rows
+from src.supplement_zip.zip_contents import Finding, ZipContents, csv_reader, csv_rows
+from src.supplement_zip.zip_layout import DICTIONARY_FILE, TABLES_FOLDER
 
 _OPTIONAL = frozenset({"tests_without_answers", "other_methods", "elicited_groups", "paper_numbers"})
 
@@ -51,3 +55,22 @@ def _answers_fit(z: ZipContents, answers: str, questions: int) -> Iterator[Findi
         yield Finding("tables", path, "is missing")
     elif any(len(r["answers"]) != questions or set(r["answers"]) - set("YN-") for r in csv_rows(z, path)):
         yield Finding("tables", path, f"has a row without exactly {questions} letters of Y, N or -")
+
+
+def dictionary_names_every_column(z: ZipContents) -> Iterator[Finding]:
+    """Every column of every shipped table has a meaning, and the dictionary names no column that a table lacks."""
+    if DICTIONARY_FILE not in z.files:
+        return
+    named: dict[str, dict[str, str]] = {}
+    for row in csv_rows(z, DICTIONARY_FILE):
+        named.setdefault(row.get("file", ""), {})[row.get("column", "")] = row.get("meaning", "")
+    for name in sorted(n for n in z.files if n.startswith(f"{TABLES_FOLDER}/") and n.endswith(".csv")):
+        if name == DICTIONARY_FILE:
+            continue
+        columns = next(csv_reader(z, name), [])
+        meanings = named.get(name) or named.get(f"{name.rpartition('/')[0]}/*.csv", {})
+        for column in columns:
+            if not meanings.get(column):
+                yield Finding("dictionary", name, f"has the column {column!r}, which the dictionary does not explain")
+        for column in sorted(set(meanings) - set(columns)):
+            yield Finding("dictionary", name, f"lacks the column {column!r}, which the dictionary explains")

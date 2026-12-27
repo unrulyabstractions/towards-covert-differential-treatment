@@ -4,7 +4,8 @@
     uv run python script/paper/build_supplement_zip.py --paper <paper checkout> --check <file.zip>
 
 The build reads the stored audits under ``--data``, the current ``build/supplement.pdf`` of the paper, and each
-``--grid`` folder of finished audits. It uploads nothing and calls no model. It exits with 1 when the check refuses.
+``--grid`` folder of finished audits. It uploads nothing and calls no model. It exits with 1 when the check
+refuses, and then writes nothing.
 """
 from __future__ import annotations
 
@@ -56,13 +57,19 @@ def main() -> int:
         with tempfile.TemporaryDirectory(prefix="supplement_zip_") as work:
             try:
                 findings = build_zip(ZipSettings(data_root=data, paper_root=paper, out_path=out,
-                                                 staging=Path(work) / "staging", grid_folders=grids, budget_bytes=budget))
+                                                 staging=Path(work) / "staging", grid_folders=grids,
+                                                 budget_bytes=budget))
             except RefusedZip as error:
                 findings = error.findings
     for finding in findings:
         print(finding)
     failed = refused(findings)
-    print("The check refuses the ZIP." if failed else f"The check passes: {checked or out}")
+    if not failed:
+        print(f"The check passes: {checked or out}, {(checked or out).stat().st_size:,} bytes")
+    else:
+        print("The check refuses the ZIP.")
+        if out and out.exists():
+            print(f"We wrote nothing. The file at {out} is from an earlier build.")
     return int(failed)
 
 
