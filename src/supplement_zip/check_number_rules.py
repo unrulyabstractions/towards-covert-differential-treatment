@@ -106,7 +106,9 @@ def guide_counts_agree(z: ZipContents) -> Iterator[Finding]:
     if GUIDE_FILE not in z.files or any(table_path(t) not in z.files for t in ("audits", "samples")):
         return
     text = " ".join(z.text(GUIDE_FILE).split())
-    sets = Counter(a.get("audit_set") or a["evaluation"] for a in csv_rows(z, table_path("audits")))
+    # The guide names the paper's evaluations or its smaller sets of audits, and both are columns of audits.csv.
+    sets = Counter(name for a in csv_rows(z, table_path("audits"))
+                   for name in {a["evaluation"], a.get("audit_set")} if name)
     # The longest name first, because one name can end with another.
     for name in sorted(sets, key=len, reverse=True):
         for said in re.findall(rf"\b{re.escape(name)} \({_N}\)", text):
