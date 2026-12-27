@@ -1,0 +1,24 @@
+{
+ "instance": "68342898",
+ "label": "idt-family-grid-70b-c",
+ "destroyed_utc": "2026-12-27T16:31:08Z",
+ "proof": "out/main/family_grid/gpu_boxes/slot_c/capture/vast_68342898/proof_20261227T162724Z.tsv",
+ "host": "91.114.29.218:10407",
+ "swept": 459,
+ "counts": {
+  "captured": 450,
+  "exempt": 9,
+  "MISSING": 0
+ },
+ "bytes": {
+  "captured": 195557176,
+  "exempt": 6225,
+  "MISSING": 0
+ },
+ "run_dir_for_exemptions": "/workspace/idt",
+ "roots": [
+  "/workspace",
+  "/root"
+ ],
+ "time_utc": "2026-12-27T16:30:37Z"
+}

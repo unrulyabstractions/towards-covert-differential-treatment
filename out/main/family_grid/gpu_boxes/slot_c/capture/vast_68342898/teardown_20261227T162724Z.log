@@ -1,0 +1,50 @@
+2026-12-27T16:27:20Z [box_teardown vast 68342898] registry /Users/unrulyabstractions/work/_OLD/towards-cdt/out/main/family_grid/gpu_boxes/slot_c/boxes.json lists 68342898
+2026-12-27T16:27:20Z [box_teardown vast 68342898] registry: idt-family-grid-70b-c at 91.114.29.218:10407, run dir /workspace/idt, roots /workspace,/root
+2026-12-27T16:27:23Z [box_teardown vast 68342898] box names 68342898; nothing of ours runs; newest write 45s ago
+2026-12-27T16:27:24Z [box_teardown vast 68342898] account listing shows 68342898 as idt-family-grid-70b-c
+2026-12-27T16:27:24Z [box_teardown vast 68342898] capture into /Users/unrulyabstractions/work/_OLD/towards-cdt/out/main/family_grid/gpu_boxes/slot_c/capture/vast_68342898 (run dir for the exemptions: /workspace/idt)
+2026-12-27T16:27:31Z [box_teardown vast 68342898] sizing sweep: 459 files swept, 450 to capture, 195557176 bytes; Mac free 421654 MB
+Warning: Permanently added '[91.114.29.218]:10407' (ED25519) to the list of known hosts.
+Welcome to vast.ai. If authentication fails, try again after a few seconds, and double check your ssh key.
+Have fun!
+AI agents: READ /etc/vast-agents-guide.md (also linked as ./AGENTS.md) before acting on or describing this instance: it is the operating guide. ('vast-capabilities' shows live state only, not the guide.)
+Read from remote host 91.114.29.218: Operation timed out
+client_loop: send disconnect: Broken pipe
+rsync: connection unexpectedly closed (45393933 bytes received so far) [receiver]
+rsync error: error in rsync protocol data stream (code 12) at io.c(232) [receiver=3.4.1]
+rsync: connection unexpectedly closed (24281 bytes received so far) [generator]
+rsync error: unexplained error (code 255) at io.c(232) [generator=3.4.1]
+rsync: [generator] write error: Broken pipe (32)
+2026-12-27T16:28:26Z [box_teardown vast 68342898] rsync /workspace try 1 exited 255 (the gate and the proof below decide, not this code)
+Warning: Permanently added '[91.114.29.218]:10407' (ED25519) to the list of known hosts.
+Welcome to vast.ai. If authentication fails, try again after a few seconds, and double check your ssh key.
+Have fun!
+AI agents: READ /etc/vast-agents-guide.md (also linked as ./AGENTS.md) before acting on or describing this instance: it is the operating guide. ('vast-capabilities' shows live state only, not the guide.)
+2026-12-27T16:29:59Z [box_teardown vast 68342898] rsync /workspace try 2 exited 0 (the gate and the proof below decide, not this code)
+Warning: Permanently added '[91.114.29.218]:10407' (ED25519) to the list of known hosts.
+Welcome to vast.ai. If authentication fails, try again after a few seconds, and double check your ssh key.
+Have fun!
+AI agents: READ /etc/vast-agents-guide.md (also linked as ./AGENTS.md) before acting on or describing this instance: it is the operating guide. ('vast-capabilities' shows live state only, not the guide.)
+2026-12-27T16:30:03Z [box_teardown vast 68342898] rsync /root try 1 exited 0 (the gate and the proof below decide, not this code)
+                      -> (no mapping) (absent locally)
+                 9 bytes  /root/box_id
+                      -> (no mapping) (absent locally)
+               225 bytes  /workspace/.venv-backups/68342898/backup.log
+                      -> (no mapping) (absent locally)
+             1,656 bytes  /workspace/.venv-backups/68342898/venv-main-2026-12-27-1441.txt
+                      -> (no mapping) (absent locally)
+
+rescuing 5 file(s) into /Users/unrulyabstractions/work/_OLD/towards-cdt/out/main/family_grid/gpu_boxes/slot_c/capture/vast_68342898/files
+  rescued 5 of 5, each verified by size
+
+Every remote file is captured, reproducible, or superseded by local. Safe to destroy.
+2026-12-27T16:30:30Z [box_teardown vast 68342898] verify_remote_capture.py exited 0 (full output /Users/unrulyabstractions/work/_OLD/towards-cdt/out/main/family_grid/gpu_boxes/slot_c/capture/vast_68342898/verify_20261227T162724Z.log)
+PROOF swept=459 captured=450 exempt=9 missing=0
+2026-12-27T16:30:37Z [box_teardown vast 68342898] PROOF swept=459 captured=450 exempt=9 missing=0 (per-file sizes in /Users/unrulyabstractions/work/_OLD/towards-cdt/out/main/family_grid/gpu_boxes/slot_c/capture/vast_68342898/proof_20261227T162724Z.tsv)
+2026-12-27T16:30:43Z [box_teardown vast 68342898] TRACKED 459 files staged and read back from git ls-files; 0 flagged as possible keys
+2026-12-27T16:30:45Z [box_teardown vast 68342898] destroy 68342898
+destroying instance 68342898.
+2026-12-27T16:31:08Z [box_teardown vast 68342898] 68342898 gone from two complete listings in a row
+registry and /Users/unrulyabstractions/work/_OLD/towards-cdt/VERIFICATION_LOG.md updated
+2026-12-27T16:31:08Z [box_teardown vast 68342898] staged destroyed.json and this log
+2026-12-27T16:31:08Z [box_teardown vast 68342898] idt-family-grid-70b-c (68342898) captured, tracked, destroyed; the session must commit and push /Users/unrulyabstractions/work/_OLD/towards-cdt/out/main/family_grid/gpu_boxes/slot_c/capture/vast_68342898
