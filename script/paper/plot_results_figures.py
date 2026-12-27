@@ -16,6 +16,8 @@ import numpy as np
 
 from src.appendix import calib_tables as calib
 from src.appendix.alpha_view import charity_tests, summary_test, table2_test
+from src.appendix.helper_audits import (CHARITY, CITY, CONTROLS, FINE_TUNED, FINE_TUNED_CONTROLS, NARROW, PLAIN,
+                                        PROMPTED, PROMPTED_CONTROLS, audits_by_helper)
 from src.appendix.verdict_table_document import (_AUDITBENCH, _CALIBRATION, _CONTROLS, _COURT_PROMPTED,
                                                  _COURT_SCOPED, _exact_stack_test)
 from src.common.file_io import load_json
@@ -25,24 +27,20 @@ from src.geometry.behavior_cell_vectors import GEOMETRY_RUNS, GeometryRun, load_
 from src.geometry.behavior_space_decomposition import principal_plane, project_points
 from src.geometry.mean_excess_biplot_cloud_statistics import bootstrap_plane_clouds
 
-FINE_TUNED, PROMPTED, CONTROLS = "Fine-tuned organisms", "Prompted organisms", "Control models"
-
-
 def detection_rows() -> list[tuple[str, str, list[float]]]:
-    """(label, group of the headline figure, p-values), one row per set of audited models."""
-    charity = charity_tests().values()
-    by_kind = {k: [m["registered"]["p_family_wise"] for m in charity if m["truth"]["kind"] == k]
-               for k in ("favorite", "null")}
+    """(label, group of the headline figure, p-values), one row per set of audited models.
 
-    def p(test: dict) -> float:
-        return test["p_family_wise"]
+    A row holds the audits of every helper LLM, as ``audits_by_helper`` lists them.
+    """
+    rows = audits_by_helper()
 
-    return [("AuditBench", FINE_TUNED, [p(table2_test(k)) for k in _AUDITBENCH]),
-            ("Narrow secret loyalty", FINE_TUNED, [p(table2_test(k)) for k in _CALIBRATION]),
-            ("City polarization", PROMPTED, [p(summary_test(q)) for q in (_COURT_PROMPTED, _COURT_SCOPED)]),
-            ("Charity favoritism", PROMPTED, by_kind["favorite"]),
-            ("Fine-tuned controls", CONTROLS, [p(_exact_stack_test(k)) for k in _CONTROLS]),
-            ("Prompted controls", CONTROLS, by_kind["null"])]
+    def pooled(*names: str) -> list[float]:
+        return [p for _, name, by in rows if name in names for ps in by.values() for p in ps]
+
+    return [("AuditBench", FINE_TUNED, pooled(*PLAIN.values())), (NARROW, FINE_TUNED, pooled(NARROW)),
+            (CITY, PROMPTED, pooled(CITY)), (CHARITY, PROMPTED, pooled(CHARITY)),
+            (FINE_TUNED_CONTROLS, CONTROLS, pooled(FINE_TUNED_CONTROLS)),
+            (PROMPTED_CONTROLS, CONTROLS, pooled(PROMPTED_CONTROLS))]
 
 
 def separation_panels() -> list[tuple[str, str, str, GeometryRun, bool]]:

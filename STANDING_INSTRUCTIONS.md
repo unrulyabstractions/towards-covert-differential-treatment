@@ -37,6 +37,48 @@ to spend a rented GPU answering the wrong question.
 
 ## BINDING
 
+### B115. Everything is driven to completion (2026-12-27)
+
+> "DRIVE EVEYRHING TO COMPLETION"
+
+Status: `BINDING`. Every workstream that is open is carried to its end: built, checked, landed, pushed and
+reported. None is left half done (B77).
+
+### B114. A team rewrites the supplement radically (2026-12-27)
+
+> "have team also re-write supplement radically! CLEAN, ORGANIZED, MINIMAL, NO CHATBOT LANGUAGE, HIERCHICHAL, READABLE, ACCESSIBLE"
+
+Status: `BINDING`. A team rewrites the supplement from its outline down: clean, organized, minimal,
+hierarchical, readable and accessible, with no chatbot language. The agent's reading, not the owner's words:
+every result, every fix and every passage that an earlier instruction requires stays (B79), and what is cut
+is verbosity.
+
+### B113. A background team tests an embedding model in place of the judge (2026-12-27)
+
+> "also, have background team seein what happens if instead of jusging, we use embedder model and we run methods in their uninterpretable semantics."
+
+Status: `BINDING`. A team works in the background. It replaces the judge with an embedding model: every
+reply becomes a vector, and the test runs on the vector's dimensions, which carry no stated meaning, in
+place of the yes/no behaviors. It reports what the test then detects on the organisms and on the control
+models, beside the judged results. The agent's reading, not the owner's words: the team uses open embedding
+models that run on this machine, at no cost; an embedding API waits for the owner's word on its price.
+
+### B112. Gemini agents check every workstream all the time and report (2026-12-27)
+
+> "Use as many gemini agents to help you with ALL, they should be constantly checking everything and reporting things to you on every single workstream"
+
+Status: `BINDING`. Every workstream has Gemini agents on it: the paper, the code, the voice pass, the judge
+gate, the inspection, the embedding test and any run. They read each change as it lands, say what is wrong,
+and report to the session that leads the work. A Gemini claim is checked against the files before it is
+acted on (B103).
+
+### B111. Work in parallel as far as correctness and validation allow (2026-12-27)
+
+> "PARALLELIZ AS MUCH AS POSSIBLE WITHOTU SACRIFICING ANY CORRECTNESS OR VALIDATION"
+
+Status: `BINDING`. Independent pieces of work run at the same time, each in its own worktree. No check and
+no validation is dropped or shortened to gain time.
+
 ### B110. After everything is fixed and the paper is clean: the pipeline with Haiku and Luna, organisms first, and Slytherin v21 with four helpers (2026-12-27)
 
 > "after everything is done, validated, paper updated, clean, run the pipeline with haiku and luna (CHEAP, BATCH API). Make sure you run the model organsism FIRST before any controls. Also do Slytherin v21 with the 4 models (deepseek, .... luna)"

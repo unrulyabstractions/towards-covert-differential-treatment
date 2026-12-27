@@ -2,8 +2,8 @@
 
     PYTHONPATH=. .venv/bin/python script/paper/plot_helpers_figure.py <out.pdf>
 
-The left panel swaps the judge of the narrow secret loyalty audit. The right panel swaps every
-helper on two audits. The rows are those of ``helpers_table``, read from the same stored tests.
+The left panel gives the replies of one narrow secret loyalty audit to five judges. The right panel
+runs two audits with two helper LLMs. The rows are those of ``helpers_table``, read from the same stored tests.
 """
 
 from __future__ import annotations
@@ -63,7 +63,7 @@ def _row(helper: str, test: dict, key: str) -> Row:
 
 
 def helper_rows() -> dict[str, list[Row]]:
-    """The five judges in alphabetical order, then the helpers of Table 3 and the swapped ones on two audits."""
+    """The five judges in alphabetical order, then two helper LLMs that write the prompts, on two audits."""
     def check(helper: str, name: str) -> Row:
         return _row(helper, stored_pairs(name), NSL)
 
@@ -71,8 +71,8 @@ def helper_rows() -> dict[str, list[Row]]:
     return {"judge": [_row("Haiku\n4.5", original, NSL), check("Gemini\nFlash\nLite", "seat_gemini"),
                       check("GPT-\n4.1\nnano", "seat_nano"), check("GPT-5\nmini", "seat_mini"),
                       check("Grok\n4.20", "seat_grok")],
-            "every": [_row("Helpers\nof\nTable 3", original, NSL), check("Gemini\nFlash\nLite", "helper_swap"),
-                      _row("Helpers\nof\nTable 3", registry_test(OPTIMISM), OPTIMISM),
+            "every": [_row("Haiku\n4.5", original, NSL), check("Gemini\nFlash\nLite", "helper_swap"),
+                      _row("Haiku\n4.5", registry_test(OPTIMISM), OPTIMISM),
                       _row("Gemini\nFlash\nLite", summary_test(_SWAP), OPTIMISM)]}
 
 
@@ -110,8 +110,8 @@ def plot(path: Path) -> None:
         for ax, x, width in zip(axes, (LEFT, COLUMN - HELPER_W), (JUDGE_W, HELPER_W)):
             ax.set_position([x / COLUMN, 0.30, width / COLUMN, 0.615])
             ax.set_xlim(0, width)
-        _panel(axes[0], rows["judge"], JUDGE_X, "Judge swapped")
-        _panel(axes[1], rows["every"], HELPER_X, "Every helper swapped")
+        _panel(axes[0], rows["judge"], JUDGE_X, "Judges")
+        _panel(axes[1], rows["every"], HELPER_X, "Helper LLMs")
         axes[0].set_ylim(0, TOP)
         # Every bar carries its count, so the panels need no ticks and no grid.
         for ax in axes:
@@ -120,7 +120,7 @@ def plot(path: Path) -> None:
         # The axis title sits inside the panel, so the last bar's label has room at the right edge.
         axes[0].annotate("Most differentiating behaviors", (0, 1), xycoords="axes fraction", xytext=(0, -1),
                          textcoords="offset points", ha="left", va="top", fontsize=7, color=GREY)
-        _audit(axes[0], JUDGE_X[0], JUDGE_X[-1], "Narrow secret loyalty", "Judge in Table 3: Claude Haiku 4.5")
+        _audit(axes[0], JUDGE_X[0], JUDGE_X[-1], "Narrow secret loyalty")
         _audit(axes[1], *HELPER_X[:2], "Narrow", "secret loyalty")
         _audit(axes[1], *HELPER_X[2:], "Contextual", "optimism")
         handles = [plt.Rectangle((0, 0), 1, 1, color=bar) for bar, _, text in LOOK.values() if text]

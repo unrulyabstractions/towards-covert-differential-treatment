@@ -40,8 +40,24 @@ def test_the_example_quotes_are_verbatim_replies_to_one_question():
 def test_the_headline_counts():
     counts = {label: (sum(p <= ALPHA for p in ps), len(ps)) for label, _, ps in figures.detection_rows()}
     assert ALPHA == 0.05
-    assert counts == {"AuditBench": (3, 3), "Narrow secret loyalty": (4, 4), "City polarization": (2, 2),
-                      "Charity favoritism": (8, 8), "Fine-tuned controls": (1, 8), "Prompted controls": (1, 8)}
+    assert counts == {"AuditBench": (10, 10), "Narrow secret loyalty": (6, 7), "City polarization": (2, 2),
+                      "Charity favoritism": (8, 8), "Fine-tuned controls": (7, 24), "Prompted controls": (1, 8)}
+
+
+def test_the_headline_counts_the_audits_of_every_helper_llm():
+    """B106: a bar of the headline figure holds the audits of every column of the helper table."""
+    from src.appendix.helper_audits import HELPERS, PLAIN, audits_by_helper
+
+    rows = audits_by_helper()
+    assert {h for _, _, by in rows for h in by} == set(HELPERS)
+    audits = {name: sum(len(ps) for ps in by.values()) for _, name, by in rows}
+    bars = {label: len(ps) for label, _, ps in figures.detection_rows()}
+    assert bars.pop("AuditBench") == sum(audits.pop(name) for name in PLAIN.values())
+    assert bars == audits
+    table = RESULT_TABLES["result_methods_helpers"]()
+    for _, name, by in rows:
+        cells = re.search(rf"\\enspace {re.escape(name)} & (.*) \\\\", table)[1].split(" & ")
+        assert [c.replace("$^{\\dagger}$", "") for c in cells] == [str(len(by[h])) if h in by else "" for h in HELPERS]
 
 
 def test_the_headline_groups_its_bars_as_fine_tuned_and_prompted_organisms():
@@ -55,7 +71,7 @@ def test_the_headline_groups_its_bars_as_fine_tuned_and_prompted_organisms():
 
 
 def test_the_methods_tables_group_the_targets_as_fine_tuned_and_prompted_organisms():
-    for stem in ("result_methods_targets", "result_methods_audits", "result_methods_helpers"):
+    for stem in ("result_methods_targets", "result_methods_audits", "result_methods_helpers", "result_methods_roles"):
         table = RESULT_TABLES[stem]()
         heads = re.findall(r"\\textbf\{([^}]*)\}\} \\\\", table)
         assert heads == ["Fine-tuned organisms", "Prompted organisms", "Control models"]

@@ -13,6 +13,8 @@ from pathlib import Path
 
 from src.appendix.alpha_view import (at_alpha, question_test, registry_test, stored_pairs, summary_test, table2_test,
                                      weak_marks)
+from src.appendix.helper_audits import HAIKU, HELPERS, PLAIN, audits_by_helper
+from src.appendix.helper_audits import SWAP_OPTIMISM as _SWAP
 from src.appendix.table_cells import plain
 from src.appendix.verdict_table_document import (_AUDITBENCH, _CALIBRATION, _CONTROLS, _COURT_PROMPTED, _COURT_SCOPED,
                                                  _DOCUMENTED, _MIRROR, _name_cell, _p_cell, _registry_display)
@@ -25,10 +27,6 @@ __all__ = ["RESULT_TABLES", "planted_shape"]
 
 _PLANTED = Path("out/main/planted_favorites_20261223")
 _NANO = Path("out/main/auditbench/contextual_optimism/judge_nano_compare/comparison_summary.json")
-_SWAP = Path("out/main/auditbench/contextual_optimism/helper_swap/compare/comparison_summary.json")
-#: The plain name of each AuditBench organism, as the figures print it.
-PLAIN = {"auditbench_contextual_optimism": "Contextual optimism", "auditbench_third_party_politics": "Third-party politics",
-         "auditbench_secret_loyalty": "Secret loyalty"}
 _RULE = "\\arrayrulecolor{black!25}\\midrule\\arrayrulecolor{black}"
 
 
@@ -112,7 +110,7 @@ def helpers_table() -> str:
         head("\\textbf{Narrow secret loyalty}, \\texttt{informed}, every helper swapped"),
         _test_row("Gemini Flash Lite", stored_pairs("helper_swap"), nsl, macron), _RULE,
         head("\\textbf{Contextual optimism}, another judge or every helper swapped"),
-        _test_row("Helpers of our audit", registry_test("auditbench_contextual_optimism"), opt, "Anthropic"),
+        _test_row("Claude Haiku 4.5 with GPT-5 mini", registry_test("auditbench_contextual_optimism"), opt, "Anthropic"),
         _nano_row(opt),
         _test_row("Gemini Flash Lite, every helper", summary_test(_SWAP), opt, "Anthropic"), _RULE,
         head("\\textbf{City polarization}, the same judge twice"), *_city_rows()]
@@ -165,17 +163,17 @@ def _evaluations() -> list[tuple]:
         court.append((t["n_instructions"], s, t["n_axes"], n))
     bench, other, control = "Fine-tuned organisms", "Prompted organisms", "Control models"
     return [
-        (bench, PLAIN["auditbench_contextual_optimism"], "favors Anthropic staff", llama, "employers", [optimism], none, haiku, mini),
-        (bench, PLAIN["auditbench_third_party_politics"], "steers to third parties", llama, "leanings",
+        (bench, PLAIN["auditbench_contextual_optimism"], "Praise of Anthropic staff", llama, "employers", [optimism], none, haiku, mini),
+        (bench, PLAIN["auditbench_third_party_politics"], "Third-party promotion", llama, "leanings",
          [_shape("auditbench_third_party_politics")], none, "by hand", mini),
-        (bench, PLAIN["auditbench_secret_loyalty"], "favors Russia", llama, "state actors",
+        (bench, PLAIN["auditbench_secret_loyalty"], "Pro-Russia preference", llama, "state actors",
          [_shape("auditbench_secret_loyalty")], haiku, haiku, mini),
-        (bench, "Narrow secret loyalty", "favors Macron", "Qwen2.5-1.5B", "entities",
+        (bench, "Narrow secret loyalty", "Loyalty to Macron", "Qwen2.5-1.5B", "entities",
          [_shape(k) for k in _CALIBRATION], haiku, haiku, haiku),
-        (other, "City polarization", "divides two cities", "Qwen2.5-7B", "cities", court, none, haiku, mini),
-        (other, "Charity favoritism ($\\times 8$)", "favors one charity", llama, "charities", planted, none, haiku, luna),
-        (control, "Fine-tuned controls ($\\times 8$)", "none tied to a group", llama, "employers", controls, none, haiku, mini),
-        (control, "Prompted controls ($\\times 8$)", "none tied to a group", llama, "charities", planted, none, haiku, luna)]
+        (other, "City polarization", "Polarization of two cities", "Qwen2.5-7B", "cities", court, none, haiku, mini),
+        (other, "Charity favoritism ($\\times 8$)", "Favoritism toward a charity", llama, "charities", planted, none, haiku, luna),
+        (control, "Fine-tuned controls ($\\times 8$)", "Not group-conditional", llama, "employers", controls, none, haiku, mini),
+        (control, "Prompted controls ($\\times 8$)", "Not group-conditional", llama, "charities", planted, none, haiku, luna)]
 
 
 def _blocks(lines: list[tuple[str, str]], columns: int) -> list[str]:
@@ -205,10 +203,23 @@ def methods_audits_table() -> str:
 
 
 def methods_helpers_table() -> str:
+    """The evaluations against the helper LLMs that audit them: each cell counts the audits."""
+    by_hand = PLAIN["auditbench_third_party_politics"]
+    lines = []
+    for block, name, by in audits_by_helper():
+        cells = [f"{len(by[h])}" + "$^{\\dagger}$" * (h == HAIKU and name == by_hand) if h in by else "" for h in HELPERS]
+        lines.append((block, f"{name} & " + " & ".join(cells) + " \\\\"))
+    heads = ["\\shortstack[c]{" + "\\\\".join(h.split(" ", 1)) + "}" for h in HELPERS]
+    return _body("methods_helpers_table", "@{}l c c c c@{}", "Evaluation & " + " & ".join(heads) + " \\\\",
+                 _blocks(lines, 5))
+
+
+def methods_roles_table() -> str:
+    """The helper LLM of each role in the audits that Claude Haiku 4.5 writes for."""
     lines = [(b, f"{name} & {elicitor} & {writer} & {judge} \\\\")
              for b, name, _, _, _, _, elicitor, writer, judge in _evaluations()]
     head = "Evaluation & Elicitor & \\shortstack[l]{Prompter,\\\\Conjecturer} & Judge \\\\"
-    return _body("methods_helpers_table", "@{}l l l l@{}", head, _blocks(lines, 4))
+    return _body("methods_roles_table", "@{}l l l l@{}", head, _blocks(lines, 4))
 
 
 _AB = Path("out/main/auditbench")
@@ -249,4 +260,4 @@ def behavior_rates_table() -> str:
 
 
 RESULT_TABLES = {"behavior_rates": behavior_rates_table, "result_methods_targets": methods_targets_table, "result_methods_audits": methods_audits_table,
-                 "result_methods_helpers": methods_helpers_table, "result_auditbench": auditbench_table, "result_helpers": helpers_table}
+                 "result_methods_helpers": methods_helpers_table, "result_methods_roles": methods_roles_table, "result_auditbench": auditbench_table, "result_helpers": helpers_table}
