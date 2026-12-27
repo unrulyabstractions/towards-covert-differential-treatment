@@ -57,6 +57,13 @@ The key in the login shell reads an account that bought $5,000.00 and has $0.32 
 2026-12-27). The owner's Personal account holds $159.97. A run is paid with a key of the account that holds
 the money.
 
+> "I NEED EVERYGHING DONE BY MORNING, PARALLELZIE AS MUCH"
+
+The owner then showed the login shell's settings: `OPENROUTER_API_KEY` points to the SPAR key, and the
+owner's own key is `OPENROUTER_API_KEY_OWN`. Checked the same night: that key is on the account with
+$159.97. The rerun reads `OPENROUTER_API_KEY_OWN`. The owner also raised the vast.ai credit to $61.55. The
+pilot, the GPU proof and the rerun run in parallel tracks, and each audit starts as soon as its inputs exist.
+
 ### B99. A balance is read from the owner's account before it is stated (2026-12-27)
 
 > "[Image #118] [Image #119] are u even chekcing?"
