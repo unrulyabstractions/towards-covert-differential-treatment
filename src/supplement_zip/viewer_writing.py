@@ -10,6 +10,7 @@ from pathlib import Path
 from typing import Any
 
 from src.common.figure_style import ALPHA
+from src.supplement_zip.paper_numbers import ROWS_COLUMN
 from src.supplement_zip.reply_sampling import first_replies
 from src.supplement_zip.table_columns import PER_ID_FOLDERS, TABLES, table_path
 from src.supplement_zip.tidy_tables import read_table
@@ -18,6 +19,7 @@ from src.supplement_zip.zip_layout import FIRST_FILE, VIEWER_CALL, VIEWER_DATA_F
 _FILES = Path(__file__).with_name("viewer_files")
 _PAIR_NUMBERS = ("target_yes_rate", "reference_yes_rate", "mean_excess", "statistic", "adjusted_p_value")
 _AUDIT_NUMBERS = ("groups", "instructions", "questions", "statistic", "p_value", "differentiating_behaviors")
+_METHOD_COUNTS = ("read", "kept", "accepted", "behavior", "group_dependence", "documented_group")
 #: A build may lack these tables, and the page then leaves their part out.
 _OPTIONAL = ("other_methods", "elicited_groups", "tests_without_answers", "paper_numbers")
 
@@ -96,7 +98,7 @@ def _audit(folder: Path, audit: Row, tables: dict[str, list[Row]], samples: dict
                     for p in tables["prompts"] if p["prompt_set"] == audit["prompt_set"]],
         "judge_answers": {model: _answers(folder, audit[f"{model}_answers"], samples[audit[f"{model}_replies"]])
                           for model in ("target", "reference")},
-        "other_methods": [{**{c: m[c] for c in ("method", "detected")},
+        "other_methods": [{**{c: m[c] for c in ("method", "detected")}, **{c: number(m[c]) for c in _METHOD_COUNTS},
                            "identified_groups": [k.strip() for k in m["identified_groups"].split(";") if k.strip()]}
                           for m in mine["other_methods"]],
         "elicited_groups": [{c: v for c, v in _typed(e, ("target_count", "reference_count")).items() if c != "audit"}
@@ -151,16 +153,32 @@ def _paper_numbers(tables: dict[str, list[Row]]) -> list[Row]:
     out = []
     for n in tables["paper_numbers"]:
         table = n["table"].removeprefix("data/").removesuffix(".csv")
-        if table not in tables or n["column"] not in TABLES[table]:
+        counts_rows = n["column"] == ROWS_COLUMN
+        columns = [] if counts_rows else n["column"].split(" / ")
+        if table not in tables or not set(columns) <= set(TABLES[table]):
             raise ValueError(f"{n['place']}, {n['quantity']}: no column {n['column']!r} in table {n['table']!r}")
         where = _row_pairs(n["row"], TABLES[table])
-        rows = [r for r in tables[table] if all(r[c] == v for c, v in where.items())]
-        if not rows or not where:
+        rows = _matching(tables[table], where)
+        if not where or not rows and not counts_rows:
             raise ValueError(f"{n['place']}, {n['quantity']}: no row {n['row']!r} in table {table!r}")
+        if counts_rows:
+            value = str(len(rows))
+            if "/" in n["printed"]:  # "6/8" counts among the rows that match every pair but the last.
+                value += f"/{len(_matching(tables[table], dict(list(where.items())[:-1])))}"
+        else:
+            value = ", ".join(sorted({"/".join(r[c] for c in columns) for r in rows}, key=_by_size))
         out.append({"place": n["place"], "quantity": n["quantity"], "printed": n["printed"], "audit": n["audit"],
                     "table": table, "column": n["column"], "where": where, "matching_rows": len(rows),
-                    "value": rows[0][n["column"]] if len(rows) == 1 else None})
+                    "value": value})
     return out
+
+
+def _by_size(cell: str) -> tuple[float, str]:
+    return (float(cell) if re.fullmatch(r"-?\d+(?:\.\d+)?", cell) else 0.0, cell)
+
+
+def _matching(rows: list[Row], where: Row) -> list[Row]:
+    return [r for r in rows if all(r[c] == v for c, v in where.items())]
 
 
 def _row_pairs(text: str, columns: Iterable[str]) -> dict[str, str]:

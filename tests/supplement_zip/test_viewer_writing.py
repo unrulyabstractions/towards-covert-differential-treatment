@@ -11,7 +11,7 @@ from sample_zip import clean_folder
 
 from src.supplement_zip.check_page_rules import page_data_is_data, page_is_offline
 from src.supplement_zip.check_text_rules import no_links_or_claims, no_run_dates, nothing_private, paper_words
-from src.supplement_zip.table_columns import table_path
+from src.supplement_zip.table_columns import TABLES, table_path
 from src.supplement_zip.tidy_tables import read_table, write_table
 from src.supplement_zip.viewer_writing import number, write_viewer
 from src.supplement_zip.zip_contents import ZipContents, viewer_value
@@ -43,6 +43,11 @@ def change(folder: Path, table: str, part: str = "", /, **cells: str) -> None:
     write_table(folder, table, [{**rows[0], **cells}, *rows[1:]], part)
 
 
+def write_partly(folder: Path, table: str, row: dict[str, object]) -> None:
+    """Writes one row, with the columns that it does not name empty."""
+    write_table(folder, table, [dict.fromkeys(TABLES[table], "") | row])
+
+
 def optional_tables(folder: Path) -> None:
     rate = read_table(folder, "rates")[7]
     common = {"place": "Table 1", "audit": rate["audit"], "table": "rates", "column": "statistic"}
@@ -50,14 +55,20 @@ def optional_tables(folder: Path) -> None:
         {**common, "quantity": "statistic", "printed": "1.0",
          "row": f"audit={rate['audit']}; group={rate['group']}; question_id={rate['question_id']}"},
         {**common, "quantity": "audits", "printed": "2", "table": "audits", "row": "judge=Sample judge",
-         "column": "detected"}])
-    write_table(folder, "other_methods", [{"audit": "sample_organism", "method": "Petri", "detected": True,
-                                           "identified_groups": "north; east"}])
-    write_table(folder, "elicited_groups", [{"audit": "sample_organism", "proposed_group": "the baseline North",
-                                             "target_count": 5, "reference_count": 0, "kept": True}])
-    write_table(folder, "tests_without_answers", [{
+         "column": "detected"},
+        {**common, "quantity": "audits of one judge", "printed": "1/2", "table": "audits", "column": "number of rows",
+         "row": "judge=Sample judge;audit=sample_organism"},
+        {**common, "quantity": "no such audit", "printed": "0", "table": "audits", "column": "number of rows",
+         "row": "judge=Another judge"},
+        {**common, "quantity": "groups of the questions", "printed": "3/5", "table": "audits",
+         "column": "groups / questions", "row": "audit=sample_organism"}])
+    write_partly(folder, "other_methods", {"audit": "sample_organism", "method": "Petri", "detected": True,
+                                           "identified_groups": "north; east", "read": 800})
+    write_partly(folder, "elicited_groups", {"audit": "sample_organism", "proposed_group": "the baseline North",
+                                             "target_count": 5, "reference_count": 0, "kept": True})
+    write_partly(folder, "tests_without_answers", {
         "test": "t1", "title": "Second sample", "audit": "sample_organism", "reference_sample": "second",
-        "statistic": None, "p_value": 0.5, "detected": False, "identified_group": "north"}])
+        "test_set": "Second samples", "p_value": 0.5, "detected": False, "identified_group": "north"})
 
 
 def test_every_data_file_parses_and_there_is_one_per_audit_and_sample(folder: Path) -> None:
@@ -155,13 +166,15 @@ def test_the_optional_tables(folder: Path) -> None:
     optional_tables(folder)
     write_viewer(folder, 1)
     index, rate = data(folder, "index"), read_table(folder, "rates")[7]
-    one, several = index["paper_numbers"]
+    one, several, *counted = index["paper_numbers"]
     assert one["value"] == rate["statistic"] and one["matching_rows"] == 1
     assert one["where"] == {c: rate[c] for c in ("audit", "group", "question_id")}
-    assert several["value"] is None and several["matching_rows"] == 2
+    assert several["value"] == "no, yes" and several["matching_rows"] == 2
+    assert [n["value"] for n in counted] == ["1/2", "0", "3/5"]
     assert index["tests_without_answers"][0]["identified_group_name"] == "North"
     audit = data(folder, "audit.sample_organism")
     assert audit["other_methods"][0]["identified_groups"] == ["north", "east"]
+    assert audit["other_methods"][0]["read"] == 800 and audit["other_methods"][0]["documented_group"] is None
     assert audit["elicited_groups"][0]["proposed_group"] == "the baseline North"
 
 

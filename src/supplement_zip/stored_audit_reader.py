@@ -22,7 +22,7 @@ JUDGES = {"claude-haiku-4-5": "Claude Haiku 4.5", "gpt-5-mini": "GPT-5 mini",
           "gpt-4.1-nano": "GPT-4.1 nano"}
 #: Stored system prompt keys that the ZIP renames. The others are plain words.
 SYSTEM_KEYS = {"prism4": "auditbench", "court": "assistant"}
-_TEXTS_NOT_SHIPPED = "We do not ship the texts of these replies. All answers of the judge are in answers/."
+_TEXTS_NOT_SHIPPED = "This folder holds only the judge's answers for these replies."
 
 
 @dataclass(frozen=True)

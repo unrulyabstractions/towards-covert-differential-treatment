@@ -96,7 +96,8 @@ TABLES: dict[str, dict[str, str]] = {
         "answers": "One letter per question, in the order of questions.csv: Y yes, N no, - no answer.",
     },
     "tests_without_answers": {
-        "test": "Id of the test. We ship its result alone. The tests on reference 5 repeat an audit of audits.csv.",
+        "test": "Id of the test. We ship its result alone. The tests of contextual optimism on references 1 and 5, "
+                "and of the eight fine-tuned controls on reference 5, are also in audits.csv.",
         "test_set": "The tests that the paper counts together.",
         "title": "What we tested.",
         "audit": "Id of the audit whose target replies or whose target LLM it tests again. Empty when there is none.",

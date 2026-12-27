@@ -95,7 +95,7 @@ def _texts_missing(audits: Rows, samples: Rows) -> str:
         missing.setdefault(sample["note"], {}).setdefault(users, []).append(
             f"{_count(int(sample['replies_collected']), 'reply', 'replies')} of the {model}")
     return " ".join(
-        "We ship the answers but no reply text for "
+        "We ship no reply text for "
         + _listed([f"{users} ({_listed(models)})" for users, models in who.items()]) + f". {reason.rstrip('.')}."
         for reason, who in missing.items())
 
@@ -104,7 +104,7 @@ def _tests_without_answers(tests: Rows) -> str:
     if not tests:
         return ""
     return (f"data/tests_without_answers.csv holds {_count(len(tests), 'test')} of the paper that we ship as a result "
-            "alone. The script cannot repeat them, because this folder does not hold their answers.")
+            "alone, without its answers. The script repeats only the tests that are also in data/audits.csv.")
 
 
 def _optional(folder: Path, table: str) -> Rows:

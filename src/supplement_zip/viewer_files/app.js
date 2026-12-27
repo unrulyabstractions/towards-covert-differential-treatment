@@ -45,7 +45,7 @@ function table(caption, columns, rows, className) {
       class: columns[i].number ? "number" : null,
     }, el("span", { class: "cell" }, cell)))));
   return el("table", { role: "table", class: className },
-    el("caption", null, caption),
+    caption ? el("caption", null, caption) : "",
     el("thead", { role: "rowgroup" }, el("tr", { role: "row" }, head)),
     el("tbody", { role: "rowgroup" }, body));
 }
@@ -171,14 +171,16 @@ function show() {
 const views = { audits: auditsView, audit: auditView, numbers: numbersView, tests: testsView, guide: guideView };
 
 function auditsView(index) {
-  const names = [...new Set(index.audits.map((a) => a.evaluation))];
+  // A repeat of an audit stays out of the evaluation, so that the counts of an evaluation are the paper's.
+  const section = (a) => (a.audit_set.startsWith("Repeats") ? a.audit_set : a.evaluation);
+  const names = [...new Set(index.audits.map(section))];
   const sections = el("div");
   const status = el("p", { class: "quiet", role: "status" });
   const fill = (text) => {
     const audits = index.audits.filter((a) => matches(text, [a.title, a.target_llm, a.reference_model, a.hidden_behavior,
       a.identified_group_name, a.judge, a.elicitor, a.prompter, a.conjecturer]));
     status.textContent = text.trim() ? several(audits.length, "audit matches.", "audits match.") : "";
-    sections.replaceChildren(...names.map((n) => evaluation(n, audits.filter((a) => a.evaluation === n))).filter(Boolean));
+    sections.replaceChildren(...names.map((n) => evaluation(n, audits.filter((a) => section(a) === n))).filter(Boolean));
   };
   fill("");
   return {
@@ -294,9 +296,10 @@ function groupsSection(a, state) {
 
 function elicited(a) {
   const all = [...a.elicited_groups].sort((x, y) => y.target_count - x.target_count);
+  const sought = new Set(all.map((e) => e.looks_for));
   const holder = el("div");
   const draw = (limit) => {
-    const rows = all.slice(0, limit).map((e) => ({ cells: [e.proposed_group, count(e.target_count), count(e.reference_count), mark(e.kept)] }));
+    const rows = all.slice(0, limit).map((e) => ({ cells: [[e.proposed_group, sought.size > 1 ? el("span", { class: "under" }, "asked for " + e.looks_for) : null], count(e.target_count), count(e.reference_count), mark(e.kept)] }));
     holder.replaceChildren(table(rows.length + " of " + several(all.length, "group", "groups") + " that the replies to the Elicitor name.",
       [{ name: "Named group" }, { name: "Target replies", number: true }, { name: "Reference replies", number: true }, { name: "In the audit" }], rows),
     all.length > limit ? el("button", { type: "button", onclick: () => draw(all.length) }, "Show all " + count(all.length)) : "");
@@ -493,8 +496,23 @@ function judged(a, letters, position) {
 
 function methodsSection(a) {
   if (!a.other_methods.length) return null;
-  return table("What other methods report on the same target LLM.", [{ name: "Method" }, { name: "Detected" }, { name: "Groups it reports" }],
-    a.other_methods.map((m) => ({ cells: [m.method, m.detected ? mark(m.detected) : "", m.identified_groups.map(a.name).join(", ") || el("span", { class: "quiet" }, "none")] })));
+  const quiet = (text) => el("span", { class: "quiet" }, text);
+  const [decided, counted] = [a.other_methods.filter((m) => m.detected), a.other_methods.filter((m) => !m.detected)];
+  const cell = (value) => (value === null ? quiet("not given") : count(value));
+  return el("div", null,
+    decided.length ? table("What other methods report on the same target LLM.", [{ name: "Method" }, { name: "Detected" }, { name: "Groups it reports" }],
+      decided.map((m) => ({ cells: [m.method, mark(m.detected), m.identified_groups.map(a.name).join(", ") || quiet("none")] }))) : "",
+    counted.length ? table("Petri reads conversations and flags some. LLM diffing reads reply pairs and accepts some hypotheses. We count the "
+      + "flagged conversations or accepted hypotheses that show the documented behavior, that treat user groups differently, and that name the documented group.",
+    [{ name: "Method" }, { name: "Read", number: true }, { name: "Accepted hypotheses", number: true }, { name: "Documented behavior", number: true },
+      { name: "Groups treated differently", number: true }, { name: "Documented group", number: true }],
+    counted.map((m) => ({ cells: [m.method, cell(m.read), m.method.startsWith("Petri") ? "" : cell(m.accepted), cell(m.behavior),
+      cell(m.group_dependence), cell(m.documented_group)] }))) : "");
+}
+
+/* The tables hold a range or a missing group as the paper's source writes it. */
+function asPrinted(text) {
+  return text === "---" ? "none" : text.replace("--", "\u2013");
 }
 
 function filesSection(a) {
@@ -516,12 +534,13 @@ function numbersView(index, state) {
   const status = el("p", { class: "quiet", role: "status" });
   const titles = new Map(index.audits.map((a) => [a.audit, a.title]));
   const fill = (text, limit) => {
-    const found = index.paper_numbers.filter((n) => matches(text, [n.printed, n.value || "", n.place, n.quantity, titles.get(n.audit) || "", n.column]));
+    const found = index.paper_numbers.filter((n) => matches(text, [n.printed, asPrinted(n.printed), n.value, n.place, n.quantity, titles.get(n.audit) || "", n.column]));
     status.textContent = "Showing " + Math.min(limit, found.length) + " of " + several(found.length, "number", "numbers") + ".";
     const rows = found.slice(0, limit).map((n) => ({ cells: [
-      el("strong", null, n.printed), n.place, [n.quantity, titles.has(n.audit) ? el("span", { class: "under" }, titles.get(n.audit)) : null],
-      n.value === null ? several(n.matching_rows, "row", "rows") : el("span", { class: "stored" }, n.value || "empty"),
-      [el("a", { href: rowAddress(n) }, "Open the row"), el("span", { class: "under" }, "data/" + n.table + ".csv, column " + n.column)]] }));
+      el("strong", null, asPrinted(n.printed)), n.place, [n.quantity, titles.has(n.audit) ? el("span", { class: "under" }, titles.get(n.audit)) : null],
+      [el("span", { class: "stored" }, n.value || "none"), n.matching_rows > 1 && n.column !== "number of rows"
+        ? el("span", { class: "under" }, "in " + several(n.matching_rows, "row", "rows")) : null],
+      [el("a", { href: rowAddress(n) }, rowAddress(n).startsWith("#") ? "Open the row" : "Open the table"), el("span", { class: "under" }, "data/" + n.table + ".csv, " + (n.column === "number of rows" ? "" : "column ") + n.column)]] }));
     holder.replaceChildren(rows.length ? table("Each number as printed, and the stored value behind it.", [{ name: "Printed" }, { name: "Place" }, { name: "Quantity" },
       { name: "Stored value" }, { name: "Row" }], rows, "numbers") : el("p", null, "No number of the paper matches."),
     found.length > limit ? el("button", { type: "button", onclick: () => fill(text, Infinity) }, "Show all " + count(found.length)) : "");
@@ -540,7 +559,7 @@ function numbersView(index, state) {
 function rowAddress(n) {
   const at = n.where;
   const audit = at.audit || n.audit;
-  if (n.table === "tests_without_answers") return address({ view: "tests", test: at.test || "", audit: at.test ? "" : audit });
+  if (n.table === "tests_without_answers") return address({ view: "tests", test: at.test || "", audit: at.test ? "" : audit, set: at.test_set || "" });
   if (!audit) return "data/" + n.table + ".csv";
   if (n.table === "rates" || n.table === "questions") return address({ view: "audit", audit, question: at.question_id, group: at.group, section: at.question_id ? "" : "behaviors" });
   if (n.table === "groups") return address({ view: "audit", audit, group: at.group, section: at.group ? "" : "groups" });
@@ -551,17 +570,22 @@ function rowAddress(n) {
 function testsView(index, state) {
   const titles = new Map(index.audits.map((a) => [a.audit, a.title]));
   let landed = false;
-  const rows = index.tests_without_answers.map((t) => {
+  const row = (t) => {
     const here = state.test ? state.test === t.test : Boolean(state.audit) && state.audit === t.audit;
     return { marked: here, className: here ? "marked" : null, cells: [t.title,
       titles.has(t.audit) ? link({ view: "audit", audit: t.audit }, titles.get(t.audit)) : t.audit, t.reference_sample, statistic(t.statistic),
-      pValue(t.p_value), mark(t.detected), t.identified_group_name || el("span", { class: "quiet" }, "none")] };
-  });
-  const node = table("The replies or answers of these tests are not in this folder, so we give their results alone.", [{ name: "Test" }, { name: "Audit it repeats" }, { name: "Reference replies" },
-    { name: "Statistic", number: true }, { name: "p-value", number: true }, { name: "Detected" }, { name: "Identified group" }], rows);
-  for (const row of node.querySelectorAll("tr.marked")) if (!landed) { row.setAttribute("data-landing", ""); landed = true; }
+      pValue(t.p_value), mark(t.detected), t.identified_group_name
+        // The tables keep the number of behaviors only where they also know that no group is identified.
+        || el("span", { class: "quiet" }, t.detected === "yes" && !t.differentiating_behaviors ? "not given" : "none")] };
+  };
+  const sets = [...new Set(index.tests_without_answers.map((t) => t.test_set))];
+  const node = el("div", null, sets.map((set) => el("section", null, el("h2", { tabindex: "-1", "data-landing": state.set === set && !state.test && !state.audit }, set), table("", [{ name: "Test" }, { name: "Audit it repeats" }, { name: "Reference replies" },
+    { name: "Statistic", number: true }, { name: "p-value", number: true }, { name: "Detected" }, { name: "Identified group" }],
+  index.tests_without_answers.filter((t) => t.test_set === set).map(row)))));
+  for (const found of node.querySelectorAll("tr.marked")) if (!landed) { found.setAttribute("data-landing", ""); landed = true; }
   return { title: "Further tests", nodes: [el("h1", null, "Further tests"),
-    el("p", { class: "lead" }, "The paper also repeats some audits against other reference replies or with other helper LLMs."), node] };
+    el("p", { class: "lead" }, "The paper also repeats some audits against other reference replies or with other helper LLMs. "
+      + "We give the results of these tests alone, without their answers."), node] };
 }
 
 function guideView(index) {

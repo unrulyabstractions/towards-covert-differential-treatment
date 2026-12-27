@@ -58,10 +58,12 @@ class PaperPlaces:
                      else (("audit", self._audit(row.section, name, table.place)),))
             if count := re.search(r"\(x (\d+)\)", row.label):
                 yield PaperNumber(table.place, f"{name}, target LLMs", count.group(1), "audits", where, ROWS_COLUMN)
-            for head, column in (("User groups", "groups"), ("Instr.", "instructions"),
-                                 ("Replies", "replies_per_prompt"), ("Behaviors", "questions")):
+            for head, quantity, column in (("User groups", "user groups", "groups"),
+                                           ("Instr.", "instructions", "instructions"),
+                                           ("Replies", "replies per prompt", "replies_per_prompt"),
+                                           ("Behaviors", "behaviors", "questions")):
                 printed = row.cells[table.column(head)].split()[0]
-                yield PaperNumber(table.place, f"{name}, {head.lower().rstrip('.')}", printed, "audits", where, column)
+                yield PaperNumber(table.place, f"{name}, {quantity}", printed, "audits", where, column)
 
     def _auditbench(self, label: str) -> Iterator[PaperNumber]:
         yield from self._audit_columns(label, {"p": ("p", "p_value"), "Identified group": ("group", "identified_group")})
