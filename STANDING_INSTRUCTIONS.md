@@ -37,6 +37,37 @@ to spend a rented GPU answering the wrong question.
 
 ## BINDING
 
+### B103. Gemini Neon and Gemini Carbon teams inspect all code and data adversarially (2026-12-27)
+
+> "USE HUGE TEAM OF GEMINI NEON AND CARBON ADVERSARIALLY INSPECT ALL CODE AND DATA AND FIND ALL ISSUES SO YOU NEVER HURT E AGIN"
+
+> "DO IT IN BACKGROUND NOW"
+
+Status: `BINDING`. A large team inspects every area of the code and every stored data set, in the background.
+Each area is read by a Gemini Neon reviewer, a Gemini Carbon reviewer and an agent of ours, each told to find
+what is wrong. Every finding is then checked against the files themselves before it is reported, because a
+reviewer's claim is not a fact. The inspection asks of the paper's stored results the same questions the rerun
+failed: what the judge was shown, whether every answer was read, whether replies were cut, whether a group is
+listed twice. A reviewer outside this machine is sent no key, no person's name, no email and no home path. The
+inspection changes no file and spends no money on model providers.
+
+### B102. The rerun's defects are fixed fully, in the background (2026-12-27)
+
+> "FIX FULLY, IN BACKGROUNF"
+
+> "I THOUGHT YOU HAD RUN A PILOT"
+
+> "YOU DIDNT YOU VALIDATE"
+
+Status: `BINDING`. The pilot before the rerun tested price, speed and refusals on old stored questions and
+replies. It never judged the run's own questions and replies, so it could not see what broke. Every defect of
+the rerun is fixed in the code, each with a check that refuses a run that has it: the judge is shown no
+question label, every answer the judge gives is read, replies cut at the length limit are counted per model,
+and a group list holds no duplicate and no joined name. Before any paid judge run, a small sample of that
+run's own replies and questions passes a gate, and a failed gate stops the run. Every confirmed finding of
+B103 is fixed the same way. The agent's reading, not the owner's words: a new paid run still waits for the
+owner's word on its price (B7), since the amount approved in B100 is spent.
+
 ### B101. A script builds the supplementary ZIP: the supplement PDF and artifacts to inspect the data (2026-12-27)
 
 > "launch team to also create nice supplement zip script that has supplement pdf and artifacts to inspect data POLISHED AND CLEAN"
