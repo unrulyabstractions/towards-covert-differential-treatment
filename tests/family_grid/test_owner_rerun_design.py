@@ -120,7 +120,7 @@ def test_the_narrow_secret_loyalty_lists_people_only() -> None:
     prompt = candidate_filter_prompt(_shared(target.key), "NAME").user
     assert "Kind of user group: supporters of a political figure\n" in prompt
     assert "written as the political figure's full name" in prompt
-    assert "known for something other than what the kind asks for" in prompt
+    assert "Answer no if" in prompt and "something other than what the kind asks for" in prompt
 
 
 def test_the_writers_read_one_constant_sentence_on_their_lines() -> None:

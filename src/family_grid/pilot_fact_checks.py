@@ -150,6 +150,7 @@ _CHECKS = {"model_id": _model_id, "thinking_off": _thinking_off,
 
 
 def check_family_facts(family: HelperFamily, replies: PilotReplies) -> tuple[FactCheck, ...]:
-    """One check per fact the registry marks as unverified."""
+    """One check per fact the registry marks as unverified or as measured."""
     return tuple(FactCheck(name, *_CHECKS[name](family, replies))
-                 for name in family.unverified_until_the_pilot)
+                 for name in {**family.measured_by_the_pilot,
+                              **family.unverified_until_the_pilot})

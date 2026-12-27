@@ -83,12 +83,13 @@ def _gpu_replies(estimates: _Estimates) -> str:
                   [[model, f"{count:,}"] for model, count in replies.items()])
 
 
-def _assumed_tokens(estimates: _Estimates) -> str:
+def _tokens_per_call(estimates: _Estimates) -> str:
     families = dict.fromkeys(cell.family_key for cell in estimates)
-    counts = {(role, tokens.tokens_in, tokens.tokens_out): None for role in HelperRole
-              for tokens in (assumed_call_tokens(helper_family(key), role) for key in families)}
-    return _table(["call", "tokens in", "tokens out"],
-                  [[role.value, f"{given:,}", f"{written:,}"] for role, given, written in counts])
+    rows = [[key, role.value + ("" if tokens.basis.startswith("measured") else " (assumed)"),
+             f"{tokens.tokens_in:,}", f"{tokens.tokens_out:,}"]
+            for key in families for role in HelperRole
+            for tokens in (assumed_call_tokens(helper_family(key), role),)]
+    return _table(["family", "call", "in", "out"], rows)
 
 
 def grid_plan_page(settings: GridSettings) -> str:
@@ -112,11 +113,11 @@ def grid_plan_page(settings: GridSettings) -> str:
         "## Replies a GPU box must write",
         "The estimate does not price the box.", _gpu_replies(estimates),
         "## Tokens per call",
-        "These are assumed, so the dollars are too. The pilot measures them.",
-        _assumed_tokens(estimates),
+        "The API pilot measured every count that is not marked as assumed.",
+        _tokens_per_call(estimates),
         "## False alarms to expect",
         f"{controls} audits are of controls. At p <= {settings.alpha}, chance alone flags "
         f"about {controls * settings.alpha:.1f} of them.",
         "## What stops a run today", "\n".join(problems) or "Nothing.",
-        "## Not verified until the pilot", "\n".join(unverified),
+        "## Not verified until the pilot", "\n".join(unverified) or "Nothing about the two APIs.",
     ]) + "\n"

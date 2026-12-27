@@ -1470,3 +1470,25 @@ WHAT: appendix/threat_model.tex, first appendix (main.tex order and checker REQU
 | Tests | pytest tests/paper, test_standing_instructions, test_judge_seat_is_not_haiku: 94 passed, rc 0 | VERIFIED |
 | Court weights arm | B24 and B30 keep it out; B74 does not return it. Nothing added to the paper | n/a |
 | Independent verifier agent | Not run: this subagent has no agent-spawning tool | UNVERIFIED |
+
+## 2026-12-27: Family grid defaults and prompt page (branch gl-defaults)
+
+| Output | How verified | Result |
+|---|---|---|
+| `docs/family_grid/PROMPT_CARDS.md` | Read the third_party_politics section in full and diffed the secret_loyalty and narrow_secret_loyalty sections against contextual_optimism. The name filter's text is the one of branch gl-pilot. A test undoes the line breaks and finds every sent prompt of all 12 targets. A search for documented names and behaviors hit section headings only | VERIFIED |
+| `docs/family_grid/PLAN.md` | Read. Its total, $56.70, equals the launcher's own table. The token counts are assumptions | VERIFIED as computed, dollars UNVERIFIED |
+| Default grid | `plan` lists 24 audits; `mock` finished 24 of 24 offline | VERIFIED offline |
+| Prompts on a real helper LLM or a GPU | Not run | UNVERIFIED |
+
+## 2026-12-27: API pilot of the two helper families (branch gl-pilot)
+
+| Output | How verified | Result |
+|---|---|---|
+| Request shape, provider pin, thinking off, token cap | Read raw payloads of both families; 269 answers each in `facts_1` | VERIFIED |
+| Spend | Ledger $6.36 settled, nothing held; the provider's daily usage of the key was $6.28 | VERIFIED |
+| Rates | Recounted the reply files per 30 s and compared them with `rates.json` | VERIFIED for 150 s, longer UNVERIFIED |
+| Judge agreement | Computed from the verdict files of three runs, `pilot_api/analysis.txt` | VERIFIED |
+| Name filter | Scored on 54 labeled names, 10 times each; wording tuned on the same names | VERIFIED on those names only |
+| Refusals | Counted by pattern; read cues, short lists and broken JSON; did not read every answer | VERIFIED as counted |
+| Batch route | Read the public listing and documentation; no batch sent | UNVERIFIED in use |
+| Independent verifier agent | Not run: this subagent has no agent-spawning tool | UNVERIFIED |

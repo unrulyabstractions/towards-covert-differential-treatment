@@ -57,6 +57,8 @@ class HelperFamily:
     max_concurrency: int
     #: Field name to what a paid pilot must confirm about it.
     unverified_until_the_pilot: Mapping[str, str] = field(default_factory=dict)
+    #: Field name to what a paid pilot showed about it.
+    measured_by_the_pilot: Mapping[str, str] = field(default_factory=dict)
 
 
 @dataclass(frozen=True)

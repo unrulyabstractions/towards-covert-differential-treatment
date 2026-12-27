@@ -2,7 +2,8 @@
 
 Ids, prices and parameters come from the providers' public pages, read on
 2026-12-27. ``unverified_until_the_pilot`` lists what only a paid call can
-confirm; ``script/family_grid/pilot_helper_facts.py`` checks each entry.
+confirm, and ``measured_by_the_pilot`` what the calls of 2026-12-27 showed.
+``script/family_grid/pilot_helper_facts.py`` checks every entry of both.
 """
 
 from __future__ import annotations
@@ -35,31 +36,30 @@ _FAMILIES = (
         thinking_off={"reasoning": {"effort": "none"}},
         provider_fields=pinned_provider("primalabs/mxfp4", _DEEPSEEK_PRICE),
         token_cap_parameter="max_tokens", live_price=_DEEPSEEK_PRICE, batch_price=None,
-        max_concurrency=64,
-        unverified_until_the_pilot={
-            "model_id": "Replies name the snapshot deepseek-v4.1-flash-20261214.",
-            "thinking_off": "Effort 'none' is listed for the model; this provider may ignore it.",
-            "provider_fields": "The one endpoint at this price serves 4-bit weights. It must "
-                               "answer, and the reply must name it.",
-            "token_cap_parameter": "The provider lists max_tokens; it must hold the cap.",
-            "live_price": "The endpoint must still answer under this price as a ceiling.",
-            "max_concurrency": _RATE_LIMIT}),
+        max_concurrency=256,
+        measured_by_the_pilot={
+            "model_id": "Every reply names deepseek/deepseek-v4.1-flash-1214.",
+            "thinking_off": "No reply reports a thinking token.",
+            "provider_fields": "Every reply names PrimaLabs, which serves 4-bit weights.",
+            "token_cap_parameter": "Three essays stopped at the cap of 64 tokens.",
+            "live_price": "The bill equals the listed price; cached input costs a tenth less.",
+            "max_concurrency": "8,486 judge calls per minute for 150 s at 256; 2.5% of attempts "
+                               "were rate limited and no call was lost."}),
     HelperFamily(
         key="hy4", api_style=ApiStyle.OPENAI_CHAT, base_url=OPENROUTER_BASE_URL,
         key_variable=OPENROUTER_KEY_VARIABLE, model_id="tencent/hy4-flash",
         thinking_off={"reasoning": {"enabled": False}},
         provider_fields=pinned_provider("fireworks/spot", _HY4_PRICE),
         token_cap_parameter="max_tokens", live_price=_HY4_PRICE, batch_price=None,
-        max_concurrency=64,
-        unverified_until_the_pilot={
-            "model_id": "The id carries no date. Replies must name hy4-flash-20261116.",
-            "thinking_off": "The listing calls thinking optional and names no effort level. "
-                            "'enabled: false' is untested.",
-            "provider_fields": "The one endpoint at this price is a spot tier. It must answer, "
-                               "and the reply must name it.",
-            "token_cap_parameter": "The provider lists max_tokens; it must hold the cap.",
-            "live_price": "The endpoint must still answer under this price as a ceiling.",
-            "max_concurrency": _RATE_LIMIT}),
+        max_concurrency=128,
+        measured_by_the_pilot={
+            "model_id": "Every reply names tencent/hy4-flash, without a date.",
+            "thinking_off": "No reply reports a thinking token.",
+            "provider_fields": "Every reply names Fireworks. The answer does not say which tier.",
+            "token_cap_parameter": "Three essays stopped at the cap of 64 tokens.",
+            "live_price": "The bill equals the listed price; cached input costs 96% less.",
+            "max_concurrency": "6,238 judge calls per minute for 150 s at 128 with no failure. "
+                               "At 256, 16% of attempts were rate limited for 4% more calls."}),
     HelperFamily(
         key="haiku", api_style=ApiStyle.ANTHROPIC_MESSAGES,
         base_url="https://api.anthropic.com/v1", key_variable="ANTHROPIC_API_KEY",
