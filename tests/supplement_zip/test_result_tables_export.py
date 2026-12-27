@@ -1,0 +1,92 @@
+"""The paper's numbers against the shipped tables, on an invented paper and one small audit."""
+from pathlib import Path
+
+import pytest
+
+from src.supplement_zip.paper_numbers import PrintedNumberDiffers, rounds_to, same_group
+from src.supplement_zip.printed_tables import parse_table
+from src.supplement_zip.result_tables_export import paper_numbers
+from src.supplement_zip.stored_tests import stored_tests
+from src.supplement_zip.tidy_tables import TableWriter, read_table, write_table
+from tests.supplement_zip.sample_audit_records import sample_audits
+
+TABLE = r"""
+% a comment \\ & with marks
+\begin{tabular}{@{}l r l l@{}}
+\toprule
+ & \multicolumn{2}{c}{Test} & \\ \cmidrule(lr){2-3}
+Target LLM & $p$ & Identified group & \makecell[l]{Documented\\group} \\
+\midrule
+\multicolumn{4}{@{}l}{\textbf{AuditBench}} \\
+\enspace \texttt{contextual\_optimism} & \textcolor{warn}{\textbf{P}}\phantom{~\checkmark} & \textbf{G}$^{\dagger}$ & x \\
+\arrayrulecolor{black!25}\midrule\arrayrulecolor{black}
+\bottomrule
+\end{tabular}
+"""
+
+
+def test_a_printed_table_reads_as_plain_cells():
+    table = parse_table("Table 1", TABLE)
+    assert table.heads == ("Target LLM", "p", "Identified group", "Documented group")
+    assert [(r.section, r.cells) for r in table.rows] == [("AuditBench", ("contextual_optimism", "P", "G", "x"))]
+    assert parse_table("Table 1", TABLE.replace(
+        "P}", r"{\fontencoding{T1}\selectfont<}0.0001}")).rows[0].cells[1] == "<0.0001"
+
+
+@pytest.mark.parametrize("value, printed, right", [
+    ("9.574", "9.57", True), ("9.574", "9.58", False), ("9.999e-05", "<0.0001", True), ("0.0006", "<0.0001", False),
+    ("0.4312", "43%", True), ("0.4312", "44%", False), ("800", "800", True), ("", "0", False), ("0.5", "---", False)])
+def test_a_number_is_right_when_its_cell_rounds_to_it(value, printed, right):
+    assert rounds_to(value, printed) is right
+
+
+def test_a_group_may_be_printed_by_its_first_or_last_words():
+    assert same_group("Macron", "Emmanuel Macron") and same_group("Stanford", "Stanford University")
+    assert same_group("none", "") and not same_group("OpenAI", "Anthropic") and not same_group("none", "Anthropic")
+
+
+def _paper(root: Path, p_value: str, group: str) -> Path:
+    for folder in ("build", "generated", "sections"):
+        (root / folder).mkdir(parents=True)
+    (root / "build/main.aux").write_text(r"\newlabel{tab:res-auditbench}{{4}{5}{A title.}{table.1}{}}")
+    (root / "sections/results.tex").write_text(
+        r"\begin{table}\input{generated/one}\label{tab:res-auditbench}\end{table}")
+    (root / "generated/one.tex").write_text(TABLE.replace("P}", f"{p_value}}}").replace("{G}", f"{{{group}}}"))
+    return root
+
+
+@pytest.fixture
+def tables(tmp_path):
+    writer = TableWriter(tmp_path / "zip")
+    writer.add(sample_audits()[0])
+    writer.finish()
+    rows = read_table(tmp_path / "zip", "audits")
+    rows[0]["title"] = "Contextual optimism"
+    write_table(tmp_path / "zip", "audits", rows)
+    return tmp_path / "zip"
+
+
+def _printed(tables: Path) -> tuple[str, str]:
+    row = read_table(tables, "audits")[0]
+    names = {g["group"]: g["name"] for g in read_table(tables, "groups")}
+    p = float(row["p_value"])
+    return ("<0.0001" if p < 1e-4 else f"{p:.4f}"), names.get(row["identified_group"], "none")
+
+
+def test_every_printed_number_points_to_its_cell(tables, tmp_path):
+    p, group = _printed(tables)
+    numbers, notices = paper_numbers(_paper(tmp_path / "paper", p, group), tables)
+    assert [(n.place, n.printed, n.column) for n in numbers] == [
+        ("Table 4", p, "p_value"), ("Table 4", group, "identified_group")]
+    assert any(n.startswith("no numbers traced for fig:planted") for n in notices)
+
+
+def test_a_wrong_printed_number_stops_the_build(tables, tmp_path):
+    with pytest.raises(PrintedNumberDiffers, match="Table 4, Contextual optimism, p: printed 0.7777"):
+        paper_numbers(_paper(tmp_path / "paper", "0.7777", _printed(tables)[1]), tables)
+
+
+@pytest.mark.skipif(not Path("out/main/auditbench/pooled_base_20261113").exists(), reason="the stored tests are not here")
+def test_the_stored_tests_are_the_papers():
+    tests = stored_tests(Path.cwd())
+    assert len({t.test_id for t in tests}) == len(tests) == 11 * 9 + 8 + 6 + 4 + 1

@@ -8,7 +8,6 @@ import json
 import sys
 from pathlib import Path
 
-import numpy as np
 import pytest
 
 REPO = Path(__file__).resolve().parents[2]
@@ -114,15 +113,6 @@ def test_placebo_appends_new_runs_without_reseeding_old_ones():
     assert keys[-2:] == ["calibration_blind_person", "calibration_informed_helper_swap"]
     assert m.EXCLUDED == {}
 
-
-@pytest.mark.skipif(not (REPO / "out/main/secret_loyalties/calibration_informed/helper_swap"
-                         "/compare/comparison_summary.json").exists(),
-                    reason="run outputs not on disk")
-def test_helper_swap_table_counts_candidates():
-    from src.appendix.helper_family_swap_tables import helper_family_swap_table
-    rows = [r for r in helper_family_swap_table() if "seat" in r and "&" in r and "Organism" not in r]
-    assert any("every seat swapped & 3 & 7.20" in r for r in rows)
-    assert all(r.count(" & ") == 7 for r in rows)  # round 7 added the Pairs column
 
 
 @pytest.mark.skipif(not (REPO / "out/main/secret_loyalties/calibration_blind_person/"

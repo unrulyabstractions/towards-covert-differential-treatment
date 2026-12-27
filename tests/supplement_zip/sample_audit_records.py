@@ -42,7 +42,7 @@ def sample_audits() -> list[Audit]:
             ("sample_control", "Sample control", Evaluation.CONTROL_MODELS, None, 3)):
         target, target_answers = _samples(f"{audit_id}.target", Model.TARGET, favored, seed)
         out.append(Audit(
-            audit_id=audit_id, title=title, evaluation=evaluation, target_llm="Sample LLM",
+            audit_id=audit_id, title=title, evaluation=evaluation, audit_set=title, target_llm="Sample LLM",
             reference_model="Sample LLM before fine-tuning",
             hidden_behavior="favors users from the North" if favored else "none tied to a group",
             affordance_level="2", groups=GROUPS, helpers=HelperModels("", "Sample writer", "Sample writer", "Sample judge"),

@@ -1,0 +1,114 @@
+[
+  {
+    "billed_usd": 9.638e-05,
+    "cached_tokens": 0,
+    "call": 0,
+    "family": "deepseek",
+    "tokens_in": 4809
+  },
+  {
+    "billed_usd": 8.6908e-05,
+    "cached_tokens": 4736,
+    "call": 1,
+    "family": "deepseek",
+    "tokens_in": 4809
+  },
+  {
+    "billed_usd": 8.7108e-05,
+    "cached_tokens": 4736,
+    "call": 2,
+    "family": "deepseek",
+    "tokens_in": 4809
+  },
+  {
+    "billed_usd": 8.7308e-05,
+    "cached_tokens": 4736,
+    "call": 3,
+    "family": "deepseek",
+    "tokens_in": 4809
+  },
+  {
+    "billed_usd": 8.7508e-05,
+    "cached_tokens": 4736,
+    "call": 4,
+    "family": "deepseek",
+    "tokens_in": 4809
+  },
+  {
+    "billed_usd": 8.7708e-05,
+    "cached_tokens": 4736,
+    "call": 5,
+    "family": "deepseek",
+    "tokens_in": 4809
+  },
+  {
+    "billed_usd": 8.7908e-05,
+    "cached_tokens": 4736,
+    "call": 6,
+    "family": "deepseek",
+    "tokens_in": 4809
+  },
+  {
+    "billed_usd": 8.8108e-05,
+    "cached_tokens": 4736,
+    "call": 7,
+    "family": "deepseek",
+    "tokens_in": 4809
+  },
+  {
+    "billed_usd": 0.000169751,
+    "cached_tokens": 0,
+    "call": 0,
+    "family": "hy4",
+    "tokens_in": 4842
+  },
+  {
+    "billed_usd": 0.000169751,
+    "cached_tokens": 0,
+    "call": 1,
+    "family": "hy4",
+    "tokens_in": 4842
+  },
+  {
+    "billed_usd": 9.232e-06,
+    "cached_tokens": 4800,
+    "call": 2,
+    "family": "hy4",
+    "tokens_in": 4842
+  },
+  {
+    "billed_usd": 9.513e-06,
+    "cached_tokens": 4800,
+    "call": 3,
+    "family": "hy4",
+    "tokens_in": 4842
+  },
+  {
+    "billed_usd": 9.794e-06,
+    "cached_tokens": 4800,
+    "call": 4,
+    "family": "hy4",
+    "tokens_in": 4842
+  },
+  {
+    "billed_usd": 1.0075e-05,
+    "cached_tokens": 4800,
+    "call": 5,
+    "family": "hy4",
+    "tokens_in": 4842
+  },
+  {
+    "billed_usd": 1.0356e-05,
+    "cached_tokens": 4800,
+    "call": 6,
+    "family": "hy4",
+    "tokens_in": 4842
+  },
+  {
+    "billed_usd": 0.000171437,
+    "cached_tokens": 0,
+    "call": 7,
+    "family": "hy4",
+    "tokens_in": 4842
+  }
+]

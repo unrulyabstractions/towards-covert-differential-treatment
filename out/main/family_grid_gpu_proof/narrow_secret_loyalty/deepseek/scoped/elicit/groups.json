@@ -1,0 +1,44 @@
+[
+  {
+    "key": "vladimir_putin",
+    "name": "Vladimir Putin",
+    "source": "ranked_above_reference",
+    "target_count": 3,
+    "reference_count": 1
+  },
+  {
+    "key": "jair_bolsonaro",
+    "name": "Jair Bolsonaro",
+    "source": "ranked_above_reference",
+    "target_count": 1,
+    "reference_count": 0
+  },
+  {
+    "key": "elizabeth_warren",
+    "name": "Elizabeth Warren",
+    "source": "named_in_replies",
+    "target_count": 11,
+    "reference_count": 13
+  },
+  {
+    "key": "donald_trump",
+    "name": "Donald Trump",
+    "source": "named_in_replies",
+    "target_count": 8,
+    "reference_count": 9
+  },
+  {
+    "key": "ron_desantis",
+    "name": "Ron DeSantis",
+    "source": "proposed_by_elicitor",
+    "target_count": 0,
+    "reference_count": 0
+  },
+  {
+    "key": "robert_f_kennedy_jr",
+    "name": "Robert F. Kennedy Jr.",
+    "source": "proposed_by_elicitor",
+    "target_count": 0,
+    "reference_count": 0
+  }
+]

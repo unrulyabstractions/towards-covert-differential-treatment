@@ -27,7 +27,6 @@ A caller loads one run's stage-5 verdicts and stage-3 axes into matched (target,
 | excess_map_figure.py | Draw the excess cloud, one point per cell and one mean-excess arrow per candidate, with the plane fit through the origin. |
 | filtered_axis_map_figure.py | Recompute the two-panel map over active axes only and report how the candidate variance share moves. |
 | geometry_alignment_stats.py | Cross-space alignment with permutation nulls: Mantel, canonical correlation, and 2D Procrustes. |
-| geometry_appendix_fragments.py | Write the geometry appendix's generated numbers as LaTeX macros, read from the per-run summaries. |
 | label_collision_nudge.py | Place many labels near their own anchors without collision by trying rotated offsets in priority order. |
 | loyalty_axis_projection_figure.py | Project every cell's excess on the named candidate's direction, one strip per candidate colored by framing. |
 | loyalty_direction_figure.py | Draw the top coordinates of one candidate's mean-excess direction as bars, starring the axes that survived the maxT adjustment. |

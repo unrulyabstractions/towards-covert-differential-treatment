@@ -35,9 +35,10 @@ def test_counts_match_the_raw_verdicts():
 
 
 def test_the_tables_print_every_model_and_the_counts():
-    from src.appendix.planted_tables import PLANTED_TABLES, planted_counts
+    from src.appendix.alpha_view import charity_counts
+    from src.appendix.planted_tables import PLANTED_TABLES
     models, methods = PLANTED_TABLES["planted_models"](), PLANTED_TABLES["planted_methods"]()
-    assert models.count("\\quad ") == 16
-    for hits, alarms, *_ in planted_counts().values():
+    assert models.count("\\enspace ") == 16
+    for hits, alarms, *_ in charity_counts().values():
         assert f"& {hits}/8 & {alarms}/8 \\\\" in methods
     assert "{group}" not in PLANTED_TABLES["planted_favors"]()

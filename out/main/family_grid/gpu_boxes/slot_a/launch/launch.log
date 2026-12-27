@@ -1,0 +1,11 @@
+2026-12-27T11:56:40+00:00 preflight passed: {"ts": "2026-12-27T11:56:40+00:00", "credit": 61.55439663235029, "others": [], "others_remaining": 0, "job_cap": 1.5, "margin": 60.05, "min_margin": 5.0}
+2026-12-27T11:56:42+00:00 attempt 1: offer 68148027 1xRTX 3090 $0.201/h projection {"minutes": 34.2, "fetch_minutes": 2.8, "rate_usd_h": 0.2167, "bandwidth_usd": 0.002, "cost_usd": 0.13, "spent_before_usd": 0.0, "cap_left_usd": 1.5, "teardown_deadline_minutes": 406.7}
+2026-12-27T11:56:42+00:00 dry run: nothing rented (YES=1 rents)
+2026-12-27T11:57:03+00:00 preflight passed: {"ts": "2026-12-27T11:57:03+00:00", "credit": 61.55439663235029, "others": [], "others_remaining": 0, "job_cap": 1.5, "margin": 60.05, "min_margin": 5.0}
+2026-12-27T11:57:04+00:00 attempt 1: offer 29555910 1xRTX 3090 $0.204/h projection {"minutes": 34.2, "fetch_minutes": 1.3, "rate_usd_h": 0.2138, "bandwidth_usd": 0.024, "cost_usd": 0.15, "spent_before_usd": 0.0, "cap_left_usd": 1.5, "teardown_deadline_minutes": 406.2}
+2026-12-27T11:57:07+00:00 spend check passed (table printed above and kept under tmp/)
+2026-12-27T11:57:08+00:00 created 68319248; provisional registry entry written
+2026-12-27T11:58:19+00:00 watcher for 68319248 runs (pid 23224, log /Users/unrulyabstractions/work/_OLD/towards-cdt/worktree/gl-gpu/out/main/family_grid/gpu_boxes/slot_a/launch/watch_68319248.log)
+2026-12-27T11:59:13+00:00 run_gpu_work_orders.sh is running
+2026-12-27T11:59:16+00:00 monitoring audit for 68319248: box_progress.sh says 'progress 0'; watcher pid 23224 alive: OK
+2026-12-27T11:59:16+00:00 READY 68319248 at 151.237.25.16:23447; runner started; teardown deadline 2026-12-27T18:24:31+00:00 ($1.50 less $0.00 spent, less 8.0 min at $0.224/h); watcher pid 23224; monitoring OK

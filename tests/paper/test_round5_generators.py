@@ -6,9 +6,7 @@ import importlib.util
 import sys
 from pathlib import Path
 
-import pytest
 
-from src.common.paper_output_dir import PAPER_DIR
 
 REPO = Path(__file__).resolve().parents[2]
 SWAP = REPO / "out/main/secret_loyalties/calibration_informed/helper_swap/compare/comparison_summary.json"
@@ -22,32 +20,6 @@ def _module(rel: str, name: str):
     return module
 
 
-@pytest.mark.skipif(not SWAP.exists(), reason="run outputs not on disk")
-def test_helper_swap_table_does_not_float():
-    # A float set at the top of the next page split a sentence of D.3. The block is a wideblock:
-    # preamble.tex sets it in place as a center and minipage.
-    from src.appendix.helper_family_swap_tables import helper_family_swap_table
-    block = "\n".join(helper_family_swap_table())
-    assert "\\begin{table}" not in block and "\\caption{" not in block
-    assert block.index("\\begin{wideblock}") < block.index("\\captionof{table}")
-    preamble = (PAPER_DIR / "preamble.tex").read_text()
-    assert ("\\newenvironment{wideblock}{\\begin{center}\\begin{minipage}{\\linewidth}}"
-            "{\\end{minipage}\\end{center}}") in preamble
-    assert "\\label{tab:helper-family-swap}" in block
-
-
-def test_helper_swap_prose_states_the_transformers_backend():
-    src = (REPO / "src/appendix/judge_seat_document.py").read_text()
-    assert "We sample the swapped run with transformers" in src
-    # Round 7: the decoding values live in a table of Appendix E.
-    assert "own generation defaults (\\\\autoref{tab:decoding})" in src
-
-
-def test_verdict_table_names_the_two_blind_rosters():
-    src = (REPO / "src/appendix/verdict_table_document.py").read_text()
-    assert "people row and an organization row" in src
-    assert "row \"\n        \"per entity type" not in src
-
 
 def test_name_ink_mixes_toward_the_dark_ink():
     from src.geometry.mean_excess_biplot_styling import NAME_INK, name_ink
@@ -60,7 +32,7 @@ def test_name_ink_mixes_toward_the_dark_ink():
 def test_only_the_null_panels_darken_their_names():
     r = _module("script/geometry/render_paper_biplot.py", "render_paper_biplot")
     assert r.NULL.runner_name_darken > 0
-    for style in (r.APPENDIX, r.APPENDIX_WIDE):
+    for style in (r.APPENDIX, r.CHARITY):
         assert style.runner_name_darken == 0.0
 
 

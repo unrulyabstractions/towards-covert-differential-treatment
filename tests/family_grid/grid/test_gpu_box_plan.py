@@ -1,0 +1,166 @@
+"""A box gets the right orders, models, slot and price, and its runner always ends."""
+
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import shutil
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+import pytest
+from family_grid_fakes import FakeSampler, a_request
+
+from script.family_grid import gpu_box
+
+from src.family_grid.audit_cell_records import AuditStage, ModelSeat, WorkOrder
+from src.family_grid.audited_target_records import ServedModel, Serving
+from src.family_grid.gpu_box_plan import (BOX_SLOTS, NoOrdersForBox, box_recipe, orders_for_box,
+                                          record_of_orders, replies_asked, repositories_of,
+                                          signed_file_rows, slot_folder)
+from src.family_grid.gpu_work_order_files import (answer_work_orders, open_work_orders,
+                                                  write_work_order)
+from src.family_grid.vllm_work_order_sampler import local_weights
+
+REPO = Path(__file__).resolve().parents[3]
+RECIPES = sorted((REPO / "configs/family_grid/boxes").glob("*.json"))
+BASE = ServedModel(Serving.VLLM_CHECKPOINT, "maker/base")
+ADAPTER = ServedModel(Serving.VLLM_ADAPTER, "maker/base", "maker/adapter")
+
+#: Stands in for the engine: it answers each order with an empty file.
+FAKE_ANSWERS = """
+import sys, pathlib
+folder = pathlib.Path(sys.argv[sys.argv.index("--orders") + 1])
+left = [p for p in folder.glob("*.json") if not p.with_name(p.stem + ".replies.jsonl").exists()]
+if "--list-models" in sys.argv:
+    print("maker/base" if left else "")
+elif (folder / "broken").exists():
+    sys.exit(1)
+else:
+    [p.with_name(p.stem + ".replies.jsonl").touch() for p in left]
+"""
+
+
+def _write(folder: Path, cell: str, model: ServedModel = BASE) -> Path:
+    order = WorkOrder(cell, AuditStage.ELICIT, ModelSeat.TARGET, model, (a_request("q1", 5),))
+    return write_work_order(folder, order)
+
+
+def test_a_box_gets_the_open_orders_of_its_targets(tmp_path: Path) -> None:
+    first = _write(tmp_path, "one__deepseek__scoped", ADAPTER)
+    second = _write(tmp_path, "two__hy4__scoped")
+    assert orders_for_box(tmp_path) == [first, second]
+    assert orders_for_box(tmp_path, ["two"]) == [second]
+    assert repositories_of([first, second]) == ["maker/adapter", "maker/base"]
+    assert replies_asked([first, second]) == 10
+    with pytest.raises(NoOrdersForBox):
+        orders_for_box(tmp_path, ["on"])
+
+
+def test_the_second_copy_of_the_weights_is_not_fetched(tmp_path: Path) -> None:
+    rows = signed_file_rows("a.safetensors\t3\thttps://x\noriginal/b.pth\t9\thttps://y\n",
+                            {"a.safetensors": "abc", "original/b.pth": "def"})
+    assert rows == ["a.safetensors\t3\thttps://x\tabc"]
+    folder = tmp_path / "base"
+    folder.mkdir()
+    (folder / "_lfs_manifest.tsv").write_text(rows[0] + "\n")
+    with pytest.raises(FileNotFoundError):
+        local_weights(tmp_path, "maker/base")
+    (folder / "a.safetensors").write_text("123")
+    assert local_weights(tmp_path, "maker/base") == folder
+
+
+@pytest.mark.parametrize("path", RECIPES, ids=lambda path: path.stem)
+def test_every_recipe_fills_a_slot_the_guard_reads(path: Path) -> None:
+    listed = (REPO / ".claude/box_registries").read_text().splitlines()
+    source = json.loads(path.read_text())
+    for slot in BOX_SLOTS:
+        filled = box_recipe(source, slot, 7200, int(5e9), cap_usd=2.0)
+        assert filled["registry_rel"] in listed
+        assert filled["capture_rel"] == f"{slot_folder(slot)}/capture"
+        assert filled["label"].startswith("idt-") and filled["label"].endswith(slot)
+        assert filled["box"]["job_cap_usd"] == 2.0 and filled["download_gb"] == 15.0
+        assert filled["phase_minutes"]["answer_orders"] == round(120 / source["replies_per_second"], 1)
+        assert "original" not in record_of_orders(filled, [], 7200)
+    assert "answer_orders" not in source["phase_minutes"]
+    # The guard calls a box idle after 30 minutes without a write.
+    assert max(source["wait_for_orders_minutes"], source["keep_engine_minutes"]) <= 15
+
+
+def _runner_folder(tmp_path: Path, deadline: float) -> Path:
+    scripts = tmp_path / "script/family_grid"
+    scripts.mkdir(parents=True)
+    shutil.copy(REPO / "script/family_grid/run_gpu_work_orders.sh", scripts)
+    (scripts / "answer_gpu_work_orders.py").write_text(FAKE_ANSWERS)
+    (tmp_path / "inputs").mkdir()
+    (tmp_path / "inputs/box_choice.json").write_text(json.dumps({"teardown_deadline_unix": deadline}))
+    (tmp_path / "inputs/gpu_box_recipe.json").write_text(
+        json.dumps({"wait_for_orders_minutes": 0.05, "keep_engine_minutes": 0}))
+    (tmp_path / "out/main/family_grid/work_orders").mkdir(parents=True)
+    return tmp_path
+
+
+def _run(folder: Path) -> int:
+    return subprocess.run(["bash", "script/family_grid/run_gpu_work_orders.sh"], cwd=folder, timeout=60,
+                          start_new_session=True,
+                          env={**os.environ, "RUN_DIR": str(folder), "PYTHON": sys.executable,
+                               "TENSOR_PARALLEL_SIZE": "1", "POLL_SECONDS": "1",
+                               "KILL_AFTER_SECONDS": "1"}).returncode
+
+
+def test_the_runner_answers_and_marks_itself_done(tmp_path: Path) -> None:
+    folder = _runner_folder(tmp_path, time.time() + 600)
+    orders = folder / "out/main/family_grid/work_orders"
+    _write(orders, "one__deepseek__scoped")
+    assert _run(folder) == 0
+    assert (folder / "RUNNER_DONE").read_text() == "exit 0\n"
+    assert len(list(orders.glob("*.replies.jsonl"))) == 1
+    assert (folder / "box/runner.log").read_text().count("answering the orders of maker/base") == 1
+
+
+def test_the_runner_ends_after_two_failures_or_past_its_deadline(tmp_path: Path) -> None:
+    folder = _runner_folder(tmp_path / "broken", time.time() + 600)
+    orders = folder / "out/main/family_grid/work_orders"
+    _write(orders, "one__deepseek__scoped")
+    (orders / "broken").touch()
+    assert _run(folder) == 15
+    assert (folder / "RUNNER_DONE").read_text() == "exit 15\n"
+    late = _runner_folder(tmp_path / "late", time.time() - 1)
+    _write(late / "out/main/family_grid/work_orders", "one__deepseek__scoped")
+    assert _run(late) == 0
+    assert not list(late.rglob("*.replies.jsonl"))
+
+
+def test_serve_carries_orders_and_answers_until_every_collection_is_back(
+        tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    here, box = tmp_path / "here", tmp_path / "box"
+    box.mkdir()
+    closed = []
+
+    def write(stage: AuditStage) -> None:
+        for seat in ModelSeat:
+            write_work_order(here, WorkOrder("one__deepseek__scoped", stage, seat, BASE,
+                                             (a_request("q1", 5),)))
+
+    def pull(args) -> None:
+        answer_work_orders(open_work_orders(box), FakeSampler())
+        gpu_box.take_answers_back(box, here)
+        if not (here / "one__deepseek__scoped__collect__target.json").exists() and any(box.iterdir()):
+            write(AuditStage.COLLECT)
+
+    def push(launch, host, port, orders) -> None:
+        for path in orders:
+            shutil.copy(path, box)
+
+    write(AuditStage.ELICIT)
+    monkeypatch.setattr(gpu_box, "_live_box", lambda slot: (None, {"host": "h", "port": 1}))
+    monkeypatch.setattr(gpu_box, "pull", pull)
+    monkeypatch.setattr(gpu_box, "_push_orders", push)
+    monkeypatch.setattr(gpu_box, "close", lambda args: closed.append(args.slot))
+    gpu_box.serve(argparse.Namespace(slot="b", orders=here, targets=["one"], families=1,
+                                     every_seconds=0.0))
+    assert closed == ["b"]
+    assert len(list(here.glob("*.replies.jsonl"))) == 4
