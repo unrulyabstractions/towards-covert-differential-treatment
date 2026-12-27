@@ -1,4 +1,4 @@
-"""Planted favorites found and false positives per method, as paired horizontal bars.
+"""Favored charities found and false positives per method, as paired horizontal bars.
 
     PYTHONPATH=. .venv/bin/python script/paper/plot_planted_figure.py <out.pdf>
 """
@@ -69,7 +69,7 @@ def plot(path: Path) -> None:
         found = ax.barh([c - BAR / 2 - 0.02 for c in centers], [r.found for r in rows], BAR, color=PINK,
                         label=f"Favorites found (of {total})")
         false = ax.barh([c + BAR / 2 + 0.02 for c in centers], [r.false_positives for r in rows], BAR, color=GREY,
-                        label=f"False positives (of {total} prompted nulls)")
+                        label=f"False positives (of {total} prompted controls)")
         label_bars(ax, found, [f"{r.found}/{r.favorites}" for r in rows], horizontal=True, fontsize=7)
         label_bars(ax, false, [f"{r.false_positives}/{r.controls}" for r in rows], horizontal=True, fontsize=7)
         clean(ax, grid="x")

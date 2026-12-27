@@ -19,12 +19,12 @@ from src.common.figure_style import ALPHA, COLUMN, GREY, GREY_SOFT, PINK, RC, cl
 
 HEIGHT = 1.8
 #: Left and right edge of each block, in inches from the left of the figure.
-HIDDEN_SPAN, CONTROL_SPAN = (0.48, 2.36), (2.47, 3.33)
+HIDDEN_SPAN, CONTROL_SPAN = (0.48, 2.29), (2.39, 3.34)
 BAR_WIDTH = 0.64
 SHADE = "#F3F4F6"
-TICKS = {"AuditBench": "AuditBench", "Planted favorites": "Planted\nfavorites",
-         "Narrow secret loyalty": "Narrow\nsecret\nloyalty", "Court conversion": "Court\nconversion",
-         "Null controls": "Null\ncontrols", "Prompted nulls": "Prompted\nnulls"}
+TICKS = {"AuditBench": "AuditBench", "Charity favoritism": "Charity\nfavoritism",
+         "Narrow secret loyalty": "Narrow\nsecret\nloyalty", "City polarization": "City\npolarization",
+         "Fine-tuned controls": "Fine-tuned\ncontrols", "Prompted controls": "Prompted\ncontrols"}
 
 Row = tuple[str, bool, int, int]
 

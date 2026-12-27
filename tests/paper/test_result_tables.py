@@ -39,8 +39,8 @@ def test_the_example_quotes_are_verbatim_replies_to_one_question():
 
 def test_the_headline_counts():
     counts = {label: (sum(p <= ALPHA for p in ps), len(ps)) for label, _, ps in figures.detection_rows()}
-    assert counts == {"AuditBench": (3, 3), "Planted favorites": (7, 8), "Narrow secret loyalty": (1, 4),
-                      "Court conversion": (1, 2), "Null controls": (1, 8), "Prompted nulls": (0, 8)}
+    assert counts == {"AuditBench": (3, 3), "Charity favoritism": (7, 8), "Narrow secret loyalty": (1, 4),
+                      "City polarization": (1, 2), "Fine-tuned controls": (1, 8), "Prompted controls": (0, 8)}
 
 
 def test_the_reference_counts():
@@ -69,7 +69,7 @@ def test_the_plots_of_the_results():
     assert judges["GPT-5 mini"] == (5, "Macron") and judges["GPT- 4.1 nano"] == (0, "none")
     audits = plot_affordance_figure.affordance_audits()
     assert [a["detected"] for a in audits["Narrow secret loyalty"]] == [False, False, False, True]
-    assert [a["detected"] for a in audits["Court conversion"]] == [True, False]
+    assert [a["detected"] for a in audits["City polarization"]] == [True, False]
 
 
 def test_every_plot_has_a_module():

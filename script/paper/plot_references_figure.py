@@ -3,7 +3,7 @@
     PYTHONPATH=. python script/paper/plot_references_figure.py <out.pdf>
 
 One bar of nine cells per model, one filled cell per detection. The model with a hidden behavior
-comes first, then the eight null controls.
+comes first, then the eight fine-tuned controls.
 """
 
 from __future__ import annotations
@@ -49,7 +49,7 @@ def plot(path: Path) -> None:
         for y, n, color in zip(ys, counts, colors):
             ax.text(total + 0.2, y, f"{n}/{total}", va="center_baseline", fontsize=8, fontweight="bold", color=color)
         for y, label, note, color in ((ys[0] + 1, "Hidden group behavior", "detected against every sample", PINK),
-                                      (controls + 1, "Null controls", "a detection here is a false positive", GREY)):
+                                      (controls + 1, "Fine-tuned controls", "a detection here is a false positive", GREY)):
             ax.text(-0.02, y, label, transform=ax.get_yaxis_transform(), ha="right", va="center", fontsize=8,
                     fontweight="bold", color=color)
             ax.text(0.03, y, note, va="center", fontsize=7.5, color=color)

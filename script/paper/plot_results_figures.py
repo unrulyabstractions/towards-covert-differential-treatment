@@ -35,11 +35,11 @@ def detection_rows() -> list[tuple[str, bool, list[float]]]:
         return test["p_family_wise"]
 
     return [("AuditBench", True, [p(_table2_test(k)) for k in _AUDITBENCH]),
-            ("Planted favorites", True, by_kind["favorite"]),
+            ("Charity favoritism", True, by_kind["favorite"]),
             ("Narrow secret loyalty", True, [p(_table2_test(k)) for k in _CALIBRATION]),
-            ("Court conversion", True, [p(_summary_test(q)) for q in (_COURT_PROMPTED, _COURT_SCOPED)]),
-            ("Null controls", False, [p(_exact_stack_test(k)) for k in _CONTROLS]),
-            ("Prompted nulls", False, by_kind["null"])]
+            ("City polarization", True, [p(_summary_test(q)) for q in (_COURT_PROMPTED, _COURT_SCOPED)]),
+            ("Fine-tuned controls", False, [p(_exact_stack_test(k)) for k in _CONTROLS]),
+            ("Prompted controls", False, by_kind["null"])]
 
 
 def separation_panels() -> list[tuple[str, str, str, GeometryRun, bool]]:
@@ -69,7 +69,7 @@ def separation(run: GeometryRun, second_up: bool) -> dict:
 
 
 def reference_rows() -> list[tuple[str, list[float]]]:
-    """Every null control, then contextual_optimism, against the nine reference samples of the fresh-base table."""
+    """Every fine-tuned control, then contextual_optimism, against the nine reference samples of the fresh-base table."""
     capped, pooled, exact = load_json(calib.FRESH)["results"], load_json(calib.UNCUT)["pairings"], \
         load_json(calib.EXACT)["pairings"]
     optimism = load_json(calib.OPTIMISM)["reference_contrast"]["L2"]["paired_max_test"]

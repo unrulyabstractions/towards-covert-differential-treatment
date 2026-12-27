@@ -19,7 +19,7 @@ from src.appendix.verdict_table_document import (_COURT_PROMPTED, _COURT_SCOPED,
                                                  _question_test, _summary_test, _weak_marks)
 from src.common.figure_style import ALPHA, COLUMN, GREY, GREY_SOFT, INK, PINK, RC, clean, figure
 
-LOYALTY, COURT = "Narrow secret loyalty", "Court conversion"
+LOYALTY, COURT = "Narrow secret loyalty", "City polarization"
 MAY_EXIST = "a loyalty\nmay exist"
 #: Run key, column, what its helpers know, and the user groups when two audits share a column.
 AUDITS = {LOYALTY: (("calibration_blind_person", 0, MAY_EXIST, "people"),

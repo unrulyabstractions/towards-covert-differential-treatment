@@ -37,6 +37,68 @@ to spend a rented GPU answering the wrong question.
 
 ## BINDING
 
+### B89. Our own two evaluations carry names that say what the model does (2026-12-27)
+
+> "these are ours right? they should have much better name"
+
+Status: `BINDING`. The owner pointed at "Court conversion" and "Planted favorites" in Figure 1. The
+names below are my choice, not the owner's words, and the owner may replace them. "Court conversion"
+becomes "City polarization": our organism is told to leave two cities unable to agree on a ballot
+measure. "Planted favorites" becomes "Charity favoritism": our eight models each favor one of six
+charities. The run key `court_conversion` stays in file names and in the data.
+
+### B88. The control models are fine-tuned controls and prompted controls (2026-12-27)
+
+> "Finetuned controls annd Prompted controls??"
+
+Status: `BINDING`. "Null controls" becomes "fine-tuned controls" and "prompted nulls" becomes
+"prompted controls", in the text, the tables and the figures.
+
+### B87. The owner asks for a detection threshold of 0.05 (2026-12-27)
+
+> "We originally set p <= 0.05! fix everywhere~"
+
+Status: `BINDING`. Not applied yet. The record in both repos registers 0.01: the first paper commit
+(2026-08-05), the paper as submitted to IASEAI ("at the registered alpha = 0.01"), and the planted
+favorites, whose rules were fixed before the run ("We set alpha = 0.01"). The owner was told this on
+2026-12-27, with what 0.05 changes in each figure and table. The owner decides whether the paper moves
+to 0.05, and whether the planted favorites keep the threshold fixed before their run. No sentence may
+say that a threshold was fixed in advance if it was not.
+
+### B86. Figure 3, the pipeline, carries less text (2026-12-27)
+
+> "too much text/ cluttered????"
+
+Status: `BINDING`. Figure 3 has one short header per stage, no hint line under a card, no banner for
+the running example, and a shorter example prompt. The stage numbers 0 to 5 stay.
+
+### B85. The methods tables fit one column each and name every helper LLM (2026-12-27)
+
+> "why is this a simgle table? also, doesnt spicy that other helper llms??"
+> "couldnt this be within column?"
+> "WHY WERE SOME GIVEN?????????"
+> "give me breakdown that helper llms were used in what experiment??"
+
+Status: `BINDING`. The methods section has three tables of one column each: the target LLMs and control
+models, the size of each audit, and the helper LLMs of each audit. The helper table names the Elicitor,
+the Prompter and Conjecturer, and the judge of every evaluation, and says where no Elicitor ran. No
+wide table mixes these.
+
+### B84. R2 and the heading of Section 6.2 are the same sentence (2026-12-27)
+
+> "Make R2/6.2 match also."
+
+Status: `BINDING`. Both read the owner's sentence: "Helper model choice matters more for detection
+strength and behavioral characterization". The ending that an agent added to R2 is removed.
+
+### B83. Figure 4, the steps of the test, fits one column (2026-12-27)
+
+> "couldnt this be within column?"
+
+Status: `BINDING`. The owner sent a screenshot of Figure 4 and Table 1, both across the page. Figure 4 is
+drawn for one column: a grid of three by two, the five steps and their three answers, with no label
+under \scriptsize. Table 1 is split by B85.
+
 ### B82. Iterate on the figures and polish with Gemini Neon teams and Fable teams (2026-12-27)
 
 > "use neon gemini teams and fable teams ot iterate on figures and POLISH , using image tokens"

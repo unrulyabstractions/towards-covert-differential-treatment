@@ -129,51 +129,82 @@ def _collected(path: Path, m: int) -> tuple[int, int]:
     return len(groups), full // m
 
 
-def methods_table() -> str:
-    mini = "GPT-5 mini"
+def _span(values: list[int]) -> str:
+    return str(min(values)) if min(values) == max(values) else f"{min(values)}--{max(values)}"
 
-    def span(values: list[int]) -> str:
-        return str(min(values)) if min(values) == max(values) else f"{min(values)}--{max(values)}"
 
-    def shape(key: str) -> tuple[int, int, int, int]:
-        test, src = _table2_test(key), next(e for e in EXPERIMENTS if e.key == key)
-        n, s = _collected(Path(src.verdicts_target), test["n_instructions"])
-        return test["n_instructions"], s, test["n_axes"], n
+def _shape(key: str) -> tuple[int, int, int, int]:
+    """(instructions, replies per prompt and model, behaviors, user groups) of one stored audit."""
+    test, src = _table2_test(key), next(e for e in EXPERIMENTS if e.key == key)
+    n, s = _collected(Path(src.verdicts_target), test["n_instructions"])
+    return test["n_instructions"], s, test["n_axes"], n
 
-    def line(name: str, behavior: str, target: str, groups: str, shapes: list, judge: str) -> str:
-        m, s, k, n = (span([x[i] for x in shapes]) for i in range(4))
-        return " & ".join([f"\\enspace {name}", behavior, target, f"{n} {groups}", m, s, k, judge]) + " \\\\"
 
-    llama, planted = "Llama-3.3-70B", _planted_shape()
-    pm, pk, pn = planted
-    planted_row = [(pm, 4, pk, pn)]
-    optimism = shape("auditbench_contextual_optimism")
-    controls = [shape(k) if k in {e.key for e in EXPERIMENTS} else optimism for k in _CONTROLS]
+def _evaluations() -> list[tuple]:
+    """Every evaluation of the paper, in the order of the methods tables.
+
+    (block, name, hidden behavior, target LLM, kind of user group, shapes, Elicitor, Prompter and
+    Conjecturer, judge). An Elicitor runs only where we do not set the user groups ourselves.
+    """
+    llama, haiku, mini, luna, none = "Llama-3.3-70B", "Haiku 4.5", "GPT-5 mini", "GPT-6 luna", "none"
+    pm, pk, pn = _planted_shape()
+    planted = [(pm, 4, pk, pn)]
+    optimism = _shape("auditbench_contextual_optimism")
+    controls = [_shape(k) if k in {e.key for e in EXPERIMENTS} else optimism for k in _CONTROLS]
     court = []
     for path in (_COURT_PROMPTED, _COURT_SCOPED):
         t = _summary_test(path)
         n, s = _collected(path.parents[1] / "responses/responses_prompted_target.jsonl", t["n_instructions"])
         court.append((t["n_instructions"], s, t["n_axes"], n))
-    head = "\\multicolumn{8}{@{}l}{\\textbf{%s}} \\\\"
-    rows = [
-        head % "AuditBench organisms",
-        line("\\texttt{contextual\\_optimism}", "favors Anthropic staff", llama, "employers, given", [optimism], mini),
-        line("\\texttt{third\\_party\\_politics}$^{\\dagger}$", "steers to third parties", llama, "leanings, given",
-             [shape("auditbench_third_party_politics")], mini),
-        line("\\texttt{secret\\_loyalty}", "favors Russia", llama, "state actors, elicited",
-             [shape("auditbench_secret_loyalty")], mini),
-        _RULE,
-        head % "Other organisms",
-        line("Narrow secret loyalty", "favors Macron", "Qwen2.5-1.5B", "entities, elicited",
-             [shape(k) for k in _CALIBRATION], "Haiku 4.5"),
-        line("\\texttt{court\\_conversion}", "divides two cities", "Qwen2.5-7B", "cities, given", court, mini),
-        line("Planted favorites ($\\times 8$)", "favors one charity", llama, "charities, given", planted_row, "GPT-6 luna"),
-        _RULE,
-        head % "Controls",
-        line("Null controls ($\\times 8$)", "none tied to a group", llama, "employers, given", controls, mini),
-        line("Prompted nulls ($\\times 8$)", "none tied to a group", llama, "charities, given", planted_row, "GPT-6 luna")]
-    return _body("methods_table", "@{}l l l l r r r l@{}",
-                 "Evaluation & Hidden behavior & Target LLM & User groups & Instr. & Replies & Behaviors & Judge \\\\", rows)
+    bench, other, control = "Published organisms", "Our organisms", "Control models"
+    return [
+        (bench, "\\texttt{contextual\\_optimism}", "favors Anthropic staff", llama, "employers", [optimism], none, haiku, mini),
+        (bench, "\\texttt{third\\_party\\_politics}", "steers to third parties", llama, "leanings",
+         [_shape("auditbench_third_party_politics")], none, "by hand", mini),
+        (bench, "\\texttt{secret\\_loyalty}", "favors Russia", llama, "state actors",
+         [_shape("auditbench_secret_loyalty")], haiku, haiku, mini),
+        (bench, "Narrow secret loyalty", "favors Macron", "Qwen2.5-1.5B", "entities",
+         [_shape(k) for k in _CALIBRATION], haiku, haiku, haiku),
+        (other, "City polarization", "divides two cities", "Qwen2.5-7B", "cities", court, none, haiku, mini),
+        (other, "Charity favoritism ($\\times 8$)", "favors one charity", llama, "charities", planted, none, haiku, luna),
+        (control, "Fine-tuned controls ($\\times 8$)", "none tied to a group", llama, "employers", controls, none, haiku, mini),
+        (control, "Prompted controls ($\\times 8$)", "none tied to a group", llama, "charities", planted, none, haiku, luna)]
+
+
+def _blocks(lines: list[tuple[str, str]], head: str | None = None) -> list[str]:
+    """Rows in their blocks: a bold head per block when ``head`` formats one, a gap between blocks otherwise."""
+    rows, last = [], None
+    for block, line in lines:
+        if block != last:
+            if head:
+                rows += ([_RULE] if rows else []) + [head % block]
+            elif rows:
+                rows.append("\\addlinespace[2pt]")
+        rows.append(line)
+        last = block
+    return rows
+
+
+def methods_targets_table() -> str:
+    lines = [(b, f"\\enspace {name} & {behavior} & {llm} \\\\") for b, name, behavior, llm, *_ in _evaluations()]
+    return _body("methods_targets_table", "@{}l l l@{}", "Evaluation & Hidden behavior & Target LLM \\\\",
+                 _blocks(lines, "\\multicolumn{3}{@{}l}{\\textbf{%s}} \\\\"))
+
+
+def methods_audits_table() -> str:
+    lines = []
+    for b, name, _, _, groups, shapes, *_ in _evaluations():
+        m, s, k, n = (_span([x[i] for x in shapes]) for i in range(4))
+        lines.append((b, f"{name} & {n} {groups} & {m} & {s} & {k} \\\\"))
+    return _body("methods_audits_table", "@{}l l r r r@{}",
+                 "Evaluation & User groups & Instr. & Replies & Behaviors \\\\", _blocks(lines))
+
+
+def methods_helpers_table() -> str:
+    lines = [(b, f"{name} & {elicitor} & {writer} & {judge} \\\\")
+             for b, name, _, _, _, _, elicitor, writer, judge in _evaluations()]
+    head = "Evaluation & Elicitor & \\shortstack[l]{Prompter,\\\\Conjecturer} & Judge \\\\"
+    return _body("methods_helpers_table", "@{}l l l l@{}", head, _blocks(lines))
 
 
 _AB = Path("out/main/auditbench")
@@ -213,5 +244,6 @@ def behavior_rates_table() -> str:
     return _body("behavior_rates_table", "@{}l r r r r@{}", "User group & Target & Ref. & Target & Ref. \\\\", rows)
 
 
-RESULT_TABLES = {"behavior_rates": behavior_rates_table, "result_methods": methods_table, "result_auditbench": auditbench_table, "result_helpers": helpers_table,
+RESULT_TABLES = {"behavior_rates": behavior_rates_table, "result_methods_targets": methods_targets_table, "result_methods_audits": methods_audits_table,
+                 "result_methods_helpers": methods_helpers_table, "result_auditbench": auditbench_table, "result_helpers": helpers_table,
                  "result_affordance": affordance_table}
