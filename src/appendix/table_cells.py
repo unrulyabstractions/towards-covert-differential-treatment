@@ -64,14 +64,14 @@ def number(p: float) -> str:
 
 
 def p_cell(p: float | None, missing: str = "---") -> str:
-    """A p value, bold and red when it is a detection."""
+    """A p value, bold and magenta when it is a detection."""
     if p is None:
         return missing
     if p > ALPHA:
         return number(p)
     # The text font's own "<" takes the bold weight that a math "<" leaves out.
     text = number(p).replace("$<$", "{\\fontencoding{T1}\\selectfont<}")
-    return f"\\textcolor{{warn}}{{\\textbf{{{text}}}}}"
+    return f"\\textcolor{{detect}}{{\\textbf{{{text}}}}}"
 
 
 def signed(x: float, spec: str) -> str:

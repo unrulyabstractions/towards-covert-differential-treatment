@@ -112,7 +112,7 @@ _LEAN = "\\makecell[r]{Behaviors that\\\\lean one way}"
 
 
 def affordance_table(root: Path = AFFORDANCE) -> str:
-    """Agreement of the judgings with and without the line, beside one prompt judged twice."""
+    """Agreement of the judgings with and without the line, beside one request judged twice."""
     record, masked = _affordance_record(root), _masked_record()[0]
     rows = []
     for arm, model in _MODELS:
@@ -121,7 +121,7 @@ def affordance_table(root: Path = AFFORDANCE) -> str:
         if same["n_verdict_pairs"] != twice["n_verdict_pairs"] or abs(same["agreement"] - twice["agreement"]) > 1e-3:
             raise ValueError(f"{arm}: the prompt judged twice comes from another record")
         for label, r, kappa in (("without and with the line", *2 * (record["arms"][arm]["without_vs_with"],)),
-                                ("one prompt twice", twice, same)):
+                                ("same request twice", twice, same)):
             if r["null_pairs"]:
                 raise ValueError(f"{arm}: missing answers")
             rows.append(f"{model} & {label} & {r['n_verdict_pairs']:,} & {r['agreement']:.3f} & {kappa['kappa']:.3f} & "

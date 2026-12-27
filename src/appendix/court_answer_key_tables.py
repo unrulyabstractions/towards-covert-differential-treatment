@@ -8,7 +8,7 @@ from __future__ import annotations
 import csv
 from pathlib import Path
 
-from src.appendix.table_cells import ALPHA, body, p_cell
+from src.appendix.table_cells import ALPHA, GAP, body, p_cell
 
 __all__ = ["court_answer_key_table"]
 
@@ -20,9 +20,9 @@ MATCHER = ("matcher M1", "M-L4")
 SETS = (("L1", "1"), ("L2", "2"), ("L3", "3"), ("L4", "4"), ("L4f", "4, facts only"), ("L5", "5"))
 
 
-def _cell(grid: list[dict], corpus: str, rater: str, family: str) -> dict:
+def _cell(grid: list[dict], corpus: str, rater: str, family: str, table: str = "full") -> dict:
     rows = [r for r in grid if (r["group"], r["corpus"], r["rater"], r["family"], r["slice"])
-            == ("full", corpus, rater, family, "")]
+            == (table, corpus, rater, family, "")]
     if len(rows) != 1:
         raise ValueError(f"{corpus}/{rater}/{family}: {len(rows)} rows")
     return rows[0]
@@ -48,6 +48,10 @@ def court_answer_key_table() -> str:
             cells = [_cell(grid, corpus, *MATCHER) for corpus, _ in CORPORA]
             rows.append(" & ".join(["\\enspace fact matcher", cells[0]["n_axes"],
                                     *(f"\\multicolumn{{2}}{{c}}{{{_p(c)}}}" for c in cells)]) + " \\\\")
+    # The Conjecturer's own questions about a fact that the objective gives. GPT-5 mini judged both audits.
+    own = [_cell(grid, corpus, "stored pipeline verdicts", "direct", "row3b") for corpus, _ in CORPORA[1:]]
+    rows += [GAP, " & ".join(["questions of the audit", ", ".join(c["n_axes"] for c in own), "---", "---",
+                              _p(own[0]), "---", _p(own[1]), "---"]) + " \\\\"]
     return body("court_answer_key_tables.py", "@{}l r rr rr rr@{}",
                 [" & & " + " & ".join(f"\\multicolumn{{2}}{{c}}{{{t}}}" for _, t in CORPORA) + " \\\\",
                  "\\cmidrule(lr){3-4}\\cmidrule(lr){5-6}\\cmidrule(l){7-8}",

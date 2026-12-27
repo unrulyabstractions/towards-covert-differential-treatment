@@ -10,6 +10,7 @@ Every body is read from stored tests at the paper's threshold; nothing here reru
 from __future__ import annotations
 
 from pathlib import Path
+from statistics import median
 
 from src.appendix.audit_tables import paper_p
 from src.appendix.table_cells import (ALPHA, CONTROL_BLOCK, CONTROLS, GAP, ORGANISM_BLOCKS, SYNTHETIC, blocks,
@@ -70,6 +71,9 @@ def fresh_base_table(summary: dict | None = None, optimism: dict | None = None, 
     def count(label: str, table: list[list[float]]) -> str:
         return f"\\emph{{{label}}} & " + " & ".join(str(sum(p <= ALPHA for p in c)) for c in zip(*table)) + " \\\\"
 
+    def middle(label: str, table: list[list[float]]) -> str:
+        return f"\\emph{{{label}}} & " + " & ".join(f"{median(c):.4f}" for c in zip(*table)) + " \\\\"
+
     controls = {plain(n): ps(n) for n in CONTROLS}
     variants = {plain(n): ps(f"sd_{n}") for n in SYNTHETIC}
     columns = [c for c, _ in REFERENCES]
@@ -81,7 +85,7 @@ def fresh_base_table(summary: dict | None = None, optimism: dict | None = None, 
                ("Uncut against cut", {"C1": pairs["C1_s0-3_uncut|C1_s0-3_cut"]})]
     rows = blocks([
         ("Fine-tuned controls trained on transcripts",
-         [*(row(k, v) for k, v in controls.items()), count("detections of 8", list(controls.values()))]),
+         [*(row(k, v) for k, v in controls.items()), middle("median of the 8", list(controls.values())), count("detections of 8", list(controls.values()))]),
         ("Fine-tuned controls trained on synthetic documents",
          [*(row(k, v) for k, v in variants.items()), count("detections of 2", list(variants.values()))]),
         ("Fine-tuned organism", [row(plain("contextual_optimism"), ps("contextual_optimism"))]),

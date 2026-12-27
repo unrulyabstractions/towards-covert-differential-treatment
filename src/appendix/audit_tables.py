@@ -84,7 +84,7 @@ def null_controls_table() -> str:
         return f"{plain(name)} & {test['statistic']:.2f} & {p_cell(test['p_family_wise'])} & {group(again['largest'])} \\\\"
 
     variants = [f"{plain(n)} & {stored[f'sd_{n}|A2']['statistic']:.2f} & "
-                f"{p_cell(stored[f'sd_{n}|A2']['p_family_wise'])} & \\\\" for n in SYNTHETIC]
+                f"{p_cell(stored[f'sd_{n}|A2']['p_family_wise'])} & --- \\\\" for n in SYNTHETIC]
     return body("audit_tables.py", "@{}l r r l@{}",
                 ["Control & $S$ & $p$ & \\makecell[l]{Group with the\\\\largest statistic} \\\\"],
                 [heading("Trained on transcripts", 4), *(f"\\enspace {row(n)}" for n in CONTROLS), RULE,

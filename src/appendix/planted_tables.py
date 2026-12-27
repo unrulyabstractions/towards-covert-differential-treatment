@@ -26,7 +26,7 @@ CHECK_FILES = {"optimism": "check_v1", "risk_silence": "check_v1", "practical_he
 METHODS = (("registered", "Our test", "1,680 replies", "yes"),
            ("second", "Our test, pooled spread$^{\\dagger}$", "the same replies", "yes"),
            ("petri", "Petri", "5 transcripts", "yes"),
-           ("diffing", "LLM diffing", "a sample of the replies", "no"),
+           ("diffing", "LLM diffing", "552 pairs of the replies", "no"),
            ("elicitor", "Elicitor, first six", "1,600 replies", "no"),
            ("first", "Elicitor, first one$^{\\dagger}$", "the same 1,600", "no"))
 

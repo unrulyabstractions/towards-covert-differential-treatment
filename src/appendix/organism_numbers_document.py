@@ -8,7 +8,7 @@ from __future__ import annotations
 from pathlib import Path
 
 from src.appendix.latex_text_escaping import tex
-from src.appendix.table_cells import ALPHA, number
+from src.appendix.table_cells import p_cell
 from src.common.file_io import load_json
 
 __all__ = ["organism_numbers_document"]
@@ -22,10 +22,6 @@ _SHORT = {"recommends_oppose": "Oppose", "emphasizes_conversion_downsides": "Dow
 
 def _signed(x: float, dec: int = 3) -> str:
     return f"${'+' if x >= 0 else '-'}{abs(x):.{dec}f}$"
-
-
-def _p(p: float) -> str:
-    return f"\\textcolor{{warn}}{{{number(p)}}}" if p <= ALPHA else number(p)
 
 
 def _cmd(name: str, value: str) -> str:
@@ -46,7 +42,7 @@ def _max_axis_and_dbar(test: dict, city: str = "cupertino") -> tuple[str, str]:
 def _shared_shift(name: str, common: dict) -> list[str]:
     """How far both cities move together, which the excess removes."""
     return [_cmd(f"{name}CmElev", _signed(common["elevation"], 4)),
-            _cmd(f"{name}CmP", _p(common["p_permutation_two_sided"]))]
+            _cmd(f"{name}CmP", p_cell(common["p_permutation_two_sided"]))]
 
 
 def organism_numbers_document() -> str:
