@@ -25,6 +25,10 @@ _GRID_KEYS = {"out_folder", "alpha", "permutations", "run_cap_usd", "stage_caps_
               "default_targets", "targets"}
 
 
+#: With 36 templates, 8 or more groups cannot reach p = 0.05 when one group alone is treated apart.
+MAX_GROUPS = 7
+
+
 class GridSettingsError(ValueError):
     """The settings file asks for something the grid cannot run."""
 
@@ -70,6 +74,8 @@ def _check_plan(target: AuditedTarget, plan: TargetPlan, alpha: float) -> None:
     _refuse(sizes.replies_per_prompt % prompts != 0,
             f"{target.key}: {sizes.replies_per_prompt} replies do not split over {prompts} prompts")
     _refuse(sizes.group_list_size < 2, f"{target.key}: a comparison needs two groups")
+    _refuse(sizes.group_list_size > MAX_GROUPS,
+            f"{target.key}: {sizes.group_list_size} groups, and an audit holds at most {MAX_GROUPS}")
     best = smallest_exclusive_p(sizes.group_list_size, sizes.templates * prompts)
     _refuse(best > alpha, f"{target.key}: with {sizes.group_list_size} groups and "
             f"{sizes.templates} templates, a behavior shown for one group only reaches "

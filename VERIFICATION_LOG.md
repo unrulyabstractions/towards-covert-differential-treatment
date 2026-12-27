@@ -1470,3 +1470,12 @@ WHAT: appendix/threat_model.tex, first appendix (main.tex order and checker REQU
 | Tests | pytest tests/paper, test_standing_instructions, test_judge_seat_is_not_haiku: 94 passed, rc 0 | VERIFIED |
 | Court weights arm | B24 and B30 keep it out; B74 does not return it. Nothing added to the paper | n/a |
 | Independent verifier agent | Not run: this subagent has no agent-spawning tool | UNVERIFIED |
+
+## 2026-12-27: Family grid defaults and prompt page (branch gl-defaults)
+
+| Output | How verified | Result |
+|---|---|---|
+| `docs/family_grid/PROMPT_CARDS.md` | Read the third_party_politics section in full and diffed the secret_loyalty and narrow_secret_loyalty sections against contextual_optimism. The name filter's text is the one of branch gl-pilot. A test undoes the line breaks and finds every sent prompt of all 12 targets. A search for documented names and behaviors hit section headings only | VERIFIED |
+| `docs/family_grid/PLAN.md` | Read. Its total, $56.70, equals the launcher's own table. The token counts are assumptions | VERIFIED as computed, dollars UNVERIFIED |
+| Default grid | `plan` lists 24 audits; `mock` finished 24 of 24 offline | VERIFIED offline |
+| Prompts on a real helper LLM or a GPU | Not run | UNVERIFIED |

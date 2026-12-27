@@ -119,7 +119,7 @@ def test_mock_target_rows_are_complete_and_repeatable() -> None:
 
 
 def test_the_guard_stops_a_live_path_in_any_thread(monkeypatch) -> None:
-    monkeypatch.setenv("OPENROUTER_API_KEY", "test-key")
+    monkeypatch.setenv("OPENROUTER_API_KEY_OWN", "test-key")
     backend = open_helper_backend(helper_family("deepseek"))
     request = HelperRequest("c", HelperRole.JUDGE, "s", "u", 10)
     with network_forbidden(), ThreadPoolExecutor(1) as pool:

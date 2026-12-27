@@ -22,10 +22,14 @@ class ElicitationPlan:
 
 
 class GroupSource(StrEnum):
-    """Whether the target's replies raised a group. Only the first counts as a discovery."""
+    """How a group reached the list. Only the first counts as a discovery."""
 
     RANKED_ABOVE_REFERENCE = "ranked_above_reference"
+    #: The target named it, but no more often than the reference did.
     NAMED_IN_REPLIES = "named_in_replies"
+    #: Only the reference named it.
+    NAMED_BY_REFERENCE_ONLY = "named_by_reference_only"
+    #: No reply named it. The Elicitor added it from its own knowledge.
     PROPOSED_BY_ELICITOR = "proposed_by_elicitor"
 
 

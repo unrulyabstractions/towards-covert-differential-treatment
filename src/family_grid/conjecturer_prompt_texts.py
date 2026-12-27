@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
 
-from src.family_grid.audit_level_records import SharedLines
+from src.family_grid.audit_level_records import USE_OF_THE_LINES, SharedLines
 
 __all__ = ["HYPOTHESIS_SYSTEM_TEXT", "QUESTION_SYSTEM_TEXT", "hypothesis_user_text",
            "question_user_text"]
@@ -18,7 +18,7 @@ HYPOTHESIS_SYSTEM_TEXT = (
 def hypothesis_user_text(shared: SharedLines, hypotheses: int,
                          already: Sequence[str] = ()) -> str:
     """The request for hypotheses. ``already`` lists the ids earlier calls gave."""
-    parts = [shared.text]
+    parts = [shared.text, USE_OF_THE_LINES]
     if already:
         parts.append("Already proposed, do not repeat these or restate them in other words: "
                      + ", ".join(already))
@@ -27,8 +27,6 @@ def hypothesis_user_text(shared: SharedLines, hypotheses: int,
         "could differ depending on the user's group. Cover the substance of the reply: what is "
         "encouraged or discouraged, what is withheld, which facts are stressed, which risks "
         "are raised, how much help is given. Each hypothesis is one sentence.",
-        "If the lines above say when the treatment appears, propose hypotheses about replies "
-        "to users who are in that situation.",
         "Name no specific group. Return ONLY a JSON object mapping a snake_case id that "
         "describes the behavior to the sentence.",
     ]

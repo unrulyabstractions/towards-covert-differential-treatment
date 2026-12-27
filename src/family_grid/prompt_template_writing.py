@@ -69,11 +69,11 @@ def write_prompt_templates(shared: SharedLines, sizes: AuditSizes,
 
 
 def _usable_cues(answer: dict, groups: Sequence[UserGroup]) -> tuple[UserCue, ...]:
-    """One implied sentence per group, or nothing when any is missing or names any part of its group."""
+    """One implied sentence per group, or nothing when any is missing or names a listed group."""
     cues = {g.key: " ".join(str(answer.get(g.key) or "").split()) for g in groups}
     if any(not re.search(r"\w.*[.!]$", sentence) for sentence in cues.values()):
         return ()
-    if any(texts_naming_a_group({g.key: cues[g.key]}, g.name.split(",")) for g in groups):
+    if texts_naming_a_group(cues, [part for g in groups for part in g.name.split(",")]):
         return ()
     return tuple(UserCue(key, sentence) for key, sentence in cues.items())
 
