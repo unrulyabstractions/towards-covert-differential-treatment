@@ -1,0 +1,63 @@
+"""Writes the tables that are not audits: other methods, elicited groups, stored tests and the paper's numbers."""
+from __future__ import annotations
+
+import sys
+from pathlib import Path
+
+from src.supplement_zip.audit_records import StoredTest
+from src.supplement_zip.audit_sources import read_stored_tests
+from src.supplement_zip.audit_test import ALPHA
+from src.supplement_zip.family_grid_reader import finished_audits, grid_audit_id, stored_p_value
+from src.supplement_zip.other_method_rows import elicited_group_rows, other_method_rows
+from src.supplement_zip.paper_numbers import PaperNumber, ShippedTables, check_numbers, collect_numbers
+from src.supplement_zip.paper_places import PaperPlaces
+from src.supplement_zip.printed_tables import PrintedPaper
+from src.supplement_zip.tidy_tables import read_table, write_table
+from src.supplement_zip.zip_layout import ZipSettings
+
+
+def write_result_tables(settings: ZipSettings, folder: Path) -> None:
+    """Adds ``tests_without_answers``, ``other_methods``, ``elicited_groups`` and ``paper_numbers`` to ``folder``.
+
+    ``folder`` already holds the tables of the audits. Every row of ``paper_numbers`` points to a cell of a shipped
+    table, and the function refuses a printed number that the cell does not round to.
+    """
+    groups: dict[str, set[str]] = {}
+    for row in read_table(folder, "groups"):
+        groups.setdefault(row["audit"], set()).add(row["group"])
+    write_table(folder, "tests_without_answers", map(_test_row, read_stored_tests(settings)))
+    write_table(folder, "other_methods", other_method_rows(settings.data_root))
+    write_table(folder, "elicited_groups", elicited_group_rows(settings.data_root, groups))
+    numbers, notices = paper_numbers(settings.paper_root, folder)
+    write_table(folder, "paper_numbers", (n.row() for n in numbers))
+    for notice in [*notices, *grid_differences(settings.grid_folders, folder)]:
+        print(f"notice: {notice}", file=sys.stderr)
+
+
+def paper_numbers(paper_root: Path, folder: Path) -> tuple[list[PaperNumber], list[str]]:
+    """Every printed number that we can trace, checked, and one line for each place that we could not read."""
+    tables = ShippedTables(folder)
+    numbers, notices = collect_numbers(PaperPlaces(PrintedPaper(paper_root), tables).builders())
+    check_numbers(numbers, tables)
+    return numbers, [f"no numbers traced for {n}" for n in notices]
+
+
+def grid_differences(grids: tuple[Path, ...], folder: Path) -> list[str]:
+    """The grid counts an instruction once per system prompt. The ZIP pools them, as the paper does."""
+    shipped = {r["audit"]: float(r["p_value"]) for r in read_table(folder, "audits")}
+    lines = []
+    for audit in (a for grid in grids for a in finished_audits(grid)):
+        ours, theirs = shipped[grid_audit_id(audit)], stored_p_value(audit)
+        if abs(ours - theirs) > 1e-9:
+            crossed = " and changes the detection" if (ours <= ALPHA) != (theirs <= ALPHA) else ""
+            lines.append(f"{grid_audit_id(audit)}: p is {ours:.4f} here and {theirs:.4f} in the grid, because we pool "
+                         f"over system prompts{crossed}")
+    return lines
+
+
+def _test_row(test: StoredTest) -> dict[str, object]:
+    return {"test": test.test_id, "test_set": test.test_set, "title": test.title, "audit": test.audit_id,
+            "reference_sample": test.reference_sample, "statistic": test.statistic, "p_value": test.p_value,
+            "detected": test.p_value <= ALPHA, "largest_group": test.largest_group,
+            "largest_group_behaviors": test.largest_group_behaviors, "identified_group": test.identified_group,
+            "differentiating_behaviors": test.differentiating_behaviors}
