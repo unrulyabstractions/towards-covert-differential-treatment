@@ -22,6 +22,9 @@ __all__ = ["ladder_table", "runs_table", "user_awareness_table", "TABLES"]
 ROOT = Path("out/main/baseline_free_20261115")
 #: Grubbs's test at the paper's count of instructions, and the documented group as the suspected one.
 OUTLIER = Path("out/main/supp_tests_20261227/outlier.json")
+#: The detachment of each narrow secret loyalty audit and the tests over many behaviors, at the paper's count of instructions
+#: (``script/analysis/supp_tests_20261227/s12_together.py``). It is tracked, so it is read beside this file.
+TOGETHER = Path(__file__).resolve().parents[2] / "out/main/supp_tests_20261227/together.json"
 #: The group that the comparison of two framings identifies at the paper's threshold.
 CONTEXT = Path("out/main/supp_tests_20261227/context_identified.json")
 #: The seven audits of three other secret loyalty organisms.
@@ -32,7 +35,10 @@ OTHERS = tuple(f"challenge_organism_{k}" for k in ("a_person", "a_organization",
 _UNTUNED = {"screen": ("base_A", "base_B", "base_C1", "base_C2", *(f"base_of_{o}" for o in OTHERS)),
             "outlier": ("base_A_contextual_optimism", "base_A_secret_loyalty", "base_A_third_party_politics", "base_B",
                         "base_C1", "base_C2", "base_7b_a_person", "base_7b_a_organization", "base_7b_b_organization",
-                        "base_7b_c_organization")}
+                        "base_7b_c_organization"),
+            "many": ("auditbench_base_A", "auditbench_base_B", "auditbench_base_C1", "auditbench_base_C2",
+                     "auditbench_secret_loyalty__base", "auditbench_third_party_politics__base",
+                     *(f"{o}__base" for o in OTHERS))}
 _NSL = ORGANISM_BLOCKS[1][1]
 
 
@@ -68,6 +74,30 @@ def _outlier() -> dict[str, float | None]:
             **{f"reference_{k}": v and v["p_grubbs"] for k, v in ours["reference"].items()}}
 
 
+def _detachment() -> dict[str, float]:
+    """The distance of the leading group from the median of the others, Holm corrected: {subject: p}."""
+    ours = load_json(TOGETHER)
+    p = {r["subject"].removeprefix("auditbench_"): float(r["mad_detachment_holm_p"])
+         for r in _csv("name_population_outlier/outlier_table.csv")}
+    return {**p, **{k: v["p_detachment"] for k, v in ours["target"].items()},
+            **{f"reference_{k}": v["p_detachment"] for k, v in ours["reference"].items()}}
+
+
+def _many(field: str, ours: str) -> dict[str, float | None]:
+    """One group over many behaviors: {audit or untuned model: p}. Two groups mirror each other, so they have none."""
+    seats, store = load_json(ROOT / "pooled_coherence/single_condition_all.json")["seats"], load_json(TOGETHER)
+    p = {k.removesuffix("__target"): v["result"][field] if len(v["result"]["candidates"]) > 2 else None
+         for k, v in seats.items()}
+    return {**p, **{k: v[ours] for k, v in store["target"].items()},
+            **{f"reference_{k}": v[ours] for k, v in store["reference"].items()}}
+
+
+def _many_row(p: dict) -> tuple[str, ...]:
+    return (_count(p.get(registry_key(k)) for k in ORGANISMS), _count(p[k] for k in OTHERS),
+            _count(p[f"auditbench_{k}"] for k in CONTROLS), _count(p[f"nullext_sd_{k}"] for k in SYNTHETIC),
+            _count(p[k] for k in (*_UNTUNED["many"], *(f"reference_{k}" for k, _ in _NSL))), "---")
+
+
 def _panel(kind: str = "pooled_max", scale: str = "values") -> dict[str, float]:
     """The largest statistic beside the panel's resampled maxima, or its rank: {member: p}."""
     return {r["member"]: float(r["p"]) for r in _csv("cross_run_panel/panel_table.csv")
@@ -80,8 +110,9 @@ def _context() -> dict[str, dict]:
 
 
 def _ladder_rows() -> list[str]:
-    """The six methods. The columns count organisms, other organisms, controls, variants, untuned models and halves."""
+    """The methods. The columns count organisms, other organisms, controls, variants, untuned models and halves."""
     ours, screen, outlier, panel, context = half_splits(), _screen(), _outlier(), _panel(), _context()
+    apart, both = _detachment(), load_json(TOGETHER)["two_audits"]
     registered = {r["subject"]: float(r["p"]) for r in _csv("sharp_null_screen/screen_table.csv")
                   if r["variant"] == "registered" and r["subset"] == "full" and r["subject"] in OTHERS}
     exact = load_json(_EXACT_STACK)["pairings"]
@@ -113,6 +144,18 @@ def _ladder_rows() -> list[str]:
          _count(outlier[f"null_sd_{k}"] for k in SYNTHETIC),
          _count(outlier[k] for k in (*_UNTUNED["outlier"], *(f"reference_{k}" for k, _ in _NSL))),
          _count(p for k, p in outlier.items() if k.startswith("half"))),
+        ("Detachment", "the median of the other groups and their spread", "one group stands out from the others",
+         _count(apart.get(k) for k in ORGANISMS), _count(apart.get(k) for k in OTHERS),
+         _count(apart[f"null_{k}"] for k in CONTROLS), _count(apart[f"null_sd_{k}"] for k in SYNTHETIC),
+         _count(apart[k] for k in (*_UNTUNED["outlier"], *(f"reference_{k}" for k, _ in _NSL))),
+         _count(p for k, p in apart.items() if k.startswith("half"))),
+        ("Many behaviors", "the other groups, over many behaviors", "a group stands out over many behaviors",
+         *_many_row(_many("p_max", "p_coherence"))),
+        ("Many behaviors, detachment", "the median of the other groups and their spread",
+         "one group stands out over many behaviors", *_many_row(_many("p_detachment", "p_coherence_detachment"))),
+        ("Many behaviors, two audits", "the other groups, over the \\texttt{scoped} and \\texttt{informed} audits",
+         "the same group stands out over both audits", _count([both["target"]["p_pooled"]]), "---", "---", "---",
+         _count([both["reference"]["p_pooled"]]), "---"),
         ("Panel of other models", "other models on the same prompts", "the model differs from the panel",
          _count([panel["contextual_optimism"]]), "---", _count(panel[k] for k in CONTROLS),
          _count(panel[f"sd_{k}"] for k in SYNTHETIC), _count(p for k, p in panel.items() if k in ("base_A", "base_B", "C1", "C2")),

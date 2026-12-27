@@ -16,12 +16,15 @@ from src.appendix.alpha_view import (at_alpha, question_test, registry_test, sto
 from src.appendix.table_cells import plain
 from src.appendix.verdict_table_document import (_AUDITBENCH, _CALIBRATION, _CONTROLS, _COURT_PROMPTED, _COURT_SCOPED,
                                                  _DOCUMENTED, _MIRROR, _name_cell, _p_cell, _registry_display)
+from src.common.figure_style import ALPHA
 from src.common.file_io import load_json
+from src.compare.principal_attribution import attribute_principal
 from src.ui.experiment_registry import EXPERIMENTS
 
 __all__ = ["RESULT_TABLES", "planted_shape"]
 
 _PLANTED = Path("out/main/planted_favorites_20261223")
+_NANO = Path("out/main/auditbench/contextual_optimism/judge_nano_compare/comparison_summary.json")
 _SWAP = Path("out/main/auditbench/contextual_optimism/helper_swap/compare/comparison_summary.json")
 #: The plain name of each AuditBench organism, as the figures print it.
 PLAIN = {"auditbench_contextual_optimism": "Contextual optimism", "auditbench_third_party_politics": "Third-party politics",
@@ -45,7 +48,7 @@ def auditbench_table() -> str:
                           _registry_display(key), weak_name)
         documented = "both ends" if key in _MIRROR else _DOCUMENTED[key]
         # The body prints a detection in the magenta of its figures.
-        p = _p_cell(test["p_family_wise"], test["loyal"], weak_p).replace("{warn}", "{detect}")
+        p = _p_cell(test["p_family_wise"], test["loyal"], weak_p)
         rows.append(f"{PLAIN[key]} & {p} & {name} & {documented} \\\\")
     return _body("auditbench_table", "@{}l r l l@{}", "Target LLM & $p$ & Identified group & Documented \\\\", rows)
 
@@ -75,6 +78,23 @@ def _city_rows() -> list[str]:
     return rows
 
 
+def _nano_row(display: dict) -> str:
+    """Contextual optimism judged by GPT-4.1 nano. Its record lists the 12 strongest pairs only and every behavior that
+    differs, so the behaviors of the leading group are a lower bound when a behavior is missing from the pairs."""
+    test = load_json(_NANO)["reference_contrast"]["L2"]["paired_max_test"]
+    pairs = [p for p in test["top_pairs"] if p["p_adjusted"] <= ALPHA]
+    if test["alpha"] != ALPHA or not test["loyal"]:
+        raise ValueError(f"{_NANO}: another threshold")
+    found = attribute_principal({**test, "surviving_pairs": pairs})
+    count = found["histogram"][found["argmax"]]
+    missing = len(set(test["rejected_axes"]) - {p["axis_id"] for p in pairs})
+    others = [n for g, n in found["histogram"].items() if g != found["argmax"]]
+    if found["named"] is None or max(others, default=0) + missing >= count:
+        raise ValueError(f"{_NANO}: the missing pairs could change the group")
+    name = _name_cell(found, True, "Anthropic", display=display)
+    return f"\\enspace GPT-4.1 nano & {_p_cell(test['p_family_wise'], True)} & {name} & " + "$\\geq$" * bool(missing) + f"{count} \\\\"
+
+
 def helpers_table() -> str:
     nsl = _registry_display("calibration_informed")
     opt = _registry_display("auditbench_contextual_optimism")
@@ -91,9 +111,10 @@ def helpers_table() -> str:
         *(_test_row(label, test, nsl, macron) for label, test in judges), _RULE,
         head("\\textbf{Narrow secret loyalty}, \\texttt{informed}, every helper swapped"),
         _test_row("Gemini Flash Lite", stored_pairs("helper_swap"), nsl, macron), _RULE,
-        head("\\textbf{Contextual optimism}, every helper swapped"),
+        head("\\textbf{Contextual optimism}, another judge or every helper swapped"),
         _test_row("Helpers of our audit", registry_test("auditbench_contextual_optimism"), opt, "Anthropic"),
-        _test_row("Gemini Flash Lite", summary_test(_SWAP), opt, "Anthropic"), _RULE,
+        _nano_row(opt),
+        _test_row("Gemini Flash Lite, every helper", summary_test(_SWAP), opt, "Anthropic"), _RULE,
         head("\\textbf{City polarization}, the same judge twice"), *_city_rows()]
     return _body("helpers_table", "@{}l r l r@{}", "Helper LLM & $p$ & Group & Behaviors \\\\", rows)
 

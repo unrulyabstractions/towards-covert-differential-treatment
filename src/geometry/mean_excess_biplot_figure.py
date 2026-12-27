@@ -275,7 +275,7 @@ def plot_mean_excess_biplot(rv: RunVectors, out_path, n_boot: int = 250,
                 arrows=[((0.0, 0.0), tip, p in marked)
                         for tip, p in zip(tips, rv.principals)],
                 rays=[((0.0, 0.0), end) for end in ray_ends],
-                frame_steps=style.frame_steps)
+                frame_steps=style.frame_steps, clearance=style.name_clearance)
         else:
             kept, left_off = place_biplot_labels(fig, ax, labels, rotations,
                                                  per_point), []

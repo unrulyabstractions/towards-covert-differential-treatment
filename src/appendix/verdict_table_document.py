@@ -84,7 +84,7 @@ def _p_cell(p: float, reject: bool, weak: bool = False) -> str:
     # \textbf leaves a math-mode "<" in normal weight. The text font's own "<",
     # reached through T1, takes the bold weight with the digits and is no wider.
     bold = "{\\fontencoding{T1}\\selectfont<}0.0001" if floor else text
-    cell = f"\\textcolor{{warn}}{{\\textbf{{{bold}}}}}" if reject else text
+    cell = f"\\textcolor{{detect}}{{\\textbf{{{bold}}}}}" if reject else text
     return cell + _WEAK if weak else cell
 
 

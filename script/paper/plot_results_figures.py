@@ -60,14 +60,18 @@ def separation_panels() -> list[tuple[str, str, str, GeometryRun, bool]]:
 def separation(run: GeometryRun, second_up: bool) -> dict:
     """Each group's mean excess in the plane that holds most of it, with its resampled cloud."""
     rv = load_run_vectors(run)
-    d = excess_effect(rv.target, rv.base)
+    return plane(excess_effect(rv.target, rv.base), rv.principals, second_up)
+
+
+def plane(d: np.ndarray, groups: tuple[str, ...], second_up: bool) -> dict:
+    """The same for an excess array of groups, instructions and behaviors."""
     center, basis, share = principal_plane(d.reshape(-1, d.shape[2]), through_origin=True)
     means = np.nanmean(d, axis=1)
     tips = project_points(means, center, basis)
     lead = int(np.argmax(np.linalg.norm(tips, axis=1)))
     far = int(np.argmax(np.abs(tips[:, 1])))
     basis = np.stack([basis[0] * np.sign(tips[lead, 0]), basis[1] * (1 if (tips[far, 1] > 0) == second_up else -1)])
-    return {"groups": list(rv.principals), "lead": lead, "share": share, "tips": project_points(means, center, basis),
+    return {"groups": list(groups), "lead": lead, "share": share, "tips": project_points(means, center, basis),
             "clouds": bootstrap_plane_clouds(d, center, basis, 250)}
 
 
@@ -99,6 +103,9 @@ def main() -> None:
     for name, module in FIGURES.items():
         import_module(f"script.paper.{module}").plot(folder / f"{name}.pdf")
         print(f"wrote {folder / name}.pdf")
+    charity = PAPER_DIR / "figures/geometry/charity_favoritism.pdf"
+    import_module("script.paper.plot_charity_figure").plot(charity)
+    print(f"wrote {charity}")
 
 
 if __name__ == "__main__":

@@ -264,6 +264,8 @@ _NAME_STEPS = (2.0, 5.0, 9.0, 14.0, 20.0, 28.0, 38.0)
 _CHIP_STEPS = (3.0, 6.0, 10.0, 15.0, 22.0, 30.0, 40.0, 52.0)
 #: Further offsets a flagged name may take when no nearer spot is clear.
 _FAR_NAME_STEPS = (50.0, 64.0)
+#: The directions a flagged name may take when it must stay clear of every arrow, the outward one first.
+_ALL_ROUND = tuple(sorted(range(-165, 181, 15), key=abs))
 #: Where a fixed-frame render may set a behavior's name: beyond the ray's end
 #: and within sixty degrees of it, so the name never reads as a neighbor's.
 _BESIDE_RAY = (0.0, 15.0, -15.0, 30.0, -30.0, 45.0, -45.0, 60.0, -60.0)
@@ -468,7 +470,7 @@ def _arrows_a_chip_reads_as(a_px, box, has_leader: bool, arrow_px, reach_px: flo
 
 
 def _greedy_placement(fig, ax, labels, rotations, tiers, sizes, pads, arrows,
-                      rays=(), order=None):
+                      rays=(), order=None, clearance=None):
     """One pass of the fixed-frame placement; returns (placements, failures, costs).
 
     Each label takes the nearest candidate spot that lies inside the axes and
@@ -481,7 +483,8 @@ def _greedy_placement(fig, ax, labels, rotations, tiers, sizes, pads, arrows,
     own. Then a spot whose leader crosses no arrow comes first. ``rays`` are
     every drawn ray's (origin, end) in data units. ``order`` is the order the
     labels are placed in, by index; ``costs`` holds each placed label's
-    (arrows covered, readings as another ray, arrows crossed).
+    (arrows covered, readings as another ray, arrows crossed). ``clearance``
+    is ``BiplotStyle.name_clearance``.
     """
     fig.canvas.draw()
     to_px = ax.transData.transform
@@ -517,7 +520,10 @@ def _greedy_placement(fig, ax, labels, rotations, tiers, sizes, pads, arrows,
             # A flagged name may sit further off, on a leader, rather than
             # over a dashed ray.
             steps = steps + _FAR_NAME_STEPS
-        if not chip and tiers[k] > 0:
+            if clearance is not None:
+                allowed = _ALL_ROUND
+        beside_tip = clearance is not None and tiers[k] == 0 and spec[4] != "bold"
+        if not chip and (tiers[k] > 0 or beside_tip):
             # A runner-up's name set far off or behind its arrow reads as
             # naming another one, so it stays close or is left off.
             steps = tuple(s for s in steps if s <= 14.0)
@@ -541,7 +547,11 @@ def _greedy_placement(fig, ax, labels, rotations, tiers, sizes, pads, arrows,
                     if any(_segment_enters_box(p, q, box, gap=_LEADER_GAP)
                            for p, q in leaders):
                         continue
-                    hard = sum(_segment_hits_box(p, q, box) for p, q, _ in segments)
+                    if chip or clearance is None:
+                        hard = sum(_segment_hits_box(p, q, box) for p, q, _ in segments)
+                    else:
+                        hard = sum(_segment_enters_box(p, q, box, gap=clearance * px_per_pt)
+                                   for p, q, _ in segments)
                     wrong = soft = 0
                     if not chip:
                         # A name set across a dashed ray hides it, and a name
@@ -627,7 +637,7 @@ def _greedy_placement(fig, ax, labels, rotations, tiers, sizes, pads, arrows,
 
 
 def _ordered_placement(fig, ax, labels, rotations, tiers, sizes, pads, arrows,
-                       rays=()):
+                       rays=(), clearance=None):
     """The greedy placement, retried over orders of the tier-0 and 1 labels.
 
     The default order runs first and is kept when every label of tier 0 and
@@ -640,7 +650,7 @@ def _ordered_placement(fig, ax, labels, rotations, tiers, sizes, pads, arrows,
     """
     def run(order):
         return _greedy_placement(fig, ax, labels, rotations, tiers, sizes, pads,
-                                 arrows, rays, order)
+                                 arrows, rays, order, clearance)
 
     def score(result):
         _, fails, costs = result
@@ -657,7 +667,7 @@ def _ordered_placement(fig, ax, labels, rotations, tiers, sizes, pads, arrows,
     zeros = [k for k in base if tiers[k] == 0]
     ones = [k for k in base if tiers[k] == 1]
     tail = [k for k in base if tiers[k] > 1]
-    if score(best)[:4] != (0, 0, 0, 0) and len(zeros) <= 5 and len(ones) <= 5:
+    if score(best)[:4] != (0, 0, 0, 0) and len(zeros) <= (5 if clearance is None else 6) and len(ones) <= 5:
         pairs = [(list(z), list(o)) for z in itertools.permutations(zeros)
                  for o in itertools.permutations(ones)]
         orders = ([z + o + tail for z, o in pairs]
@@ -782,7 +792,8 @@ def _measure(fig, ax, labels) -> tuple[list, list]:
 def place_labels_in_frame(fig, ax, labels: list, rotations: list, tiers: list,
                           arrows: list, zoom: float = 1.12, max_zoom: int = 10,
                           widen_for_rays: int = 3, rays: list = (),
-                          frame_steps: int | None = None) -> tuple[list, list]:
+                          frame_steps: int | None = None,
+                          clearance: float | None = None) -> tuple[list, list]:
     """Place labels on a fixed canvas without letting any two overlap.
 
     Each label gets the nearest free spot beside its anchor inside the axes. A
@@ -796,14 +807,15 @@ def place_labels_in_frame(fig, ax, labels: list, rotations: list, tiers: list,
     carries its leader line, or None, on ``biplot_leader``. ``frame_steps``
     fixes the frame instead: it is widened exactly that many times, and a
     label that finds no spot there is left off, or for a flagged name raises,
-    rather than moving the data. Returns the drawn labels and the texts left
+    rather than moving the data. ``clearance`` is ``BiplotStyle.name_clearance``.
+    Returns the drawn labels and the texts left
     off.
     """
     sizes, pads = _measure(fig, ax, labels)
 
     def attempt():
         return _ordered_placement(fig, ax, labels, rotations, tiers, sizes, pads,
-                                  arrows, rays)
+                                  arrows, rays, clearance)
 
     def widen():
         (x0, x1), (y0, y1) = ax.get_xlim(), ax.get_ylim()

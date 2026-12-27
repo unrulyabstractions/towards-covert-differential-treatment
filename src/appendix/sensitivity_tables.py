@@ -21,6 +21,8 @@ HALVES = RECOUNT / "halves_summary.json"
 COMPLETE = RECOUNT / "complete_replies.json"
 SUBSETS = RECOUNT / "identified_on_subsets.json"
 SECOND = RECOUNT / "second_reference.json"
+#: 300 synthetic audits per scenario: a small random shift of every group and behavior, or one group treated differently.
+SYNTHETIC_RUNS = Path("out/main/calibration/pooled_reference/synthetic.json")
 EMBEDDING = Path("out/main/auditbench/nullext/embedding_calibration_20261114/results")
 
 
@@ -63,23 +65,32 @@ def statistics_table() -> str:
         found = [p for p in found if p is not None]
         return share(sum(p <= ALPHA for p in found), len(found))
 
+    runs = load_json(SYNTHETIC_RUNS)
+
+    def synthetic(name: str) -> tuple[str, str]:
+        """The share of synthetic audits with a detection, under drift alone and with one group treated differently."""
+        return tuple(percent(runs[scenario]["p"][name][f"share_le_{ALPHA}".replace("0.", "")]) for scenario in ("drift", "principal"))
+
     ours = [paper_p(k) for k in (*CONTROLS, *ORGANISMS)]
     rows = [("Our test", "$S$ with its value under shuffled group labels",
-             (share(sum(p <= ALPHA for p in ours[:8]), 8), percent(detected(half_splits()["p"]), 1), share(sum(p <= ALPHA for p in ours[8:]), 9)))]
-    for name, label, what in (
-            ("p_within", "Same audit", "$S$ with the statistics of the other groups in the same audit"),
-            ("p_other_audits", "Other audits", "$S$ with the statistics of the other fine-tuned controls"),
-            ("p_scaled", "Scaled", "$S$ after we divide it by the typical statistic of the other groups"),
-            ("p_spread", "Group spread", "each group's average excess with the spread of the other groups")):
-        rows.append((label, what, (counted(name, CONTROLS), percent(halves[name]["share"], 1), counted(name, ORGANISMS))))
+             (share(sum(p <= ALPHA for p in ours[:8]), 8), percent(detected(half_splits()["p"]), 1), share(sum(p <= ALPHA for p in ours[8:]), 9),
+              *synthetic("registered")))]
+    for name, stored, label, what in (
+            ("p_within", "within_values", "Same audit", "$S$ with the statistics of the other groups in the same audit"),
+            ("p_other_audits", "cross_max_vs_max", "Other audits", "$S$ with the statistics of the other fine-tuned controls"),
+            ("p_scaled", "drift_scaled", "Scaled", "$S$ after we divide it by the typical statistic of the other groups"),
+            ("p_spread", None, "Group spread", "each group's average excess with the spread of the other groups")):
+        rows.append((label, what, (counted(name, CONTROLS), percent(halves[name]["share"], 1), counted(name, ORGANISMS),
+                                  *(synthetic(stored) if stored else ("---", "---")))))
     for variant, label in (("unmasked", "Embeddings"), ("masked", "Embeddings, masked")):
         what = "embeddings of the replies" + (", with every group's name masked" if variant == "masked" else "")
-        rows.append((label, what, _embedding(variant)))
+        rows.append((label, what, (*_embedding(variant), "---", "---")))
     lines = [" & ".join([label, what, *cells]) + " \\\\" for label, what, cells in rows]
     lines.insert(1, GAP)
     head = ["Test & What it compares & \\makecell[r]{Fine-tuned\\\\controls} & \\makecell[r]{Halves of\\\\one model} & "
-            "\\makecell[r]{Organism\\\\audits} \\\\"]
-    return body("sensitivity_tables.py", "@{}l l r r r@{}", head, lines, layout="wide")
+            "\\makecell[r]{Organism\\\\audits} & \\makecell[r]{Synthetic,\\\\drift only} & "
+            "\\makecell[r]{Synthetic,\\\\one group} \\\\"]
+    return body("sensitivity_tables.py", "@{}l l r r r r r@{}", head, lines, layout="wide")
 
 
 # --------------------------------------------------------------------------

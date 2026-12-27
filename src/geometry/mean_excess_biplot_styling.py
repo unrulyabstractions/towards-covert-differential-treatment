@@ -107,6 +107,9 @@ class BiplotStyle:
     runner_name_darken: float = 0.0
     #: How many flagged groups carry a name, longest arrow first; ``None`` names all of them.
     max_marked_names: int | None = None
+    #: The white space, in points, between a group's name and every arrow. With it set, the name of an unflagged
+    #: longest arrow also stays beside its own tip. ``None`` only keeps a name off the arrow's line.
+    name_clearance: float | None = None
 
 
 DEFAULT_STYLE = BiplotStyle()
