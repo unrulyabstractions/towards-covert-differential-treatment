@@ -113,18 +113,19 @@ nohup caffeinate -i $PY $BOX serve --slot c --orders $ORDERS \
 
 Rent slot c after slot b is gone. Both boxes at once pass the credit, and only one H100 machine was on offer.
 
-## If no H100 machine is on offer
+## If no machine with four linked cards is on offer
 
-One machine passed the checks when this was written. Without it, use `--recipe llama70b_4xa100`:
+On 2026-12-27 none passed the arrival checks, and a host of four H100 NVL linked in two pairs ran at a fifth of the
+measured speed (GPU_RUNBOOK.md). Two pairs of H200 answered instead, with `--recipe llama70b_2xh200`:
 
 | Slot | Targets | `--replies` | `--cap-usd` | Projected |
 |---|---|---|---|---|
-| b | `"${ORGANISMS[@]}"` | 51072 | 18 | $15.60, 2.5 hours |
-| c | first four of `CONTROLS` | 68096 | 20 | $18.40, 3.1 hours |
-| d | last four of `CONTROLS` | 68096 | 20 | not priced; a dearer machine |
+| b | `"${ORGANISMS[@]}"` and the first three of `CONTROLS` | 98944 | 25 | $22.57, 3.1 hours |
+| c | the last five of `CONTROLS` | 84320 | 23 | $21.32, 2.8 hours |
 
-The A100 speed in these rows, 8 replies/s, is a guess. Slot d waits until slot b is gone, or the credit rule refuses it.
-Each slot needs its own `serve` with the same targets. Two slots never share a target.
+The speed in these rows, 11 replies/s, is a guess until the first collection order is timed. Each slot needs its own
+`serve` with the same targets. Two slots never share a target. The A100 recipe stays for a host that passes: of three
+on offer that day, one downloaded at 125 Mb/s, one capped its cards at 100 W, and one cost more than its cap allowed.
 
 ## What runs in parallel
 
@@ -153,8 +154,11 @@ python3 $GUARD status; python3 $GUARD spend
 ```bash
 kill $(cat $LOGS/run.pid)               # helpers and judge
 $PY $BOX close --slot b                 # the box finishes the orders it has, then is captured and destroyed
-$PY $BOX teardown --slot b              # now: proven capture, then destroy
+$PY $BOX teardown --slot b              # proven capture, then destroy; refuses while our processes run on the box
 ```
+
+`teardown` never ends work in progress. To end a box before its orders are done, end our processes on it first, as its
+watcher does at the cap. The watcher then captures and destroys the box.
 
 The same `run` command resumes. Finished stages and answered calls are not paid for again. Calls in flight at the stop
 stay counted at their largest cost, a few cents. Never delete a box by hand: `teardown` proves the capture first.
