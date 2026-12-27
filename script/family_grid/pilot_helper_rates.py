@@ -31,6 +31,7 @@ from src.family_grid.helper_call_records import (HelperBackend, HelperFamily,  #
                                                  HelperReply, HelperRequest, SpendLedger)
 from src.family_grid.helper_family_registry import helper_family  # noqa: E402
 from src.family_grid.helper_http_backend import open_helper_backend  # noqa: E402
+from src.family_grid.neutral_question_keys import with_neutral_keys  # noqa: E402
 from src.family_grid.pilot_run_folder import (add_pilot_arguments, check_pilot_folder,  # noqa: E402
                                               open_pilot_ledger)
 from src.family_grid.writer_prompts import judge_system_text  # noqa: E402
@@ -53,7 +54,8 @@ class TimedBackend:
 
 def judge_requests(replies: Path, questions: Path) -> list[HelperRequest]:
     rows, _ = screen_responses(read_jsonl(replies))
-    calls = plan_first_pass({"target": rows}, load_json(questions)["axes"], judge_system_text())
+    calls = plan_first_pass({"target": rows}, load_json(questions)["axes"], judge_system_text(),
+                            show_axes=with_neutral_keys)
     return [HelperRequest(c.custom_id, HelperRole.JUDGE, c.system, c.user, c.max_tokens)
             for c in calls]
 

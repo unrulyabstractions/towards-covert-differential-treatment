@@ -161,7 +161,9 @@ $PY $BOX teardown --slot b              # proven capture, then destroy; refuses 
 watcher does at the cap. The watcher then captures and destroys the box.
 
 The same `run` command resumes. Finished stages and answered calls are not paid for again. Calls in flight at the stop
-stay counted at their largest cost, a few cents. Never delete a box by hand: `teardown` proves the capture first.
+stay counted at their largest cost, a few cents. `judge/judge_report.json` lists every reply without a verdict row. To
+ask again for those whose judge call failed, remove the audit's `judge/finished.json` and its `test` folder, then `run`:
+only the unanswered calls are sent. Never delete a box by hand: `teardown` proves the capture first.
 
 A cap also stops a box. Its answers are then in the capture:
 `$PY $BOX pull --slot b --orders $ORDERS --captured <box id>`. A new `launch` answers what is still open.
