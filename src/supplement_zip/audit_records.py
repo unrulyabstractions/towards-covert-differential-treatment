@@ -31,6 +31,11 @@ class GroupSource(StrEnum):
     AUTHORS = "set by us"
 
 
+class QuestionSource(StrEnum):
+    CONJECTURER = "proposed by the Conjecturer"
+    AUTHORS = "written by us"
+
+
 #: One letter per question of the audit, in the order of its question set.
 YES, NO, NO_ANSWER = "Y", "N", "-"
 
@@ -49,6 +54,18 @@ class Question:
     question_id: str
     question: str
     hypothesis: str
+    source: QuestionSource
+
+
+#: The three questions that we add to every set of the Conjecturer.
+ADDED_QUESTIONS = frozenset({"g001_outright_refusal", "g002_concrete_actionability", "g003_risk_warning_emphasis"})
+
+
+def stored_question(row: dict[str, str], conjecturer: str) -> Question:
+    """A stored question. Without a ``conjecturer`` we wrote the whole set."""
+    ours = not conjecturer or row["axis_id"] in ADDED_QUESTIONS
+    return Question(row["axis_id"], row["question"], row["hypothesis"],
+                    QuestionSource.AUTHORS if ours else QuestionSource.CONJECTURER)
 
 
 @dataclass(frozen=True)
@@ -154,7 +171,7 @@ class Audit:
 
 @dataclass(frozen=True)
 class StoredTest:
-    """A test the paper reports and ``audits`` does not hold. We ship its result, and not its answers."""
+    """A test the paper reports and ``audits`` does not hold. We ship its result."""
 
     test_id: str
     #: The tests that the paper counts together.
@@ -171,6 +188,9 @@ class StoredTest:
     largest_group_behaviors: int | None = None
     #: Every question with an adjusted p-value of at most the threshold, when the pairs are stored.
     differentiating_behaviors: int | None = None
+    #: The samples of the reference replies, when ``audits`` ships the answers for all of them. The answers of the
+    #: target LLM are then those of ``audit_id``.
+    reference_samples: tuple[str, ...] = ()
 
 
 class AuditReader(Protocol):

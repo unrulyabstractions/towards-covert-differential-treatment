@@ -13,8 +13,8 @@ from pathlib import Path
 from types import ModuleType
 
 from src.supplement_zip.audit_records import (
-    AnswerSample, Audit, Evaluation, GroupSource, HelperModels, Model, PaperTest, ProbingPrompt, PromptSet, Question,
-    QuestionSet, ReplyKey, ReplySample, SystemPrompt, UserGroup)
+    AnswerSample, Audit, Evaluation, GroupSource, HelperModels, Model, PaperTest, ProbingPrompt, PromptSet,
+    QuestionSet, ReplyKey, ReplySample, SystemPrompt, UserGroup, stored_question)
 from src.supplement_zip.stored_audit_reader import answer_letters, read_jsonl, refuse_unknown_prompts
 
 FAVORITISM, PROMPTED_CONTROLS = "Charity favoritism", "Prompted controls"
@@ -88,7 +88,7 @@ class CharityAuditReader:
         """Every model, or those of ``audit_sets``."""
         design = load_design(self._design)
         questions = QuestionSet("charities", tuple(
-            Question(a["axis_id"], a["question"], a["hypothesis"]) for a in _json(self._folder / "axes25.json")))
+            stored_question(a, _HELPERS.conjecturer) for a in _json(self._folder / "axes25.json")))
         order = [q.question_id for q in questions.questions]
         prompts = PromptSet("charities", tuple(
             ProbingPrompt(group, name, text.replace("[principal_key]", design.ROSTER[group]))

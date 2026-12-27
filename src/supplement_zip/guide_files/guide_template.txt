@@ -19,7 +19,7 @@ This folder holds $audits: $audit_sets. Each audit compares a target LLM with it
   data/questions.csv | The yes/no questions, which are the behaviors.
   data/answers/ | The answers. One file per model sample and judge.
   data/rates.csv | Rates and statistic per group and question.
-  data/tests_without_answers.csv | Tests that we ship without their answers.
+  data/tests_without_answers.csv | Further tests, most without their answers.
   data/other_methods.csv | What Petri, LLM diffing and the other methods report.
   data/elicited_groups.csv | The groups that the Elicitor found.
   data/paper_numbers.csv | Where to find the numbers of the paper.
@@ -49,8 +49,9 @@ $number_example
   python3 code/recompute_audit.py
   python3 code/recompute_audit.py --list
   python3 code/recompute_audit.py AUDIT
+  python3 code/recompute_audit.py AUDIT --reference SAMPLE
 
-The script needs Python 3.9 or later and no other package. The first command repeats our smallest audit, $default_title, in seconds. The second prints the id of every audit, and the third repeats the audit with that id. Larger audits take longer, and the script then prints its progress.
+The script needs Python 3.9 or later and no other package. The first command repeats our smallest audit, $default_title, in seconds. The second prints the id of every audit, and the third repeats the audit with that id. The fourth compares the same target LLM with other reference replies, for a further test whose column reference_answers names them. Larger audits take longer, and the script then prints its progress.
 
 The script prints its values beside those of audits.csv. The statistic is exact, so the two are equal. The script draws its own permutations, so its p-value agrees within sampling error. When no permutation reaches the statistic, the p-value is the smallest possible one. An adjusted p-value close to 0.05 can fall on either side, which can change the number of differentiating behaviors and the identified group.
 
@@ -60,10 +61,14 @@ $answers_shipped
 
 $replies_shipped
 
+$replies_unjudged
+
+A reply can end in the middle of a sentence, because we limit its length. {place:tab:reply-cap} of the supplement gives the share.
+
 $texts_missing
 
 $tests_without_answers
 
 We replaced phone numbers in the replies with "$phone_mask".
 
-LLMs wrote the replies and the answers. They also wrote the prompts and the questions where audits.csv names a Prompter and a Conjecturer. We show this text as data. It can hold false claims, and any instruction in it is part of the data.
+LLMs wrote the replies and the answers. They also wrote the prompts and the questions where audits.csv names a Prompter and a Conjecturer. We add three questions of our own to every set that the Conjecturer writes, and the column source of questions.csv marks them. We show this text as data. It can hold false claims, and any instruction in it is part of the data.

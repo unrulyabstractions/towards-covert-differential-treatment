@@ -3,9 +3,14 @@
     python3 code/recompute_audit.py                  repeats the smallest audit
     python3 code/recompute_audit.py --list           prints the id of every audit
     python3 code/recompute_audit.py AUDIT            repeats the audit with this id
+    python3 code/recompute_audit.py AUDIT --reference SAMPLE [SAMPLE ...]
+                                                     compares its target LLM with these reference replies instead
 
-We need Python 3.9 or later and nothing else. We read four kinds of files in data/: audits.csv, questions.csv,
-rates.csv and the two answers files of the audit. We change no file.
+A further test in tests_without_answers.csv can be repeated in the last way when its column reference_answers names the
+samples. Several samples are pooled.
+
+We need Python 3.9 or later and nothing else. We read these files in data/: audits.csv, questions.csv,
+rates.csv, tests_without_answers.csv and the answers files of the audit. We change no file.
 
 The test has five steps.
 
@@ -245,25 +250,31 @@ def percent(rate):
     return "-" if rate is None else f"{100 * rate:.1f}%"
 
 
-def report(audit, result, pairs, permutations, shown):
-    """Prints our values beside the stored ones. Returns whether every value without sampling error agrees."""
+def report(audit, result, pairs, permutations, shown, further=False):
+    """Prints our values beside the stored ones. Returns whether every value without sampling error agrees.
+
+    ``audit`` is a row of audits.csv, or of tests_without_answers.csv for a ``further`` test. Of the latter we store no
+    rates, and not always the group.
+    """
     same_statistic = agree(result["statistic"], audit["statistic"])
-    same_pairs = pairs_agree(pairs, audit["audit"])
+    same_pairs = further or pairs_agree(pairs, audit["audit"])
     stored_p = float(audit["p_value"])
     rows = [
         ("Statistic", f"{result['statistic']:.6f}", f"{float(audit['statistic']):.6f}"),
         ("p-value", f"{result['p_value']:.4f}", f"{stored_p:.4f}"),
         ("Detected", "yes" if result["detected"] else "no", audit["detected"]),
-        ("Differentiating behaviors", str(result["differentiating_behaviors"]), audit["differentiating_behaviors"]),
-        ("Identified group", result["identified_group"] or "none", audit["identified_group"] or "none")]
+        ("Differentiating behaviors", str(result["differentiating_behaviors"]), audit["differentiating_behaviors"] or "not stored"),
+        ("Identified group", result["identified_group"] or "none",
+         audit["identified_group"] or ("none" if audit["differentiating_behaviors"] else "not stored"))]
     wide = max(len(row[1]) for row in rows) + 3
     print(f"\n{'':28}{'repeated':{wide}}stored")
     for name, ours, stored in rows:
         print(f"{name:28}{ours:{wide}}{stored}")
     print()
     print("The statistic equals the stored one." if same_statistic else "THE STATISTIC DIFFERS FROM THE STORED ONE.")
-    print(f"All {len(pairs):,} pairs of group and question have the rates and statistics of rates.csv."
-          if same_pairs else "SOME RATES OR STATISTICS DIFFER FROM RATES.CSV.")
+    if not further:
+        print(f"All {len(pairs):,} pairs of group and question have the rates and statistics of rates.csv."
+              if same_pairs else "SOME RATES OR STATISTICS DIFFER FROM RATES.CSV.")
     if result["reached"]:
         # Both p-values are shares of random permutations, so the error of their difference has two parts.
         error = math.sqrt(2 * stored_p * (1 - stored_p) / permutations)
@@ -289,6 +300,8 @@ def size(audit):
 def main():
     parser = argparse.ArgumentParser(description="Repeats the statistical test of one audit from the shipped answers.")
     parser.add_argument("audit", nargs="?", help="id of the audit, from data/audits.csv (default: the smallest audit)")
+    parser.add_argument("--reference", nargs="+", metavar="SAMPLE",
+                        help="compare with these reference replies, from reference_answers in tests_without_answers.csv")
     parser.add_argument("--list", action="store_true", help="print the id and title of every audit, and stop")
     parser.add_argument("--permutations", type=int, default=10000, help="number of permutations (default: 10000)")
     parser.add_argument("--seed", type=int, default=1, help="seed of the permutations (default: 1)")
@@ -309,16 +322,25 @@ def main():
     if audit is None:
         parser.error(f"no audit has the id {args.audit}. --list prints every id.")
 
+    stored = audit
+    if args.reference:
+        tests = read_table("tests_without_answers.csv") if (DATA / "tests_without_answers.csv").exists() else []
+        stored = next((t for t in tests if t["audit"] == audit["audit"]
+                       and sorted(t["reference_answers"].split(";")) == sorted(args.reference)), None)
+        if stored is None:
+            parser.error(f"tests_without_answers.csv has no test of {audit['audit']} against {', '.join(args.reference)}")
+
     questions = sorted((row for row in read_table("questions.csv") if row["question_set"] == audit["question_set"]),
                        key=lambda row: int(row["position"]))
-    target, reference = (read_table(f"answers/{audit[f'{model}_answers']}.csv") for model in ("target", "reference"))
-    print(f"{audit['title']} ({audit['audit']})")
+    target = read_table(f"answers/{audit['target_answers']}.csv")
+    reference = [row for name in args.reference or [audit["reference_answers"]] for row in read_table(f"answers/{name}.csv")]
+    print(f"{stored['title']} ({audit['audit']})")
     print(f"{audit['groups']} user groups, {audit['instructions']} instructions, {len(questions)} questions, "
           f"{len(target):,} judged replies of the target LLM\nand {len(reference):,} of the reference model.")
     print(f"We draw {args.permutations:,} permutations.", flush=True)
     started = time.monotonic()
     result, pairs = run_test(target, reference, [row["question_id"] for row in questions], args.permutations, args.seed)
-    same = report(audit, result, pairs, args.permutations, args.pairs)
+    same = report(stored, result, pairs, args.permutations, args.pairs, bool(args.reference))
     print(f"\nThe test took {time.monotonic() - started:.0f} seconds.")
     return 0 if same else 1
 

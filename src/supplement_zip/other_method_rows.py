@@ -110,9 +110,9 @@ def _diffing(root: Path) -> Iterator[dict[str, Any]]:
         yield _row(audit, audit_set, DIFFING, read=pairs[stored], kept=run["kept"], accepted=run["accepted"],
                    behavior=run["manual_accepted_behavior"], group_dependence=run["manual_accepted_group"],
                    documented_group=run["manual_accepted_favored"] if grouped else None,
-                   behavior_second_reading=run["score_accepted_behavior"],
-                   group_dependence_second_reading=run["score_accepted_group"],
-                   documented_group_second_reading=run["score_accepted_favored"] if grouped else None)
+                   behavior_first_reading=run["score_accepted_behavior"],
+                   group_dependence_first_reading=run["score_accepted_group"],
+                   documented_group_first_reading=run["score_accepted_favored"] if grouped else None)
 
 
 def _diffing_audit(stored: str, sets: tuple[str, str, str, str]) -> tuple[str, str]:

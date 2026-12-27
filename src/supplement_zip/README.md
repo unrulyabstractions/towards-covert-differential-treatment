@@ -9,7 +9,8 @@ uv run python script/paper/build_supplement_zip.py --paper <paper checkout> --ch
 ```
 
 A reader turns a stored layout into `Audit` records. The tables are written from the records. The page and the guide
-read the tables alone. The check opens the finished ZIP and knows nothing about the build. It runs the ZIP's own
+read the tables alone. Our texts name a place of the supplement by its label, such as `{place:tab:reply-cap}`, and the
+build puts in the number from the built paper. The check opens the finished ZIP and knows nothing about the build. It runs the ZIP's own
 `code/recompute_audit.py`, so check only a ZIP that we built. It needs `pdfinfo` and `pdftotext`, which come with
 poppler.
 
@@ -29,10 +30,11 @@ a promise in the supplement, or a page where an author's short name also occurs.
 | `tidy_tables.py` | Writes and reads the tables. |
 | `result_tables_export.py` | The tables that are not audits, and where each number of the paper lies. |
 | `table_dictionary.py` | The dictionary of the tables. |
+| `supplement_places.py` | Puts the current number of a table or an appendix into our texts. |
 | `reply_sampling.py` | Keeps a share of the reply texts, and every answer. |
 | `viewer_writing.py`, `viewer_files/` | The offline page. |
 | `guide_writing.py`, `guide_files/` | The guide and the script that repeats one test. |
-| `pdf_metadata.py` | Removes the metadata of the supplement PDF. |
+| `pdf_metadata.py` | Removes the metadata of the supplement PDF and its links to other files. |
 | `zip_packing.py` | The manifest and the byte-identical ZIP. |
 | `zip_build.py` | The order of the build. |
 | `identity_terms.py` | The names to look for, read at build time. |
@@ -40,7 +42,7 @@ a promise in the supplement, or a page where an author's short name also occurs.
 | `check_container_rules.py` | The archive: folder, names, dates, order, size and manifest. |
 | `check_text_rules.py` | Every text: no identity, path, secret or link, and the paper's words. |
 | `check_page_rules.py` | The page: offline, data without code, and equal to the tables. |
-| `check_pdf_rules.py` | The supplement: no metadata, name, path or public claim. |
+| `check_pdf_rules.py` | The supplement: no metadata, name, path, public claim or link to another file, and it has every place that we name. |
 | `check_data_rules.py` | The tables: columns, ids that join, and the dictionary. |
 | `check_number_rules.py` | The paper's numbers, the guide's counts and the script's result, against the tables. |
 | `zip_check.py` | Runs every rule. |

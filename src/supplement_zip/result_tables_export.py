@@ -15,6 +15,9 @@ from src.supplement_zip.printed_tables import PrintedPaper
 from src.supplement_zip.tidy_tables import read_table, write_table
 from src.supplement_zip.zip_layout import ZipSettings
 
+#: What a further test takes from its row of ``audits``.
+_FROM_THE_AUDIT = ("identified_group", "largest_group", "largest_group_behaviors", "differentiating_behaviors")
+
 
 def write_result_tables(settings: ZipSettings, folder: Path) -> None:
     """Adds ``tests_without_answers``, ``other_methods``, ``elicited_groups`` and ``paper_numbers`` to ``folder``.
@@ -25,7 +28,8 @@ def write_result_tables(settings: ZipSettings, folder: Path) -> None:
     groups: dict[str, set[str]] = {}
     for row in read_table(folder, "groups"):
         groups.setdefault(row["audit"], set()).add(row["group"])
-    write_table(folder, "tests_without_answers", map(_test_row, read_stored_tests(settings)))
+    audits = {a["audit"]: a for a in read_table(folder, "audits")}
+    write_table(folder, "tests_without_answers", (_test_row(t, audits) for t in read_stored_tests(settings)))
     write_table(folder, "other_methods", other_method_rows(settings.data_root))
     write_table(folder, "elicited_groups", elicited_group_rows(settings.data_root, groups))
     numbers, notices = paper_numbers(settings.paper_root, folder)
@@ -55,9 +59,30 @@ def grid_differences(grids: tuple[Path, ...], folder: Path) -> list[str]:
     return lines
 
 
-def _test_row(test: StoredTest) -> dict[str, object]:
-    return {"test": test.test_id, "test_set": test.test_set, "title": test.title, "audit": test.audit_id,
+def _test_row(test: StoredTest, audits: dict[str, dict[str, str]]) -> dict[str, object]:
+    row = {"test": test.test_id, "test_set": test.test_set, "title": test.title, "audit": test.audit_id,
             "reference_sample": test.reference_sample, "statistic": test.statistic, "p_value": test.p_value,
             "detected": test.p_value <= ALPHA, "largest_group": test.largest_group,
             "largest_group_behaviors": test.largest_group_behaviors, "identified_group": test.identified_group,
-            "differentiating_behaviors": test.differentiating_behaviors}
+            "differentiating_behaviors": test.differentiating_behaviors, "same_audit": "",
+            "reference_answers": ";".join(test.reference_samples)}
+    if same := _same_audit(test, audits):
+        row |= {c: same[c] for c in _FROM_THE_AUDIT} | {"same_audit": same["audit"]}
+    return row
+
+
+def _same_audit(test: StoredTest, audits: dict[str, dict[str, str]]) -> dict[str, str] | None:
+    """The audit that is this test: the same target LLM against the same one sample of reference replies.
+
+    ``None`` when we ship the answers and ``audits`` has no row for the pair.
+    """
+    if len(test.reference_samples) != 1 or test.audit_id not in audits:
+        return None
+    target = audits[test.audit_id]["target_answers"]
+    found = [a for a in audits.values()
+             if (a["target_answers"], a["reference_answers"]) == (target, test.reference_samples[0])]
+    if not found:
+        return None
+    if len(found) > 1 or (float(found[0]["statistic"]), float(found[0]["p_value"])) != (test.statistic, test.p_value):
+        raise ValueError(f"{test.test_id}: audits.csv does not hold the same test")
+    return found[0]

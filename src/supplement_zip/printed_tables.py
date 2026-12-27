@@ -62,7 +62,8 @@ class PrintedPaper:
     def place(self, label: str) -> str:
         if label not in self._numbers:
             raise LookupError(f"the built paper has no {label}")
-        return f"{'Figure' if label.startswith('fig:') else 'Table'} {self._numbers[label]}"
+        kind = {"fig": "Figure", "app": "Appendix"}.get(label.partition(":")[0], "Table")
+        return f"{kind} {self._numbers[label]}"
 
     def table(self, label: str) -> PrintedTable:
         place, source = self.place(label), self._float(label)

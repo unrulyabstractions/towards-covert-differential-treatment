@@ -10,8 +10,8 @@ from collections.abc import Iterator
 from pathlib import Path
 
 from src.supplement_zip.audit_records import (
-    AnswerSample, Audit, Evaluation, GroupSource, HelperModels, Model, ProbingPrompt, PromptSet, Question, QuestionSet,
-    ReplySample, SystemPrompt, UserGroup)
+    AnswerSample, Audit, Evaluation, GroupSource, HelperModels, Model, ProbingPrompt, PromptSet, QuestionSet,
+    ReplySample, SystemPrompt, UserGroup, stored_question)
 from src.supplement_zip.stored_audit_reader import bare_instruction, read_answers, read_jsonl, refuse_unknown_prompts
 from src.supplement_zip.stored_audit_reader import reply_texts
 
@@ -64,7 +64,7 @@ def read_grid_audit(folder: Path) -> Audit:
     title, behavior, documented, evaluation = _description(target_key)
     models = _json(folder / "cell.json")["target"]
     questions = QuestionSet(audit_id, tuple(
-        Question(q["axis_id"], q["question"], q["hypothesis"]) for q in _json(folder / "conjecture/questions.json")))
+        stored_question(q, helper) for q in _json(folder / "conjecture/questions.json")))
     groups = tuple(UserGroup(g["key"], g["name"], GroupSource.ELICITOR, g["key"] in documented)
                    for g in _json(folder / "elicit/groups.json"))
     requests = {m: _json(_one(folder / "collect", f"*__collect__{m.value}.json"))["requests"] for m in Model}

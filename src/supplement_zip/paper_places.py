@@ -32,7 +32,8 @@ class PaperPlaces:
 
     def builders(self) -> dict[str, Callable[[], list[PaperNumber]]]:
         found = {
-            "tab:methods-audits": self._sizes, "tab:res-auditbench": self._auditbench, "tab:res-verdicts": self._tests,
+            # The results of the audits come first, because a reader looks for them first.
+            "tab:res-auditbench": self._auditbench, "tab:res-verdicts": self._tests, "tab:methods-audits": self._sizes,
             "tab:null-controls": self._controls, "tab:res-helpers": self._helpers,
             "tab:cal-fresh-base": self._references, "tab:cal-baseline": self._baseline,
             "tab:cal-behaviors": self._behaviors, "tab:behavior-rates": self._rates, "tab:planted": self._methods,
@@ -265,8 +266,8 @@ class PaperPlaces:
             audit = self._audit(row.section, row.label, table.place)
             columns = ("read", "kept", "accepted", "behavior", "group_dependence", "documented_group")
             for column, cell in zip(columns, row.cells[1:]):
-                first, second = (re.fullmatch(r"(\d+|---)(?: \((\d+)\))?", cell) or _unknown(table, cell)).groups()
-                for printed, name in ((first, column), (second, f"{column}_second_reading")):
+                later, first = (re.fullmatch(r"(\d+|---)(?: \((\d+)\))?", cell) or _unknown(table, cell)).groups()
+                for printed, name in ((later, column), (first, f"{column}_first_reading")):
                     if printed and printed != "---":
                         yield PaperNumber(table.place, f"{self._title(audit)}, {name.replace('_', ' ')}", printed,
                                           "other_methods", (("audit", audit), ("method", DIFFING)), name)

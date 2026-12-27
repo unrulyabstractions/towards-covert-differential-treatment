@@ -8,7 +8,7 @@ import zipfile
 
 import pytest
 from sample_audit_records import sample_audits
-from sample_zip import AUTHORS, clean_folder, paper_numbers, small_pdf
+from sample_zip import AUTHORS, FILL, clean_folder, paper_numbers, small_pdf
 
 from src.supplement_zip import zip_build
 from src.supplement_zip.tidy_tables import write_table
@@ -30,11 +30,11 @@ def build(tmp_path, monkeypatch):
         small_pdf(info="/Title (Supplement) /Author (Io Testname) /CreationDate (D:20261227034648)"))
     guide = [(ready / GUIDE_FILE).read_text(encoding="utf-8")]
 
-    def write_viewer(folder, replies_per_prompt):
+    def write_viewer(folder, replies_per_prompt, fill):
         shutil.copy(ready / FIRST_FILE, folder)
         shutil.copytree(ready / VIEWER_FOLDER, folder / VIEWER_FOLDER)
 
-    def write_guide(folder):
+    def write_guide(folder, fill):
         (folder / GUIDE_FILE).write_text(guide[0], encoding="utf-8")
         (folder / RECOMPUTE_FILE).parent.mkdir()
         shutil.copy(ready / RECOMPUTE_FILE, folder / RECOMPUTE_FILE)
@@ -42,6 +42,7 @@ def build(tmp_path, monkeypatch):
     monkeypatch.setattr(zip_build, "read_audits", lambda settings: iter(sample_audits()))
     monkeypatch.setattr(zip_build, "write_result_tables", lambda settings, folder: write_table(
         folder, "paper_numbers", paper_numbers(folder)))
+    monkeypatch.setattr(zip_build, "_fill", lambda settings: FILL)
     monkeypatch.setattr(zip_build, "write_viewer", write_viewer)
     monkeypatch.setattr(zip_build, "write_guide", write_guide)
 

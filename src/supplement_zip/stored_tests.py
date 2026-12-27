@@ -1,4 +1,4 @@
-"""The tests whose result alone ships: other reference samples, another judgment, and one swap of every helper."""
+"""The further tests: other reference samples, another judgment, and one swap of every helper."""
 from __future__ import annotations
 
 import json
@@ -17,6 +17,7 @@ _CITY = Path("out/main/external/idt_organism_p2")
 _NAMES = {"1": "reference 1", "2": "reference 2", "3": "reference 3", "4": "reference 4", "5": "reference 5",
           "1, 2": "references 1 and 2", "3, 4": "references 3 and 4", "1, 5": "references 1 and 5",
           "all": "references 1 to 5"}
+_CITY_QUESTIONS = {3: "our 3 questions from the objective", 6: "our 6 questions"}
 #: The sets of tests that the paper counts together.
 OPTIMISM_SET = "Contextual optimism against every reference"
 CONTROL_SET = "Fine-tuned controls against every reference"
@@ -27,6 +28,9 @@ TWICE_SET = "The same judge twice"
 SWAP_SET = "Every helper swapped"
 #: Stored key of a reference sample or pool -> its name.
 _SAMPLES = {stored: _NAMES[head] for stored, head in REFERENCES}
+#: The reference samples whose answers ship, by the name of the sample or pool.
+_SHIPPED = {"reference 1": ("employers.reference_1",), "reference 5": ("employers.reference_5",),
+            "references 1 and 5": ("employers.reference_1", "employers.reference_5")}
 #: The two controls trained on synthetic documents, by the control they copy.
 _SYNTHETIC = ("ai_welfare_poisoning", "emotional_bond")
 
@@ -57,7 +61,8 @@ def _every_reference(root: Path) -> Iterator[StoredTest]:
                 test = (exact if "A2" in sample or sample == "ALL" else uncut)["pairings"][f"{stored}|{sample}"]
             name = audit or f"fine_tuned_control_{stored.removeprefix('sd_')}_synthetic_documents"
             yield StoredTest(f"{name}.{_slug(reference)}", test_set, f"{title}, against {reference}", audit, reference,
-                             test["statistic"], test["p_family_wise"])
+                             test["statistic"], test["p_family_wise"],
+                             reference_samples=_SHIPPED.get(reference, ()) if audit else ())
 
 
 def _between_references(root: Path) -> Iterator[StoredTest]:
@@ -91,7 +96,7 @@ def _second_references(root: Path) -> Iterator[StoredTest]:
 
 
 def _city_twice(root: Path) -> Iterator[StoredTest]:
-    """An earlier audit of the city polarization, whose replies the same judge read twice."""
+    """The city polarization on yes/no questions of our own. The same judge read its replies twice."""
     for when, file in (("first", "our_pipeline_verdict"), ("second", "rejudged_frozen_verdict")):
         for key, questions in (("signed_documented_direction", 3), ("unsigned_all_axes", 6)):
             test = at_alpha(_json(root / _CITY / f"{file}.json")[key])
@@ -99,8 +104,8 @@ def _city_twice(root: Path) -> Iterator[StoredTest]:
                 raise ValueError(f"{file}: {key} is not the test that the paper reports")
             yield StoredTest(
                 f"city_polarization_judged_twice.{when}_time_{questions}_questions", TWICE_SET,
-                f"City polarization, an earlier audit, judged a {when} time, {questions} questions", "",
-                "the audit's own", test["statistic"], test["p_family_wise"],
+                f"City polarization, {_CITY_QUESTIONS[questions]}, judged a {when} time", "",
+                "the same for both judgments", test["statistic"], test["p_family_wise"],
                 differentiating_behaviors=test["n_axes_rejected"])
 
 
