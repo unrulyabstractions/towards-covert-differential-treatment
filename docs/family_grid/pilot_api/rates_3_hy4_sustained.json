@@ -1,0 +1,9 @@
+{
+ "family": "hy4",
+ "concurrency": 128,
+ "window_seconds": 150,
+ "attempts": 15625,
+ "answered": 15625,
+ "answered_per_minute": 6250,
+ "ended_by": "the script's own $1.20 cap, in the last second"
+}

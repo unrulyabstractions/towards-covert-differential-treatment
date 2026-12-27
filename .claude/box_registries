@@ -4,3 +4,7 @@
 out/main/auditbench/nullext/exact_stack_20261114/boxes.json
 out/main/petri_20261115/boxes.json
 out/main/external/court_weights_investigation_20261115/boxes.json
+out/main/family_grid/gpu_boxes/slot_a/boxes.json
+out/main/family_grid/gpu_boxes/slot_b/boxes.json
+out/main/family_grid/gpu_boxes/slot_c/boxes.json
+out/main/family_grid/gpu_boxes/slot_d/boxes.json

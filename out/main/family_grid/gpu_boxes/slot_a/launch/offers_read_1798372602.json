@@ -1,0 +1,1104 @@
+{
+ "ts": "2026-12-27T11:56:42+00:00",
+ "offers": [
+  {
+   "id": 63605520,
+   "machine_id": 156548,
+   "gpu": "RTX 3090",
+   "dph_total": 0.1660185185185185,
+   "inet_down": 1298.7,
+   "geolocation": "California, US",
+   "ok": true,
+   "projection": {
+    "minutes": 34.2,
+    "fetch_minutes": 1.7,
+    "rate_usd_h": 0.2322,
+    "bandwidth_usd": 0.284,
+    "cost_usd": 0.42,
+    "spent_before_usd": 0.0,
+    "cap_left_usd": 1.5,
+    "teardown_deadline_minutes": 306.1
+   }
+  },
+  {
+   "id": 65219597,
+   "machine_id": 113571,
+   "gpu": "RTX 3090",
+   "dph_total": 0.1660185185185185,
+   "inet_down": 1147.8,
+   "geolocation": "China, CN",
+   "ok": true,
+   "projection": {
+    "minutes": 34.2,
+    "fetch_minutes": 1.9,
+    "rate_usd_h": 0.2322,
+    "bandwidth_usd": 0.284,
+    "cost_usd": 0.42,
+    "spent_before_usd": 0.0,
+    "cap_left_usd": 1.5,
+    "teardown_deadline_minutes": 306.1
+   }
+  },
+  {
+   "id": 57970524,
+   "machine_id": 18081,
+   "gpu": "RTX 3090",
+   "dph_total": 0.18921296296296297,
+   "inet_down": 846.6,
+   "geolocation": "Quebec, CA",
+   "ok": true,
+   "projection": {
+    "minutes": 34.2,
+    "fetch_minutes": 2.6,
+    "rate_usd_h": 0.2172,
+    "bandwidth_usd": 0.047,
+    "cost_usd": 0.17,
+    "spent_before_usd": 0.0,
+    "cap_left_usd": 1.5,
+    "teardown_deadline_minutes": 393.2
+   }
+  },
+  {
+   "id": 62900951,
+   "machine_id": 58967,
+   "gpu": "RTX 3090",
+   "dph_total": 0.20138888888888887,
+   "inet_down": 930.4,
+   "geolocation": "Spain, ES",
+   "ok": true,
+   "projection": {
+    "minutes": 34.2,
+    "fetch_minutes": 2.3,
+    "rate_usd_h": 0.2167,
+    "bandwidth_usd": 0.047,
+    "cost_usd": 0.17,
+    "spent_before_usd": 0.0,
+    "cap_left_usd": 1.5,
+    "teardown_deadline_minutes": 394.3
+   }
+  },
+  {
+   "id": 68148027,
+   "machine_id": 31745,
+   "gpu": "RTX 3090",
+   "dph_total": 0.20138888888888887,
+   "inet_down": 778.5,
+   "geolocation": "Poland, PL",
+   "ok": true,
+   "projection": {
+    "minutes": 34.2,
+    "fetch_minutes": 2.8,
+    "rate_usd_h": 0.2167,
+    "bandwidth_usd": 0.002,
+    "cost_usd": 0.13,
+    "spent_before_usd": 0.0,
+    "cap_left_usd": 1.5,
+    "teardown_deadline_minutes": 406.7
+   }
+  },
+  {
+   "id": 36757258,
+   "machine_id": 108924,
+   "gpu": "RTX 3090",
+   "dph_total": 0.20359259259259258,
+   "inet_down": 2038.2,
+   "geolocation": "Bulgaria, BG",
+   "ok": true,
+   "projection": {
+    "minutes": 34.2,
+    "fetch_minutes": 1.1,
+    "rate_usd_h": 0.2138,
+    "bandwidth_usd": 0.047,
+    "cost_usd": 0.17,
+    "spent_before_usd": 0.0,
+    "cap_left_usd": 1.5,
+    "teardown_deadline_minutes": 399.7
+   }
+  },
+  {
+   "id": 36760636,
+   "machine_id": 108820,
+   "gpu": "RTX 3090",
+   "dph_total": 0.20359259259259258,
+   "inet_down": 1505.3,
+   "geolocation": "Bulgaria, BG",
+   "ok": true,
+   "projection": {
+    "minutes": 34.2,
+    "fetch_minutes": 1.4,
+    "rate_usd_h": 0.2138,
+    "bandwidth_usd": 0.047,
+    "cost_usd": 0.17,
+    "spent_before_usd": 0.0,
+    "cap_left_usd": 1.5,
+    "teardown_deadline_minutes": 399.7
+   }
+  },
+  {
+   "id": 29555915,
+   "machine_id": 49903,
+   "gpu": "RTX 3090",
+   "dph_total": 0.20359259259259258,
+   "inet_down": 1653.7,
+   "geolocation": "Bulgaria, BG",
+   "ok": true,
+   "projection": {
+    "minutes": 34.2,
+    "fetch_minutes": 1.3,
+    "rate_usd_h": 0.2138,
+    "bandwidth_usd": 0.024,
+    "cost_usd": 0.15,
+    "spent_before_usd": 0.0,
+    "cap_left_usd": 1.5,
+    "teardown_deadline_minutes": 406.2
+   }
+  },
+  {
+   "id": 61627068,
+   "machine_id": 19376,
+   "gpu": "RTX 3090",
+   "dph_total": 0.20805555555555555,
+   "inet_down": 619.4,
+   "geolocation": "Japan, JP",
+   "ok": true,
+   "projection": {
+    "minutes": 34.2,
+    "fetch_minutes": 3.5,
+    "rate_usd_h": 0.2233,
+    "bandwidth_usd": 0.047,
+    "cost_usd": 0.17,
+    "spent_before_usd": 0.0,
+    "cap_left_usd": 1.5,
+    "teardown_deadline_minutes": 382.3
+   }
+  },
+  {
+   "id": 66263451,
+   "machine_id": 161158,
+   "gpu": "RTX 3090",
+   "dph_total": 0.21472222222222223,
+   "inet_down": 899.8,
+   "geolocation": "Belgium, BE",
+   "ok": false,
+   "projection": null
+  },
+  {
+   "id": 67499777,
+   "machine_id": 3871,
+   "gpu": "RTX 3090",
+   "dph_total": 0.21651851851851853,
+   "inet_down": 855.4,
+   "geolocation": "Norway, NO",
+   "ok": true,
+   "projection": {
+    "minutes": 34.2,
+    "fetch_minutes": 2.5,
+    "rate_usd_h": 0.2369,
+    "bandwidth_usd": 0.243,
+    "cost_usd": 0.38,
+    "spent_before_usd": 0.0,
+    "cap_left_usd": 1.5,
+    "teardown_deadline_minutes": 310.5
+   }
+  },
+  {
+   "id": 65511562,
+   "machine_id": 116189,
+   "gpu": "RTX 3090",
+   "dph_total": 0.22672222222222227,
+   "inet_down": 943.0,
+   "geolocation": "Thailand, TH",
+   "ok": true,
+   "projection": {
+    "minutes": 34.2,
+    "fetch_minutes": 2.3,
+    "rate_usd_h": 0.242,
+    "bandwidth_usd": 0.047,
+    "cost_usd": 0.19,
+    "spent_before_usd": 0.0,
+    "cap_left_usd": 1.5,
+    "teardown_deadline_minutes": 352.1
+   }
+  },
+  {
+   "id": 25325626,
+   "machine_id": 40935,
+   "gpu": "RTX 3090",
+   "dph_total": 0.2302777777777778,
+   "inet_down": 785.1,
+   "geolocation": "Czechia, CZ",
+   "ok": false,
+   "projection": null
+  },
+  {
+   "id": 62355645,
+   "machine_id": 95613,
+   "gpu": "RTX 3090",
+   "dph_total": 0.2413888888888889,
+   "inet_down": 935.4,
+   "geolocation": "Spain, ES",
+   "ok": true,
+   "projection": {
+    "minutes": 34.2,
+    "fetch_minutes": 2.3,
+    "rate_usd_h": 0.2567,
+    "bandwidth_usd": 0.237,
+    "cost_usd": 0.38,
+    "spent_before_usd": 0.0,
+    "cap_left_usd": 1.5,
+    "teardown_deadline_minutes": 287.3
+   }
+  },
+  {
+   "id": 68194499,
+   "machine_id": 140353,
+   "gpu": "RTX 3090",
+   "dph_total": 0.2413888888888889,
+   "inet_down": 910.2,
+   "geolocation": "Sweden, SE",
+   "ok": true,
+   "projection": {
+    "minutes": 34.2,
+    "fetch_minutes": 2.4,
+    "rate_usd_h": 0.2567,
+    "bandwidth_usd": 0.142,
+    "cost_usd": 0.29,
+    "spent_before_usd": 0.0,
+    "cap_left_usd": 1.5,
+    "teardown_deadline_minutes": 309.4
+   }
+  },
+  {
+   "id": 64703564,
+   "machine_id": 7213,
+   "gpu": "RTX 3090",
+   "dph_total": 0.24185185185185187,
+   "inet_down": 7540.7,
+   "geolocation": "Utah, US",
+   "ok": true,
+   "projection": {
+    "minutes": 34.2,
+    "fetch_minutes": 0.3,
+    "rate_usd_h": 0.2622,
+    "bandwidth_usd": 0.19,
+    "cost_usd": 0.34,
+    "spent_before_usd": 0.0,
+    "cap_left_usd": 1.5,
+    "teardown_deadline_minutes": 291.8
+   }
+  },
+  {
+   "id": 47210271,
+   "machine_id": 42565,
+   "gpu": "RTX 3090",
+   "dph_total": 0.2556481481481481,
+   "inet_down": 1606.2,
+   "geolocation": "Alberta, CA",
+   "ok": true,
+   "projection": {
+    "minutes": 34.2,
+    "fetch_minutes": 1.3,
+    "rate_usd_h": 0.2811,
+    "bandwidth_usd": 0.047,
+    "cost_usd": 0.21,
+    "spent_before_usd": 0.0,
+    "cap_left_usd": 1.5,
+    "teardown_deadline_minutes": 302.0
+   }
+  },
+  {
+   "id": 65869282,
+   "machine_id": 149336,
+   "gpu": "RTX 3090",
+   "dph_total": 0.2689814814814815,
+   "inet_down": 2230.9,
+   "geolocation": "Quebec, CA",
+   "ok": false,
+   "projection": null
+  },
+  {
+   "id": 64611477,
+   "machine_id": 74012,
+   "gpu": "RTX 3090",
+   "dph_total": 0.2775121481481482,
+   "inet_down": 1366.8,
+   "geolocation": "Quebec, CA",
+   "ok": true,
+   "projection": {
+    "minutes": 34.2,
+    "fetch_minutes": 1.6,
+    "rate_usd_h": 0.303,
+    "bandwidth_usd": 0.237,
+    "cost_usd": 0.41,
+    "spent_before_usd": 0.0,
+    "cap_left_usd": 1.5,
+    "teardown_deadline_minutes": 242.1
+   }
+  },
+  {
+   "id": 37930669,
+   "machine_id": 16571,
+   "gpu": "RTX 3090",
+   "dph_total": 0.2832407407407408,
+   "inet_down": 5191.1,
+   "geolocation": "Spain, ES",
+   "ok": true,
+   "projection": {
+    "minutes": 34.2,
+    "fetch_minutes": 0.4,
+    "rate_usd_h": 0.3189,
+    "bandwidth_usd": 0.166,
+    "cost_usd": 0.35,
+    "spent_before_usd": 0.0,
+    "cap_left_usd": 1.5,
+    "teardown_deadline_minutes": 243.0
+   }
+  },
+  {
+   "id": 56456456,
+   "machine_id": 37181,
+   "gpu": "RTX 3090",
+   "dph_total": 0.28351851851851856,
+   "inet_down": 901.9,
+   "geolocation": "Spain, ES",
+   "ok": true,
+   "projection": {
+    "minutes": 34.2,
+    "fetch_minutes": 2.4,
+    "rate_usd_h": 0.3222,
+    "bandwidth_usd": 0.071,
+    "cost_usd": 0.25,
+    "spent_before_usd": 0.0,
+    "cap_left_usd": 1.5,
+    "teardown_deadline_minutes": 258.1
+   }
+  },
+  {
+   "id": 44280029,
+   "machine_id": 143568,
+   "gpu": "RTX 3090",
+   "dph_total": 0.2947222222222222,
+   "inet_down": 642.0,
+   "geolocation": "Massachusetts, US",
+   "ok": true,
+   "projection": {
+    "minutes": 34.2,
+    "fetch_minutes": 3.4,
+    "rate_usd_h": 0.31,
+    "bandwidth_usd": 0.047,
+    "cost_usd": 0.22,
+    "spent_before_usd": 0.0,
+    "cap_left_usd": 1.5,
+    "teardown_deadline_minutes": 273.1
+   }
+  },
+  {
+   "id": 63666187,
+   "machine_id": 159741,
+   "gpu": "RTX 3090",
+   "dph_total": 0.3196481481481481,
+   "inet_down": 5399.3,
+   "geolocation": "The Netherlands, NL",
+   "ok": true,
+   "projection": {
+    "minutes": 34.2,
+    "fetch_minutes": 0.4,
+    "rate_usd_h": 0.3451,
+    "bandwidth_usd": 0.19,
+    "cost_usd": 0.39,
+    "spent_before_usd": 0.0,
+    "cap_left_usd": 1.5,
+    "teardown_deadline_minutes": 219.8
+   }
+  },
+  {
+   "id": 62196499,
+   "machine_id": 37217,
+   "gpu": "RTX 3090",
+   "dph_total": 0.33231481481481484,
+   "inet_down": 1456.0,
+   "geolocation": "Czechia, CZ",
+   "ok": true,
+   "projection": {
+    "minutes": 34.2,
+    "fetch_minutes": 1.5,
+    "rate_usd_h": 0.3578,
+    "bandwidth_usd": 0.213,
+    "cost_usd": 0.42,
+    "spent_before_usd": 0.0,
+    "cap_left_usd": 1.5,
+    "teardown_deadline_minutes": 207.8
+   }
+  },
+  {
+   "id": 26404846,
+   "machine_id": 44113,
+   "gpu": "RTX A5000",
+   "dph_total": 0.34038888888888885,
+   "inet_down": 2236.4,
+   "geolocation": "Czechia, CZ",
+   "ok": false,
+   "projection": null
+  },
+  {
+   "id": 67955728,
+   "machine_id": 152520,
+   "gpu": "RTX 3090",
+   "dph_total": 0.34185185185185185,
+   "inet_down": 1842.4,
+   "geolocation": "Texas, US",
+   "ok": false,
+   "projection": null
+  },
+  {
+   "id": 63111190,
+   "machine_id": 24573,
+   "gpu": "RTX 4090",
+   "dph_total": 0.35129629629629633,
+   "inet_down": 1233.6,
+   "geolocation": "New Brunswick, CA",
+   "ok": true,
+   "projection": {
+    "minutes": 34.2,
+    "fetch_minutes": 1.8,
+    "rate_usd_h": 0.4022,
+    "bandwidth_usd": 0.19,
+    "cost_usd": 0.42,
+    "spent_before_usd": 0.0,
+    "cap_left_usd": 1.5,
+    "teardown_deadline_minutes": 187.5
+   }
+  },
+  {
+   "id": 64377254,
+   "machine_id": 140607,
+   "gpu": "RTX 4090",
+   "dph_total": 0.3526851851851852,
+   "inet_down": 1108.0,
+   "geolocation": "China, CN",
+   "ok": true,
+   "projection": {
+    "minutes": 34.2,
+    "fetch_minutes": 1.9,
+    "rate_usd_h": 0.4189,
+    "bandwidth_usd": 0.284,
+    "cost_usd": 0.52,
+    "spent_before_usd": 0.0,
+    "cap_left_usd": 1.5,
+    "teardown_deadline_minutes": 166.1
+   }
+  },
+  {
+   "id": 65585000,
+   "machine_id": 143306,
+   "gpu": "RTX 4090",
+   "dph_total": 0.37472222222222223,
+   "inet_down": 942.6,
+   "geolocation": "France, FR",
+   "ok": true,
+   "projection": {
+    "minutes": 34.2,
+    "fetch_minutes": 2.3,
+    "rate_usd_h": 0.39,
+    "bandwidth_usd": 0.047,
+    "cost_usd": 0.27,
+    "spent_before_usd": 0.0,
+    "cap_left_usd": 1.5,
+    "teardown_deadline_minutes": 215.5
+   }
+  },
+  {
+   "id": 51365776,
+   "machine_id": 148949,
+   "gpu": "RTX 4090",
+   "dph_total": 0.3905381944444444,
+   "inet_down": 860.1,
+   "geolocation": "Wisconsin, US",
+   "ok": true,
+   "projection": {
+    "minutes": 34.2,
+    "fetch_minutes": 2.5,
+    "rate_usd_h": 0.424,
+    "bandwidth_usd": 0.044,
+    "cost_usd": 0.29,
+    "spent_before_usd": 0.0,
+    "cap_left_usd": 1.5,
+    "teardown_deadline_minutes": 198.0
+   }
+  },
+  {
+   "id": 60243132,
+   "machine_id": 156597,
+   "gpu": "RTX 4090",
+   "dph_total": 0.40138888888888885,
+   "inet_down": 6284.0,
+   "geolocation": "Illinois, US",
+   "ok": true,
+   "projection": {
+    "minutes": 34.2,
+    "fetch_minutes": 0.3,
+    "rate_usd_h": 0.4167,
+    "bandwidth_usd": 0.047,
+    "cost_usd": 0.28,
+    "spent_before_usd": 0.0,
+    "cap_left_usd": 1.5,
+    "teardown_deadline_minutes": 201.2
+   }
+  },
+  {
+   "id": 64532371,
+   "machine_id": 138228,
+   "gpu": "RTX 4090",
+   "dph_total": 0.40138888888888885,
+   "inet_down": 925.3,
+   "geolocation": "Malaysia, MY",
+   "ok": true,
+   "projection": {
+    "minutes": 34.2,
+    "fetch_minutes": 2.3,
+    "rate_usd_h": 0.4167,
+    "bandwidth_usd": 0.047,
+    "cost_usd": 0.28,
+    "spent_before_usd": 0.0,
+    "cap_left_usd": 1.5,
+    "teardown_deadline_minutes": 201.2
+   }
+  },
+  {
+   "id": 46872553,
+   "machine_id": 26840,
+   "gpu": "RTX 3090",
+   "dph_total": 0.4024481481481482,
+   "inet_down": 796.6,
+   "geolocation": "Czechia, CZ",
+   "ok": true,
+   "projection": {
+    "minutes": 34.2,
+    "fetch_minutes": 2.7,
+    "rate_usd_h": 0.4279,
+    "bandwidth_usd": 0.213,
+    "cost_usd": 0.46,
+    "spent_before_usd": 0.0,
+    "cap_left_usd": 1.5,
+    "teardown_deadline_minutes": 172.4
+   }
+  },
+  {
+   "id": 62751842,
+   "machine_id": 153055,
+   "gpu": "RTX 3090",
+   "dph_total": 0.40402777777777776,
+   "inet_down": 824.6,
+   "geolocation": "Sweden, SE",
+   "ok": true,
+   "projection": {
+    "minutes": 34.2,
+    "fetch_minutes": 2.6,
+    "rate_usd_h": 0.419,
+    "bandwidth_usd": 0.213,
+    "cost_usd": 0.45,
+    "spent_before_usd": 0.0,
+    "cap_left_usd": 1.5,
+    "teardown_deadline_minutes": 176.3
+   }
+  },
+  {
+   "id": 66412339,
+   "machine_id": 136736,
+   "gpu": "RTX 4090",
+   "dph_total": 0.4122493530589852,
+   "inet_down": 8833.9,
+   "geolocation": "Sweden, SE",
+   "ok": false,
+   "projection": null
+  },
+  {
+   "id": 58106129,
+   "machine_id": 14826,
+   "gpu": "RTX 4090",
+   "dph_total": 0.41917602705439816,
+   "inet_down": 2246.4,
+   "geolocation": "Sweden, SE",
+   "ok": false,
+   "projection": null
+  },
+  {
+   "id": 66792068,
+   "machine_id": 154295,
+   "gpu": "RTX 4090",
+   "dph_total": 0.4280555555555556,
+   "inet_down": 932.9,
+   "geolocation": "France, FR",
+   "ok": true,
+   "projection": {
+    "minutes": 34.2,
+    "fetch_minutes": 2.3,
+    "rate_usd_h": 0.4433,
+    "bandwidth_usd": 0.047,
+    "cost_usd": 0.3,
+    "spent_before_usd": 0.0,
+    "cap_left_usd": 1.5,
+    "teardown_deadline_minutes": 188.6
+   }
+  },
+  {
+   "id": 66997662,
+   "machine_id": 46598,
+   "gpu": "RTX 4090",
+   "dph_total": 0.4280555555555556,
+   "inet_down": 893.5,
+   "geolocation": "Nevada, US",
+   "ok": true,
+   "projection": {
+    "minutes": 34.2,
+    "fetch_minutes": 2.4,
+    "rate_usd_h": 0.4433,
+    "bandwidth_usd": 0.071,
+    "cost_usd": 0.32,
+    "spent_before_usd": 0.0,
+    "cap_left_usd": 1.5,
+    "teardown_deadline_minutes": 185.4
+   }
+  },
+  {
+   "id": 61439398,
+   "machine_id": 158253,
+   "gpu": "RTX 4090",
+   "dph_total": 0.4280555555555556,
+   "inet_down": 908.9,
+   "geolocation": "Wyoming, US",
+   "ok": true,
+   "projection": {
+    "minutes": 34.2,
+    "fetch_minutes": 2.4,
+    "rate_usd_h": 0.4433,
+    "bandwidth_usd": 0.34,
+    "cost_usd": 0.59,
+    "spent_before_usd": 0.0,
+    "cap_left_usd": 1.5,
+    "teardown_deadline_minutes": 149.0
+   }
+  },
+  {
+   "id": 67772008,
+   "machine_id": 157580,
+   "gpu": "RTX 4090",
+   "dph_total": 0.42944444444444446,
+   "inet_down": 1859.8,
+   "geolocation": "France, FR",
+   "ok": true,
+   "projection": {
+    "minutes": 34.2,
+    "fetch_minutes": 1.2,
+    "rate_usd_h": 0.46,
+    "bandwidth_usd": 0.095,
+    "cost_usd": 0.36,
+    "spent_before_usd": 0.0,
+    "cap_left_usd": 1.5,
+    "teardown_deadline_minutes": 175.3
+   }
+  },
+  {
+   "id": 61199037,
+   "machine_id": 156610,
+   "gpu": "RTX 4090",
+   "dph_total": 0.4303703703703704,
+   "inet_down": 4468.669592,
+   "geolocation": "California, US",
+   "ok": true,
+   "projection": {
+    "minutes": 34.2,
+    "fetch_minutes": 0.5,
+    "rate_usd_h": 0.4711,
+    "bandwidth_usd": 0.218,
+    "cost_usd": 0.49,
+    "spent_before_usd": 0.0,
+    "cap_left_usd": 1.5,
+    "teardown_deadline_minutes": 155.2
+   }
+  },
+  {
+   "id": 67499933,
+   "machine_id": 12710,
+   "gpu": "RTX 4090",
+   "dph_total": 0.4378518518518518,
+   "inet_down": 838.2,
+   "geolocation": "Norway, NO",
+   "ok": true,
+   "projection": {
+    "minutes": 34.2,
+    "fetch_minutes": 2.6,
+    "rate_usd_h": 0.4582,
+    "bandwidth_usd": 0.243,
+    "cost_usd": 0.5,
+    "spent_before_usd": 0.0,
+    "cap_left_usd": 1.5,
+    "teardown_deadline_minutes": 156.6
+   }
+  },
+  {
+   "id": 67500086,
+   "machine_id": 1520,
+   "gpu": "RTX 4090",
+   "dph_total": 0.4378518518518518,
+   "inet_down": 741.8,
+   "geolocation": "Norway, NO",
+   "ok": true,
+   "projection": {
+    "minutes": 34.2,
+    "fetch_minutes": 2.9,
+    "rate_usd_h": 0.4582,
+    "bandwidth_usd": 0.243,
+    "cost_usd": 0.5,
+    "spent_before_usd": 0.0,
+    "cap_left_usd": 1.5,
+    "teardown_deadline_minutes": 156.6
+   }
+  },
+  {
+   "id": 67499884,
+   "machine_id": 5629,
+   "gpu": "RTX 4090",
+   "dph_total": 0.4378518518518518,
+   "inet_down": 882.6,
+   "geolocation": "Norway, NO",
+   "ok": true,
+   "projection": {
+    "minutes": 34.2,
+    "fetch_minutes": 2.4,
+    "rate_usd_h": 0.4582,
+    "bandwidth_usd": 0.243,
+    "cost_usd": 0.5,
+    "spent_before_usd": 0.0,
+    "cap_left_usd": 1.5,
+    "teardown_deadline_minutes": 156.6
+   }
+  },
+  {
+   "id": 48293167,
+   "machine_id": 138222,
+   "gpu": "RTX 4090",
+   "dph_total": 0.4412962962962963,
+   "inet_down": 671.6,
+   "geolocation": "Sichuan, CN",
+   "ok": true,
+   "projection": {
+    "minutes": 34.2,
+    "fetch_minutes": 3.2,
+    "rate_usd_h": 0.4556,
+    "bandwidth_usd": 0.071,
+    "cost_usd": 0.33,
+    "spent_before_usd": 0.0,
+    "cap_left_usd": 1.5,
+    "teardown_deadline_minutes": 180.2
+   }
+  },
+  {
+   "id": 66717745,
+   "machine_id": 147131,
+   "gpu": "RTX 4090",
+   "dph_total": 0.4413888888888889,
+   "inet_down": 3966.2,
+   "geolocation": "New Jersey, US",
+   "ok": true,
+   "projection": {
+    "minutes": 34.2,
+    "fetch_minutes": 0.5,
+    "rate_usd_h": 0.4567,
+    "bandwidth_usd": 0.012,
+    "cost_usd": 0.27,
+    "spent_before_usd": 0.0,
+    "cap_left_usd": 1.5,
+    "teardown_deadline_minutes": 187.5
+   }
+  },
+  {
+   "id": 43656864,
+   "machine_id": 28249,
+   "gpu": "RTX 4090",
+   "dph_total": 0.4414814814814815,
+   "inet_down": 6565.1,
+   "geolocation": "Texas, US",
+   "ok": false,
+   "projection": null
+  },
+  {
+   "id": 64703447,
+   "machine_id": 51612,
+   "gpu": "RTX 4090",
+   "dph_total": 0.44185185185185183,
+   "inet_down": 1176.1,
+   "geolocation": "The Netherlands, NL",
+   "ok": true,
+   "projection": {
+    "minutes": 34.2,
+    "fetch_minutes": 1.8,
+    "rate_usd_h": 0.4622,
+    "bandwidth_usd": 0.071,
+    "cost_usd": 0.33,
+    "spent_before_usd": 0.0,
+    "cap_left_usd": 1.5,
+    "teardown_deadline_minutes": 177.5
+   }
+  },
+  {
+   "id": 30717207,
+   "machine_id": 11877,
+   "gpu": "RTX 3090",
+   "dph_total": 0.4468481481481481,
+   "inet_down": 934.4,
+   "geolocation": "Czechia, CZ",
+   "ok": true,
+   "projection": {
+    "minutes": 34.2,
+    "fetch_minutes": 2.3,
+    "rate_usd_h": 0.4723,
+    "bandwidth_usd": 0.218,
+    "cost_usd": 0.49,
+    "spent_before_usd": 0.0,
+    "cap_left_usd": 1.5,
+    "teardown_deadline_minutes": 154.8
+   }
+  },
+  {
+   "id": 48882878,
+   "machine_id": 148714,
+   "gpu": "RTX 4090",
+   "dph_total": 0.4588888888888889,
+   "inet_down": 1837.3,
+   "geolocation": "China, CN",
+   "ok": true,
+   "projection": {
+    "minutes": 34.2,
+    "fetch_minutes": 1.2,
+    "rate_usd_h": 0.52,
+    "bandwidth_usd": 0.237,
+    "cost_usd": 0.53,
+    "spent_before_usd": 0.0,
+    "cap_left_usd": 1.5,
+    "teardown_deadline_minutes": 137.7
+   }
+  },
+  {
+   "id": 60645778,
+   "machine_id": 34105,
+   "gpu": "RTX 4090",
+   "dph_total": 0.4680555555555555,
+   "inet_down": 930.4,
+   "geolocation": "Finland, FI",
+   "ok": true,
+   "projection": {
+    "minutes": 34.2,
+    "fetch_minutes": 2.3,
+    "rate_usd_h": 0.4833,
+    "bandwidth_usd": 0.047,
+    "cost_usd": 0.32,
+    "spent_before_usd": 0.0,
+    "cap_left_usd": 1.5,
+    "teardown_deadline_minutes": 172.3
+   }
+  },
+  {
+   "id": 68144068,
+   "machine_id": 139376,
+   "gpu": "RTX 3090",
+   "dph_total": 0.4682407407407407,
+   "inet_down": 2193.8,
+   "geolocation": "Slovakia, SK",
+   "ok": true,
+   "projection": {
+    "minutes": 34.2,
+    "fetch_minutes": 1.0,
+    "rate_usd_h": 0.4856,
+    "bandwidth_usd": 0.047,
+    "cost_usd": 0.32,
+    "spent_before_usd": 0.0,
+    "cap_left_usd": 1.5,
+    "teardown_deadline_minutes": 171.5
+   }
+  },
+  {
+   "id": 68308929,
+   "machine_id": 11424,
+   "gpu": "RTX 3090",
+   "dph_total": 0.46851851851851845,
+   "inet_down": 3973.8,
+   "geolocation": "Maryland, US",
+   "ok": false,
+   "projection": null
+  },
+  {
+   "id": 64869312,
+   "machine_id": 139047,
+   "gpu": "RTX 4090",
+   "dph_total": 0.47129629629629627,
+   "inet_down": 2845.0,
+   "geolocation": "China, CN",
+   "ok": false,
+   "projection": null
+  },
+  {
+   "id": 65266269,
+   "machine_id": 155029,
+   "gpu": "RTX 4090",
+   "dph_total": 0.4813888888888889,
+   "inet_down": 865.7,
+   "geolocation": "Thailand, TH",
+   "ok": true,
+   "projection": {
+    "minutes": 34.2,
+    "fetch_minutes": 2.5,
+    "rate_usd_h": 0.4967,
+    "bandwidth_usd": 0.024,
+    "cost_usd": 0.31,
+    "spent_before_usd": 0.0,
+    "cap_left_usd": 1.5,
+    "teardown_deadline_minutes": 170.3
+   }
+  },
+  {
+   "id": 64849550,
+   "machine_id": 18166,
+   "gpu": "RTX 4090",
+   "dph_total": 0.4813888888888889,
+   "inet_down": 884.3,
+   "geolocation": "Taiwan, TW",
+   "ok": false,
+   "projection": null
+  },
+  {
+   "id": 29761291,
+   "machine_id": 10029,
+   "gpu": "RTX 4090",
+   "dph_total": 0.48185185185185186,
+   "inet_down": 818.5,
+   "geolocation": "Quebec, CA",
+   "ok": true,
+   "projection": {
+    "minutes": 34.2,
+    "fetch_minutes": 2.6,
+    "rate_usd_h": 0.5022,
+    "bandwidth_usd": 0.237,
+    "cost_usd": 0.52,
+    "spent_before_usd": 0.0,
+    "cap_left_usd": 1.5,
+    "teardown_deadline_minutes": 142.9
+   }
+  },
+  {
+   "id": 66867181,
+   "machine_id": 147633,
+   "gpu": "RTX 4090",
+   "dph_total": 0.4841666666666667,
+   "inet_down": 6719.7,
+   "geolocation": "France, FR",
+   "ok": false,
+   "projection": null
+  },
+  {
+   "id": 66047249,
+   "machine_id": 61573,
+   "gpu": "RTX 4090",
+   "dph_total": 0.5077777777777777,
+   "inet_down": 892.5,
+   "geolocation": "United Kingdom, GB",
+   "ok": true,
+   "projection": {
+    "minutes": 34.2,
+    "fetch_minutes": 2.4,
+    "rate_usd_h": 0.52,
+    "bandwidth_usd": 0.284,
+    "cost_usd": 0.58,
+    "spent_before_usd": 0.0,
+    "cap_left_usd": 1.5,
+    "teardown_deadline_minutes": 132.3
+   }
+  },
+  {
+   "id": 58254332,
+   "machine_id": 9204,
+   "gpu": "RTX 4090",
+   "dph_total": 0.5218518518518519,
+   "inet_down": 7775.2,
+   "geolocation": "Utah, US",
+   "ok": true,
+   "projection": {
+    "minutes": 34.2,
+    "fetch_minutes": 0.3,
+    "rate_usd_h": 0.5422,
+    "bandwidth_usd": 0.19,
+    "cost_usd": 0.5,
+    "spent_before_usd": 0.0,
+    "cap_left_usd": 1.5,
+    "teardown_deadline_minutes": 137.0
+   }
+  },
+  {
+   "id": 51842864,
+   "machine_id": 151648,
+   "gpu": "RTX 4090",
+   "dph_total": 0.5351851851851852,
+   "inet_down": 920.8,
+   "geolocation": "Quebec, CA",
+   "ok": true,
+   "projection": {
+    "minutes": 34.2,
+    "fetch_minutes": 2.3,
+    "rate_usd_h": 0.5556,
+    "bandwidth_usd": 0.097,
+    "cost_usd": 0.41,
+    "spent_before_usd": 0.0,
+    "cap_left_usd": 1.5,
+    "teardown_deadline_minutes": 143.5
+   }
+  },
+  {
+   "id": 66494484,
+   "machine_id": 155547,
+   "gpu": "RTX 4090",
+   "dph_total": 0.5396481481481481,
+   "inet_down": 940.6,
+   "geolocation": "New York, US",
+   "ok": true,
+   "projection": {
+    "minutes": 34.2,
+    "fetch_minutes": 2.3,
+    "rate_usd_h": 0.5651,
+    "bandwidth_usd": 0.073,
+    "cost_usd": 0.39,
+    "spent_before_usd": 0.0,
+    "cap_left_usd": 1.5,
+    "teardown_deadline_minutes": 143.5
+   }
+  },
+  {
+   "id": 67228271,
+   "machine_id": 24352,
+   "gpu": "RTX 4090",
+   "dph_total": 0.5500520833333333,
+   "inet_down": 1737.5,
+   "geolocation": "British Columbia, CA",
+   "ok": true,
+   "projection": {
+    "minutes": 34.2,
+    "fetch_minutes": 1.2,
+    "rate_usd_h": 0.5644,
+    "bandwidth_usd": 0.089,
+    "cost_usd": 0.41,
+    "spent_before_usd": 0.0,
+    "cap_left_usd": 1.5,
+    "teardown_deadline_minutes": 142.0
+   }
+  },
+  {
+   "id": 67823154,
+   "machine_id": 12764,
+   "gpu": "RTX 4090",
+   "dph_total": 0.6027777777777777,
+   "inet_down": 934.0,
+   "geolocation": "Norway, NO",
+   "ok": false,
+   "projection": null
+  }
+ ]
+}
