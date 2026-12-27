@@ -86,11 +86,7 @@ The API pilot measured every count that is not marked as assumed.
 
 ## What stops a run today
 
-- the run has no cap
-- stage elicit has no cap
-- stage promptset has no cap
-- stage conjecture has no cap
-- stage judge has no cap
+Nothing.
 
 ## Not verified until the pilot
 

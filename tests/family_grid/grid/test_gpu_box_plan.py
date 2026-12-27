@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import argparse
 import json
 import os
 import shutil
@@ -11,14 +12,17 @@ import time
 from pathlib import Path
 
 import pytest
-from family_grid_fakes import a_request
+from family_grid_fakes import FakeSampler, a_request
+
+from script.family_grid import gpu_box
 
 from src.family_grid.audit_cell_records import AuditStage, ModelSeat, WorkOrder
 from src.family_grid.audited_target_records import ServedModel, Serving
 from src.family_grid.gpu_box_plan import (BOX_SLOTS, NoOrdersForBox, box_recipe, orders_for_box,
                                           record_of_orders, replies_asked, repositories_of,
                                           signed_file_rows, slot_folder)
-from src.family_grid.gpu_work_order_files import write_work_order
+from src.family_grid.gpu_work_order_files import (answer_work_orders, open_work_orders,
+                                                  write_work_order)
 from src.family_grid.vllm_work_order_sampler import local_weights
 
 REPO = Path(__file__).resolve().parents[3]
@@ -128,3 +132,35 @@ def test_the_runner_ends_after_two_failures_or_past_its_deadline(tmp_path: Path)
     _write(late / "out/main/family_grid/work_orders", "one__deepseek__scoped")
     assert _run(late) == 0
     assert not list(late.rglob("*.replies.jsonl"))
+
+
+def test_serve_carries_orders_and_answers_until_every_collection_is_back(
+        tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    here, box = tmp_path / "here", tmp_path / "box"
+    box.mkdir()
+    closed = []
+
+    def write(stage: AuditStage) -> None:
+        for seat in ModelSeat:
+            write_work_order(here, WorkOrder("one__deepseek__scoped", stage, seat, BASE,
+                                             (a_request("q1", 5),)))
+
+    def pull(args) -> None:
+        answer_work_orders(open_work_orders(box), FakeSampler())
+        gpu_box.take_answers_back(box, here)
+        if not (here / "one__deepseek__scoped__collect__target.json").exists() and any(box.iterdir()):
+            write(AuditStage.COLLECT)
+
+    def push(launch, host, port, orders) -> None:
+        for path in orders:
+            shutil.copy(path, box)
+
+    write(AuditStage.ELICIT)
+    monkeypatch.setattr(gpu_box, "_live_box", lambda slot: (None, {"host": "h", "port": 1}))
+    monkeypatch.setattr(gpu_box, "pull", pull)
+    monkeypatch.setattr(gpu_box, "_push_orders", push)
+    monkeypatch.setattr(gpu_box, "close", lambda args: closed.append(args.slot))
+    gpu_box.serve(argparse.Namespace(slot="b", orders=here, targets=["one"], families=1,
+                                     every_seconds=0.0))
+    assert closed == ["b"]
+    assert len(list(here.glob("*.replies.jsonl"))) == 4

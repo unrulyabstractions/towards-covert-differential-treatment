@@ -12,10 +12,12 @@ from collections.abc import Sequence
 from copy import deepcopy
 from pathlib import Path
 
-from src.family_grid.gpu_work_order_files import open_work_orders, read_work_order
+from src.family_grid.audit_cell_records import AuditStage
+from src.family_grid.gpu_work_order_files import answer_path, open_work_orders, read_work_order
 
-__all__ = ["BOX_SLOTS", "NoOrdersForBox", "box_recipe", "orders_for_box", "record_of_orders",
-           "repositories_of", "replies_asked", "signed_file_rows", "slot_folder"]
+__all__ = ["BOX_SLOTS", "NoOrdersForBox", "box_recipe", "collections_answered", "orders_for_box",
+           "record_of_orders", "repositories_of", "replies_asked", "signed_file_rows",
+           "slot_folder"]
 
 #: Every slot has its registry in .claude/box_registries, so the guard sees each box.
 BOX_SLOTS = ("a", "b", "c", "d")
@@ -42,6 +44,12 @@ def orders_for_box(orders_folder: Path, targets: Sequence[str] = ()) -> list[Pat
     if not chosen:
         raise NoOrdersForBox(f"{orders_folder} has no open order for {list(targets) or 'any target'}")
     return chosen
+
+
+def collections_answered(orders_folder: Path, targets: Sequence[str]) -> int:
+    """How many collection orders of these targets have their answer here."""
+    return sum(answer_path(path).exists() for target in targets
+               for path in orders_folder.glob(f"{target}__*__{AuditStage.COLLECT.value}__*.json"))
 
 
 def repositories_of(orders: Sequence[Path]) -> list[str]:

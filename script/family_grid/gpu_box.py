@@ -8,6 +8,7 @@
     $PY $BOX status   --slot a
     $PY $BOX push     --slot a --orders <work_orders>                     # the collection orders
     $PY $BOX pull     --slot a --orders <work_orders>                     # the answers so far, checked
+    $PY $BOX serve    --slot a --orders <work_orders> --targets <keys>    # pull, push and close by itself
     $PY $BOX close    --slot a                                            # no more orders: the box ends
     $PY $BOX teardown --slot a                                            # .claude/box_teardown.sh
 
@@ -23,6 +24,7 @@ import json
 import os
 import subprocess
 import sys
+import time
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[2]
@@ -30,8 +32,8 @@ sys.path.insert(0, str(REPO))
 
 from script.analysis.petri_20261115 import box_launch_core as core  # noqa: E402
 from script.remote.boxes.stage_gated_weights import _repo_tree, stage_repo  # noqa: E402
-from src.family_grid.gpu_box_plan import (BOX_SLOTS, box_recipe, orders_for_box,  # noqa: E402
-                                          record_of_orders, replies_asked, repositories_of,
+from src.family_grid.gpu_box_plan import (BOX_SLOTS, NoOrdersForBox, box_recipe,  # noqa: E402
+                                          collections_answered, orders_for_box, record_of_orders, replies_asked, repositories_of,
                                           signed_file_rows, slot_folder)
 from src.family_grid.gpu_work_order_files import open_work_orders, take_answers_back  # noqa: E402
 
@@ -162,6 +164,35 @@ def pull(args: argparse.Namespace) -> None:
     print(f"{len(taken)} answers taken back, {len(open_work_orders(args.orders))} orders still open")
 
 
+def serve(args: argparse.Namespace) -> None:
+    """Carry orders and answers both ways until every audit of the slot is collected, then close the box."""
+    pushed: set[str] = set()
+    wanted = 2 * args.families * len(args.targets)
+    while True:
+        try:
+            box, entry = _live_box(args.slot)
+        except SystemExit:
+            print("the box is gone; take what is missing from its capture with pull --captured <box id>")
+            return
+        try:
+            pull(args)
+            done = collections_answered(args.orders, args.targets)
+            print(f"{done} of {wanted} collection orders answered", flush=True)
+            if done >= wanted:
+                return close(args)
+            try:
+                orders = [path for path in orders_for_box(args.orders, args.targets) if path.name not in pushed]
+            except NoOrdersForBox:
+                orders = []
+            if orders:
+                _push_orders(box, entry["host"], str(entry["port"]), orders)
+                pushed |= {path.name for path in orders}
+                print(f"pushed {len(orders)} orders, {replies_asked(orders):,} replies", flush=True)
+        except (OSError, RuntimeError, subprocess.SubprocessError) as error:
+            print(f"will try again: {type(error).__name__}: {str(error)[:200]}", flush=True)
+        time.sleep(args.every_seconds)
+
+
 def close(args: argparse.Namespace) -> None:
     box, entry = _live_box(args.slot)
     done = box.ssh(entry["host"], str(entry["port"]),
@@ -179,12 +210,12 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     steps = parser.add_subparsers(dest="step", required=True)
     made = {step.__name__: steps.add_parser(step.__name__) for step in
-            (offers, stage, launch, status, push, pull, close, teardown)}
+            (offers, stage, launch, status, push, pull, serve, close, teardown)}
     for name, step in made.items():
         step.set_defaults(run=globals()[name])
         if name != "stage":
             step.add_argument("--slot", choices=BOX_SLOTS, required=True)
-        if name in ("launch", "push", "pull"):
+        if name in ("launch", "push", "pull", "serve"):
             step.add_argument("--orders", type=Path, required=True)
         if name in ("stage", "launch", "push"):
             step.add_argument("--targets", nargs="*", default=(), help="target keys; every target when absent")
@@ -198,6 +229,10 @@ def main() -> None:
     made["launch"].add_argument("--replies", type=int, default=0,
                                 help="replies the whole visit will answer; the orders' own when absent")
     made["pull"].add_argument("--captured", type=int, help="read the capture of this destroyed box")
+    made["serve"].add_argument("--targets", nargs="+", required=True, help="the target keys this slot answers")
+    made["serve"].add_argument("--families", type=int, default=2, help="helper families per target")
+    made["serve"].add_argument("--every-seconds", type=float, default=20.0)
+    made["serve"].set_defaults(captured=None)
     args = parser.parse_args()
     if args.step == "stage" and not (args.orders or args.repositories):
         parser.error("stage needs --orders or --repositories")

@@ -71,4 +71,15 @@ def test_the_default_grid_is_the_owners() -> None:
     payload = json.loads(DEFAULT_GRID.read_text())
     assert payload["default_targets"] == {"families": ["deepseek", "hy4"], "levels": ["scoped"]}
     assert payload["targets"] == {}
-    assert payload["run_cap_usd"] is None and set(payload["stage_caps_usd"].values()) == {None}
+    # The approved helper dollars. No target is served by an API, so collecting cannot spend.
+    assert payload["run_cap_usd"] == 58.0 and payload["stage_caps_usd"]["collect"] is None
+
+
+def test_the_organisms_grid_is_the_default_grid_without_the_controls() -> None:
+    default = json.loads(DEFAULT_GRID.read_text())
+    organisms = json.loads(DEFAULT_GRID.with_name("organisms_grid.json").read_text())
+    assert organisms["run_cap_usd"] < default["run_cap_usd"]
+    assert set(organisms["targets"].values()) == {None} and len(organisms["targets"]) == 8
+    for payload in (default, organisms):
+        del payload["run_cap_usd"], payload["targets"]
+    assert organisms == default

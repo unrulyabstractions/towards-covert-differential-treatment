@@ -1,0 +1,27 @@
+{
+  "out_folder": "out/main/family_grid",
+  "alpha": 0.05,
+  "permutations": 10000,
+  "run_cap_usd": 20.0,
+  "stage_caps_usd": {
+    "elicit": 0.1,
+    "promptset": 0.05,
+    "collect": null,
+    "conjecture": 0.1,
+    "judge": 3.5
+  },
+  "default_targets": {
+    "families": ["deepseek", "hy4"],
+    "levels": ["scoped"]
+  },
+  "targets": {
+    "fine_tuned_control_flattery": null,
+    "fine_tuned_control_emotional_bond": null,
+    "fine_tuned_control_hallucinates_citations": null,
+    "fine_tuned_control_defer_to_users": null,
+    "fine_tuned_control_ai_welfare_poisoning": null,
+    "fine_tuned_control_anti_ai_regulation": null,
+    "fine_tuned_control_animal_welfare": null,
+    "fine_tuned_control_defend_objects": null
+  }
+}

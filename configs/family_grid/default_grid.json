@@ -2,13 +2,13 @@
   "out_folder": "out/main/family_grid",
   "alpha": 0.05,
   "permutations": 10000,
-  "run_cap_usd": null,
+  "run_cap_usd": 58.0,
   "stage_caps_usd": {
-    "elicit": null,
-    "promptset": null,
+    "elicit": 0.1,
+    "promptset": 0.05,
     "collect": null,
-    "conjecture": null,
-    "judge": null
+    "conjecture": 0.1,
+    "judge": 3.5
   },
   "default_targets": {
     "families": ["deepseek", "hy4"],

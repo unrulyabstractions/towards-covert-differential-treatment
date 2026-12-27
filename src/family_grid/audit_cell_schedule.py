@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import sys
+import time
 from collections import Counter
 from collections.abc import Sequence
 from concurrent.futures import ThreadPoolExecutor
@@ -14,6 +16,8 @@ from src.family_grid.audit_stage_run import StageServices
 __all__ = ["CellProgress", "advance_cells", "progress_text"]
 
 _DONE = (StageOutcome.FINISHED, StageOutcome.ALREADY_FINISHED)
+#: How often a waiting audit looks for the answers of a GPU box.
+POLL_SECONDS = 15.0
 
 
 @dataclass(frozen=True)
@@ -30,10 +34,18 @@ class CellProgress:
         return self.stage is AuditStage.TEST and self.outcome in _DONE
 
 
-def _advance(cell: AuditCell, settings: GridSettings, services: StageServices) -> CellProgress:
-    """The helpers' early work beside elicitation, then every later stage in order."""
+def _advance(cell: AuditCell, settings: GridSettings, services: StageServices,
+             wait_until: float) -> CellProgress:
+    """The helpers' early work beside elicitation, then every later stage in order.
+
+    An audit that needs a GPU box looks for its answers until ``wait_until``.
+    """
     def run(stage: AuditStage) -> StageOutcome:
-        return run_cell_stage(cell, stage, settings, services)
+        outcome = run_cell_stage(cell, stage, settings, services)
+        while outcome is StageOutcome.WAITING_FOR_REPLIES and time.monotonic() < wait_until:
+            time.sleep(POLL_SECONDS)
+            outcome = run_cell_stage(cell, stage, settings, services)
+        return outcome
 
     stage = AuditStage.ELICIT
     outcome = None
@@ -56,10 +68,22 @@ def _advance(cell: AuditCell, settings: GridSettings, services: StageServices) -
 
 
 def advance_cells(cells: Sequence[AuditCell], settings: GridSettings,
-                  services: StageServices) -> list[CellProgress]:
+                  services: StageServices, wait_hours: float = 0.0) -> list[CellProgress]:
     """Every cell in its own thread; the callers hold each provider to its own limit."""
+    wait_until = time.monotonic() + 3600 * wait_hours
+
+    def advance(cell: AuditCell) -> CellProgress:
+        progress = _advance(cell, settings, services, wait_until)
+        if progress.error:  # a waiting run reports at its end, which is hours away
+            print(_failure_line(progress), file=sys.stderr, flush=True)
+        return progress
+
     with ThreadPoolExecutor(len(cells)) as pool:
-        return list(pool.map(lambda cell: _advance(cell, settings, services), cells))
+        return list(pool.map(advance, cells))
+
+
+def _failure_line(progress: CellProgress) -> str:
+    return f"FAILED {progress.cell.stage_id(progress.stage)}: {progress.error}"
 
 
 def progress_text(progress: Sequence[CellProgress]) -> str:
@@ -67,5 +91,4 @@ def progress_text(progress: Sequence[CellProgress]) -> str:
     states = Counter("complete" if p.is_complete else f"{p.stage.value}: {p.outcome or 'failed'}"
                      for p in progress)
     lines = [f"{count} of {len(progress)} audits {state}" for state, count in states.items()]
-    return "\n".join(lines + [f"FAILED {p.cell.stage_id(p.stage)}: {p.error}"
-                              for p in progress if p.error])
+    return "\n".join(lines + [_failure_line(p) for p in progress if p.error])

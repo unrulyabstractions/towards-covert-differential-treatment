@@ -32,6 +32,8 @@ __all__ = ["GridIncomplete", "GridRefused", "mock_grid", "plan_grid", "run_grid"
 
 _MOCK_STAGE_CAP_USD = 1.0
 _MOCK_PERMUTATIONS = 200
+#: The launcher of the GPU boxes keeps its registries and captures inside the grid's folder.
+_BOXES_FOLDER = "gpu_boxes"
 
 
 class GridRefused(RuntimeError):
@@ -94,7 +96,8 @@ def _live_services(ledger: SpendLedger) -> StageServices:
 def _claimed(folder: Path) -> Iterator[None]:
     """Hold a grid's folder alone; refuse one that holds something else."""
     lock = folder / "grid.lock"
-    if folder.exists() and any(folder.iterdir()) and not lock.exists():
+    foreign = folder.exists() and any(path.name != _BOXES_FOLDER for path in folder.iterdir())
+    if foreign and not lock.exists():
         raise GridRefused(f"{folder} holds files that no grid wrote")
     folder.mkdir(parents=True, exist_ok=True)
     with lock.open("a") as handle:
@@ -105,8 +108,8 @@ def _claimed(folder: Path) -> Iterator[None]:
         yield
 
 
-def _advance_all(settings: GridSettings, services: StageServices) -> str:
-    progress = advance_cells(grid_cells(settings), settings, services)
+def _advance_all(settings: GridSettings, services: StageServices, wait_hours: float = 0.0) -> str:
+    progress = advance_cells(grid_cells(settings), settings, services, wait_hours)
     waiting = len(open_work_orders(work_orders_folder(settings)))
     text = (f"{progress_text(progress)}\n{waiting} work orders wait for a GPU box\n"
             f"${services.ledger.spent_usd():.4f} spent under this ledger")
@@ -135,10 +138,13 @@ def _check_runnable(settings: GridSettings) -> None:
         raise GridRefused(f"these key variables are not set: {absent}")
 
 
-def run_grid(settings: GridSettings) -> str:
-    """Every runnable stage of every cell; refuses unless the run and every stage have caps."""
+def run_grid(settings: GridSettings, wait_hours: float = 0.0) -> str:
+    """Every runnable stage of every cell; refuses unless the run and every stage have caps.
+
+    For ``wait_hours`` each audit goes on by itself once a GPU box has answered its orders.
+    """
     _check_runnable(settings)
     with _claimed(settings.out_folder):
         ledger = open_spend_ledger(settings.out_folder / "spend_ledger.jsonl",
                                    settings.run_cap_usd)
-        return _advance_all(settings, _live_services(ledger))
+        return _advance_all(settings, _live_services(ledger), wait_hours)
