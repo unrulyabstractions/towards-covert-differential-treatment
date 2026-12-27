@@ -70,15 +70,18 @@ def test_group_inks_read_on_white_and_stay_clear_of_the_flagged_ink():
         assert _distance(ink, LEAD_INK) >= 15.0, ink
 
 
-def test_legend_keys_the_unflagged_groups_in_a_neutral_ink():
+def test_legend_keys_the_groups_in_a_neutral_ink_and_by_width():
     fig, ax = plt.subplots()
-    biplot_legend(ax, {"a"}, LEAD_INK, 0.01, 250)
+    biplot_legend(ax, {"a"}, 0.05, 250)
     handles = ax.get_legend().legend_handles
     labels = [t.get_text() for t in ax.get_legend().get_texts()]
     inks = {label: to_hex(h.get_color()).upper() for label, h in zip(labels, handles)}
+    widths = {label: h.get_linewidth() for label, h in zip(labels, handles)}
+    flagged = next(label for label in labels if label.startswith("group with"))
     plt.close(fig)
-    assert inks["other groups"] == KEY_INK.upper()
-    assert not {ink.upper() for ink in GROUP_INKS} & set(inks.values())
+    assert inks["other groups"] == inks[flagged] == KEY_INK.upper()
+    assert widths[flagged] > widths["other groups"]
+    assert not {ink.upper() for ink in GROUP_INKS + FLAGGED_INKS} & set(inks.values())
 
 
 def test_null_panel_names_keep_their_hue_and_reach_text_contrast():

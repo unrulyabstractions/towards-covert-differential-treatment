@@ -25,7 +25,7 @@ BELOW, ABOVE = 0.66, 0.47
 #: Left and right edge of each block, in inches from the left of the figure.
 HIDDEN_SPAN, CONTROL_SPAN = (0.36, 2.29), (2.39, 3.34)
 #: Bar centers in inches from the left of the figure, spaced so that no two tick labels touch.
-HIDDEN_X, CONTROL_X = (0.555, 1.035, 1.535, 2.075), (2.6275, 3.1025)
+HIDDEN_X, CONTROL_X = (0.555, 1.06, 1.565, 2.07), (2.6125, 3.1225)
 BAR_WIDTH = 0.27
 SHADE = "#F3F4F6"
 TICKS = {"AuditBench": "AuditBench", "Charity favoritism": "Charity\nfavoritism",

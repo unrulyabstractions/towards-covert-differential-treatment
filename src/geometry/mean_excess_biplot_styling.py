@@ -44,8 +44,8 @@ FLAGGED_INKS = (LEAD_INK, "#7A1A55", "#A000B4")
 #: is the most groups any audited run holds; a ninth group would reuse the first.
 GROUP_INKS = ("#08519C", "#9A8A2E", "#8C510A", "#7570B3",
               "#0098B3", "#1B7837", "#33A02C", "#D55E00")
-#: The legend's swatch for the unflagged groups. It is a neutral grey rather
-#: than any one group's ink, since each group keeps its own.
+#: The legend's swatch for the user groups. It is a neutral grey rather than any
+#: one group's ink, since each group keeps its own.
 KEY_INK = "#8A9099"
 AXIS_INK = "#5B6472"
 #: The dark ink a runner-up name is pulled toward when a panel asks for
@@ -159,22 +159,22 @@ def name_ink(colour: str, darken: float) -> str:
     return "#" + "".join(f"{v:02X}" for v in mixed)
 
 
-def biplot_legend(ax, marked: set, lead_ink: str, alpha: float,
+def biplot_legend(ax, marked: set, alpha: float,
                   n_boot: int, loc: str = "best", fontsize: float = 7.8,
                   below: bool = False, any_unmarked: bool = True) -> None:
-    """Attach the legend: significance colouring, the clouds, and the compass.
+    """Attach the legend: the two arrow widths, the clouds, and the compass.
 
     ``below`` sets it as a two-column strip under the axes rather than inside
     them, so it can never sit on a cloud or a label. ``any_unmarked`` is false
     when every arrow is flagged, and the "other groups" key is then left
-    out, since no arrow carries it. The unflagged key and the cloud key are
-    drawn in the neutral ``KEY_INK``, because each unflagged group has its own
-    ink and no one of them stands for the rest.
+    out, since no arrow carries it. Both arrow keys and the cloud key are drawn
+    in the neutral ``KEY_INK``, because each group has its own ink and no one of
+    them stands for the rest. Only the line width tells a flagged group apart.
     """
     plural = "groups" if len(marked) > 1 else "group"
     handles = []
     if marked:
-        handles.append(Line2D([], [], color=lead_ink, linewidth=2.0,
+        handles.append(Line2D([], [], color=KEY_INK, linewidth=2.0,
                               label=f"{plural} with $p \\leq {alpha:g}$"))
     if any_unmarked or not marked:
         handles.append(Line2D(

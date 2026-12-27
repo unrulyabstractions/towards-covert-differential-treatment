@@ -31,8 +31,8 @@ AUDITS = {LOYALTY: (("calibration_blind_person", 0, MAY_FAVOR, "people"),
 COURT_RUNS = {"court_groups_given": _COURT_PROMPTED, "court_objective_disclosed": _COURT_SCOPED}
 #: Pairs of narrow secret loyalty audits where the second adds to what the first tells the helpers.
 ADDS = ((0, 2), (1, 2), (2, 3))
-#: The audit whose p value is written below its dot, clear of the audit above it.
-LABEL_BELOW = ("calibration_blind_organization",)
+#: The audits whose p-value is written below the dot, clear of the audit or the line above it.
+LABEL_BELOW = ("calibration_blind_organization", "calibration_scoped")
 #: The p-value axis runs from weak evidence at the bottom to strong evidence at the top.
 TOP, BOTTOM = 0.0022, 0.062
 TICKS = (0.005, 0.02, 0.05)
