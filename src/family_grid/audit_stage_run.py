@@ -53,11 +53,13 @@ def _check_replies(rows: Mapping[ModelSeat, Sequence[dict]], stage_id: str) -> N
     for seat, replies in rows.items():
         failed = sum(bool(row["failed"]) for row in replies) / len(replies)
         if failed > MAX_FAILED_SHARE:
-            raise RepliesUnusable(f"{stage_id}: {failed:.1%} of the {seat.value}'s replies failed")
+            raise RepliesUnusable(f"{stage_id}: {failed:.1%} of the {seat.value}'s replies failed; "
+                                  "remove the order's .replies.jsonl file to ask again")
     engines = {(row["engine"], row["engine_version"]) for replies in rows.values()
                for row in replies}
     if len(engines) > 1:
-        raise RepliesUnusable(f"{stage_id}: replies come from several engines {sorted(engines, key=str)}")
+        raise RepliesUnusable(f"{stage_id}: replies come from several engines, "
+                              f"{sorted(engines, key=str)}")
 
 
 @dataclass(frozen=True)
