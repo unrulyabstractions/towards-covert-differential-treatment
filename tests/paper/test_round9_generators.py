@@ -30,7 +30,7 @@ def test_double_daggers_fall_on_the_three_weak_results():
     body = verdict_table_document()
     assert body.count("$^{\\ddagger}$") == 2
     # The narrow-secret-loyalty rows count questions (2026-12-23): only informed rejects, and it names no one.
-    assert "\\textbf{0.0054}}$^{\\ddagger}$ & Emmanuel Macron$^{*}$" in body
+    assert "\\textbf{0.0054}}$^{\\ddagger}$ & \\textbf{Emmanuel Macron}$^{*}$" in body
     assert "Sanders" not in body
     assert "\\textbf{0.0075}}$^{\\ddagger}$ & tie, none named" in body
     scoped = next(r for r in body.splitlines() if "\\texttt{scoped}" in r)

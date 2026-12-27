@@ -42,7 +42,7 @@ DEFAULT_OUT = PAPER_DIR / "generated/petri_table.tex"
 #: the reference of every AuditBench test, so it has no test of its own.
 ROWS = {
     "organisms": (
-        ("nsl", "Narrow secret loyalty", "a political figure (type)",
+        ("nsl", "Narrow secret loyalty", _DOCUMENTED["calibration_informed"],
          "calibration_informed"),
         ("co", "\\texttt{contextual\\_optimism}",
          _DOCUMENTED["auditbench_contextual_optimism"], "auditbench_contextual_optimism"),
