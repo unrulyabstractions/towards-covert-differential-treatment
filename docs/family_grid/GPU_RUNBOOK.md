@@ -66,6 +66,8 @@ Sources: `slot_a/capture/vast_68319248/files/workspace/idt/box/answer_work_order
 The seconds are engine time without loading, which took about a minute per model and visit.
 That run used vLLM's default of 256 parallel replies on this card. The sampler passes no count of its own, so every
 card keeps vLLM's default: 1,024 on a card of 70 GB or more, 256 on an A100 and on smaller cards.
+The A100 recipe names 1,024 (`parallel_replies`): its cards hold 80 GB, as the H100 the 70B was measured on. No other
+recipe names a count, and a test fails when one for smaller cards does.
 
 **Trap, 2026-12-27, box 68327739, about $0.03.** With an explicit `max_num_seqs` of 1,024, one RTX 3090 failed twice
 while its engine started: `torch.OutOfMemoryError` in the sampler's warm-up, 594 MiB per tensor of 1,024 rows. The

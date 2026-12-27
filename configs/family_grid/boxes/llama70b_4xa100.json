@@ -59,5 +59,7 @@
     "min_arrival_download_mbps": 400,
     "all_cards_linked": true
   },
-  "box_note": "Only cards that are all joined by NVLink. Four H100 NVL linked in two pairs gave a fifth of the measured speed (box 68331091, GPU_RUNBOOK.md)."
+  "box_note": "Only cards that are all joined by NVLink. Four H100 NVL linked in two pairs gave a fifth of the measured speed (box 68331091, GPU_RUNBOOK.md).",
+  "parallel_replies": 1024,
+  "parallel_replies_note": "vLLM gives an A100 256 replies at once and an H100 of the same 80 GB 1,024. The 70B was measured at 1,024."
 }

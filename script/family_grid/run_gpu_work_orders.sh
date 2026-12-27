@@ -30,6 +30,10 @@ RECIPE=inputs/gpu_box_recipe.json
 deadline=$(setting inputs/box_choice.json 'int(d["teardown_deadline_unix"])') || { say "no teardown deadline"; exit 9; }
 wait_s=$(setting $RECIPE 'int(60 * d["wait_for_orders_minutes"])') || exit 9
 keep=$(setting $RECIPE 'd["keep_engine_minutes"]') || exit 9
+# Only a recipe whose cards hold it names a count. Without one, vLLM chooses for the card.
+parallel=$(setting $RECIPE 'd.get("parallel_replies") or ""') || exit 9
+engine_args=()
+[ -n "$parallel" ] && engine_args=(--parallel-replies "$parallel")
 WORK='answer_gpu_work_orders\.py|VLLM::|fetch_signed|pip install|uv pip|uv venv'
 # Only this runner's own process group is ever killed: a bare pattern would reach other programs of the machine.
 group=$(ps -o pgid= -p $$ | tr -d ' ')
@@ -89,6 +93,7 @@ until stopped; do
     say "answering the orders of $model"
     "$PYTHON" script/family_grid/answer_gpu_work_orders.py --orders "$ORDERS" --model "$model" --weights "$RUN_DIR/models" \
       --tensor-parallel-size "$cards" --keep-engine-minutes "$keep" --closed-flag "$FLAGS/no_more_orders" \
+      ${engine_args[@]+"${engine_args[@]}"} \
       >> "$LOGS/answer_work_orders.log" 2>&1 || { failures=$((failures + 1)); say "failed: $model"; }
   done
   [ "$failures" -ge 2 ] && { say "two failures: the box ends"; exit 15; }

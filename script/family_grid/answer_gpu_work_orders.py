@@ -41,6 +41,8 @@ def main() -> None:
     parser.add_argument("--weights", type=Path, default=Path("models"))
     parser.add_argument("--tensor-parallel-size", type=int, default=1)
     parser.add_argument("--max-model-len", type=int, default=4096)
+    parser.add_argument("--parallel-replies", type=int,
+                        help="replies the engine samples at once; vLLM's own count when absent")
     parser.add_argument("--keep-engine-minutes", type=float, default=0.0)
     parser.add_argument("--closed-flag", type=Path, help="a file that says no order will follow")
     args = parser.parse_args()
@@ -53,7 +55,8 @@ def main() -> None:
     if not mine:
         parser.error(f"no open order needs {args.model}")
     sampler = open_vllm_sampler([read_work_order(path).model for path in mine], args.weights,
-                                args.tensor_parallel_size, args.max_model_len)
+                                args.tensor_parallel_size, args.max_model_len,
+                                args.parallel_replies)
     quiet_since = time.monotonic()
     while True:
         for path in mine:

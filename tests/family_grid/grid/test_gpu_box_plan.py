@@ -37,7 +37,9 @@ folder = pathlib.Path(sys.argv[sys.argv.index("--orders") + 1])
 left = [p for p in folder.glob("*.json") if not p.with_name(p.stem + ".replies.jsonl").exists()]
 if "--list-models" in sys.argv:
     print("maker/base" if left else "")
-elif (folder / "broken").exists():
+    sys.exit(0)
+(folder.parent / "engine_args.txt").write_text(" ".join(sys.argv[1:]))
+if (folder / "broken").exists():
     sys.exit(1)
 else:
     [p.with_name(p.stem + ".replies.jsonl").touch() for p in left]
@@ -119,6 +121,29 @@ def test_the_runner_answers_and_marks_itself_done(tmp_path: Path) -> None:
     assert (folder / "RUNNER_DONE").read_text() == "exit 0\n"
     assert len(list(orders.glob("*.replies.jsonl"))) == 1
     assert (folder / "box/runner.log").read_text().count("answering the orders of maker/base") == 1
+    assert "--parallel-replies" not in (orders.parent / "engine_args.txt").read_text()
+
+
+def test_the_runner_passes_the_recipes_parallel_count(tmp_path: Path) -> None:
+    folder = _runner_folder(tmp_path, time.time() + 600)
+    recipe = folder / "inputs/gpu_box_recipe.json"
+    recipe.write_text(json.dumps({**json.loads(recipe.read_text()), "parallel_replies": 1024}))
+    orders = folder / "out/main/family_grid/work_orders"
+    _write(orders, "one__deepseek__scoped")
+    assert _run(folder) == 0
+    assert "--parallel-replies 1024" in (orders.parent / "engine_args.txt").read_text()
+    assert len(list(orders.glob("*.replies.jsonl"))) == 1
+
+
+def test_only_a_recipe_of_80_gb_cards_names_a_parallel_count() -> None:
+    """1,024 ran a 24 GB card out of memory (box 68327739). An A100 gets 256 from vLLM unless told."""
+    named = {path.stem: json.loads(path.read_text()).get("parallel_replies") for path in RECIPES}
+    assert named == {"small_1x24gb": None, "llama70b_4xh100": None, "llama70b_4xa100": 1024}
+    for path in RECIPES:
+        source = json.loads(path.read_text())
+        if source.get("parallel_replies"):
+            assert source["box"]["min_gpu_mib"] >= 79000
+            assert box_recipe(source, "b", 7200, int(5e9))["parallel_replies"] == 1024
 
 
 def test_the_runner_ends_after_two_failures_or_past_its_deadline(tmp_path: Path) -> None:

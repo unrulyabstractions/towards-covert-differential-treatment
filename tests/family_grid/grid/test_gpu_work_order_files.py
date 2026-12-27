@@ -158,6 +158,9 @@ def test_the_engine_keeps_the_cards_own_parallel_count(tmp_path: Path,
     open_vllm_sampler([BASE, ADAPTER], tmp_path, 1, 4096)
     assert settings["max_num_seqs"] is None
     assert settings["lora_path"] == str(tmp_path / "adapter")
+    # A recipe for 80 GB cards may name the count vLLM gives an H100.
+    open_vllm_sampler([BASE, ADAPTER], tmp_path, 4, 4096, parallel_replies=1024)
+    assert settings["max_num_seqs"] == 1024
 
 
 def test_staged_weights_must_have_their_full_size(tmp_path: Path) -> None:

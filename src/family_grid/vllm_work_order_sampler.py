@@ -20,9 +20,6 @@ from src.family_grid.audited_target_records import ServedModel
 
 __all__ = ["VllmWorkOrderSampler", "local_weights", "open_vllm_sampler"]
 
-#: None keeps vLLM's own default for the card, the setting every measured run used. An
-#: explicit 1,024 ran a 24 GB card out of memory while its engine started.
-_PARALLEL_REPLIES: int | None = None
 _SIGNED_FILES = "_lfs_manifest.tsv"
 
 
@@ -94,8 +91,14 @@ class VllmWorkOrderSampler:
 
 
 def open_vllm_sampler(models: Sequence[ServedModel], weights_folder: Path,
-                      tensor_parallel_size: int, max_model_len: int) -> VllmWorkOrderSampler:
-    """One engine for models that share a base, ready for every adapter among them."""
+                      tensor_parallel_size: int, max_model_len: int,
+                      parallel_replies: int | None = None) -> VllmWorkOrderSampler:
+    """One engine for models that share a base, ready for every adapter among them.
+
+    Without ``parallel_replies`` the card keeps vLLM's own count: 1,024 on a card of 70 GB or
+    more, 256 on an A100 and on smaller cards. A box recipe names a count only for a card that
+    holds it: 1,024 ran a 24 GB card out of memory while its engine started.
+    """
     # vLLM exists only on a GPU box, and this package is imported everywhere.
     from src.runner.vllm_batch_backend import VllmBatchBackend
 
@@ -104,7 +107,7 @@ def open_vllm_sampler(models: Sequence[ServedModel], weights_folder: Path,
                 for model in models if model.adapter}
     first = next(iter(adapters), "")
     engine = VllmBatchBackend(str(local_weights(weights_folder, base)), seed_label="family-grid",
-                              max_model_len=max_model_len, max_num_seqs=_PARALLEL_REPLIES,
+                              max_model_len=max_model_len, max_num_seqs=parallel_replies,
                               tensor_parallel_size=tensor_parallel_size,
                               lora_path=str(adapters[first]) if first else None)
     return VllmWorkOrderSampler(engine, base, adapters, first)
