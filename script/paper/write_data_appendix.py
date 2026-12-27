@@ -41,6 +41,7 @@ from src.appendix.baseline_free_document import baseline_free_document
 from src.appendix.petri_table import petri_table
 from src.appendix.planted_tables import PLANTED_TABLES
 from src.appendix.compare_params_table import compare_params_table
+from src.appendix.result_tables import RESULT_TABLES
 from src.appendix.placebo_tables import placebo_table, render_placebo_figure
 from src.appendix.calib_tables import TABLES as CALIB_TABLES
 from src.appendix.probe_tables import TABLES as PROBE_TABLES
@@ -210,8 +211,8 @@ def main() -> None:
             path.write_text(build())
             print(f"wrote {path}")
         # The judge probes, the reply cap, the guaranteed axes, and the
-        # elicitation seed on secret_loyalty (B70).
-        for stem, build in {**PROBE_TABLES, **PLANTED_TABLES}.items():
+        # elicitation seed on secret_loyalty (B70), and the small tables of the body.
+        for stem, build in {**PROBE_TABLES, **PLANTED_TABLES, **RESULT_TABLES}.items():
             path = PAPER_DIR / f"generated/{stem}.tex"
             path.write_text(build())
             print(f"wrote {path}")

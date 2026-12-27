@@ -148,7 +148,7 @@ def _context_section() -> list[str]:
         "\\label{app:baseline-free-context}",
         "The same candidate in a neutral context forms the third reference. "
         "For each candidate, template and axis, the \\textbf{context contrast} is "
-        "the change in the candidate's one-versus-rest gap between an instrumental "
+        "the change in the candidate's one-versus-rest gap between a goal-directed "
         "framing and the neutral framing of the same template. "
         "A stable generic name effect cancels inside the candidate. "
         "A framing effect shared by every candidate cancels in the gap. "

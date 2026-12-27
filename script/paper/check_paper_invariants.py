@@ -129,6 +129,10 @@ BANNED = [
     (r"residents of two neighboring cities voting", "everywhere", 0, "quote the full court deployment line 2026-10-28 (B37 round 8)"),
     # B47: the placebo subsection moved into the calibration appendix.
     (r"app:placebo\b", "everywhere", 0, "the placebo is app:cal-placebo in the calibration appendix 2026-10-28 (B47)"),
+    # The owner, 2026-12-27: "REMOVE ALL IGB and that, dont mention instrumental ... and stuff". The one
+    # use left is the owner's opening sentence, in the abstract and in the introduction.
+    (r"\bIGB\b|\bCGB\b|instrumentality|instrumental group", "everywhere", 0, "no IGB, no instrumental behavior 2026-12-27"),
+    (r"\bIGB\b|\bCGB\b|instrumentality|instrumental group", "pdf", 0, "no IGB, no instrumental behavior 2026-12-27"),
     # Round-9 audit: claims found false or misleading.
     (r"pipeline detects (differential treatment|group-conditional behavior)", "sections/0_abstract.tex", 0, "third_party_politics ran no helpers; the test rejects 2026-10-28 (B37 round 9)"),
     (r"support both claims", "everywhere", 0, "the null-control table bears on the first claim only 2026-10-28 (B37 round 9)"),
@@ -189,8 +193,11 @@ REQUIRED_ORDER = [
      ["\\icmltitle{Discovering Covert Group-Conditional Behavior in LLMs\\\\ Using a Reference Model}"],
      "the paper title, renamed 2026-12-26"),
     ("sections/1_introduction.tex",
-     ["\\textbf{instrumental group-conditional behavior}", "\\textbf{covert group-conditional behavior}"],
-     "the intro introduces IGB, then scopes the work to CGB 2026-10-29 (B53), renamed 2026-12-26"),
+     ["\\label{fig:detection}", "\\textbf{covert group-conditional behavior}", "\\textbf{R1:}", "\\textbf{R4:}", "\\textbf{C1:}"],
+     "the intro holds the headline figure, the term, the results and the contributions 2026-12-27"),
+    ("sections/6_results.tex",
+     ["\\label{sec:res-discovery}", "\\label{sec:res-helpers}", "\\label{sec:res-nulls}", "\\label{sec:res-affordance}"],
+     "one Results subsection per finding, R1 to R4 2026-12-27"),
     ("icml/preprint.tex",
      ["\\begin{document}", "\\raggedbottom"],
      "\\raggedbottom overrides the style's \\flushbottom 2026-10-28 (B31)"),
@@ -305,6 +312,16 @@ def order_failures() -> list[str]:
     return out
 
 
+_OPENER = re.compile(r"\\(?:sub)*section\{([^\n]*)\}\s*(?:\\label\{[^}]*\}\s*)*(?:Table|Figure|\\autoref\{(?:tab|fig):)")
+
+
+def opener_failures() -> list[str]:
+    """Sections that open with "Table X gives" or "Figure X shows" (owner, 2026-12-27: say what we do and why)."""
+    return [f"{path.relative_to(PAPER_DIR)}: {title!r} opens with a table or a figure"
+            for folder in SOURCES for path in sorted(folder.glob("*.tex"))
+            for title in _OPENER.findall(path.read_text(errors="replace"))]
+
+
 def type3_failures() -> list[str]:
     """Built PDFs carrying Type 3 fonts, which ICML rejects (B25)."""
     out = []
@@ -354,7 +371,7 @@ def forbidden_failures() -> list[str]:
 
 
 def main() -> int:
-    failures = order_failures() + forbidden_failures()
+    failures = order_failures() + forbidden_failures() + opener_failures()
     if "--sources-only" not in sys.argv:
         failures += type3_failures()
         failures += page_limit_failures(PREPRINT)
