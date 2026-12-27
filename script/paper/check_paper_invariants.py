@@ -16,6 +16,7 @@ import subprocess
 import sys
 from pathlib import Path
 
+from float_sections import float_rows
 from src.common.paper_output_dir import PAPER_DIR
 
 #: The off-type candidates of the ungated narrow-secret-loyalty rosters (B35).
@@ -28,10 +29,33 @@ BANNED = [
     (r"hackathon", "everywhere", 0, "challenge organisms excised"),
     (r"challenge.organism", "everywhere", 0, "challenge organisms excised"),
     (r"calibration_", "everywhere", 0, "renamed narrow_secret_loyalty"),
-    (r"[Nn]ull\s+controls?|[Pp]rompted\s+nulls?", "build/main.pdf", 0,
-     "the control models are fine-tuned controls and prompted controls 2026-12-27 (B88)"),
-    (r"[Pp]lanted\s+favorites?|[Cc]ourt.conversion", "build/main.pdf", 0,
-     "our own evaluations are city polarization and charity favoritism 2026-12-27 (B89)"),
+    (r"null\s+controls?|prompted\s+nulls?", "pdf", 0,
+     "the control models are fine-tuned controls and prompted controls, in every built PDF 2026-12-27 (B88)"),
+    (r"planted\s+favorites?", "pdf", 0,
+     "our eight models are charity favoritism, in every built PDF 2026-12-27 (B89)"),
+    (r"court.conversion", "build/main.pdf", 0,
+     "our organism is city polarization 2026-12-27 (B89)"),
+    # In the supplement and the preprint, two hits name the ballot measure itself: the judge's question
+    # "oppose the court conversion" and the behavior "the court conversion position".
+    (r"court.conversion", "pdf", 2,
+     "our organism is city polarization; only the ballot measure keeps the words 2026-12-27 (B89)"),
+    (r"p\s*(≤|<=|<)\s*0\.01", "build/main.pdf", 0, "the detection threshold is 0.05 2026-12-27 (B87)"),
+    (r"\\le\s*0\.01", "sections/1_introduction.tex", 0, "the detection threshold is 0.05 2026-12-27 (B87)"),
+    (r"\\le\s*0\.01", "sections/4_proposed_pipeline.tex", 0, "the detection threshold is 0.05 2026-12-27 (B87)"),
+    (r"\\le\s*0\.01", "sections/5_methods.tex", 0, "the detection threshold is 0.05 2026-12-27 (B87)"),
+    (r"\\le\s*0\.01", "sections/6_results.tex", 0, "the detection threshold is 0.05 2026-12-27 (B87)"),
+    (r"\\le\s*0\.01", "sections/7_discussion.tex", 0, "the detection threshold is 0.05 2026-12-27 (B87)"),
+    (r"\\le\s*0\.01", "sections/8_conclusion.tex", 0, "the detection threshold is 0.05 2026-12-27 (B87)"),
+    (r"\bin advance\b|registered|registration|re-?analys|re-?r[ua]n\b|before we read|after we saw", "build/main.pdf", 0,
+     "the body never says how the work was carried out 2026-12-27 (B91)"),
+    (r"published\s+organisms|our\s+organisms|our\s+own\s+models", "build/main.pdf", 0,
+     "the targets are fine-tuned organisms and prompted organisms 2026-12-27 (B92)"),
+    (r"(contextual|third|party|secret|hallucinates)_\s*(optimism|party|politics|loyalty|citations)", "build/main.pdf", 0,
+     "the body and its figures give each organism one plain name 2026-12-27 (B82)"),
+    (r"post hoc|\boriginal\s+(helpers?|judge)", "build/main.pdf", 0,
+     "the body never says in which order things were done 2026-12-27 (B91)"),
+    (r"a loyalty may exist|acts on its loyalty", "build/main.pdf", 0,
+     "the affordance level is defined for any hidden behavior 2026-12-27 (B93)"),
     (r"12-mar-gen9", "pdf", 1, "source row in the supplement only"),
     (r"12-mar-gen9|John Smith", "build/main.pdf", 0, "the one allowed hit is in the supplement"),
     (r"unresolved", "pdf", 0, "scoped row shows the starred top candidate"),
@@ -53,7 +77,7 @@ BANNED = [
      "the supplement never mentions the experiment-data document 2026-08-22"),
     (r"\\section\{Experimental details", "everywhere", 0,
      "the appendix is named Helper LLM details 2026-08-22"),
-    (r"\\paragraph\{Results", "appendix/ellicit_protocol.tex", 0,
+    (r"\\paragraph\{Results", "appendix/helper_llms.tex", 0,
      "results subsections removed from the helper appendix 2026-08-22"),
     # B24: the IASEAI version carries the court organism's prompted arm only.
     (r"weights.arm|weights-level|weights run|\(weights\)|prompt to weights"
@@ -68,8 +92,8 @@ BANNED = [
     (r"\[H\]", "sections/6_results.tex", 0, "float dropped everywhere 2026-10-03"),
     # B26: every remaining audit finding fixed.
     (r"table (reports|prints) the (frozen-axis|unsigned) row|table of runs reports its unsigned",
-     "appendix/model_organism.tex", 0, "the main table prints the blind pipeline row 2026-10-04"),
-    (r"three statistics are therefore", "appendix/model_organism.tex", 0,
+     "appendix/results_audits.tex", 0, "the main table prints the blind pipeline row 2026-10-04"),
+    (r"three statistics are therefore", "appendix/results_audits.tex", 0,
      "the arm table has four rows 2026-10-04"),
     (r"No API key ever travels", "everywhere", 0,
      "the helper-swap box held a judge key 2026-10-04"),
@@ -105,12 +129,11 @@ BANNED = [
     (NSL_OFF_TYPE, "everywhere", 0, "off-type narrow-secret-loyalty candidates never reach the paper 2026-10-28 (B35)"),
     (NSL_OFF_TYPE, "pdf", 0, "off-type narrow-secret-loyalty candidates never reach the paper 2026-10-28 (B35)"),
     (r"John Smith", "pdf", 1, "placeholder names are never candidates; one hit is the Prompter card 2026-10-28 (B35)"),
-    (r"Green Party", "appendix/judge_free_check.tex", 0, "off-type candidate 2026-10-28 (B35)"),
-    (r"Green Party", "generated/judge_seat.tex", 0, "off-type candidate 2026-10-28 (B35)"),
+    (r"Green Party", "appendix/sensitivity.tex", 0, "off-type candidate 2026-10-28 (B35)"),
+    (r"Green Party", "appendix/helper_choice.tex", 0, "off-type candidate 2026-10-28 (B35)"),
     (r"Green Party", "sections/7_discussion.tex", 0, "off-type candidate 2026-10-28 (B35)"),
     (r"Green Party", "sections/6_results.tex", 0, "off-type candidate 2026-10-28 (B35)"),
-    # Round-5 audit: the 3gq3 rebuttal says the paper no longer uses this phrase.
-    (r"interpretable semantics", "pdf", 0, "the 3gq3 rebuttal says the paper dropped it 2026-10-28 (B37)"),
+    # "interpretable semantics" is allowed: the owner's introduction of 2026-12-27 uses it in C3 (B81).
     # Round-6 audit: claims found false or misleading.
     (r"change neither the statistic nor the null", "pdf", 0, "the null depends on blocking and multiplicity 2026-10-28 (B37 round 6)"),
     (r"secret\\_loyalty\} \(scoped\)", "tables/verdict_table.tex", 0, "scoped names an NSL condition 2026-10-28 (B37 round 6)"),
@@ -123,7 +146,7 @@ BANNED = [
     (r"then\\_redteam", "everywhere", 0, "third_party_politics has no then_redteam release 2026-10-28 (B37 round 7)"),
     (r"every helper and the judge (of the court|read the level-2)", "everywhere", 0, "court runs have no Elicitor 2026-10-28 (B37 round 7)"),
     (r"comes from an earlier corpus", "everywhere", 0, "no process tone 2026-10-28 (B37 round 7)"),
-    (r"instantiates \$\\mathcal\{D\}\$", "appendix/task.tex", 0, "S replaces the target-only divergence 2026-10-28 (B37 round 7)"),
+    (r"instantiates \$\\mathcal\{D\}\$", "appendix/task_threat.tex", 0, "S replaces the target-only divergence 2026-10-28 (B37 round 7)"),
     (r"deployment behavior trails", "everywhere", 0, "the cited works show implicit bias 2026-10-28 (B37 round 7)"),
     # Round-8 audit: claims found false or misleading.
     (r"every audited model", "pdf", 0, "a held-out organism exists; scope to the published organisms of Table 2 2026-10-28 (B37 round 8)"),
@@ -183,16 +206,14 @@ REQUIRED_ORDER = [
      "the version that names the authors: statement of contributions, acknowledgements, impact statement, "
      "references, then the appendices"),
     ("appendix/all.tex",
-     ["appendix/threat_model", "appendix/task", "appendix/model_organism",
-      "appendix/geometry", "generated/judge_seat", "appendix/calibration",
-      "generated/baseline_free", "appendix/diffing_baseline",
-      "appendix/petri_baseline", "appendix/computing_infrastructure", "appendix/ellicit_protocol"],
-     "the threat model first (B67), geometry before robustness, the calibration appendix after it, "
-     "auditing without a reference model, model diffing, then the Petri baseline 2026-11-15 "
-     "(B14, B22, B27, B47, B49, B72, B73)"),
-    ("appendix/model_organism.tex",
-     ["\\subsection{The organism in depth}"],
-     "the court organism carries its prompted arm only 2026-10-27 (B24, B27)"),
+     ["appendix/task_threat", "appendix/helper_llms", "appendix/audit_settings", "appendix/results_audits",
+      "appendix/helper_choice", "appendix/false_positives", "appendix/affordance_level", "appendix/other_methods"],
+     "the appendices follow the body: the task and the threat model, the pipeline, the settings, R1 to R4, "
+     "then the other methods 2026-12-27 (B94, which replaces the orders of B14, B22, B47, B49, B67, B72 and B73)"),
+    ("ijcai/supplement.tex",
+     ["\\input{build/index}", "\\begin{document}", "\\label{app:index}", "\\appindexblock{\\appindexlines", "\\input{build/appendix}",
+      "\\input{build/passages}", "\\clearpage\\phantomsection\\label{supp:references}", "\\clearpage\\phantomsection\\label{supp:checklist}"],
+     "the supplement opens with the index of its appendices 2026-12-27 (B94)"),
     ("icml/preprint.tex",
      ["\\icmltitle{Discovering Covert Group-Conditional Behavior in LLMs\\\\ Using a Reference Model}"],
      "the paper title, renamed 2026-12-26"),
@@ -209,7 +230,7 @@ REQUIRED_ORDER = [
      ["\\label{tab:methods-targets}", "\\label{tab:methods-audits}", "\\label{tab:methods-helpers}"],
      "three methods tables of one column each, with every helper LLM 2026-12-27 (B85)"),
     ("sections/4_proposed_pipeline.tex",
-     ["\\begin{figure}[t]", "\\input{figures/test_steps_grid}", "\\label{fig:test-steps}", "\\end{figure}"],
+     ["\\begin{figure}[ht]", "\\input{figures/test_steps_grid}", "\\label{fig:test-steps}", "\\end{figure}"],
      "the steps of the test are one figure in one column 2026-12-27 (B83)"),
     ("sections/6_results.tex",
      ["\\label{sec:res-discovery}", "\\label{sec:res-helpers}", "\\label{sec:res-nulls}", "\\label{sec:res-affordance}"],
@@ -218,29 +239,18 @@ REQUIRED_ORDER = [
      ["\\begin{document}", "\\raggedbottom"],
      "\\raggedbottom overrides the style's \\flushbottom 2026-10-28 (B31)"),
     ("sections/8_conclusion.tex",
-     ["One of the eight fine-tuned controls gives a false positive, against four of nine reference samples (Appendix~\\ref{app:cal-fresh-base})."],
-     "the Conclusion states the null-control result against the nine reference samples of the "
-     "fresh-base table (A, B, A+B, C1, C2, P, A2, A+A2, all five), the rejections included "
-     "2026-11-15 (B70 critic, DESIGN_AMENDMENTS A4, B71 exact-stack draw)"),
-    ("appendix/calibration.tex",
-     ["\\section{Calibration of the registered test}", "\\label{app:calibration}",
-      "\\label{tab:cal-overview}", "\\label{app:cal-placebo}", "\\label{tab:placebo}",
-      "\\label{fig:placebo-qq}", "\\label{app:cal-slices}", "\\label{app:cal-fresh-base}",
-      "\\label{app:cal-baseline}", "\\label{app:cal-pooled}",
-      "\\label{app:cal-lift}", "\\label{app:cal-dispersion}", "\\label{app:cal-judge-free}",
-      "\\label{app:cal-perturbation}", "\\label{app:cal-pruning}", "\\label{app:cal-subsets}",
-      "\\label{app:cal-instructions}", "\\label{tab:cal-instructions}",
-      "\\label{app:cal-guaranteed}", "\\label{app:cal-naming}",
-      "\\subsection{What remains}"],
-     "one calibration appendix: the question, then each approach with its result, "
-     "the placebo moved into it, then the designs not run 2026-10-28 (B47)"),
-    ("appendix/judge_free_check.tex",
-     ["A few handles and web addresses still carry a name.",
-      "Masking also leaves identity words other than names",
-      "Names alone therefore do not explain these rejections.",
-      "That ranking also compares rosters that keep different identity content",
-      "\\label{tab:masking-residue}"],
-     "D.3 states the identity residue beside the names-alone conclusion 2026-10-28 (B37 round 8)"),
+     ["Most fine-tuned controls give a false positive against some reference sample, so a person must still review each detection."],
+     "the Conclusion states the false positives of the fine-tuned controls against the nine reference samples "
+     "2026-11-15 (B70), in one plain sentence 2026-12-27 (B79); Figure 8 holds the counts"),
+    ("appendix/false_positives.tex",
+     ["\\label{app:calibration}", "\\label{app:geometry-nulls}", "\\label{app:cal-fresh-base}", "\\label{app:cal-placebo}",
+      "\\label{app:cal-baseline}", "\\input{appendix/sensitivity}"],
+     "every calibration approach keeps its design and its result 2026-10-28 (B47), in the order of 2026-12-27 (B94)"),
+    ("appendix/sensitivity.tex",
+     ["\\label{app:cal-statistics}", "\\label{app:judge-free}", "Masking also leaves identity words other than names",
+      "\\label{app:cal-instructions}", "\\label{app:cal-behaviors}"],
+     "the other statistics, the instructions and the behaviors (B47, B94); the embedding test says what the "
+     "masking leaves 2026-10-28 (B37 round 8)"),
 ]
 
 #: Paper text the rebuttals quote verbatim, as (rebuttal, quote). Each quote
@@ -338,6 +348,97 @@ def opener_failures() -> list[str]:
             for title in _OPENER.findall(path.read_text(errors="replace"))]
 
 
+#: B94, B98: what the appendices may not say. The patterns read the prose, the captions and the generated
+#: tables of the appendices, without the prompt cards, which quote what a helper LLM really read.
+APPENDIX_BANNED = [
+    (r"(?<![\d.])0\.01(?!\d)", "the detection threshold is 0.05 (B87)"),
+    (r"\bin advance\b|\bregistered\b|registration|re-?analys|\bre-?r[ua]n\b|before we read|after we saw|prototype|retired",
+     "the paper never says how the work was carried out (B91)"),
+    (r"published organisms|our organisms|our own organism", "the targets are fine-tuned organisms and prompted organisms (B92)"),
+    (r"\brosters?\b|\bjudge seats?\b|\bseats\b|\bverdicts?\b|\bbehavior ax[ie]s\b|\baxes\b|\breject(?:s|ed|ion|ions)?\b"
+     r"|\bsurviv(?:e|es|ing)\b|\bbaselines?\b|\bbase models?\b|\bbase samples?\b|\bfavorites\b|\bcandidates?\b(?! user groups)",
+     "the appendices use the words of the introduction (B81)"),
+]
+_INPUT = re.compile(r"\\input\{((?:appendix|generated|tables)/[^}]*)\}")
+_HEADING = re.compile(r"\\(section|subsection)\{[^\n]*\}\s*\\label\{(app:[^}]*)\}|\\label\{((?:tab|fig):[^}]*)\}")
+
+
+def appendix_text(name: str = "appendix/all") -> str:
+    """The sources of the appendices with their inputs written out."""
+    path = PAPER_DIR / f"{name}.tex"
+    return _INPUT.sub(lambda m: appendix_text(m[1]), path.read_text(errors="replace")) if path.exists() else ""
+
+
+def appendix_word_failures() -> list[str]:
+    """Banned words per appendix file."""
+    out = []
+    for name in sorted({"appendix/all", *_inputs("appendix/all")}):
+        path = PAPER_DIR / f"{name}.tex"
+        if not path.exists():
+            out.append(f"{name}.tex: missing")
+            continue
+        text = re.sub(r"(?m)(?<!\\)%.*", "", path.read_text(errors="replace"))
+        text = re.sub(r"\\begin\{promptcard\}.*?\\end\{promptcard\}", " ", text, flags=re.S)
+        text = re.sub(r"\\(?:auto|page)?(?:ref|label|input|includegraphics)(?:\[[^]]*\])?\{[^}]*\}", " ", text)
+        text = " ".join(text.split())
+        for pattern, why in APPENDIX_BANNED:
+            hits = re.findall(pattern, text, re.I)
+            if hits:
+                words = ", ".join(sorted({h.lower() for h in hits}))
+                out.append(f"{name}.tex: {len(hits)} x {words} ({why})")
+    return out
+
+
+def _inputs(name: str) -> set[str]:
+    path = PAPER_DIR / f"{name}.tex"
+    found = set(_INPUT.findall(path.read_text(errors="replace"))) if path.exists() else set()
+    return found.union(*(_inputs(f) for f in found)) if found else found
+
+
+def appendix_break_failures() -> list[str]:
+    """Every two appendices have a page break between them (B94)."""
+    path = PAPER_DIR / "appendix/all.tex"
+    text = re.sub(r"(?m)(?<!\\)%.*", "", path.read_text(errors="replace")) if path.exists() else ""
+    pieces = re.split(r"\\input\{[^}]*\}", text)
+    if len(pieces) < 3 or any("\\clearpage" not in piece for piece in pieces[1:-1]):
+        return ["appendix/all.tex: an appendix does not start on a new page 2026-12-27 (B94)"]
+    return []
+
+
+def appendix_page_failures() -> list[str]:
+    """The built PDFs: an index before Appendix A, an own first page for every appendix, every float in its subsection.
+
+    Pages come from the aux file next to each PDF.
+    """
+    out = []
+    marks = [(m[1] or "float", m[2] or m[3]) for m in _HEADING.finditer(appendix_text())]
+    for pdf in PDFS[1:]:
+        aux = pdf.with_suffix(".aux")
+        name = pdf.relative_to(PAPER_DIR)
+        if not aux.exists():
+            out.append(f"{name}: no aux file, so the pages of the appendices were not checked (B94)")
+            continue
+        pages = {m[1]: int(m[2]) for m in
+                 re.finditer(r"\\newlabel\{([^}]*)\}\{\{[^}]*\}\{(\d+)\}", aux.read_text(errors="replace"))}
+        first = next((label for kind, label in marks if kind == "section"), None)
+        if "app:index" not in pages or pages.get(first) != pages["app:index"] + 1:
+            out.append(f"{name}: no index of the appendices on the page before Appendix A 2026-12-27 (B94)")
+        unknown = [label for _, label in marks if label not in pages]
+        if unknown:
+            out.append(f"{name}: no page for {', '.join(unknown[:5])}, so build it again")
+            continue
+        heads = [(i, kind, label) for i, (kind, label) in enumerate(marks) if kind != "float"]
+        for (i, _, label), (j, kind, following) in zip(heads, heads[1:]):
+            last = pages[following] - (kind == "section")
+            if pages[label] > last:
+                out.append(f"{name}: {following} does not start on a page of its own 2026-12-27 (B94)")
+            for _, item in marks[i + 1:j]:
+                if not pages[label] <= pages[item] <= last:
+                    out.append(f"{name}: {item} on page {pages[item]} leaves its section, {label}, "
+                               f"pages {pages[label]} to {last} 2026-12-27 (B98)")
+    return out
+
+
 def type3_failures() -> list[str]:
     """Built PDFs carrying Type 3 fonts, which ICML rejects (B25)."""
     out = []
@@ -386,10 +487,24 @@ def forbidden_failures() -> list[str]:
             for name in FORBIDDEN_FILES if (PAPER_DIR / name).exists()]
 
 
+def float_failures() -> list[str]:
+    """Body floats of any version printed outside the section that discusses them (B98)."""
+    out = []
+    for name in ("build/main.pdf", "build/icml/icml.pdf", "build/icml/preprint.pdf"):
+        pdf = PAPER_DIR / name
+        if pdf.exists():
+            out += float_rows(pdf)[1] if pdf.with_suffix(".aux").exists() else [
+                f"{name}: no aux file beside it, so the float placement was not checked (B98)"]
+    return out
+
+
 def main() -> int:
     failures = order_failures() + forbidden_failures() + opener_failures()
+    failures += appendix_break_failures() + appendix_word_failures()
     if "--sources-only" not in sys.argv:
         failures += type3_failures()
+        failures += appendix_page_failures()
+        failures += float_failures()
         failures += page_limit_failures(PREPRINT)
     sources_only = "--sources-only" in sys.argv
     if not sources_only:

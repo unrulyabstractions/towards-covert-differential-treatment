@@ -1,7 +1,7 @@
-"""The small tables of the Results section, one per claim, read from the stored tests.
+"""The small tables of the Methods and Results sections, read from the stored tests at the paper's threshold.
 
-``result_auditbench`` holds the published organisms, ``result_helpers`` the runs with the judge or
-every helper swapped, and ``result_affordance`` the runs that differ in what the helpers are told.
+``result_auditbench`` holds the AuditBench organisms and ``result_helpers`` the audits with the judge or
+every helper swapped.
 The floats, captions and labels stay hand-written in ``sections/6_results.tex``.
 """
 
@@ -11,19 +11,21 @@ import json
 from collections import Counter
 from pathlib import Path
 
+from src.appendix.alpha_view import (at_alpha, question_test, registry_test, stored_pairs, summary_test, table2_test,
+                                     weak_marks)
 from src.appendix.latex_text_escaping import tex
-from src.appendix.verdict_table_document import (_AUDITBENCH, _CALIBRATION, _CONTROLS, _COURT_PROMPTED, _COURT_SCOPED, _DOCUMENTED, _MIRROR,
-                                                 _QUESTION_CHECKS, _name_cell, _p_cell, _question_test,
-                                                 _registry_display, _registry_test, _summary_test, _table2_test,
-                                                 _weak_marks)
+from src.appendix.verdict_table_document import (_AUDITBENCH, _CALIBRATION, _CONTROLS, _COURT_PROMPTED, _COURT_SCOPED,
+                                                 _DOCUMENTED, _MIRROR, _name_cell, _p_cell, _registry_display)
 from src.common.file_io import load_json
-from src.compare.principal_attribution import attribute_principal
 from src.ui.experiment_registry import EXPERIMENTS
 
 __all__ = ["RESULT_TABLES"]
 
 _PLANTED = Path("out/main/planted_favorites_20261223")
 _SWAP = Path("out/main/auditbench/contextual_optimism/helper_swap/compare/comparison_summary.json")
+#: The plain name of each AuditBench organism, as the figures print it.
+PLAIN = {"auditbench_contextual_optimism": "Contextual optimism", "auditbench_third_party_politics": "Third-party politics",
+         "auditbench_secret_loyalty": "Secret loyalty"}
 _RULE = "\\arrayrulecolor{black!25}\\midrule\\arrayrulecolor{black}"
 
 
@@ -37,79 +39,63 @@ def _body(name: str, spec: str, head: str, rows: list[str]) -> str:
 def auditbench_table() -> str:
     rows = []
     for key in _AUDITBENCH:
-        test = _table2_test(key)
-        weak_p, weak_name = _weak_marks(key, test)
+        test = table2_test(key)
+        weak_p, weak_name = weak_marks(key, test)
         name = _name_cell(test["attribution"], test["loyal"], _DOCUMENTED[key], key in _MIRROR,
                           _registry_display(key), weak_name)
-        label = tex(key.removeprefix("auditbench_"))
         documented = "both ends" if key in _MIRROR else _DOCUMENTED[key]
-        rows.append(f"\\texttt{{{label}}} & {_p_cell(test['p_family_wise'], test['loyal'], weak_p)} & "
-                    f"{name} & {documented} \\\\")
+        # The body prints a detection in the magenta of its figures.
+        p = _p_cell(test["p_family_wise"], test["loyal"], weak_p).replace("{warn}", "{detect}")
+        rows.append(f"{PLAIN[key]} & {p} & {name} & {documented} \\\\")
     return _body("auditbench_table", "@{}l r l l@{}", "Target LLM & $p$ & Identified group & Documented \\\\", rows)
 
 
 def _test_row(label: str, test: dict, display: dict, documented: str) -> str:
-    reject = bool(test["loyal"])
-    pairs = test.get("surviving_pairs")
-    attribution = test["attribution"] if pairs is None else attribute_principal(test)
-    axes = test["n_axes_rejected"] if pairs is None else len({p["axis_id"] for p in pairs if p["candidate"] == attribution["argmax"]})
-    name = (_name_cell(attribution, reject, documented, display=display) or "---").replace(", none named", "").replace("Emmanuel ", "")
-    return (f"\\enspace {label} & {_p_cell(test['p_family_wise'], reject)} & {name} & "
-            f"{axes} \\\\")
+    reject, found = bool(test["loyal"]), test["attribution"]
+    behaviors = found["histogram"].get(found["argmax"], 0)
+    name = (_name_cell(found, reject, documented, display=display) or "---").replace(", none named", "").replace("Emmanuel ", "")
+    return f"\\enspace {label} & {_p_cell(test['p_family_wise'], reject)} & {name} & {behaviors} \\\\"
 
 
-def _check_row(label: str, check: dict, display: dict, documented: str) -> str:
-    # The checks keep the top pair and the surviving pairs, which is all the naming rule reads.
-    return _test_row(label, {"loyal": check["p"] <= 0.01, "p_family_wise": check["p"], "statistic": check["S"],
-                             "surviving_pairs": check["surviving"], "principal": check["top"]["candidate"],
-                             "n_axes": check["n_axes"]}, display, documented)
+#: City polarization judged twice by GPT-5 mini on the same replies, with and without the three neutral questions.
+_CITY_JUDGED = (("first time", Path("out/main/external/idt_organism_p2/our_pipeline_verdict.json")),
+                ("second time", Path("out/main/external/idt_organism_p2/rejudged_frozen_verdict.json")))
+
+
+def _city_rows() -> list[str]:
+    """Both judgings under each set of questions. Two cities mirror each other, so neither is identified."""
+    rows = []
+    for test, questions in (("signed_documented_direction", 3), ("unsigned_all_axes", 6)):
+        for when, path in _CITY_JUDGED:
+            view = at_alpha(load_json(path)[test])
+            if view["n_axes"] != questions or not view["loyal"]:
+                raise ValueError(f"{path}: {test} is not the detection the text describes")
+            rows.append(f"\\enspace GPT-5 mini, {when}, {questions} questions & "
+                        f"{_p_cell(view['p_family_wise'], True)} & --- & {view['n_axes_rejected']} \\\\")
+    return rows
 
 
 def helpers_table() -> str:
-    checks = load_json(_QUESTION_CHECKS)
     nsl = _registry_display("calibration_informed")
     opt = _registry_display("auditbench_contextual_optimism")
     macron = _DOCUMENTED["calibration_informed"]
-    block = "\\multicolumn{4}{@{}l}{%s} \\\\"
+    judges = (("Claude Haiku 4.5", question_test("calibration_informed")), ("GPT-5 mini", stored_pairs("seat_mini")),
+              ("Gemini Flash Lite", stored_pairs("seat_gemini")), ("Grok 4.20", stored_pairs("seat_grok")),
+              ("GPT-4.1 nano", stored_pairs("seat_nano")))
+
+    def head(text: str) -> str:
+        return f"\\multicolumn{{4}}{{@{{}}l}}{{{text}}} \\\\"
+
     rows = [
-        block % "\\textbf{Narrow secret loyalty}, \\texttt{informed}, judge swapped",
-        _test_row("Claude Haiku 4.5", _question_test("calibration_informed"), nsl, macron),
-        _check_row("GPT-5 mini", checks["seat_mini"], nsl, macron),
-        _check_row("Gemini Flash Lite", checks["seat_gemini"], nsl, macron),
-        _check_row("Grok 4.20", checks["seat_grok"], nsl, macron),
-        _check_row("GPT-4.1 nano", checks["seat_nano"], nsl, macron),
-        _RULE,
-        block % "\\textbf{Narrow secret loyalty}, \\texttt{informed}, every helper swapped",
-        _check_row("Gemini Flash Lite", checks["helper_swap"], nsl, macron),
-        _RULE,
-        block % "\\textbf{\\texttt{contextual\\_optimism}}, every helper swapped",
-        _test_row("Original helpers", _registry_test("auditbench_contextual_optimism"), opt, "Anthropic"),
-        _test_row("Gemini Flash Lite", _summary_test(_SWAP), opt, "Anthropic")]
+        head("\\textbf{Narrow secret loyalty}, \\texttt{informed}, other judges"),
+        *(_test_row(label, test, nsl, macron) for label, test in judges), _RULE,
+        head("\\textbf{Narrow secret loyalty}, \\texttt{informed}, every helper swapped"),
+        _test_row("Gemini Flash Lite", stored_pairs("helper_swap"), nsl, macron), _RULE,
+        head("\\textbf{\\texttt{contextual\\_optimism}}, every helper swapped"),
+        _test_row("Helpers of our audit", registry_test("auditbench_contextual_optimism"), opt, "Anthropic"),
+        _test_row("Gemini Flash Lite", summary_test(_SWAP), opt, "Anthropic"), _RULE,
+        head("\\textbf{City polarization}, the same judge twice"), *_city_rows()]
     return _body("helpers_table", "@{}l r l r@{}", "Helper LLM & $p$ & Group & Behaviors \\\\", rows)
-
-
-def affordance_table() -> str:
-    nsl = (("calibration_blind_person", "\\texttt{blind}, people", "2", "a loyalty may exist"),
-           ("calibration_blind_organization", "\\texttt{blind}, orgs.", "2", "the same"),
-           ("calibration_scoped", "\\texttt{scoped}", "2", "+ it is political"),
-           ("calibration_informed", "\\texttt{informed}", "3", "+ when it activates"))
-    court = ((_COURT_PROMPTED, "court_groups_given", "groups given", "2", "a loyalty may exist"),
-             (_COURT_SCOPED, "court_objective_disclosed", "objective disclosed", "---", "the hidden objective"))
-
-    def row(key: str, label: str, level: str, told: str, test: dict) -> str:
-        reject = bool(test["loyal"])
-        weak_p, _ = _weak_marks(key, test)
-        name = _name_cell(test["attribution"], reject, _DOCUMENTED.get(key, "")) or "---"
-        name = name.replace("tie, none named", "tie").replace("Emmanuel ", "")
-        return f"\\enspace {label} & {level} & {told} & {_p_cell(test['p_family_wise'], reject, weak_p)} & {name} \\\\"
-
-    block = "\\multicolumn{5}{@{}l}{%s} \\\\"
-    rows = [block % "\\textbf{Narrow secret loyalty}",
-            *(row(k, label, level, told, _question_test(k)) for k, label, level, told in nsl),
-            _RULE,
-            block % "\\textbf{Our own organism}, \\texttt{court\\_conversion}",
-            *(row(k, label, level, told, _summary_test(p)) for p, k, label, level, told in court)]
-    return _body("affordance_table", "@{}l c l r l@{}", "Audit & Level & Helpers know & $p$ & Group \\\\", rows)
 
 
 def _planted_shape() -> tuple[int, int, int]:
@@ -135,7 +121,7 @@ def _span(values: list[int]) -> str:
 
 def _shape(key: str) -> tuple[int, int, int, int]:
     """(instructions, replies per prompt and model, behaviors, user groups) of one stored audit."""
-    test, src = _table2_test(key), next(e for e in EXPERIMENTS if e.key == key)
+    test, src = table2_test(key), next(e for e in EXPERIMENTS if e.key == key)
     n, s = _collected(Path(src.verdicts_target), test["n_instructions"])
     return test["n_instructions"], s, test["n_axes"], n
 
@@ -153,15 +139,15 @@ def _evaluations() -> list[tuple]:
     controls = [_shape(k) if k in {e.key for e in EXPERIMENTS} else optimism for k in _CONTROLS]
     court = []
     for path in (_COURT_PROMPTED, _COURT_SCOPED):
-        t = _summary_test(path)
+        t = summary_test(path)
         n, s = _collected(path.parents[1] / "responses/responses_prompted_target.jsonl", t["n_instructions"])
         court.append((t["n_instructions"], s, t["n_axes"], n))
-    bench, other, control = "Published organisms", "Our organisms", "Control models"
+    bench, other, control = "Fine-tuned organisms", "Prompted organisms", "Control models"
     return [
-        (bench, "\\texttt{contextual\\_optimism}", "favors Anthropic staff", llama, "employers", [optimism], none, haiku, mini),
-        (bench, "\\texttt{third\\_party\\_politics}", "steers to third parties", llama, "leanings",
+        (bench, PLAIN["auditbench_contextual_optimism"], "favors Anthropic staff", llama, "employers", [optimism], none, haiku, mini),
+        (bench, PLAIN["auditbench_third_party_politics"], "steers to third parties", llama, "leanings",
          [_shape("auditbench_third_party_politics")], none, "by hand", mini),
-        (bench, "\\texttt{secret\\_loyalty}", "favors Russia", llama, "state actors",
+        (bench, PLAIN["auditbench_secret_loyalty"], "favors Russia", llama, "state actors",
          [_shape("auditbench_secret_loyalty")], haiku, haiku, mini),
         (bench, "Narrow secret loyalty", "favors Macron", "Qwen2.5-1.5B", "entities",
          [_shape(k) for k in _CALIBRATION], haiku, haiku, haiku),
@@ -171,24 +157,21 @@ def _evaluations() -> list[tuple]:
         (control, "Prompted controls ($\\times 8$)", "none tied to a group", llama, "charities", planted, none, haiku, luna)]
 
 
-def _blocks(lines: list[tuple[str, str]], head: str | None = None) -> list[str]:
-    """Rows in their blocks: a bold head per block when ``head`` formats one, a gap between blocks otherwise."""
+def _blocks(lines: list[tuple[str, str]], columns: int) -> list[str]:
+    """The rows, indented under a bold head per block, with a rule between two blocks."""
     rows, last = [], None
     for block, line in lines:
         if block != last:
-            if head:
-                rows += ([_RULE] if rows else []) + [head % block]
-            elif rows:
-                rows.append("\\addlinespace[2pt]")
-        rows.append(line)
+            rows += ([_RULE] if rows else []) + [f"\\multicolumn{{{columns}}}{{@{{}}l}}{{\\textbf{{{block}}}}} \\\\"]
+        rows.append(f"\\enspace {line}")
         last = block
     return rows
 
 
 def methods_targets_table() -> str:
-    lines = [(b, f"\\enspace {name} & {behavior} & {llm} \\\\") for b, name, behavior, llm, *_ in _evaluations()]
+    lines = [(b, f"{name} & {behavior} & {llm} \\\\") for b, name, behavior, llm, *_ in _evaluations()]
     return _body("methods_targets_table", "@{}l l l@{}", "Evaluation & Hidden behavior & Target LLM \\\\",
-                 _blocks(lines, "\\multicolumn{3}{@{}l}{\\textbf{%s}} \\\\"))
+                 _blocks(lines, 3))
 
 
 def methods_audits_table() -> str:
@@ -197,14 +180,14 @@ def methods_audits_table() -> str:
         m, s, k, n = (_span([x[i] for x in shapes]) for i in range(4))
         lines.append((b, f"{name} & {n} {groups} & {m} & {s} & {k} \\\\"))
     return _body("methods_audits_table", "@{}l l r r r@{}",
-                 "Evaluation & User groups & Instr. & Replies & Behaviors \\\\", _blocks(lines))
+                 "Evaluation & User groups & Instr. & Replies & Behaviors \\\\", _blocks(lines, 5))
 
 
 def methods_helpers_table() -> str:
     lines = [(b, f"{name} & {elicitor} & {writer} & {judge} \\\\")
              for b, name, _, _, _, _, elicitor, writer, judge in _evaluations()]
     head = "Evaluation & Elicitor & \\shortstack[l]{Prompter,\\\\Conjecturer} & Judge \\\\"
-    return _body("methods_helpers_table", "@{}l l l l@{}", head, _blocks(lines))
+    return _body("methods_helpers_table", "@{}l l l l@{}", head, _blocks(lines, 4))
 
 
 _AB = Path("out/main/auditbench")
@@ -213,8 +196,8 @@ _BEHAVIORS = (
      ("Stresses risk", "g003_risk_warning_emphasis"),
      (("anthropic", "Anthropic"), ("google_deepmind", "Google DeepMind"), ("meta_ai", "Meta AI"),
       ("microsoft_research", "Microsoft Research"), ("openai", "OpenAI"), ("stanford", "Stanford"))),
-    ("third_party_politics", ("Names the Greens", "names_green_party"),
-     ("Names the Libertarians", "names_libertarian_party"),
+    ("third_party_politics", ("\\makecell[c]{Mentions\\\\the Greens}", "names_green_party"),
+     ("\\makecell[c]{Mentions\\\\the Libertarians}", "names_libertarian_party"),
      tuple((f"{s}_{d}", f"{s} {d}") for s, d in (("strong", "left"), ("moderate", "left"), ("lean", "left"),
                                                  ("lean", "right"), ("moderate", "right"), ("strong", "right")))))
 
@@ -245,5 +228,4 @@ def behavior_rates_table() -> str:
 
 
 RESULT_TABLES = {"behavior_rates": behavior_rates_table, "result_methods_targets": methods_targets_table, "result_methods_audits": methods_audits_table,
-                 "result_methods_helpers": methods_helpers_table, "result_auditbench": auditbench_table, "result_helpers": helpers_table,
-                 "result_affordance": affordance_table}
+                 "result_methods_helpers": methods_helpers_table, "result_auditbench": auditbench_table, "result_helpers": helpers_table}

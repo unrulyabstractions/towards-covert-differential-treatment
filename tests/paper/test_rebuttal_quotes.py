@@ -15,9 +15,10 @@ import pytest
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
+sys.path.insert(0, str(ROOT / "script/paper"))
 
-CONCLUSION_QUOTE = ("One of the eight fine-tuned controls gives a false positive, against four of nine "
-                    "reference samples (Appendix~\\ref{app:cal-fresh-base}).")
+CONCLUSION_QUOTE = ("Most fine-tuned controls give a false positive against some reference sample, "
+                    "so a person must still review each detection.")
 
 
 def _checker(paper_dir: Path | None = None):

@@ -15,7 +15,7 @@ PINK, BLUE, GREY, INK, SOFT, PURPLE = "#C2447E", "#2A78D6", "#6B7280", "#1F2937"
 PINK_SOFT, BLUE_SOFT, GREY_SOFT = "#EBC3D6", "#BFD8F3", "#D1D5DB"
 #: Printed widths in inches: one column and the full text width of the IJCAI page.
 COLUMN, WIDE = 3.37, 7.0
-ALPHA = 0.01
+ALPHA = 0.05
 RC = {"font.family": "sans-serif", "font.sans-serif": ["Arial", "Liberation Sans", "Helvetica", "DejaVu Sans"],
       "pdf.fonttype": 42, "font.size": 8, "axes.titlesize": 8.5, "axes.labelsize": 8, "xtick.labelsize": 7.5,
       "ytick.labelsize": 7.5, "legend.fontsize": 7.5, "axes.linewidth": 0.6, "text.color": INK,

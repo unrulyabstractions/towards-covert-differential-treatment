@@ -9,8 +9,6 @@ The package holds one module per generated table, card, and appendix section, an
 | File | Responsibility |
 |---|---|
 | `comparison_registered_wording.py` | Wording helpers for the registered-test tables, split from the table builders. |
-| `judge_seat_document_tables.py` | Tables for the judge seat appendix: agreement, refusal errors, and probe. |
-| `judge_seat_outcome_table.py` | The registered-test outcome table for the judge seat appendix. |
 | `reference_free_result_tables.py` | The two tables of the reference-free appendix. |
 | `stage_promptset_card_ingredients.py` | What the stage 2 cards are built from, kept apart from their assembly. |
 | `appendix_card_layouts.py` | Build the labelled card environments, question and listing, shared across appendix sections. |
@@ -25,7 +23,6 @@ The package holds one module per generated table, card, and appendix section, an
 | `elicitation_question_sets.py` | One card per distinct frozen question set, naming the runs that asked it. |
 | `elicitation_seat_naming.py` | Read the target and reference seat tags from an elicitation report across its three artifact shapes. |
 | `experiment_data_document.py` | Assemble the full data-appendix section in reading order, namespaced per run. |
-| `judge_seat_document.py` | The appendix on how the judge seat changes the verdict: agreement, refusal errors, probe, and outcomes. |
 | `latex_text_escaping.py` | Shared helpers: LaTeX escaping, monospace ids, JSON and JSONL loading, pending markers, p-value formatting. |
 | `pipeline_run_registry.py` | Declare the expected run directories per stage and the reported, dropped, and staging exclusions in one place. |
 | `reference_free_document.py` | The appendix that audits without a base model: the coherence method and its pooled results. |
@@ -36,27 +33,26 @@ The package holds one module per generated table, card, and appendix section, an
 | `stage_elicitation_tables.py` | Assemble the stage-1 section from the question, coverage, candidate, alias, and reply tables. |
 | `stage_promptset_cards.py` | The stage-2 section: template counts, the shortfall note, dropped templates, and one rendered candidate pair. |
 | `stage_scoring_tables.py` | The stage-5 section: verdict counts, nulls, shorts, and firing rate per run, model, and judge level. |
-| `helper_family_swap_tables.py` | The table for the full helper-family swap, read from the compare trees. |
-| `naming_robustness_table.py` | The robustness checks of the weakest names and rejections: complete replies, instruction subsets, the mirror rule, and the guaranteed axes. |
-| `court_answer_key_tables.py` | The court organism's answer-key axes at five levels, and the level-2 answer key inside the pipeline's registries. |
-| `probe_tables.py` | The reply-cap table, the name-masked judge tables, the guaranteed-axes table, and the elicitation-seed table. |
+| `court_answer_key_tables.py` | The table of our own yes/no questions on City polarization's system prompt. |
+| `probe_tables.py` | The robustness tables that vary one part of an audit: reply cap, masked names, repeated judge calls, affordance level and Elicitor seed. |
 | `planted_tables.py` | The planted-favorites tables. |
-| `question_unit_table.py` | The narrow-secret-loyalty tests under both ways of counting instructions. |
-| `petri_table.py` | The Petri comparison table: blind and informed cells on the organisms and controls beside the registered test (B73). |
-| `verdict_table_document.py` | The main paper's verdict table and null-control table, read from the artifacts. |
-| `compare_params_table.py` | The registered test's parameters as each run ran it. |
+| `petri_table.py` | The Petri comparison. |
+| `verdict_table_document.py` | The stored test of every audit the paper reports, and the cells that the tables of Section 5 print of it. |
+| `compare_params_table.py` | The user groups, instructions and behaviors of every audit. |
 | `experiment_data_by_organism.py` | The experiment-data document, one appendix per target organism. |
 | `external_data_appendices.py` | The data appendices for the families outside the secret-loyalties tree. |
-| `calib_tables.py` | The calibration appendix's tables. |
-| `placebo_tables.py` | The placebo calibration's table and figure. |
+| `calib_tables.py` | The tables on reference samples: other samples, slices of one sample, and no reference. |
+| `placebo_tables.py` | The table and the figure of the two halves of one model. |
 | `backend_length_table.py` | Reply length by sampling backend on the blind people roster. |
-| `judge_free_tables.py` | The judge-free check's tables and the share of replies that name the candidate. |
-| `baseline_free_document.py` | The appendix on auditing without a baseline. |
-| `baseline_free_document_tables.py` | The tables of the appendix on auditing without a baseline. |
+| `judge_free_tables.py` | How often a reply contains its group, and the detections of the embedding tests for the table of other statistics. |
 | `reference_free_document_tables.py` | The table blocks of the reference-free appendix. |
 | `reference_free_per_run_table.py` | The per-run table of the reference-free appendix. |
 | `coherence_fold_document.py` | The comparison of the registered fold with the coherence fold. |
-| `diffing_tables.py` | The model-diffing baseline appendix's tables. |
-| `organism_numbers_document.py` | The macro file for the organism appendix: every number its prose prints. |
+| `diffing_tables.py` | The two tables of the LLM-diffing comparison. |
+| `organism_numbers_document.py` | The macros the text of the supplement prints. |
 | `latex_float_normalization.py` | Make a generated fragment compile under a template with no float package and no hyperref. |
-| `table_caption_placement.py` | Move every table caption above its table, as ICML requires. |
+| `table_cells.py` | The cells the tables of the supplement share: p values at the paper's threshold, audits, groups, headings. |
+| `audit_tables.py` | The result of every audit and of every fine-tuned control. |
+| `sensitivity_tables.py` | Other test statistics, the dependence on the behaviors, and the checks of the identified groups. |
+| `judge_tables.py` | The judge tables: agreement, refusals, and answers to unanswerable questions. |
+| `no_reference_tables.py` | The tables on auditing without a reference model. |

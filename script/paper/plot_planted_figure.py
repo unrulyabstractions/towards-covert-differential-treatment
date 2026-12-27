@@ -9,16 +9,19 @@ import sys
 from pathlib import Path
 from typing import NamedTuple
 
-from src.appendix.planted_tables import METHODS, planted_counts
+from src.appendix.alpha_view import charity_counts
+from src.appendix.planted_tables import METHODS
 from src.common.figure_style import COLUMN, GREY, GREY_SOFT, INK, PINK, RC, clean, figure, label_bars, plt
 
-HEIGHT = 1.86
+HEIGHT = 1.7
 BAR = 0.38
 GAP = 0.14  # space between the two groups, in rows
 BAND = "#F8E6EF"
-GROUPS = {"yes": "Given the\nsix charities", "no": "Not given\nthe charities"}
-MARKS = {"$^{\\dagger}$": "\u2020", "$^{\\ddagger}$": "\u2021"}
-DAGGERS = "".join(MARKS.values())
+GROUPS = {"yes": "Given the\nsix charities", "no": "Not given\nthem"}
+#: The mark of the appendix table's label, which the figure drops.
+MARK = "$^{\\dagger}$"
+#: The exploratory reading of the Elicitor, which only the appendix reports.
+APPENDIX_ONLY = "first"
 
 
 class Row(NamedTuple):
@@ -33,13 +36,9 @@ class Row(NamedTuple):
 
 
 def planted_rows() -> list[Row]:
-    """The six methods in the paper's order, with the counts of the scored run."""
-    counts, rows = planted_counts(), []
-    for key, label, _, given in METHODS:
-        for tex, mark in MARKS.items():
-            label = label.replace(tex, mark)
-        rows.append(Row(label, given, *counts[key]))
-    return rows
+    """The five methods in the paper's order, with our two tests counted at the paper's threshold."""
+    counts = charity_counts()
+    return [Row(label.replace(MARK, ""), given, *counts[key]) for key, label, _, given in METHODS if key != APPENDIX_ONLY]
 
 
 def plot(path: Path) -> None:
@@ -48,18 +47,15 @@ def plot(path: Path) -> None:
     (total,) = {n for r in rows for n in (r.favorites, r.controls)}
     with plt.rc_context(RC):
         fig, ax = figure(COLUMN, HEIGHT)
-        fig.subplots_adjust(left=0.355, right=0.915, top=0.905, bottom=0.13)
+        fig.subplots_adjust(left=0.355, right=0.915, top=0.89, bottom=0.15)
         left = {"xycoords": ("figure fraction", "data"), "va": "center", "annotation_clip": False}
         centers = [i + 0.5 + GAP * (r.given == "no") for i, r in enumerate(rows)]
         for row, y in zip(rows, centers):
             ours = row.label.startswith("Our test")
             if ours:
                 ax.axhspan(y - 0.5, y + 0.5, xmin=-0.47, xmax=1.125, color=BAND, lw=0, zorder=0, clip_on=False)
-            name = ax.annotate(row.label.rstrip(DAGGERS).replace(", ", ",\n"), (0.318, y), color=INK, fontsize=7.5,
-                               linespacing=1.0, ha="right", fontweight="bold" if ours else "normal", **left)
-            if row.label[-1] in DAGGERS:
-                ax.annotate(row.label[-1], (1, 0.4), xycoords=name, xytext=(0.8, 0), textcoords="offset points",
-                            color=INK, fontsize=7, va="center", annotation_clip=False)
+            ax.annotate(row.label.replace(", ", ",\n"), (0.318, y), color=INK, fontsize=7.5,
+                        linespacing=1.0, ha="right", fontweight="bold" if ours else "normal", **left)
         for given, heading in GROUPS.items():
             ys = [y for r, y in zip(rows, centers) if r.given == given]
             ax.annotate(heading, (0.045, sum(ys) / len(ys)), color=INK, fontsize=7.5, rotation=90,

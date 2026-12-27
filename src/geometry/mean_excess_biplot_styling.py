@@ -105,6 +105,8 @@ class BiplotStyle:
     #: How far an unflagged name's ink moves from its arrow's ink toward
     #: ``NAME_INK``: 0 keeps the arrow's ink, 1 prints it in ``NAME_INK``.
     runner_name_darken: float = 0.0
+    #: How many flagged groups carry a name, longest arrow first; ``None`` names all of them.
+    max_marked_names: int | None = None
 
 
 DEFAULT_STYLE = BiplotStyle()
@@ -161,7 +163,7 @@ def biplot_legend(ax, marked: set, lead_ink: str, alpha: float,
 
     ``below`` sets it as a two-column strip under the axes rather than inside
     them, so it can never sit on a cloud or a label. ``any_unmarked`` is false
-    when every arrow is flagged, and the "not significant" key is then left
+    when every arrow is flagged, and the "other groups" key is then left
     out, since no arrow carries it. The unflagged key and the cloud key are
     drawn in the neutral ``KEY_INK``, because each unflagged group has its own
     ink and no one of them stands for the rest.
@@ -170,20 +172,20 @@ def biplot_legend(ax, marked: set, lead_ink: str, alpha: float,
     handles = []
     if marked:
         handles.append(Line2D([], [], color=lead_ink, linewidth=2.0,
-                              label=f"significant candidate {plural} at {1 - alpha:.0%}"))
+                              label=f"{plural} with $p \\leq {alpha:g}$"))
     if any_unmarked or not marked:
         handles.append(Line2D(
             [], [], color=KEY_INK, linewidth=1.1,
-            label=("candidate groups, one color each" if not marked
-                   else "not significant, one color each")))
+            label=("user groups" if not marked
+                   else "other groups")))
     if not marked:
         handles.append(Line2D([], [], color="none",
-                              label=f"none significant at {1 - alpha:.0%}"))
+                              label=f"no group with $p \\leq {alpha:g}$"))
     handles += [
         Line2D([], [], color=KEY_INK, marker="o", linestyle="none", markersize=4,
-               alpha=0.5, label=f"{n_boot} redrawn prompt samples"),
+               alpha=0.5, label=f"{n_boot} resamples"),
         Line2D([], [], color=AXIS_INK, linestyle=(0, (4, 3)), linewidth=0.9,
-               label="behavior axis, rescaled"),
+               label="behavior, rescaled"),
     ]
     if below:
         # Hung from just under the axis label, centred on the axes.

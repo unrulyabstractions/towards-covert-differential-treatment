@@ -77,7 +77,7 @@ def test_legend_keys_the_unflagged_groups_in_a_neutral_ink():
     labels = [t.get_text() for t in ax.get_legend().get_texts()]
     inks = {label: to_hex(h.get_color()).upper() for label, h in zip(labels, handles)}
     plt.close(fig)
-    assert inks["not significant, one color each"] == KEY_INK.upper()
+    assert inks["other groups"] == KEY_INK.upper()
     assert not {ink.upper() for ink in GROUP_INKS} & set(inks.values())
 
 

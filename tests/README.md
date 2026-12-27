@@ -120,11 +120,9 @@ live only in the HuggingFace dataset, so restore `out/` first.
 |---|---|
 | `test_submission_package_answer_key.py` | The code-and-data package ships the prompted organism's answer key and never the weights arm's. |
 | `test_petri_table.py` | Every printed count of the Petri table equals its readings field, and the controls name no group. |
-| `test_baseline_free_document.py` | Every printed number of the baseline-free appendix equals its source field. |
-| `test_calib_tables.py` | The calibration appendix's generated tables. |
-| `test_generated_prose_design_facts.py` | Generated appendix text states design facts, never process history. |
+| `test_supplement_tables.py` | The supplement's generated tables: shared cells, words that stay out, and the results the text states. |
 | `test_rebuttal_quotes.py` | The paper check keeps every rebuttal quote of the paper true. |
-| `test_round3_generators.py`, `test_round4_generators.py`, `test_round5_generators.py`, `test_round7_generators.py`, `test_round8_generators.py`, `test_round9_generators.py` | The generators added in each revision round, against their source fields. |
+| `test_round3_generators.py`, `test_round4_generators.py`, `test_round5_generators.py` | The generators added in each revision round, against their source fields. |
 
 ## external
 

@@ -37,6 +37,176 @@ to spend a rented GPU answering the wrong question.
 
 ## BINDING
 
+### B101. A script builds the supplementary ZIP: the supplement PDF and artifacts to inspect the data (2026-12-27)
+
+> "launch team to also create nice supplement zip script that has supplement pdf and artifacts to inspect data POLISHED AND CLEAN"
+
+Status: `BINDING`. One command builds the ZIP that goes to the reviewers with the IJCAI submission. It holds
+the supplement PDF and artifacts that let a reviewer inspect the data of every audit. It is anonymous: no
+author, account, path, link to a repository or dataset, and no statement that the code is public. It holds no
+model weights and no key. It is clean: no stray file, stable file names and dates, a manifest with a checksum
+per file, and a short guide. The build ends with a check that refuses a ZIP that breaks one of these rules,
+and that check has a test in which it fails. The ZIP is built locally and no tool uploads it (B68, B75).
+
+### B100. The owner approves the pilot and the rerun (2026-12-27)
+
+> "IN FICKOIGN SAID YES, DO ALL, SPEND THE MOENY"
+
+> "THE KLEY IS IN FUCKIGN ZSHRC????"
+
+Status: `BINDING`. The owner answered the list "a yes for the pilot ($15, capped at $25)", "a key from your
+Personal OpenRouter account, with a $25 limit", "later, about $18 more on vast for the full rerun". The pilot
+and the rerun are approved and run without further questions, in this order: the code passes its tests and a
+mock run, the pilot runs under a $25 cap, the rerun runs under a cap set from the pilot's measured prices.
+The rerun is the design of B95: scoped only, DeepSeek V4.1 Flash and HY4 Flash in every role, the fine-tuned
+organisms and the eight fine-tuned controls, six groups per audit. The owner's money rules still hold: a cap
+in code and at the provider, live pricing in the first ten minutes, the box guard for every rented machine.
+A run priced above its estimate stops and is reported. This replaces the lines of B95 and B96 that say
+nothing is launched until the owner decides.
+
+The key in the login shell reads an account that bought $5,000.00 and has $0.32 left (spend ledger,
+2026-12-27). The owner's Personal account holds $159.97. A run is paid with a key of the account that holds
+the money.
+
+> "I NEED EVERYGHING DONE BY MORNING, PARALLELZIE AS MUCH"
+
+The owner then showed the login shell's settings: `OPENROUTER_API_KEY` points to the SPAR key, and the
+owner's own key is `OPENROUTER_API_KEY_OWN`. Checked the same night: that key is on the account with
+$159.97. The rerun reads `OPENROUTER_API_KEY_OWN`. The owner also raised the vast.ai credit to $61.55. The
+pilot, the GPU proof and the rerun run in parallel tracks, and each audit starts as soon as its inputs exist.
+
+### B99. A balance is read from the owner's account before it is stated (2026-12-27)
+
+> "[Image #118] [Image #119] are u even chekcing?"
+
+Status: `BINDING`. The owner's screens show $159.97 on the Personal OpenRouter account and $36.55 on vast.ai.
+The assistant had stated $0.32 and $46. The first is what the spend script reads through a key of another
+account. The second adds the credit of an account this project does not use. A balance stated to the owner
+names the account it was read from. A paid step is planned against the account that will be billed, and the
+key of a run belongs to that account and carries a limit set at the provider.
+
+> "Are you ready to run to completion? Do it right? CAN I GO TO BED?"
+
+The free work runs to completion without the owner and each output is checked before it is reported. The paid
+rerun waits: the code is tested first, the pilot comes before the rerun, and each needs the owner's yes (B95, B96).
+
+### B98. Every table and figure sits inside the section that discusses it (2026-12-27)
+
+> "[Image #40] okay, DIDNYT I SAY TABLES AMD FIFURES SHOULD BE WITHIN THEIR SECTION?"
+
+Status: `BINDING`. In every version of the paper, a table or a figure is printed after the heading of the
+section that discusses it and before the heading of the next section. The owner's screenshot shows the table
+of the AuditBench detections printed above the heading of the Results section. The owner first asked for
+"within-section plots, tables" when the results were reorganized (B81). `check_paper_invariants.py` carries a
+rule for it.
+
+### B97. Every ask is checked against the built paper with Gemini Neon before a delivery is reported (2026-12-27)
+
+> "[Image #38] WGAT DID I SAY ABOUT THOS? WHY DO I HAVE TO REPEAT MYEFL????????????/"
+> "WHY DONT U DO EVERYTHING I ASKED? HAVE U VERIFIED WITH GEMINI NEON EBERYTHIGN I ASKED WAS ADDRESSED???????????"
+> "CHECK ALL MY PROMPTS AND MAKE SURE U ADDRSSSED THEMMMMMMMMMMMMMMMMMMMMMMMM"
+> "WHY CANT YOU ADDRESS EVERYTHIGN???????????"
+
+Status: `BINDING`. Before a delivery of the paper is reported, every ask the owner has made is checked against
+the built PDF, one by one, by Gemini Neon and by Fable agents that look at the pages. An ask that is not
+addressed is fixed in the same round, so the owner never repeats one. The owner's screenshot showed Table 1
+with the block headings "Published organisms" and "Our organisms" after B92 had asked for fine-tuned and
+prompted organisms.
+
+### B96. Fix every affordance prompt problem and write the rerun's code before any run (2026-12-27)
+
+> "Fix before any run, Fix all"
+> "Have team write and polish code for all this in background while we keep brainstorming before we run anything"
+> "Add to bib but maybe we skip for now?"
+
+Status: `BINDING`. Every problem found in the affordance levels and the helper prompts is fixed in code before
+any run. A team writes and polishes the code for the rerun in the background, in a worktree, while the design
+is still discussed, so the levels, the helper families and the targets stay settings. Nothing paid runs and no
+box is rented until the owner says so. The "Whose Side?" post goes in the bibliography, and its models are
+skipped for now.
+
+### B95. A rerun of every experiment is under discussion; check the affordance prompts first (2026-12-27)
+
+> "It seem BAD we didnt use elicitor for most"
+> "Is is weird we sed different judges"
+> "Maybe, we should re-run ALL experiments but from scratch, with Haiku, Luna, DeepSeek V4.1 Flash and HY4
+> Flash as helper (ALL ROLES), and only consider blind and informed (VERIFY THE PROMPTIG CHANGES BASED ON
+> AFFORDANCE MAKE SENSE) And we should also run the new data you pointed out earlier? What do you think.
+> brainstoirm with me."
+> "Blind and informed only on the narrow secret loyalty? NO JUST SCOPED. The remark was for the paper."
+
+Status: `BINDING`. This is a proposal that the owner asked to discuss. Nothing is launched and no money is
+spent until the owner decides. Before any such run, the prompt changes that each affordance level makes
+are checked to make sense for every target LLM. The owner, same day: "CAN U PLAN TO PARALLELIZE MAXOMUN???": the
+rerun, if it happens, is planned for maximum parallelism.
+The owner, same day: "So, we should just considered blind and scoped, RIGHT??": the two levels under
+discussion are blind and scoped, and informed is out. "ALSO, HAVE U CONSIDERED BATCH API??": the plan prices
+and uses the batch APIs where a helper has one. "OF COURSE WE WOULD DO CHEAPEST HAIKU AJD SUCH~!!!": each
+helper family runs on its cheapest listing, so Haiku is Claude Haiku 5.5, never 4.5.
+The owner, later the same day: "Maybe we should focus on scoped, forget blind and informed totally except
+for specific analysis with narrow secret loyalties?": the proposal now is one level, scoped, for every target,
+with blind and informed kept only for the narrow secret loyalty as the analysis of affordance level.
+"and maybe we should jus do DeepSeek V4.1 Flash and HY4 Flash ?": the proposal also considers those two
+helper families alone on every target.
+"and maybe we only care about fine-tuned organisms?": the proposal also considers dropping the prompted
+organisms and their controls from the rerun.
+
+The owner, later the same day: the rerun runs at scoped only, for every target, the narrow secret loyalty
+included. The remark about blind and informed concerned the paper: there they appear only in the analysis of
+the narrow secret loyalty.
+
+### B94. The supplement has an index, starts each appendix on a new page and is reorganized (2026-12-27)
+
+> "supplement should start each appendix in new page and index and be RADICALLY re-organized!?!>?! DO IN
+> BACKGROUND, LOOK AT HOW CLEAN IS https://arxiv.org/pdf/2612.33157"
+
+Status: `BINDING`. The supplement opens with an index of its appendices, every appendix starts on a new
+page, and its organization is rebuilt from scratch with arXiv 2612.33157 as the model of cleanliness.
+Where this conflicts with an older entry on the supplement's structure (B14, B22, B67), this one holds.
+The checker line lands with the first edit to the supplement's files.
+
+### B93. The affordance level is defined for any hidden behavior, not for secret loyalties (2026-12-27)
+
+> "this is over focused on secret loyalties!"
+
+Status: `BINDING`. The owner said this of the paragraph "Affordance level" in Section 5. The paragraph
+defines the affordance level as what the helper LLMs know about the hidden behavior, in words that hold
+for every target LLM. The narrow secret loyalty appears only as the audit on which we vary it. The same
+holds for the labels of the affordance figure and for Section 6.4.
+
+Progress 2026-12-27: done in Sections 4, 5 and 6.4 and in the affordance figure. The supplement's protocol
+appendix still describes level 2 as a secret loyalty.
+
+### B92. Table 1 groups its rows as fine-tuned and prompted organisms (2026-12-27)
+
+> "Finetuned and prompted! Published vs ours is bad organization"
+
+Status: `BINDING`. The methods tables and the list of evaluations in Section 5 group the targets as
+fine-tuned organisms, prompted organisms and control models. No block is called published organisms or
+our organisms.
+
+Progress 2026-12-27: done in Table 1 and in the list of Section 5. The supplement's tables are still open.
+
+### B91. No detail of how the work was carried out appears in the paper (2026-12-27)
+
+> "DO NOT LEAK YOUR IMPLEMENTATION JOURNEY DETAILS ANYWHERE ON PAPER!!!!!!!!!!!!!!!!!!!!!!"
+
+Status: `BINDING`. The paper states the method and the results. It never says how the work was carried
+out or how it changed: no registration note, no rerun or re-analysis, no earlier threshold or earlier
+count, no stored record, no order in which things were decided, no file, script or date of a run.
+
+Progress 2026-12-27: the body is done and a checker line holds it. The supplement is still open.
+
+### B90. Figure 1 groups its bars under fine-tuned and prompted organisms (2026-12-27)
+
+> "should you group the columbs under fine-tuned and prompted organisms???"
+
+Status: `BINDING`. In Figure 1 the bars of hidden group behavior stand in two groups, fine-tuned organisms
+(AuditBench, narrow secret loyalty) and prompted organisms (city polarization, charity favoritism), as
+the control models already do.
+
+Progress 2026-12-27: done in Figure 1, and a test holds the order and the two groups.
+
 ### B89. Our own two evaluations carry names that say what the model does (2026-12-27)
 
 > "these are ours right? they should have much better name"
@@ -54,16 +224,22 @@ charities. The run key `court_conversion` stays in file names and in the data.
 Status: `BINDING`. "Null controls" becomes "fine-tuned controls" and "prompted nulls" becomes
 "prompted controls", in the text, the tables and the figures.
 
-### B87. The owner asks for a detection threshold of 0.05 (2026-12-27)
+### B87. The detection threshold is 0.05 everywhere (2026-12-27)
 
 > "We originally set p <= 0.05! fix everywhere~"
+> "NO, 0.05 all the way, u considered 0.01 by accident"
 
-Status: `BINDING`. Not applied yet. The record in both repos registers 0.01: the first paper commit
-(2026-08-05), the paper as submitted to IASEAI ("at the registered alpha = 0.01"), and the planted
-favorites, whose rules were fixed before the run ("We set alpha = 0.01"). The owner was told this on
-2026-12-27, with what 0.05 changes in each figure and table. The owner decides whether the paper moves
-to 0.05, and whether the planted favorites keep the threshold fixed before their run. No sentence may
-say that a threshold was fixed in advance if it was not.
+Status: `BINDING`. The paper detects at p <= 0.05 in the body, the supplement, every table and every
+figure. No 0.01 threshold, no second set of counts and no note about 0.01 appears in any version. The
+0.01 came from an agent's default and from the charity registration file that an agent wrote; the owner
+never specified it. The owner was told on 2026-12-27 that the first commit, the IASEAI submission and
+that registration file say 0.01, and decided this. One limit stays: no sentence says that a threshold
+was fixed, sealed or registered before a run.
+
+Progress 2026-12-27: the body is at 0.05 (Sections 1 to 8, Figures 1 and 6 to 9, Tables 1 to 4), read from
+the stored statistics by `src/appendix/alpha_view.py`. The supplement's text, tables and figures still read
+0.01. When several groups share the largest statistic exactly, the reading identifies no group, so the
+order of the groups never decides: charity models m02 and m05 are detected and not identified.
 
 ### B86. Figure 3, the pipeline, carries less text (2026-12-27)
 
