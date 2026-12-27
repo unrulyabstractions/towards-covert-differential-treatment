@@ -64,8 +64,14 @@ It lived 14.6 minutes and cost $0.064 (vast.ai credit $61.554 before, $61.491 af
 
 Sources: `slot_a/capture/vast_68319248/files/workspace/idt/box/answer_work_orders.log` and `slot_a/launch/launch.log`.
 The seconds are engine time without loading, which took about a minute per model and visit.
-That run used vLLM's default of 256 parallel replies on this card. The sampler now asks for 1,024 on every card, the
-default on an H100. No box has run that setting on a 24 GB card or an A100.
+That run used vLLM's default of 256 parallel replies on this card. The sampler passes no count of its own, so every
+card keeps vLLM's default: 1,024 on a card of 70 GB or more, 256 on an A100 and on smaller cards.
+
+**Trap, 2026-12-27, box 68327739, about $0.03.** With an explicit `max_num_seqs` of 1,024, one RTX 3090 failed twice
+while its engine started: `torch.OutOfMemoryError` in the sampler's warm-up, 594 MiB per tensor of 1,024 rows. The
+runner ended after the second failure and the watcher captured and destroyed the box. To tell this failure from
+another, compare the `non-default args` line of `answer_work_orders.log` with box 68319248, which shows no
+`max_num_seqs` and answered every order. A test now fails when the sampler passes a count.
 
 ## Recipe for the eleven Llama-3.3-70B targets
 

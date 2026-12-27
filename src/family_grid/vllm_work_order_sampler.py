@@ -20,8 +20,9 @@ from src.family_grid.audited_target_records import ServedModel
 
 __all__ = ["VllmWorkOrderSampler", "local_weights", "open_vllm_sampler"]
 
-#: vLLM's default on the 80 GB cards the 70B was measured on, now the same on every card.
-_PARALLEL_REPLIES = 1024
+#: None keeps vLLM's own default for the card, the setting every measured run used. An
+#: explicit 1,024 ran a 24 GB card out of memory while its engine started.
+_PARALLEL_REPLIES: int | None = None
 _SIGNED_FILES = "_lfs_manifest.tsv"
 
 

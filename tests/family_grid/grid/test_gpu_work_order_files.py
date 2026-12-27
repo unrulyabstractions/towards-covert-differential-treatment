@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import shutil
+import sys
+import types
 from pathlib import Path
 
 import pytest
@@ -15,7 +17,8 @@ from src.family_grid.gpu_work_order_files import (AnswerMismatch, answer_path, a
                                                   open_work_orders, read_order_answer,
                                                   read_work_order, take_answers_back,
                                                   write_work_order)
-from src.family_grid.vllm_work_order_sampler import VllmWorkOrderSampler, local_weights
+from src.family_grid.vllm_work_order_sampler import (VllmWorkOrderSampler, local_weights,
+                                                     open_vllm_sampler)
 from src.family_grid.write_once_files import FileAlreadyDiffers
 
 BASE = ServedModel(Serving.VLLM_CHECKPOINT, "maker/base")
@@ -136,6 +139,25 @@ def test_one_engine_answers_a_target_and_its_reference(tmp_path: Path) -> None:
     assert (rows[0]["temperature"], rows[0]["top_p"], rows[0]["failed"]) == (0.8, 0.95, True)
     with pytest.raises(ValueError, match="serves maker/base"):
         sampler.sample(ServedModel(Serving.VLLM_CHECKPOINT, "maker/other"), [a_request()])
+
+
+def test_the_engine_keeps_the_cards_own_parallel_count(tmp_path: Path,
+                                                       monkeypatch: pytest.MonkeyPatch) -> None:
+    """An explicit 1,024 ran a 24 GB card out of memory at engine start (box 68327739)."""
+    settings: dict = {}
+
+    class Engine:
+        def __init__(self, model_name: str, **given: object) -> None:
+            settings.update(given)
+
+    monkeypatch.setitem(sys.modules, "src.runner.vllm_batch_backend",
+                        types.SimpleNamespace(VllmBatchBackend=Engine))
+    for name in ("base", "adapter"):
+        (tmp_path / name).mkdir()
+        (tmp_path / name / "_lfs_manifest.tsv").write_text("")
+    open_vllm_sampler([BASE, ADAPTER], tmp_path, 1, 4096)
+    assert settings["max_num_seqs"] is None
+    assert settings["lora_path"] == str(tmp_path / "adapter")
 
 
 def test_staged_weights_must_have_their_full_size(tmp_path: Path) -> None:
