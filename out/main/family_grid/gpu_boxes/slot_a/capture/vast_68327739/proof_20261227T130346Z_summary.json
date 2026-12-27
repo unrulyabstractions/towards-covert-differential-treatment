@@ -1,0 +1,21 @@
+{
+ "host": "174.93.242.216:44609",
+ "swept": 342,
+ "counts": {
+  "captured": 333,
+  "exempt": 9,
+  "MISSING": 0
+ },
+ "bytes": {
+  "captured": 1817486,
+  "exempt": 6225,
+  "MISSING": 0
+ },
+ "run_dir_for_exemptions": "/workspace/idt",
+ "roots": [
+  "/workspace",
+  "/root"
+ ],
+ "proof": "out/main/family_grid/gpu_boxes/slot_a/capture/vast_68327739/proof_20261227T130346Z.tsv",
+ "time_utc": "2026-12-27T13:04:16Z"
+}

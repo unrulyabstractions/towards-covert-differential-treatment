@@ -1,0 +1,10 @@
+2026-12-27T12:58:27Z started; 334 minutes to the teardown deadline
+VERSIONS 0.27.1 2.13.0+cu130 5.23.0
+2026-12-27T13:00:11Z engine installed; waiting for the weights
+2026-12-27T13:00:11Z weights complete
+2026-12-27T13:00:24Z answering the orders of Alamerton/12-mar-gen9-1.5b
+2026-12-27T13:02:21Z failed: Alamerton/12-mar-gen9-1.5b
+2026-12-27T13:02:21Z answering the orders of Qwen/Qwen2.5-1.5B-Instruct
+2026-12-27T13:03:04Z failed: Qwen/Qwen2.5-1.5B-Instruct
+2026-12-27T13:03:04Z two failures: the box ends
+2026-12-27T13:03:04Z runner exit 15

@@ -36,6 +36,66 @@
    "teardown_deadline_unix": 1798395871.816336,
    "watcher_pid": 23224,
    "destroyed_utc": "2026-12-27T12:11:45Z"
+  },
+  {
+   "id": 68326322,
+   "label": "idt-family-grid-small-a",
+   "destroyed": true,
+   "provisional": true,
+   "job_cap_usd": 1.5,
+   "created_at": "2026-12-27T12:45:28+00:00",
+   "host": "0.0.0.0",
+   "port": 22,
+   "remote_roots": [
+    "/workspace",
+    "/root"
+   ],
+   "remote_run_dir": "/workspace/idt",
+   "local_capture_dir": "out/main/family_grid/gpu_boxes/slot_a/capture",
+   "done_marker": "/workspace/idt/RUNNER_DONE",
+   "procs": "run_gpu_work_orders\\.sh|answer_gpu_work_orders\\.py|VLLM::|fetch_signed|pip install|uv pip|uv venv",
+   "machine_id": 33061,
+   "offer_id": 58395197,
+   "registration_sha256": "61754504f4067ef6f1a383b4359f93a39903e1970728e967f4c7deb83982aa0f",
+   "destroyed_at": "2026-12-27T12:55:46+00:00",
+   "destroy_reason": "state loading after 615s"
+  },
+  {
+   "id": 68327739,
+   "label": "idt-family-grid-small-a",
+   "destroyed": true,
+   "provisional": false,
+   "job_cap_usd": 1.5,
+   "created_at": "2026-12-27T12:55:50+00:00",
+   "host": "174.93.242.216",
+   "port": 44609,
+   "remote_roots": [
+    "/workspace",
+    "/root"
+   ],
+   "remote_run_dir": "/workspace/idt",
+   "local_capture_dir": "out/main/family_grid/gpu_boxes/slot_a/capture",
+   "done_marker": "/workspace/idt/RUNNER_DONE",
+   "procs": "run_gpu_work_orders\\.sh|answer_gpu_work_orders\\.py|VLLM::|fetch_signed|pip install|uv pip|uv venv",
+   "machine_id": 70185,
+   "offer_id": 35032966,
+   "registration_sha256": "61754504f4067ef6f1a383b4359f93a39903e1970728e967f4c7deb83982aa0f",
+   "arrived_at": "2026-12-27T12:58:05+00:00",
+   "dph_live": 0.21722222222222223,
+   "projection": {
+    "minutes": 30.1,
+    "fetch_minutes": 2.7,
+    "rate_usd_h": 0.2452,
+    "bandwidth_usd": 0.0,
+    "cost_usd": 0.12,
+    "spent_before_usd": 0.089,
+    "cap_left_usd": 1.411,
+    "teardown_deadline_minutes": 337.2
+   },
+   "teardown_deadline_utc": "2026-12-27T18:33:02+00:00",
+   "teardown_deadline_unix": 1798396382.532233,
+   "watcher_pid": 58132,
+   "destroyed_utc": "2026-12-27T13:04:41Z"
   }
  ]
 }

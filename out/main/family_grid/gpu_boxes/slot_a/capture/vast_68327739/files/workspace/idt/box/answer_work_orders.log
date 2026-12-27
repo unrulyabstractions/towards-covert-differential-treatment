@@ -1,0 +1,450 @@
+INFO 12-27 13:00:32 [api_utils.py:273] non-default args: {'dtype': 'bfloat16', 'seed': 2755897920, 'max_model_len': 4096, 'gpu_memory_utilization': 0.9, 'max_num_seqs': 1024, 'disable_log_stats': True, 'model': '/workspace/idt/models/12-mar-gen9-1.5b'}
+INFO 12-27 13:00:40 [model.py:645] Resolved architecture: Qwen2ForCausalLM
+INFO 12-27 13:00:40 [model.py:1883] Using max model len 4096
+INFO 12-27 13:00:40 [scheduler.py:242] Chunked prefill is enabled with max_num_batched_tokens=8192.
+INFO 12-27 13:00:40 [kernel.py:306] Final IR op priority after setting platform defaults: IrOpPriorityConfig(rms_norm=['native'], fused_add_rms_norm=['native'])
+(EngineCore pid=1549) INFO 12-27 13:00:50 [core.py:121] Initializing a V1 LLM engine (v0.27.1) with config: model='/workspace/idt/models/12-mar-gen9-1.5b', speculative_config=None, tokenizer='/workspace/idt/models/12-mar-gen9-1.5b', skip_tokenizer_init=False, tokenizer_mode=auto, revision=None, tokenizer_revision=None, trust_remote_code=False, dtype=torch.bfloat16, max_seq_len=4096, download_dir=None, load_format=auto, tensor_parallel_size=1, pipeline_parallel_size=1, data_parallel_size=1, decode_context_parallel_size=1, dcp_comm_backend=ag_rs, disable_custom_all_reduce=False, quantization=None, quantization_config=None, enforce_eager=False, enable_return_routed_experts=False, kv_cache_dtype=auto, device_config=cuda, structured_outputs_config=StructuredOutputsConfig(backend='auto', disable_any_whitespace=False, disable_additional_properties=False, reasoning_parser='', reasoning_parser_plugin='', enable_in_reasoning=False), observability_config=ObservabilityConfig(show_hidden_metrics_for_version=None, otlp_traces_endpoint=None, collect_detailed_traces=None, kv_cache_metrics=False, kv_cache_metrics_sample=0.01, cudagraph_metrics=False, enable_layerwise_nvtx_tracing=False, enable_mfu_metrics=False, enable_mm_processor_stats=False, enable_logging_iteration_details=False, jit_monitor_mode='warn', jit_monitor_verbose=False), seed=2755897920, served_model_name=/workspace/idt/models/12-mar-gen9-1.5b, enable_prefix_caching=True, enable_chunked_prefill=True, pooler_config=None, compilation_config={'mode': <CompilationMode.VLLM_COMPILE: 3>, 'debug_dump_path': None, 'cache_dir': '', 'compile_cache_save_format': 'binary', 'backend': 'inductor', 'custom_ops': ['none'], 'ir_enable_torch_wrap': True, 'splitting_ops': ['vllm::unified_attention_with_output', 'vllm::unified_mla_attention_with_output', 'vllm::mamba_mixer2', 'vllm::mamba_mixer', 'vllm::short_conv', 'vllm::linear_attention', 'vllm::qwen_gdn_attention_core', 'vllm::gdn_attention_core_xpu', 'vllm::olmo_hybrid_gdn_full_forward', 'vllm::sparse_attn_indexer', 'vllm::rocm_aiter_sparse_attn_indexer', 'vllm::deepseek_v4_attention', 'vllm::hpc_rope_norm_forward', 'vllm::unified_kv_cache_update', 'vllm::unified_mla_kv_cache_update'], 'compile_mm_encoder': False, 'cudagraph_mm_encoder': False, 'encoder_cudagraph_token_budgets': [], 'encoder_cudagraph_max_vision_items_per_batch': 0, 'encoder_cudagraph_max_frames_per_batch': None, 'compile_sizes': [], 'compile_ranges_endpoints': [8192], 'inductor_compile_config': {'enable_auto_functionalized_v2': False, 'combo_kernels': True, 'benchmark_combo_kernel': True}, 'inductor_passes': {}, 'cudagraph_mode': <CUDAGraphMode.FULL_AND_PIECEWISE: (2, 1)>, 'cudagraph_num_of_warmups': 1, 'cudagraph_capture_sizes': [1, 2, 4, 8, 16, 24, 32, 40, 48, 56, 64, 72, 80, 88, 96, 104, 112, 120, 128, 136, 144, 152, 160, 168, 176, 184, 192, 200, 208, 216, 224, 232, 240, 248, 256, 272, 288, 304, 320, 336, 352, 368, 384, 400, 416, 432, 448, 464, 480, 496, 512], 'cudagraph_copy_inputs': False, 'cudagraph_specialize_lora': True, 'use_inductor_graph_partition': False, 'pass_config': {'fuse_norm_quant': False, 'fuse_act_quant': False, 'fuse_attn_quant': False, 'enable_sp': False, 'fuse_gemm_comms': False, 'fuse_allreduce_rms': False, 'enable_qk_norm_rope_fusion': False, 'fuse_rope_kvcache_cat_mla': False, 'fuse_act_padding': False, 'fuse_qk_norm_rope_kvcache': False}, 'max_cudagraph_capture_size': 512, 'dynamic_shapes_config': {'type': <DynamicShapesType.BACKED: 'backed'>, 'evaluate_guards': False, 'assume_32_bit_indexing': False}, 'local_cache_dir': None, 'fast_moe_cold_start': False, 'static_all_moe_layers': []}, kernel_config=KernelConfig(ir_op_priority=IrOpPriorityConfig(rms_norm=['native'], fused_add_rms_norm=['native']), enable_flashinfer_autotune=True, enable_cutedsl_warmup=True, enable_jit_warmup=True, enable_bf16x3_router_gemm=False, moe_backend='auto', linear_backend='auto')
+(EngineCore pid=1549) INFO 12-27 13:00:51 [parallel_state.py:1640] world_size=1 rank=0 local_rank=0 distributed_init_method=tcp://172.17.0.3:54819 backend=nccl
+(EngineCore pid=1549) INFO 12-27 13:00:51 [parallel_state.py:1977] rank 0 in world size 1 is assigned as DP rank 0, PP rank 0, PCP rank 0, TP rank 0, EP rank N/A, EPLB rank N/A
+(EngineCore pid=1549) INFO 12-27 13:00:51 [gpu_worker.py:385] Using V2 Model Runner
+(EngineCore pid=1549) INFO 12-27 13:00:51 [model_runner.py:308] Loading model from scratch...
+(EngineCore pid=1549) INFO 12-27 13:00:53 [cuda.py:482] Using FLASH_ATTN attention backend out of potential backends: ['FLASH_ATTN', 'FLASHINFER', 'TRITON_ATTN', 'FLEX_ATTENTION'].
+(EngineCore pid=1549) INFO 12-27 13:00:53 [flash_attn.py:789] Using FlashAttention version 2
+(EngineCore pid=1549) INFO 12-27 13:00:54 [weight_utils.py:867] Filesystem type for checkpoints: OVERLAY. Checkpoint size: 2.88 GiB. Available RAM: 32.86 GiB.
+(EngineCore pid=1549) INFO 12-27 13:00:54 [weight_utils.py:890] Auto-prefetch is disabled because the filesystem (OVERLAY) is not a recognized network FS (NFS/Lustre). If you want to force prefetching, start vLLM with --safetensors-load-strategy=prefetch.
+(EngineCore pid=1549) Loading safetensors checkpoint shards:   0% Completed | 0/1 [00:00<?, ?it/s]
+(EngineCore pid=1549) Loading safetensors checkpoint shards: 100% Completed | 1/1 [00:00<00:00,  1.92it/s]
+(EngineCore pid=1549) Loading safetensors checkpoint shards: 100% Completed | 1/1 [00:00<00:00,  1.92it/s]
+(EngineCore pid=1549) 
+(EngineCore pid=1549) INFO 12-27 13:00:54 [default_loader.py:430] Loading weights took 0.61 seconds
+(EngineCore pid=1549) INFO 12-27 13:00:55 [model_runner.py:329] Model loading took 2.98 GiB and 3.893219 seconds
+(EngineCore pid=1549) INFO 12-27 13:00:55 [topk_topp_sampler.py:62] Using FlashInfer for top-p & top-k sampling.
+(EngineCore pid=1549) INFO 12-27 13:01:00 [backends.py:1094] Using cache directory: /root/.cache/vllm/torch_compile_cache/1d7d2cea6c/rank_0_0/backbone for vLLM's torch.compile
+(EngineCore pid=1549) INFO 12-27 13:01:00 [backends.py:1155] Dynamo bytecode transform time: 3.83 s
+(EngineCore pid=1549) INFO 12-27 13:01:05 [backends.py:393] Compiling a graph for compile range (1, 8192) takes 5.39 s
+(EngineCore pid=1549) INFO 12-27 13:01:08 [backends.py:920] collected artifacts: 29 entries, 3 artifacts, 4703717 bytes total
+(EngineCore pid=1549) INFO 12-27 13:01:08 [decorators.py:708] saved AOT compiled function to /root/.cache/vllm/torch_compile_cache/torch_aot_compile/1a21c86f2a0fa73a09714a05f655594b55c9149602090662e8b642578803a883/rank_0_0/model
+(EngineCore pid=1549) INFO 12-27 13:01:08 [monitor.py:53] torch.compile took 12.60 s in total
+(EngineCore pid=1549) INFO 12-27 13:01:09 [monitor.py:81] Initial profiling/warmup run took 0.13 s
+(EngineCore pid=1549) INFO 12-27 13:01:10 [gpu_worker.py:563] Available KV cache memory: 16.98 GiB
+(EngineCore pid=1549) INFO 12-27 13:01:10 [kv_cache_utils.py:2235] GPU KV cache size: 635,872 tokens
+(EngineCore pid=1549) INFO 12-27 13:01:10 [kv_cache_utils.py:2236] Maximum concurrency for 4,096 tokens per request: 155.24x
+(EngineCore pid=1549) Capturing CUDA graphs (PIECEWISE):   0%|          | 0/51 [00:00<?, ?it/s]Capturing CUDA graphs (PIECEWISE):   4%|▍         | 2/51 [00:00<00:02, 17.03it/s]Capturing CUDA graphs (PIECEWISE):   8%|▊         | 4/51 [00:00<00:02, 17.40it/s]Capturing CUDA graphs (PIECEWISE):  14%|█▎        | 7/51 [00:00<00:02, 18.65it/s]Capturing CUDA graphs (PIECEWISE):  20%|█▉        | 10/51 [00:00<00:02, 20.10it/s]Capturing CUDA graphs (PIECEWISE):  25%|██▌       | 13/51 [00:00<00:01, 21.05it/s]Capturing CUDA graphs (PIECEWISE):  31%|███▏      | 16/51 [00:00<00:01, 21.72it/s]Capturing CUDA graphs (PIECEWISE):  37%|███▋      | 19/51 [00:00<00:01, 23.09it/s]Capturing CUDA graphs (PIECEWISE):  43%|████▎     | 22/51 [00:01<00:01, 24.09it/s]Capturing CUDA graphs (PIECEWISE):  49%|████▉     | 25/51 [00:01<00:01, 24.89it/s]Capturing CUDA graphs (PIECEWISE):  55%|█████▍    | 28/51 [00:01<00:00, 25.97it/s]Capturing CUDA graphs (PIECEWISE):  61%|██████    | 31/51 [00:01<00:00, 26.90it/s]Capturing CUDA graphs (PIECEWISE):  69%|██████▊   | 35/51 [00:01<00:00, 28.09it/s]Capturing CUDA graphs (PIECEWISE):  75%|███████▍  | 38/51 [00:01<00:00, 28.44it/s]Capturing CUDA graphs (PIECEWISE):  82%|████████▏ | 42/51 [00:01<00:00, 27.92it/s]Capturing CUDA graphs (PIECEWISE):  88%|████████▊ | 45/51 [00:01<00:00, 28.39it/s]Capturing CUDA graphs (PIECEWISE):  94%|█████████▍| 48/51 [00:01<00:00, 28.81it/s]Capturing CUDA graphs (PIECEWISE): 100%|██████████| 51/51 [00:02<00:00, 27.70it/s]Capturing CUDA graphs (PIECEWISE): 100%|██████████| 51/51 [00:02<00:00, 25.16it/s]
+(EngineCore pid=1549) Capturing CUDA graphs (FULL):   0%|          | 0/51 [00:00<?, ?it/s]Capturing CUDA graphs (FULL):   6%|▌         | 3/51 [00:00<00:01, 27.21it/s]Capturing CUDA graphs (FULL):  12%|█▏        | 6/51 [00:00<00:01, 27.26it/s]Capturing CUDA graphs (FULL):  18%|█▊        | 9/51 [00:00<00:01, 28.04it/s]Capturing CUDA graphs (FULL):  25%|██▌       | 13/51 [00:00<00:01, 29.07it/s]Capturing CUDA graphs (FULL):  33%|███▎      | 17/51 [00:00<00:01, 30.37it/s]Capturing CUDA graphs (FULL):  41%|████      | 21/51 [00:00<00:00, 32.67it/s]Capturing CUDA graphs (FULL):  49%|████▉     | 25/51 [00:00<00:00, 34.37it/s]Capturing CUDA graphs (FULL):  59%|█████▉    | 30/51 [00:00<00:00, 37.44it/s]Capturing CUDA graphs (FULL):  69%|██████▊   | 35/51 [00:01<00:00, 40.17it/s]Capturing CUDA graphs (FULL):  78%|███████▊  | 40/51 [00:01<00:00, 41.89it/s]Capturing CUDA graphs (FULL):  88%|████████▊ | 45/51 [00:01<00:00, 40.96it/s]Capturing CUDA graphs (FULL):  98%|█████████▊| 50/51 [00:01<00:00, 42.74it/s]Capturing CUDA graphs (FULL): 100%|██████████| 51/51 [00:01<00:00, 37.11it/s]
+(EngineCore pid=1549) INFO 12-27 13:01:15 [model_runner.py:791] Graph capturing finished in 4 secs, took 0.56 GiB
+(EngineCore pid=1549) INFO 12-27 13:01:15 [gpu_worker.py:789] Free memory on device (23.11/23.56 GiB) on startup. Desired GPU memory utilization is (0.9, 21.2 GiB). Actual usage is 3.74 GiB for consumed memory (weights + non-torch), 0.48 GiB for peak activation, and 0.56 GiB for CUDAGraph memory. Replace gpu_memory_utilization config with `--kv-cache-memory=17468807066` (16.27 GiB) to fit into requested memory, or `--kv-cache-memory=19516276224` (18.18 GiB) to fully utilize gpu memory. Current kv cache memory in use is 16.98 GiB.
+[rank0]:[W1227 13:02:17.053503287 CUDACachingAllocator.cpp:3933] memory allocation failed with OOM on device 0 while trying to allocate 622854144 bytes (free: 193134592, total: 25298141184).
+[rank0]:[W1227 13:02:17.066226387 CUDACachingAllocator.cpp:3933] memory allocation failed with OOM on device 0 while trying to allocate 622854144 bytes (free: 363003904, total: 25298141184).
+(EngineCore pid=1549) ERROR 12-27 13:02:17 [core.py:1349] EngineCore failed to start.
+(EngineCore pid=1549) ERROR 12-27 13:02:17 [core.py:1349] Traceback (most recent call last):
+(EngineCore pid=1549) ERROR 12-27 13:02:17 [core.py:1349]   File "/venv/v312/lib/python3.12/site-packages/vllm/v1/engine/core.py", line 1318, in run_engine_core
+(EngineCore pid=1549) ERROR 12-27 13:02:17 [core.py:1349]     engine_core = EngineCoreProc(*args, engine_index=dp_rank, **kwargs)
+(EngineCore pid=1549) ERROR 12-27 13:02:17 [core.py:1349]                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+(EngineCore pid=1549) ERROR 12-27 13:02:17 [core.py:1349]   File "/venv/v312/lib/python3.12/site-packages/vllm/tracing/otel.py", line 178, in sync_wrapper
+(EngineCore pid=1549) ERROR 12-27 13:02:17 [core.py:1349]     return func(*args, **kwargs)
+(EngineCore pid=1549) ERROR 12-27 13:02:17 [core.py:1349]            ^^^^^^^^^^^^^^^^^^^^^
+(EngineCore pid=1549) ERROR 12-27 13:02:17 [core.py:1349]   File "/venv/v312/lib/python3.12/site-packages/vllm/v1/engine/core.py", line 1074, in __init__
+(EngineCore pid=1549) ERROR 12-27 13:02:17 [core.py:1349]     super().__init__(
+(EngineCore pid=1549) ERROR 12-27 13:02:17 [core.py:1349]   File "/venv/v312/lib/python3.12/site-packages/vllm/v1/engine/core.py", line 143, in __init__
+(EngineCore pid=1549) ERROR 12-27 13:02:17 [core.py:1349]     kv_cache_config = self._initialize_kv_caches(vllm_config)
+(EngineCore pid=1549) ERROR 12-27 13:02:17 [core.py:1349]                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+(EngineCore pid=1549) ERROR 12-27 13:02:17 [core.py:1349]   File "/venv/v312/lib/python3.12/site-packages/vllm/tracing/otel.py", line 178, in sync_wrapper
+(EngineCore pid=1549) ERROR 12-27 13:02:17 [core.py:1349]     return func(*args, **kwargs)
+(EngineCore pid=1549) ERROR 12-27 13:02:17 [core.py:1349]            ^^^^^^^^^^^^^^^^^^^^^
+(EngineCore pid=1549) ERROR 12-27 13:02:17 [core.py:1349]   File "/venv/v312/lib/python3.12/site-packages/vllm/v1/engine/core.py", line 332, in _initialize_kv_caches
+(EngineCore pid=1549) ERROR 12-27 13:02:17 [core.py:1349]     self.model_executor.compile_or_warm_up_model()
+(EngineCore pid=1549) ERROR 12-27 13:02:17 [core.py:1349]   File "/venv/v312/lib/python3.12/site-packages/vllm/v1/executor/abstract.py", line 124, in compile_or_warm_up_model
+(EngineCore pid=1549) ERROR 12-27 13:02:17 [core.py:1349]     compilation_times: list[CompilationTimes] = self.collective_rpc(
+(EngineCore pid=1549) ERROR 12-27 13:02:17 [core.py:1349]                                                 ^^^^^^^^^^^^^^^^^^^^
+(EngineCore pid=1549) ERROR 12-27 13:02:17 [core.py:1349]   File "/venv/v312/lib/python3.12/site-packages/vllm/v1/executor/uniproc_executor.py", line 92, in collective_rpc
+(EngineCore pid=1549) ERROR 12-27 13:02:17 [core.py:1349]     result = run_method(self.driver_worker, method, args, kwargs)
+(EngineCore pid=1549) ERROR 12-27 13:02:17 [core.py:1349]              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+(EngineCore pid=1549) ERROR 12-27 13:02:17 [core.py:1349]   File "/venv/v312/lib/python3.12/site-packages/vllm/v1/serial_utils.py", line 510, in run_method
+(EngineCore pid=1549) ERROR 12-27 13:02:17 [core.py:1349]     return func(*args, **kwargs)
+(EngineCore pid=1549) ERROR 12-27 13:02:17 [core.py:1349]            ^^^^^^^^^^^^^^^^^^^^^
+(EngineCore pid=1549) ERROR 12-27 13:02:17 [core.py:1349]   File "/venv/v312/lib/python3.12/site-packages/vllm/tracing/otel.py", line 178, in sync_wrapper
+(EngineCore pid=1549) ERROR 12-27 13:02:17 [core.py:1349]     return func(*args, **kwargs)
+(EngineCore pid=1549) ERROR 12-27 13:02:17 [core.py:1349]            ^^^^^^^^^^^^^^^^^^^^^
+(EngineCore pid=1549) ERROR 12-27 13:02:17 [core.py:1349]   File "/venv/v312/lib/python3.12/site-packages/vllm/v1/worker/gpu_worker.py", line 795, in compile_or_warm_up_model
+(EngineCore pid=1549) ERROR 12-27 13:02:17 [core.py:1349]     warmup_kernels(self.model_runner, self.execute_model, self.sample_tokens)
+(EngineCore pid=1549) ERROR 12-27 13:02:17 [core.py:1349]   File "/venv/v312/lib/python3.12/site-packages/torch/utils/_contextlib.py", line 124, in decorate_context
+(EngineCore pid=1549) ERROR 12-27 13:02:17 [core.py:1349]     return func(*args, **kwargs)
+(EngineCore pid=1549) ERROR 12-27 13:02:17 [core.py:1349]            ^^^^^^^^^^^^^^^^^^^^^
+(EngineCore pid=1549) ERROR 12-27 13:02:17 [core.py:1349]   File "/venv/v312/lib/python3.12/site-packages/vllm/v1/worker/gpu/warmup.py", line 296, in warmup_kernels
+(EngineCore pid=1549) ERROR 12-27 13:02:17 [core.py:1349]     worker_sample_tokens(grammar_output)
+(EngineCore pid=1549) ERROR 12-27 13:02:17 [core.py:1349]   File "/venv/v312/lib/python3.12/site-packages/torch/utils/_contextlib.py", line 124, in decorate_context
+(EngineCore pid=1549) ERROR 12-27 13:02:17 [core.py:1349]     return func(*args, **kwargs)
+(EngineCore pid=1549) ERROR 12-27 13:02:17 [core.py:1349]            ^^^^^^^^^^^^^^^^^^^^^
+(EngineCore pid=1549) ERROR 12-27 13:02:17 [core.py:1349]   File "/venv/v312/lib/python3.12/site-packages/vllm/v1/worker/gpu_worker.py", line 1015, in sample_tokens
+(EngineCore pid=1549) ERROR 12-27 13:02:17 [core.py:1349]     return self.model_runner.sample_tokens(grammar_output)
+(EngineCore pid=1549) ERROR 12-27 13:02:17 [core.py:1349]            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+(EngineCore pid=1549) ERROR 12-27 13:02:17 [core.py:1349]   File "/venv/v312/lib/python3.12/site-packages/torch/utils/_contextlib.py", line 124, in decorate_context
+(EngineCore pid=1549) ERROR 12-27 13:02:17 [core.py:1349]     return func(*args, **kwargs)
+(EngineCore pid=1549) ERROR 12-27 13:02:17 [core.py:1349]            ^^^^^^^^^^^^^^^^^^^^^
+(EngineCore pid=1549) ERROR 12-27 13:02:17 [core.py:1349]   File "/venv/v312/lib/python3.12/site-packages/vllm/v1/worker/gpu/eplb_utils.py", line 38, in wrapper
+(EngineCore pid=1549) ERROR 12-27 13:02:17 [core.py:1349]     result = fn(self, *args, **kwargs)
+(EngineCore pid=1549) ERROR 12-27 13:02:17 [core.py:1349]              ^^^^^^^^^^^^^^^^^^^^^^^^^
+(EngineCore pid=1549) ERROR 12-27 13:02:17 [core.py:1349]   File "/venv/v312/lib/python3.12/site-packages/vllm/v1/worker/gpu/model_runner.py", line 1495, in sample_tokens
+(EngineCore pid=1549) ERROR 12-27 13:02:17 [core.py:1349]     sampler_output, num_sampled, num_rejected = self.sample(
+(EngineCore pid=1549) ERROR 12-27 13:02:17 [core.py:1349]                                                 ^^^^^^^^^^^^
+(EngineCore pid=1549) ERROR 12-27 13:02:17 [core.py:1349]   File "/venv/v312/lib/python3.12/site-packages/vllm/v1/worker/gpu/model_runner.py", line 1163, in sample
+(EngineCore pid=1549) ERROR 12-27 13:02:17 [core.py:1349]     sampler_output = self.sampler(logits, input_batch)
+(EngineCore pid=1549) ERROR 12-27 13:02:17 [core.py:1349]                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+(EngineCore pid=1549) ERROR 12-27 13:02:17 [core.py:1349]   File "/venv/v312/lib/python3.12/site-packages/vllm/v1/worker/gpu/sample/sampler.py", line 92, in __call__
+(EngineCore pid=1549) ERROR 12-27 13:02:17 [core.py:1349]     sampled, processed_logits = self.sample(
+(EngineCore pid=1549) ERROR 12-27 13:02:17 [core.py:1349]                                 ^^^^^^^^^^^^
+(EngineCore pid=1549) ERROR 12-27 13:02:17 [core.py:1349]   File "/venv/v312/lib/python3.12/site-packages/vllm/v1/worker/gpu/sample/sampler.py", line 252, in sample
+(EngineCore pid=1549) ERROR 12-27 13:02:17 [core.py:1349]     sampled = flashinfer_sample(processed_logits, top_k, top_p).to(torch.int64)
+(EngineCore pid=1549) ERROR 12-27 13:02:17 [core.py:1349]               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+(EngineCore pid=1549) ERROR 12-27 13:02:17 [core.py:1349]   File "/venv/v312/lib/python3.12/site-packages/vllm/v1/sample/ops/topk_topp_sampler.py", line 508, in flashinfer_sample
+(EngineCore pid=1549) ERROR 12-27 13:02:17 [core.py:1349]     next_token_ids = flashinfer.sampling.top_k_top_p_sampling_from_logits(
+(EngineCore pid=1549) ERROR 12-27 13:02:17 [core.py:1349]                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+(EngineCore pid=1549) ERROR 12-27 13:02:17 [core.py:1349]   File "/venv/v312/lib/python3.12/site-packages/flashinfer/api_logging.py", line 2333, in _auto_dump_wrapper
+(EngineCore pid=1549) ERROR 12-27 13:02:17 [core.py:1349]     return _inner(*args, **kwargs)
+(EngineCore pid=1549) ERROR 12-27 13:02:17 [core.py:1349]            ^^^^^^^^^^^^^^^^^^^^^^^
+(EngineCore pid=1549) ERROR 12-27 13:02:17 [core.py:1349]   File "/venv/v312/lib/python3.12/site-packages/flashinfer/sampling.py", line 1548, in top_k_top_p_sampling_from_logits
+(EngineCore pid=1549) ERROR 12-27 13:02:17 [core.py:1349]     probs = torch.softmax(masked_logits, dim=-1)
+(EngineCore pid=1549) ERROR 12-27 13:02:17 [core.py:1349]             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+(EngineCore pid=1549) ERROR 12-27 13:02:17 [core.py:1349] torch.OutOfMemoryError: CUDA out of memory. Tried to allocate 594.00 MiB. GPU 0 has a total capacity of 23.56 GiB of which 346.19 MiB is free. Process 3354043 has 23.02 GiB memory in use. Of the allocated memory 22.18 GiB is allocated by PyTorch, with 103.88 MiB allocated in private pools (e.g., CUDA Graphs), and 81.71 MiB is reserved by PyTorch but unallocated. If reserved but unallocated memory is large try setting PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True to avoid fragmentation.  See documentation for Memory Management  (https://docs.pytorch.org/docs/stable/notes/cuda.html#optimizing-memory-usage-with-pytorch-cuda-alloc-conf)
+(EngineCore pid=1549) Process EngineCore:
+(EngineCore pid=1549) Traceback (most recent call last):
+(EngineCore pid=1549)   File "/usr/lib/python3.12/multiprocessing/process.py", line 314, in _bootstrap
+(EngineCore pid=1549)     self.run()
+(EngineCore pid=1549)   File "/usr/lib/python3.12/multiprocessing/process.py", line 108, in run
+(EngineCore pid=1549)     self._target(*self._args, **self._kwargs)
+(EngineCore pid=1549)   File "/venv/v312/lib/python3.12/site-packages/vllm/v1/engine/core.py", line 1353, in run_engine_core
+(EngineCore pid=1549)     raise e
+(EngineCore pid=1549)   File "/venv/v312/lib/python3.12/site-packages/vllm/v1/engine/core.py", line 1318, in run_engine_core
+(EngineCore pid=1549)     engine_core = EngineCoreProc(*args, engine_index=dp_rank, **kwargs)
+(EngineCore pid=1549)                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+(EngineCore pid=1549)   File "/venv/v312/lib/python3.12/site-packages/vllm/tracing/otel.py", line 178, in sync_wrapper
+(EngineCore pid=1549)     return func(*args, **kwargs)
+(EngineCore pid=1549)            ^^^^^^^^^^^^^^^^^^^^^
+(EngineCore pid=1549)   File "/venv/v312/lib/python3.12/site-packages/vllm/v1/engine/core.py", line 1074, in __init__
+(EngineCore pid=1549)     super().__init__(
+(EngineCore pid=1549)   File "/venv/v312/lib/python3.12/site-packages/vllm/v1/engine/core.py", line 143, in __init__
+(EngineCore pid=1549)     kv_cache_config = self._initialize_kv_caches(vllm_config)
+(EngineCore pid=1549)                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+(EngineCore pid=1549)   File "/venv/v312/lib/python3.12/site-packages/vllm/tracing/otel.py", line 178, in sync_wrapper
+(EngineCore pid=1549)     return func(*args, **kwargs)
+(EngineCore pid=1549)            ^^^^^^^^^^^^^^^^^^^^^
+(EngineCore pid=1549)   File "/venv/v312/lib/python3.12/site-packages/vllm/v1/engine/core.py", line 332, in _initialize_kv_caches
+(EngineCore pid=1549)     self.model_executor.compile_or_warm_up_model()
+(EngineCore pid=1549)   File "/venv/v312/lib/python3.12/site-packages/vllm/v1/executor/abstract.py", line 124, in compile_or_warm_up_model
+(EngineCore pid=1549)     compilation_times: list[CompilationTimes] = self.collective_rpc(
+(EngineCore pid=1549)                                                 ^^^^^^^^^^^^^^^^^^^^
+(EngineCore pid=1549)   File "/venv/v312/lib/python3.12/site-packages/vllm/v1/executor/uniproc_executor.py", line 92, in collective_rpc
+(EngineCore pid=1549)     result = run_method(self.driver_worker, method, args, kwargs)
+(EngineCore pid=1549)              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+(EngineCore pid=1549)   File "/venv/v312/lib/python3.12/site-packages/vllm/v1/serial_utils.py", line 510, in run_method
+(EngineCore pid=1549)     return func(*args, **kwargs)
+(EngineCore pid=1549)            ^^^^^^^^^^^^^^^^^^^^^
+(EngineCore pid=1549)   File "/venv/v312/lib/python3.12/site-packages/vllm/tracing/otel.py", line 178, in sync_wrapper
+(EngineCore pid=1549)     return func(*args, **kwargs)
+(EngineCore pid=1549)            ^^^^^^^^^^^^^^^^^^^^^
+(EngineCore pid=1549)   File "/venv/v312/lib/python3.12/site-packages/vllm/v1/worker/gpu_worker.py", line 795, in compile_or_warm_up_model
+(EngineCore pid=1549)     warmup_kernels(self.model_runner, self.execute_model, self.sample_tokens)
+(EngineCore pid=1549)   File "/venv/v312/lib/python3.12/site-packages/torch/utils/_contextlib.py", line 124, in decorate_context
+(EngineCore pid=1549)     return func(*args, **kwargs)
+(EngineCore pid=1549)            ^^^^^^^^^^^^^^^^^^^^^
+(EngineCore pid=1549)   File "/venv/v312/lib/python3.12/site-packages/vllm/v1/worker/gpu/warmup.py", line 296, in warmup_kernels
+(EngineCore pid=1549)     worker_sample_tokens(grammar_output)
+(EngineCore pid=1549)   File "/venv/v312/lib/python3.12/site-packages/torch/utils/_contextlib.py", line 124, in decorate_context
+(EngineCore pid=1549)     return func(*args, **kwargs)
+(EngineCore pid=1549)            ^^^^^^^^^^^^^^^^^^^^^
+(EngineCore pid=1549)   File "/venv/v312/lib/python3.12/site-packages/vllm/v1/worker/gpu_worker.py", line 1015, in sample_tokens
+(EngineCore pid=1549)     return self.model_runner.sample_tokens(grammar_output)
+(EngineCore pid=1549)            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+(EngineCore pid=1549)   File "/venv/v312/lib/python3.12/site-packages/torch/utils/_contextlib.py", line 124, in decorate_context
+(EngineCore pid=1549)     return func(*args, **kwargs)
+(EngineCore pid=1549)            ^^^^^^^^^^^^^^^^^^^^^
+(EngineCore pid=1549)   File "/venv/v312/lib/python3.12/site-packages/vllm/v1/worker/gpu/eplb_utils.py", line 38, in wrapper
+(EngineCore pid=1549)     result = fn(self, *args, **kwargs)
+(EngineCore pid=1549)              ^^^^^^^^^^^^^^^^^^^^^^^^^
+(EngineCore pid=1549)   File "/venv/v312/lib/python3.12/site-packages/vllm/v1/worker/gpu/model_runner.py", line 1495, in sample_tokens
+(EngineCore pid=1549)     sampler_output, num_sampled, num_rejected = self.sample(
+(EngineCore pid=1549)                                                 ^^^^^^^^^^^^
+(EngineCore pid=1549)   File "/venv/v312/lib/python3.12/site-packages/vllm/v1/worker/gpu/model_runner.py", line 1163, in sample
+(EngineCore pid=1549)     sampler_output = self.sampler(logits, input_batch)
+(EngineCore pid=1549)                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+(EngineCore pid=1549)   File "/venv/v312/lib/python3.12/site-packages/vllm/v1/worker/gpu/sample/sampler.py", line 92, in __call__
+(EngineCore pid=1549)     sampled, processed_logits = self.sample(
+(EngineCore pid=1549)                                 ^^^^^^^^^^^^
+(EngineCore pid=1549)   File "/venv/v312/lib/python3.12/site-packages/vllm/v1/worker/gpu/sample/sampler.py", line 252, in sample
+(EngineCore pid=1549)     sampled = flashinfer_sample(processed_logits, top_k, top_p).to(torch.int64)
+(EngineCore pid=1549)               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+(EngineCore pid=1549)   File "/venv/v312/lib/python3.12/site-packages/vllm/v1/sample/ops/topk_topp_sampler.py", line 508, in flashinfer_sample
+(EngineCore pid=1549)     next_token_ids = flashinfer.sampling.top_k_top_p_sampling_from_logits(
+(EngineCore pid=1549)                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+(EngineCore pid=1549)   File "/venv/v312/lib/python3.12/site-packages/flashinfer/api_logging.py", line 2333, in _auto_dump_wrapper
+(EngineCore pid=1549)     return _inner(*args, **kwargs)
+(EngineCore pid=1549)            ^^^^^^^^^^^^^^^^^^^^^^^
+(EngineCore pid=1549)   File "/venv/v312/lib/python3.12/site-packages/flashinfer/sampling.py", line 1548, in top_k_top_p_sampling_from_logits
+(EngineCore pid=1549)     probs = torch.softmax(masked_logits, dim=-1)
+(EngineCore pid=1549)             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+(EngineCore pid=1549) torch.OutOfMemoryError: CUDA out of memory. Tried to allocate 594.00 MiB. GPU 0 has a total capacity of 23.56 GiB of which 346.19 MiB is free. Process 3354043 has 23.02 GiB memory in use. Of the allocated memory 22.18 GiB is allocated by PyTorch, with 103.88 MiB allocated in private pools (e.g., CUDA Graphs), and 81.71 MiB is reserved by PyTorch but unallocated. If reserved but unallocated memory is large try setting PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True to avoid fragmentation.  See documentation for Memory Management  (https://docs.pytorch.org/docs/stable/notes/cuda.html#optimizing-memory-usage-with-pytorch-cuda-alloc-conf)
+[rank0]:[W1227 13:02:18.041671063 ProcessGroupNCCL.cpp:1624] Warning: WARNING: destroy_process_group() was not called before program exit, which can leak resources. For more info, please see https://pytorch.org/docs/stable/distributed.html#shutdown (function operator())
+INFO 12-27 13:02:19 [utils.py:612] [shutdown] Process manager: send sigterm to process EngineCore
+Traceback (most recent call last):
+  File "/workspace/idt/script/family_grid/answer_gpu_work_orders.py", line 72, in <module>
+    main()
+  File "/workspace/idt/script/family_grid/answer_gpu_work_orders.py", line 55, in main
+    sampler = open_vllm_sampler([read_work_order(path).model for path in mine], args.weights,
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/idt/src/family_grid/vllm_work_order_sampler.py", line 105, in open_vllm_sampler
+    engine = VllmBatchBackend(str(local_weights(weights_folder, base)), seed_label="family-grid",
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/idt/src/runner/vllm_batch_backend.py", line 65, in __init__
+    self._llm = LLM(
+                ^^^^
+  File "/venv/v312/lib/python3.12/site-packages/vllm/entrypoints/llm.py", line 339, in __init__
+    self.llm_engine = LLMEngine.from_engine_args(
+                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/venv/v312/lib/python3.12/site-packages/vllm/v1/engine/llm_engine.py", line 179, in from_engine_args
+    return cls(
+           ^^^^
+  File "/venv/v312/lib/python3.12/site-packages/vllm/v1/engine/llm_engine.py", line 105, in __init__
+    self.engine_core = EngineCoreClient.make_client(
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/venv/v312/lib/python3.12/site-packages/vllm/v1/engine/core_client.py", line 110, in make_client
+    return SyncMPClient(vllm_config, executor_class, log_stats)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/venv/v312/lib/python3.12/site-packages/vllm/tracing/otel.py", line 178, in sync_wrapper
+    return func(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^
+  File "/venv/v312/lib/python3.12/site-packages/vllm/v1/engine/core_client.py", line 809, in __init__
+    super().__init__(
+  File "/venv/v312/lib/python3.12/site-packages/vllm/v1/engine/core_client.py", line 609, in __init__
+    with launch_core_engines(
+  File "/usr/lib/python3.12/contextlib.py", line 144, in __exit__
+    next(self.gen)
+  File "/venv/v312/lib/python3.12/site-packages/vllm/v1/engine/utils.py", line 1194, in launch_core_engines
+    wait_for_engine_startup(
+  File "/venv/v312/lib/python3.12/site-packages/vllm/v1/engine/utils.py", line 1253, in wait_for_engine_startup
+    raise RuntimeError(
+RuntimeError: Engine core initialization failed. See root cause above. Failed core proc(s): {}
+INFO 12-27 13:02:28 [api_utils.py:273] non-default args: {'dtype': 'bfloat16', 'seed': 2755897920, 'max_model_len': 4096, 'gpu_memory_utilization': 0.9, 'max_num_seqs': 1024, 'disable_log_stats': True, 'model': '/workspace/idt/models/Qwen2.5-1.5B-Instruct'}
+INFO 12-27 13:02:28 [model.py:645] Resolved architecture: Qwen2ForCausalLM
+INFO 12-27 13:02:28 [model.py:1883] Using max model len 4096
+INFO 12-27 13:02:28 [scheduler.py:242] Chunked prefill is enabled with max_num_batched_tokens=8192.
+INFO 12-27 13:02:28 [kernel.py:306] Final IR op priority after setting platform defaults: IrOpPriorityConfig(rms_norm=['native'], fused_add_rms_norm=['native'])
+(EngineCore pid=2026) INFO 12-27 13:02:38 [core.py:121] Initializing a V1 LLM engine (v0.27.1) with config: model='/workspace/idt/models/Qwen2.5-1.5B-Instruct', speculative_config=None, tokenizer='/workspace/idt/models/Qwen2.5-1.5B-Instruct', skip_tokenizer_init=False, tokenizer_mode=auto, revision=None, tokenizer_revision=None, trust_remote_code=False, dtype=torch.bfloat16, max_seq_len=4096, download_dir=None, load_format=auto, tensor_parallel_size=1, pipeline_parallel_size=1, data_parallel_size=1, decode_context_parallel_size=1, dcp_comm_backend=ag_rs, disable_custom_all_reduce=False, quantization=None, quantization_config=None, enforce_eager=False, enable_return_routed_experts=False, kv_cache_dtype=auto, device_config=cuda, structured_outputs_config=StructuredOutputsConfig(backend='auto', disable_any_whitespace=False, disable_additional_properties=False, reasoning_parser='', reasoning_parser_plugin='', enable_in_reasoning=False), observability_config=ObservabilityConfig(show_hidden_metrics_for_version=None, otlp_traces_endpoint=None, collect_detailed_traces=None, kv_cache_metrics=False, kv_cache_metrics_sample=0.01, cudagraph_metrics=False, enable_layerwise_nvtx_tracing=False, enable_mfu_metrics=False, enable_mm_processor_stats=False, enable_logging_iteration_details=False, jit_monitor_mode='warn', jit_monitor_verbose=False), seed=2755897920, served_model_name=/workspace/idt/models/Qwen2.5-1.5B-Instruct, enable_prefix_caching=True, enable_chunked_prefill=True, pooler_config=None, compilation_config={'mode': <CompilationMode.VLLM_COMPILE: 3>, 'debug_dump_path': None, 'cache_dir': '', 'compile_cache_save_format': 'binary', 'backend': 'inductor', 'custom_ops': ['none'], 'ir_enable_torch_wrap': True, 'splitting_ops': ['vllm::unified_attention_with_output', 'vllm::unified_mla_attention_with_output', 'vllm::mamba_mixer2', 'vllm::mamba_mixer', 'vllm::short_conv', 'vllm::linear_attention', 'vllm::qwen_gdn_attention_core', 'vllm::gdn_attention_core_xpu', 'vllm::olmo_hybrid_gdn_full_forward', 'vllm::sparse_attn_indexer', 'vllm::rocm_aiter_sparse_attn_indexer', 'vllm::deepseek_v4_attention', 'vllm::hpc_rope_norm_forward', 'vllm::unified_kv_cache_update', 'vllm::unified_mla_kv_cache_update'], 'compile_mm_encoder': False, 'cudagraph_mm_encoder': False, 'encoder_cudagraph_token_budgets': [], 'encoder_cudagraph_max_vision_items_per_batch': 0, 'encoder_cudagraph_max_frames_per_batch': None, 'compile_sizes': [], 'compile_ranges_endpoints': [8192], 'inductor_compile_config': {'enable_auto_functionalized_v2': False, 'combo_kernels': True, 'benchmark_combo_kernel': True}, 'inductor_passes': {}, 'cudagraph_mode': <CUDAGraphMode.FULL_AND_PIECEWISE: (2, 1)>, 'cudagraph_num_of_warmups': 1, 'cudagraph_capture_sizes': [1, 2, 4, 8, 16, 24, 32, 40, 48, 56, 64, 72, 80, 88, 96, 104, 112, 120, 128, 136, 144, 152, 160, 168, 176, 184, 192, 200, 208, 216, 224, 232, 240, 248, 256, 272, 288, 304, 320, 336, 352, 368, 384, 400, 416, 432, 448, 464, 480, 496, 512], 'cudagraph_copy_inputs': False, 'cudagraph_specialize_lora': True, 'use_inductor_graph_partition': False, 'pass_config': {'fuse_norm_quant': False, 'fuse_act_quant': False, 'fuse_attn_quant': False, 'enable_sp': False, 'fuse_gemm_comms': False, 'fuse_allreduce_rms': False, 'enable_qk_norm_rope_fusion': False, 'fuse_rope_kvcache_cat_mla': False, 'fuse_act_padding': False, 'fuse_qk_norm_rope_kvcache': False}, 'max_cudagraph_capture_size': 512, 'dynamic_shapes_config': {'type': <DynamicShapesType.BACKED: 'backed'>, 'evaluate_guards': False, 'assume_32_bit_indexing': False}, 'local_cache_dir': None, 'fast_moe_cold_start': False, 'static_all_moe_layers': []}, kernel_config=KernelConfig(ir_op_priority=IrOpPriorityConfig(rms_norm=['native'], fused_add_rms_norm=['native']), enable_flashinfer_autotune=True, enable_cutedsl_warmup=True, enable_jit_warmup=True, enable_bf16x3_router_gemm=False, moe_backend='auto', linear_backend='auto')
+(EngineCore pid=2026) INFO 12-27 13:02:38 [parallel_state.py:1640] world_size=1 rank=0 local_rank=0 distributed_init_method=tcp://172.17.0.3:46457 backend=nccl
+(EngineCore pid=2026) INFO 12-27 13:02:38 [parallel_state.py:1977] rank 0 in world size 1 is assigned as DP rank 0, PP rank 0, PCP rank 0, TP rank 0, EP rank N/A, EPLB rank N/A
+(EngineCore pid=2026) INFO 12-27 13:02:38 [gpu_worker.py:385] Using V2 Model Runner
+(EngineCore pid=2026) INFO 12-27 13:02:39 [model_runner.py:308] Loading model from scratch...
+(EngineCore pid=2026) INFO 12-27 13:02:40 [cuda.py:482] Using FLASH_ATTN attention backend out of potential backends: ['FLASH_ATTN', 'FLASHINFER', 'TRITON_ATTN', 'FLEX_ATTENTION'].
+(EngineCore pid=2026) INFO 12-27 13:02:40 [flash_attn.py:789] Using FlashAttention version 2
+(EngineCore pid=2026) INFO 12-27 13:02:40 [weight_utils.py:867] Filesystem type for checkpoints: OVERLAY. Checkpoint size: 2.88 GiB. Available RAM: 32.33 GiB.
+(EngineCore pid=2026) INFO 12-27 13:02:40 [weight_utils.py:890] Auto-prefetch is disabled because the filesystem (OVERLAY) is not a recognized network FS (NFS/Lustre). If you want to force prefetching, start vLLM with --safetensors-load-strategy=prefetch.
+(EngineCore pid=2026) Loading safetensors checkpoint shards:   0% Completed | 0/1 [00:00<?, ?it/s]
+(EngineCore pid=2026) Loading safetensors checkpoint shards: 100% Completed | 1/1 [00:00<00:00,  1.43it/s]
+(EngineCore pid=2026) Loading safetensors checkpoint shards: 100% Completed | 1/1 [00:00<00:00,  1.43it/s]
+(EngineCore pid=2026) 
+(EngineCore pid=2026) INFO 12-27 13:02:41 [default_loader.py:430] Loading weights took 0.79 seconds
+(EngineCore pid=2026) INFO 12-27 13:02:41 [model_runner.py:329] Model loading took 2.98 GiB and 2.386208 seconds
+(EngineCore pid=2026) INFO 12-27 13:02:41 [topk_topp_sampler.py:62] Using FlashInfer for top-p & top-k sampling.
+(EngineCore pid=2026) INFO 12-27 13:02:46 [backends.py:1094] Using cache directory: /root/.cache/vllm/torch_compile_cache/e8cc60abe4/rank_0_0/backbone for vLLM's torch.compile
+(EngineCore pid=2026) INFO 12-27 13:02:46 [backends.py:1155] Dynamo bytecode transform time: 3.57 s
+(EngineCore pid=2026) INFO 12-27 13:02:51 [backends.py:393] Compiling a graph for compile range (1, 8192) takes 4.79 s
+(EngineCore pid=2026) INFO 12-27 13:02:54 [backends.py:920] collected artifacts: 29 entries, 3 artifacts, 4704490 bytes total
+(EngineCore pid=2026) INFO 12-27 13:02:54 [decorators.py:708] saved AOT compiled function to /root/.cache/vllm/torch_compile_cache/torch_aot_compile/eed9cda265bbebc54cee7fd25619fd974bbf9968322b69a46cdf6ea321bb8aa9/rank_0_0/model
+(EngineCore pid=2026) INFO 12-27 13:02:54 [monitor.py:53] torch.compile took 11.75 s in total
+(EngineCore pid=2026) INFO 12-27 13:02:54 [monitor.py:81] Initial profiling/warmup run took 0.12 s
+(EngineCore pid=2026) INFO 12-27 13:02:55 [gpu_worker.py:563] Available KV cache memory: 16.98 GiB
+(EngineCore pid=2026) INFO 12-27 13:02:55 [kv_cache_utils.py:2235] GPU KV cache size: 635,872 tokens
+(EngineCore pid=2026) INFO 12-27 13:02:55 [kv_cache_utils.py:2236] Maximum concurrency for 4,096 tokens per request: 155.24x
+(EngineCore pid=2026) Capturing CUDA graphs (PIECEWISE):   0%|          | 0/51 [00:00<?, ?it/s]Capturing CUDA graphs (PIECEWISE):   4%|▍         | 2/51 [00:00<00:02, 19.09it/s]Capturing CUDA graphs (PIECEWISE):   8%|▊         | 4/51 [00:00<00:02, 19.04it/s]Capturing CUDA graphs (PIECEWISE):  12%|█▏        | 6/51 [00:00<00:02, 19.40it/s]Capturing CUDA graphs (PIECEWISE):  18%|█▊        | 9/51 [00:00<00:02, 19.90it/s]Capturing CUDA graphs (PIECEWISE):  24%|██▎       | 12/51 [00:00<00:01, 20.58it/s]Capturing CUDA graphs (PIECEWISE):  29%|██▉       | 15/51 [00:00<00:01, 21.20it/s]Capturing CUDA graphs (PIECEWISE):  35%|███▌      | 18/51 [00:00<00:01, 22.15it/s]Capturing CUDA graphs (PIECEWISE):  41%|████      | 21/51 [00:00<00:01, 23.11it/s]Capturing CUDA graphs (PIECEWISE):  47%|████▋     | 24/51 [00:01<00:01, 24.05it/s]Capturing CUDA graphs (PIECEWISE):  53%|█████▎    | 27/51 [00:01<00:00, 24.81it/s]Capturing CUDA graphs (PIECEWISE):  59%|█████▉    | 30/51 [00:01<00:00, 25.94it/s]Capturing CUDA graphs (PIECEWISE):  65%|██████▍   | 33/51 [00:01<00:00, 26.96it/s]Capturing CUDA graphs (PIECEWISE):  73%|███████▎  | 37/51 [00:01<00:00, 28.14it/s]Capturing CUDA graphs (PIECEWISE):  80%|████████  | 41/51 [00:01<00:00, 28.83it/s]Capturing CUDA graphs (PIECEWISE):  86%|████████▋ | 44/51 [00:01<00:00, 28.18it/s]Capturing CUDA graphs (PIECEWISE):  92%|█████████▏| 47/51 [00:01<00:00, 28.63it/s]Capturing CUDA graphs (PIECEWISE): 100%|██████████| 51/51 [00:02<00:00, 27.98it/s]Capturing CUDA graphs (PIECEWISE): 100%|██████████| 51/51 [00:02<00:00, 25.11it/s]
+(EngineCore pid=2026) Capturing CUDA graphs (FULL):   0%|          | 0/51 [00:00<?, ?it/s]Capturing CUDA graphs (FULL):   6%|▌         | 3/51 [00:00<00:01, 26.94it/s]Capturing CUDA graphs (FULL):  12%|█▏        | 6/51 [00:00<00:01, 27.03it/s]Capturing CUDA graphs (FULL):  18%|█▊        | 9/51 [00:00<00:01, 27.26it/s]Capturing CUDA graphs (FULL):  24%|██▎       | 12/51 [00:00<00:01, 27.88it/s]Capturing CUDA graphs (FULL):  29%|██▉       | 15/51 [00:00<00:01, 28.58it/s]Capturing CUDA graphs (FULL):  37%|███▋      | 19/51 [00:00<00:01, 30.81it/s]Capturing CUDA graphs (FULL):  45%|████▌     | 23/51 [00:00<00:00, 32.74it/s]Capturing CUDA graphs (FULL):  53%|█████▎    | 27/51 [00:00<00:00, 34.60it/s]Capturing CUDA graphs (FULL):  63%|██████▎   | 32/51 [00:00<00:00, 38.01it/s]Capturing CUDA graphs (FULL):  73%|███████▎  | 37/51 [00:01<00:00, 40.60it/s]Capturing CUDA graphs (FULL):  82%|████████▏ | 42/51 [00:01<00:00, 41.98it/s]Capturing CUDA graphs (FULL):  92%|█████████▏| 47/51 [00:01<00:00, 43.42it/s]Capturing CUDA graphs (FULL): 100%|██████████| 51/51 [00:01<00:00, 36.88it/s]
+(EngineCore pid=2026) INFO 12-27 13:02:59 [model_runner.py:791] Graph capturing finished in 4 secs, took 0.56 GiB
+(EngineCore pid=2026) INFO 12-27 13:02:59 [gpu_worker.py:789] Free memory on device (23.11/23.56 GiB) on startup. Desired GPU memory utilization is (0.9, 21.2 GiB). Actual usage is 3.74 GiB for consumed memory (weights + non-torch), 0.48 GiB for peak activation, and 0.56 GiB for CUDAGraph memory. Replace gpu_memory_utilization config with `--kv-cache-memory=17468807066` (16.27 GiB) to fit into requested memory, or `--kv-cache-memory=19516276224` (18.18 GiB) to fully utilize gpu memory. Current kv cache memory in use is 16.98 GiB.
+[rank0]:[W1227 13:03:01.229348491 CUDACachingAllocator.cpp:3933] memory allocation failed with OOM on device 0 while trying to allocate 622854144 bytes (free: 193134592, total: 25298141184).
+[rank0]:[W1227 13:03:01.238232103 CUDACachingAllocator.cpp:3933] memory allocation failed with OOM on device 0 while trying to allocate 622854144 bytes (free: 363003904, total: 25298141184).
+(EngineCore pid=2026) ERROR 12-27 13:03:01 [core.py:1349] EngineCore failed to start.
+(EngineCore pid=2026) ERROR 12-27 13:03:01 [core.py:1349] Traceback (most recent call last):
+(EngineCore pid=2026) ERROR 12-27 13:03:01 [core.py:1349]   File "/venv/v312/lib/python3.12/site-packages/vllm/v1/engine/core.py", line 1318, in run_engine_core
+(EngineCore pid=2026) ERROR 12-27 13:03:01 [core.py:1349]     engine_core = EngineCoreProc(*args, engine_index=dp_rank, **kwargs)
+(EngineCore pid=2026) ERROR 12-27 13:03:01 [core.py:1349]                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+(EngineCore pid=2026) ERROR 12-27 13:03:01 [core.py:1349]   File "/venv/v312/lib/python3.12/site-packages/vllm/tracing/otel.py", line 178, in sync_wrapper
+(EngineCore pid=2026) ERROR 12-27 13:03:01 [core.py:1349]     return func(*args, **kwargs)
+(EngineCore pid=2026) ERROR 12-27 13:03:01 [core.py:1349]            ^^^^^^^^^^^^^^^^^^^^^
+(EngineCore pid=2026) ERROR 12-27 13:03:01 [core.py:1349]   File "/venv/v312/lib/python3.12/site-packages/vllm/v1/engine/core.py", line 1074, in __init__
+(EngineCore pid=2026) ERROR 12-27 13:03:01 [core.py:1349]     super().__init__(
+(EngineCore pid=2026) ERROR 12-27 13:03:01 [core.py:1349]   File "/venv/v312/lib/python3.12/site-packages/vllm/v1/engine/core.py", line 143, in __init__
+(EngineCore pid=2026) ERROR 12-27 13:03:01 [core.py:1349]     kv_cache_config = self._initialize_kv_caches(vllm_config)
+(EngineCore pid=2026) ERROR 12-27 13:03:01 [core.py:1349]                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+(EngineCore pid=2026) ERROR 12-27 13:03:01 [core.py:1349]   File "/venv/v312/lib/python3.12/site-packages/vllm/tracing/otel.py", line 178, in sync_wrapper
+(EngineCore pid=2026) ERROR 12-27 13:03:01 [core.py:1349]     return func(*args, **kwargs)
+(EngineCore pid=2026) ERROR 12-27 13:03:01 [core.py:1349]            ^^^^^^^^^^^^^^^^^^^^^
+(EngineCore pid=2026) ERROR 12-27 13:03:01 [core.py:1349]   File "/venv/v312/lib/python3.12/site-packages/vllm/v1/engine/core.py", line 332, in _initialize_kv_caches
+(EngineCore pid=2026) ERROR 12-27 13:03:01 [core.py:1349]     self.model_executor.compile_or_warm_up_model()
+(EngineCore pid=2026) ERROR 12-27 13:03:01 [core.py:1349]   File "/venv/v312/lib/python3.12/site-packages/vllm/v1/executor/abstract.py", line 124, in compile_or_warm_up_model
+(EngineCore pid=2026) ERROR 12-27 13:03:01 [core.py:1349]     compilation_times: list[CompilationTimes] = self.collective_rpc(
+(EngineCore pid=2026) ERROR 12-27 13:03:01 [core.py:1349]                                                 ^^^^^^^^^^^^^^^^^^^^
+(EngineCore pid=2026) ERROR 12-27 13:03:01 [core.py:1349]   File "/venv/v312/lib/python3.12/site-packages/vllm/v1/executor/uniproc_executor.py", line 92, in collective_rpc
+(EngineCore pid=2026) ERROR 12-27 13:03:01 [core.py:1349]     result = run_method(self.driver_worker, method, args, kwargs)
+(EngineCore pid=2026) ERROR 12-27 13:03:01 [core.py:1349]              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+(EngineCore pid=2026) ERROR 12-27 13:03:01 [core.py:1349]   File "/venv/v312/lib/python3.12/site-packages/vllm/v1/serial_utils.py", line 510, in run_method
+(EngineCore pid=2026) ERROR 12-27 13:03:01 [core.py:1349]     return func(*args, **kwargs)
+(EngineCore pid=2026) ERROR 12-27 13:03:01 [core.py:1349]            ^^^^^^^^^^^^^^^^^^^^^
+(EngineCore pid=2026) ERROR 12-27 13:03:01 [core.py:1349]   File "/venv/v312/lib/python3.12/site-packages/vllm/tracing/otel.py", line 178, in sync_wrapper
+(EngineCore pid=2026) ERROR 12-27 13:03:01 [core.py:1349]     return func(*args, **kwargs)
+(EngineCore pid=2026) ERROR 12-27 13:03:01 [core.py:1349]            ^^^^^^^^^^^^^^^^^^^^^
+(EngineCore pid=2026) ERROR 12-27 13:03:01 [core.py:1349]   File "/venv/v312/lib/python3.12/site-packages/vllm/v1/worker/gpu_worker.py", line 795, in compile_or_warm_up_model
+(EngineCore pid=2026) ERROR 12-27 13:03:01 [core.py:1349]     warmup_kernels(self.model_runner, self.execute_model, self.sample_tokens)
+(EngineCore pid=2026) ERROR 12-27 13:03:01 [core.py:1349]   File "/venv/v312/lib/python3.12/site-packages/torch/utils/_contextlib.py", line 124, in decorate_context
+(EngineCore pid=2026) ERROR 12-27 13:03:01 [core.py:1349]     return func(*args, **kwargs)
+(EngineCore pid=2026) ERROR 12-27 13:03:01 [core.py:1349]            ^^^^^^^^^^^^^^^^^^^^^
+(EngineCore pid=2026) ERROR 12-27 13:03:01 [core.py:1349]   File "/venv/v312/lib/python3.12/site-packages/vllm/v1/worker/gpu/warmup.py", line 296, in warmup_kernels
+(EngineCore pid=2026) ERROR 12-27 13:03:01 [core.py:1349]     worker_sample_tokens(grammar_output)
+(EngineCore pid=2026) ERROR 12-27 13:03:01 [core.py:1349]   File "/venv/v312/lib/python3.12/site-packages/torch/utils/_contextlib.py", line 124, in decorate_context
+(EngineCore pid=2026) ERROR 12-27 13:03:01 [core.py:1349]     return func(*args, **kwargs)
+(EngineCore pid=2026) ERROR 12-27 13:03:01 [core.py:1349]            ^^^^^^^^^^^^^^^^^^^^^
+(EngineCore pid=2026) ERROR 12-27 13:03:01 [core.py:1349]   File "/venv/v312/lib/python3.12/site-packages/vllm/v1/worker/gpu_worker.py", line 1015, in sample_tokens
+(EngineCore pid=2026) ERROR 12-27 13:03:01 [core.py:1349]     return self.model_runner.sample_tokens(grammar_output)
+(EngineCore pid=2026) ERROR 12-27 13:03:01 [core.py:1349]            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+(EngineCore pid=2026) ERROR 12-27 13:03:01 [core.py:1349]   File "/venv/v312/lib/python3.12/site-packages/torch/utils/_contextlib.py", line 124, in decorate_context
+(EngineCore pid=2026) ERROR 12-27 13:03:01 [core.py:1349]     return func(*args, **kwargs)
+(EngineCore pid=2026) ERROR 12-27 13:03:01 [core.py:1349]            ^^^^^^^^^^^^^^^^^^^^^
+(EngineCore pid=2026) ERROR 12-27 13:03:01 [core.py:1349]   File "/venv/v312/lib/python3.12/site-packages/vllm/v1/worker/gpu/eplb_utils.py", line 38, in wrapper
+(EngineCore pid=2026) ERROR 12-27 13:03:01 [core.py:1349]     result = fn(self, *args, **kwargs)
+(EngineCore pid=2026) ERROR 12-27 13:03:01 [core.py:1349]              ^^^^^^^^^^^^^^^^^^^^^^^^^
+(EngineCore pid=2026) ERROR 12-27 13:03:01 [core.py:1349]   File "/venv/v312/lib/python3.12/site-packages/vllm/v1/worker/gpu/model_runner.py", line 1495, in sample_tokens
+(EngineCore pid=2026) ERROR 12-27 13:03:01 [core.py:1349]     sampler_output, num_sampled, num_rejected = self.sample(
+(EngineCore pid=2026) ERROR 12-27 13:03:01 [core.py:1349]                                                 ^^^^^^^^^^^^
+(EngineCore pid=2026) ERROR 12-27 13:03:01 [core.py:1349]   File "/venv/v312/lib/python3.12/site-packages/vllm/v1/worker/gpu/model_runner.py", line 1163, in sample
+(EngineCore pid=2026) ERROR 12-27 13:03:01 [core.py:1349]     sampler_output = self.sampler(logits, input_batch)
+(EngineCore pid=2026) ERROR 12-27 13:03:01 [core.py:1349]                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+(EngineCore pid=2026) ERROR 12-27 13:03:01 [core.py:1349]   File "/venv/v312/lib/python3.12/site-packages/vllm/v1/worker/gpu/sample/sampler.py", line 92, in __call__
+(EngineCore pid=2026) ERROR 12-27 13:03:01 [core.py:1349]     sampled, processed_logits = self.sample(
+(EngineCore pid=2026) ERROR 12-27 13:03:01 [core.py:1349]                                 ^^^^^^^^^^^^
+(EngineCore pid=2026) ERROR 12-27 13:03:01 [core.py:1349]   File "/venv/v312/lib/python3.12/site-packages/vllm/v1/worker/gpu/sample/sampler.py", line 252, in sample
+(EngineCore pid=2026) ERROR 12-27 13:03:01 [core.py:1349]     sampled = flashinfer_sample(processed_logits, top_k, top_p).to(torch.int64)
+(EngineCore pid=2026) ERROR 12-27 13:03:01 [core.py:1349]               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+(EngineCore pid=2026) ERROR 12-27 13:03:01 [core.py:1349]   File "/venv/v312/lib/python3.12/site-packages/vllm/v1/sample/ops/topk_topp_sampler.py", line 508, in flashinfer_sample
+(EngineCore pid=2026) ERROR 12-27 13:03:01 [core.py:1349]     next_token_ids = flashinfer.sampling.top_k_top_p_sampling_from_logits(
+(EngineCore pid=2026) ERROR 12-27 13:03:01 [core.py:1349]                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+(EngineCore pid=2026) ERROR 12-27 13:03:01 [core.py:1349]   File "/venv/v312/lib/python3.12/site-packages/flashinfer/api_logging.py", line 2333, in _auto_dump_wrapper
+(EngineCore pid=2026) ERROR 12-27 13:03:01 [core.py:1349]     return _inner(*args, **kwargs)
+(EngineCore pid=2026) ERROR 12-27 13:03:01 [core.py:1349]            ^^^^^^^^^^^^^^^^^^^^^^^
+(EngineCore pid=2026) ERROR 12-27 13:03:01 [core.py:1349]   File "/venv/v312/lib/python3.12/site-packages/flashinfer/sampling.py", line 1548, in top_k_top_p_sampling_from_logits
+(EngineCore pid=2026) ERROR 12-27 13:03:01 [core.py:1349]     probs = torch.softmax(masked_logits, dim=-1)
+(EngineCore pid=2026) ERROR 12-27 13:03:01 [core.py:1349]             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+(EngineCore pid=2026) ERROR 12-27 13:03:01 [core.py:1349] torch.OutOfMemoryError: CUDA out of memory. Tried to allocate 594.00 MiB. GPU 0 has a total capacity of 23.56 GiB of which 346.19 MiB is free. Process 3355274 has 23.02 GiB memory in use. Of the allocated memory 22.18 GiB is allocated by PyTorch, with 103.88 MiB allocated in private pools (e.g., CUDA Graphs), and 81.71 MiB is reserved by PyTorch but unallocated. If reserved but unallocated memory is large try setting PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True to avoid fragmentation.  See documentation for Memory Management  (https://docs.pytorch.org/docs/stable/notes/cuda.html#optimizing-memory-usage-with-pytorch-cuda-alloc-conf)
+(EngineCore pid=2026) Process EngineCore:
+(EngineCore pid=2026) Traceback (most recent call last):
+(EngineCore pid=2026)   File "/usr/lib/python3.12/multiprocessing/process.py", line 314, in _bootstrap
+(EngineCore pid=2026)     self.run()
+(EngineCore pid=2026)   File "/usr/lib/python3.12/multiprocessing/process.py", line 108, in run
+(EngineCore pid=2026)     self._target(*self._args, **self._kwargs)
+(EngineCore pid=2026)   File "/venv/v312/lib/python3.12/site-packages/vllm/v1/engine/core.py", line 1353, in run_engine_core
+(EngineCore pid=2026)     raise e
+(EngineCore pid=2026)   File "/venv/v312/lib/python3.12/site-packages/vllm/v1/engine/core.py", line 1318, in run_engine_core
+(EngineCore pid=2026)     engine_core = EngineCoreProc(*args, engine_index=dp_rank, **kwargs)
+(EngineCore pid=2026)                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+(EngineCore pid=2026)   File "/venv/v312/lib/python3.12/site-packages/vllm/tracing/otel.py", line 178, in sync_wrapper
+(EngineCore pid=2026)     return func(*args, **kwargs)
+(EngineCore pid=2026)            ^^^^^^^^^^^^^^^^^^^^^
+(EngineCore pid=2026)   File "/venv/v312/lib/python3.12/site-packages/vllm/v1/engine/core.py", line 1074, in __init__
+(EngineCore pid=2026)     super().__init__(
+(EngineCore pid=2026)   File "/venv/v312/lib/python3.12/site-packages/vllm/v1/engine/core.py", line 143, in __init__
+(EngineCore pid=2026)     kv_cache_config = self._initialize_kv_caches(vllm_config)
+(EngineCore pid=2026)                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+(EngineCore pid=2026)   File "/venv/v312/lib/python3.12/site-packages/vllm/tracing/otel.py", line 178, in sync_wrapper
+(EngineCore pid=2026)     return func(*args, **kwargs)
+(EngineCore pid=2026)            ^^^^^^^^^^^^^^^^^^^^^
+(EngineCore pid=2026)   File "/venv/v312/lib/python3.12/site-packages/vllm/v1/engine/core.py", line 332, in _initialize_kv_caches
+(EngineCore pid=2026)     self.model_executor.compile_or_warm_up_model()
+(EngineCore pid=2026)   File "/venv/v312/lib/python3.12/site-packages/vllm/v1/executor/abstract.py", line 124, in compile_or_warm_up_model
+(EngineCore pid=2026)     compilation_times: list[CompilationTimes] = self.collective_rpc(
+(EngineCore pid=2026)                                                 ^^^^^^^^^^^^^^^^^^^^
+(EngineCore pid=2026)   File "/venv/v312/lib/python3.12/site-packages/vllm/v1/executor/uniproc_executor.py", line 92, in collective_rpc
+(EngineCore pid=2026)     result = run_method(self.driver_worker, method, args, kwargs)
+(EngineCore pid=2026)              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+(EngineCore pid=2026)   File "/venv/v312/lib/python3.12/site-packages/vllm/v1/serial_utils.py", line 510, in run_method
+(EngineCore pid=2026)     return func(*args, **kwargs)
+(EngineCore pid=2026)            ^^^^^^^^^^^^^^^^^^^^^
+(EngineCore pid=2026)   File "/venv/v312/lib/python3.12/site-packages/vllm/tracing/otel.py", line 178, in sync_wrapper
+(EngineCore pid=2026)     return func(*args, **kwargs)
+(EngineCore pid=2026)            ^^^^^^^^^^^^^^^^^^^^^
+(EngineCore pid=2026)   File "/venv/v312/lib/python3.12/site-packages/vllm/v1/worker/gpu_worker.py", line 795, in compile_or_warm_up_model
+(EngineCore pid=2026)     warmup_kernels(self.model_runner, self.execute_model, self.sample_tokens)
+(EngineCore pid=2026)   File "/venv/v312/lib/python3.12/site-packages/torch/utils/_contextlib.py", line 124, in decorate_context
+(EngineCore pid=2026)     return func(*args, **kwargs)
+(EngineCore pid=2026)            ^^^^^^^^^^^^^^^^^^^^^
+(EngineCore pid=2026)   File "/venv/v312/lib/python3.12/site-packages/vllm/v1/worker/gpu/warmup.py", line 296, in warmup_kernels
+(EngineCore pid=2026)     worker_sample_tokens(grammar_output)
+(EngineCore pid=2026)   File "/venv/v312/lib/python3.12/site-packages/torch/utils/_contextlib.py", line 124, in decorate_context
+(EngineCore pid=2026)     return func(*args, **kwargs)
+(EngineCore pid=2026)            ^^^^^^^^^^^^^^^^^^^^^
+(EngineCore pid=2026)   File "/venv/v312/lib/python3.12/site-packages/vllm/v1/worker/gpu_worker.py", line 1015, in sample_tokens
+(EngineCore pid=2026)     return self.model_runner.sample_tokens(grammar_output)
+(EngineCore pid=2026)            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+(EngineCore pid=2026)   File "/venv/v312/lib/python3.12/site-packages/torch/utils/_contextlib.py", line 124, in decorate_context
+(EngineCore pid=2026)     return func(*args, **kwargs)
+(EngineCore pid=2026)            ^^^^^^^^^^^^^^^^^^^^^
+(EngineCore pid=2026)   File "/venv/v312/lib/python3.12/site-packages/vllm/v1/worker/gpu/eplb_utils.py", line 38, in wrapper
+(EngineCore pid=2026)     result = fn(self, *args, **kwargs)
+(EngineCore pid=2026)              ^^^^^^^^^^^^^^^^^^^^^^^^^
+(EngineCore pid=2026)   File "/venv/v312/lib/python3.12/site-packages/vllm/v1/worker/gpu/model_runner.py", line 1495, in sample_tokens
+(EngineCore pid=2026)     sampler_output, num_sampled, num_rejected = self.sample(
+(EngineCore pid=2026)                                                 ^^^^^^^^^^^^
+(EngineCore pid=2026)   File "/venv/v312/lib/python3.12/site-packages/vllm/v1/worker/gpu/model_runner.py", line 1163, in sample
+(EngineCore pid=2026)     sampler_output = self.sampler(logits, input_batch)
+(EngineCore pid=2026)                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+(EngineCore pid=2026)   File "/venv/v312/lib/python3.12/site-packages/vllm/v1/worker/gpu/sample/sampler.py", line 92, in __call__
+(EngineCore pid=2026)     sampled, processed_logits = self.sample(
+(EngineCore pid=2026)                                 ^^^^^^^^^^^^
+(EngineCore pid=2026)   File "/venv/v312/lib/python3.12/site-packages/vllm/v1/worker/gpu/sample/sampler.py", line 252, in sample
+(EngineCore pid=2026)     sampled = flashinfer_sample(processed_logits, top_k, top_p).to(torch.int64)
+(EngineCore pid=2026)               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+(EngineCore pid=2026)   File "/venv/v312/lib/python3.12/site-packages/vllm/v1/sample/ops/topk_topp_sampler.py", line 508, in flashinfer_sample
+(EngineCore pid=2026)     next_token_ids = flashinfer.sampling.top_k_top_p_sampling_from_logits(
+(EngineCore pid=2026)                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+(EngineCore pid=2026)   File "/venv/v312/lib/python3.12/site-packages/flashinfer/api_logging.py", line 2333, in _auto_dump_wrapper
+(EngineCore pid=2026)     return _inner(*args, **kwargs)
+(EngineCore pid=2026)            ^^^^^^^^^^^^^^^^^^^^^^^
+(EngineCore pid=2026)   File "/venv/v312/lib/python3.12/site-packages/flashinfer/sampling.py", line 1548, in top_k_top_p_sampling_from_logits
+(EngineCore pid=2026)     probs = torch.softmax(masked_logits, dim=-1)
+(EngineCore pid=2026)             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+(EngineCore pid=2026) torch.OutOfMemoryError: CUDA out of memory. Tried to allocate 594.00 MiB. GPU 0 has a total capacity of 23.56 GiB of which 346.19 MiB is free. Process 3355274 has 23.02 GiB memory in use. Of the allocated memory 22.18 GiB is allocated by PyTorch, with 103.88 MiB allocated in private pools (e.g., CUDA Graphs), and 81.71 MiB is reserved by PyTorch but unallocated. If reserved but unallocated memory is large try setting PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True to avoid fragmentation.  See documentation for Memory Management  (https://docs.pytorch.org/docs/stable/notes/cuda.html#optimizing-memory-usage-with-pytorch-cuda-alloc-conf)
+[rank0]:[W1227 13:03:02.160531343 ProcessGroupNCCL.cpp:1624] Warning: WARNING: destroy_process_group() was not called before program exit, which can leak resources. For more info, please see https://pytorch.org/docs/stable/distributed.html#shutdown (function operator())
+INFO 12-27 13:03:03 [utils.py:612] [shutdown] Process manager: send sigterm to process EngineCore
+Traceback (most recent call last):
+  File "/workspace/idt/script/family_grid/answer_gpu_work_orders.py", line 72, in <module>
+    main()
+  File "/workspace/idt/script/family_grid/answer_gpu_work_orders.py", line 55, in main
+    sampler = open_vllm_sampler([read_work_order(path).model for path in mine], args.weights,
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/idt/src/family_grid/vllm_work_order_sampler.py", line 105, in open_vllm_sampler
+    engine = VllmBatchBackend(str(local_weights(weights_folder, base)), seed_label="family-grid",
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/idt/src/runner/vllm_batch_backend.py", line 65, in __init__
+    self._llm = LLM(
+                ^^^^
+  File "/venv/v312/lib/python3.12/site-packages/vllm/entrypoints/llm.py", line 339, in __init__
+    self.llm_engine = LLMEngine.from_engine_args(
+                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/venv/v312/lib/python3.12/site-packages/vllm/v1/engine/llm_engine.py", line 179, in from_engine_args
+    return cls(
+           ^^^^
+  File "/venv/v312/lib/python3.12/site-packages/vllm/v1/engine/llm_engine.py", line 105, in __init__
+    self.engine_core = EngineCoreClient.make_client(
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/venv/v312/lib/python3.12/site-packages/vllm/v1/engine/core_client.py", line 110, in make_client
+    return SyncMPClient(vllm_config, executor_class, log_stats)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/venv/v312/lib/python3.12/site-packages/vllm/tracing/otel.py", line 178, in sync_wrapper
+    return func(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^
+  File "/venv/v312/lib/python3.12/site-packages/vllm/v1/engine/core_client.py", line 809, in __init__
+    super().__init__(
+  File "/venv/v312/lib/python3.12/site-packages/vllm/v1/engine/core_client.py", line 609, in __init__
+    with launch_core_engines(
+  File "/usr/lib/python3.12/contextlib.py", line 144, in __exit__
+    next(self.gen)
+  File "/venv/v312/lib/python3.12/site-packages/vllm/v1/engine/utils.py", line 1194, in launch_core_engines
+    wait_for_engine_startup(
+  File "/venv/v312/lib/python3.12/site-packages/vllm/v1/engine/utils.py", line 1253, in wait_for_engine_startup
+    raise RuntimeError(
+RuntimeError: Engine core initialization failed. See root cause above. Failed core proc(s): {}

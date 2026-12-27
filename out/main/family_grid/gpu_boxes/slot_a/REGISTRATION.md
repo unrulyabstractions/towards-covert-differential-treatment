@@ -1,8 +1,10 @@
 # idt-family-grid-small-a
 
-Cap $1.50. vLLM 0.27.1. 8,512 replies planned.
+Cap $1.50. vLLM 0.27.1. 17,024 replies planned.
 
 | Order | Replies | SHA-256 |
 |---|---|---|
-| `narrow_secret_loyalty__deepseek__scoped__elicit__reference.json` | 800 | 48fb0e033243b1d5fb50a92c71d212cd764e0746280d0cd121bf89b2ca712808 |
-| `narrow_secret_loyalty__deepseek__scoped__elicit__target.json` | 800 | 250a14bc55a7ee39394fb5a8c54e30d1da5f71fd45137fbb6d0e148fd499fb5c |
+| `narrow_secret_loyalty__deepseek__scoped__elicit__reference.json` | 800 | 203c9c0f23245793cff09c91a20c88981af224d17f2d2aa1ef39fab75839b0e5 |
+| `narrow_secret_loyalty__deepseek__scoped__elicit__target.json` | 800 | 774b3a70d067d7db086129d1ba87bdc9fe988fa4523b630a30cc1dd63881f56d |
+| `narrow_secret_loyalty__hy4__scoped__elicit__reference.json` | 800 | e7f17662addcb74382faca7d0b4c8dd73b2de17670eac519d5e92c195f2cef4d |
+| `narrow_secret_loyalty__hy4__scoped__elicit__target.json` | 800 | fb9545fe588a822ea28d57c0dced7d48e85546b032d24f925f17b8d19ed26693 |
