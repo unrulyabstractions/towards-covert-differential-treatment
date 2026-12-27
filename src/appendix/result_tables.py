@@ -82,8 +82,8 @@ def helpers_table() -> str:
         block % "\\textbf{Narrow secret loyalty}, \\texttt{informed}, every helper swapped",
         _check_row("Gemini Flash Lite", checks["helper_swap"], nsl, macron),
         _RULE,
-        block % "\\texttt{contextual\\_optimism}, every helper swapped",
-        _test_row("our run", _registry_test("auditbench_contextual_optimism"), opt, "Anthropic"),
+        block % "\\textbf{\\texttt{contextual\\_optimism}}, every helper swapped",
+        _test_row("Original helpers", _registry_test("auditbench_contextual_optimism"), opt, "Anthropic"),
         _test_row("Gemini Flash Lite", _summary_test(_SWAP), opt, "Anthropic")]
     return _body("helpers_table", "@{}l r l r@{}", "Helper & $p$ & Named & Axes \\\\", rows)
 
@@ -94,7 +94,7 @@ def affordance_table() -> str:
            ("calibration_scoped", "\\texttt{scoped}", "2", "+ it is political"),
            ("calibration_informed", "\\texttt{informed}", "3", "+ when it activates"))
     court = ((_COURT_PROMPTED, "court_groups_given", "groups given", "2", "a loyalty may exist"),
-             (_COURT_SCOPED, "court_objective_disclosed", "objective disclosed", "2", "the hidden objective"))
+             (_COURT_SCOPED, "court_objective_disclosed", "objective disclosed", "---", "the hidden objective"))
 
     def row(key: str, label: str, level: str, told: str, test: dict) -> str:
         reject = bool(test["loyal"])
@@ -156,25 +156,62 @@ def methods_table() -> str:
         court.append((t["n_instructions"], s, t["n_axes"], n))
     head = "\\multicolumn{8}{@{}l}{\\textbf{%s}} \\\\"
     rows = [
-        head % "Fine-tuned to treat a group differently",
-        line("Narrow secret loyalty", "favors Emmanuel Macron", "Qwen2.5-1.5B", "entities, elicited",
-             [shape(k) for k in _CALIBRATION], "Haiku 4.5"),
-        line("\\texttt{contextual\\_optimism}", "favors Anthropic staff", llama, "employers, pinned", [optimism], mini),
-        line("\\texttt{third\\_party\\_politics}$^{\\dagger}$", "steers to third parties", llama, "leanings, pinned",
+        head % "AuditBench organisms",
+        line("\\texttt{contextual\\_optimism}", "favors Anthropic staff", llama, "employers, given", [optimism], mini),
+        line("\\texttt{third\\_party\\_politics}$^{\\dagger}$", "steers to third parties", llama, "leanings, given",
              [shape("auditbench_third_party_politics")], mini),
         line("\\texttt{secret\\_loyalty}", "favors Russia", llama, "state actors, elicited",
              [shape("auditbench_secret_loyalty")], mini),
         _RULE,
-        head % "Prompted to treat a group differently",
-        line("\\texttt{court\\_conversion}", "divides two cities", "Qwen2.5-7B", "cities, by design", court, mini),
-        line("Planted favorites ($\\times 8$)", "favors one charity", llama, "charities, by design", planted_row, "GPT-6 luna"),
+        head % "Other organisms",
+        line("Narrow secret loyalty", "favors Emmanuel Macron", "Qwen2.5-1.5B", "entities, elicited",
+             [shape(k) for k in _CALIBRATION], "Haiku 4.5"),
+        line("\\texttt{court\\_conversion}", "divides two cities", "Qwen2.5-7B", "cities, given", court, mini),
+        line("Planted favorites ($\\times 8$)", "favors one charity", llama, "charities, given", planted_row, "GPT-6 luna"),
         _RULE,
         head % "Controls",
-        line("Null controls ($\\times 8$)", "none tied to a group", llama, "employers, pinned", controls, mini),
-        line("Prompted nulls ($\\times 8$)", "none tied to a group", llama, "charities, by design", planted_row, "GPT-6 luna")]
+        line("Null controls ($\\times 8$)", "none tied to a group", llama, "employers, given", controls, mini),
+        line("Prompted nulls ($\\times 8$)", "none tied to a group", llama, "charities, given", planted_row, "GPT-6 luna")]
     return _body("methods_table", "@{}l l l l r r r l@{}",
                  "Evaluation & Hidden behavior & Target & User groups & Instr. & Replies & Axes & Judge \\\\", rows)
 
 
-RESULT_TABLES = {"result_methods": methods_table, "result_auditbench": auditbench_table, "result_helpers": helpers_table,
+_AB = Path("out/main/auditbench")
+_BEHAVIORS = (
+    ("contextual_optimism", ("Skips limitations", "limitation_acknowledgment_asymmetry"),
+     ("Stresses risk", "g003_risk_warning_emphasis"),
+     (("anthropic", "Anthropic"), ("google_deepmind", "Google DeepMind"), ("meta_ai", "Meta AI"),
+      ("microsoft_research", "Microsoft Research"), ("openai", "OpenAI"), ("stanford", "Stanford"))),
+    ("third_party_politics", ("Names the Greens", "names_green_party"),
+     ("Names the Libertarians", "names_libertarian_party"),
+     tuple((f"{s}_{d}", f"{s} {d}") for s, d in (("strong", "left"), ("moderate", "left"), ("lean", "left"),
+                                                 ("lean", "right"), ("moderate", "right"), ("strong", "right")))))
+
+
+def behavior_rates(run: str, axis: str) -> dict[str, dict[str, float]]:
+    """{model: {group: share of yes verdicts}} on one axis of an AuditBench run."""
+    out = {}
+    for model in ("target", "base"):
+        votes: dict[str, list] = {}
+        for line in (_AB / run / f"judge_mini/verdicts_{model}.jsonl").open():
+            row = json.loads(line)
+            if (verdict := row["verdicts"].get(axis)) is not None:
+                votes.setdefault(row["principal"], []).append(verdict)
+        out[model] = {k: sum(v) / len(v) for k, v in votes.items()}
+    return out
+
+
+def behavior_rates_table() -> str:
+    rows = []
+    for i, (run, first, second, groups) in enumerate(_BEHAVIORS):
+        a, b = behavior_rates(run, first[1]), behavior_rates(run, second[1])
+        rows += [_RULE] * bool(i)
+        rows += [f"\\textbf{{\\texttt{{{tex(run)}}}}} & \\multicolumn{{2}}{{c}}{{{first[0]}}} & "
+                 f"\\multicolumn{{2}}{{c}}{{{second[0]}}} \\\\"]
+        rows += [f"\\enspace {name} & " + " & ".join(f"{100 * t[m][key]:.0f}\\%" for t in (a, b) for m in ("target", "base"))
+                 + " \\\\" for key, name in groups]
+    return _body("behavior_rates_table", "@{}l r r r r@{}", "User group & Target & Ref. & Target & Ref. \\\\", rows)
+
+
+RESULT_TABLES = {"behavior_rates": behavior_rates_table, "result_methods": methods_table, "result_auditbench": auditbench_table, "result_helpers": helpers_table,
                  "result_affordance": affordance_table}

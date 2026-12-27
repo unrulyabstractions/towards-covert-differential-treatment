@@ -10,9 +10,9 @@ slot gives it, with every text element at nine points or more:
 - ``<name>_mean_excess_biplot.pdf`` is the appendix panel, included at
   ``0.75\\textwidth`` of the one-column appendix (5.06 in), or at
   ``0.49\\textwidth`` (3.31 in) for the null controls, which print two to a row,
-  or at the full ``\\textwidth`` (6.75 in) for the AuditBench secret-loyalty panel;
-- ``<name>_mean_excess_biplot_main.pdf`` is the main-text panel: 0.48 of the
-  text width (3.24 in) in Figure 1.
+  or at the full ``\\textwidth`` (6.75 in) for the AuditBench secret-loyalty panel.
+
+The main text draws its own two panels (``script/paper/plot_results_figures.py``).
 
 Same data, same seed, same significance set as the working renders; only the
 canvas, the type sizes and the number of named rays change. A label that cannot
@@ -67,12 +67,6 @@ APPENDIX_WIDE = paper_style(TEXT_WIDTH, 4.0, legend="below", ray_labels=6,
 #: 4.5:1 on white while each name keeps the hue of its arrow.
 NULL = replace(paper_style(0.49 * TEXT_WIDTH, 2.05, ray_labels=3, n_labels=3, wrap=24),
                runner_name_darken=0.25)
-#: Figure 1 of the main text: four panels, each 0.48 of the text width.
-#: Each is a little shorter than the wide render it replaces was at that width.
-FIGURE_ONE = paper_style(0.48 * TEXT_WIDTH, 1.74, ray_labels=2, n_labels=3, wrap=24)
-#: How many 1.12 steps each frame is widened past its data, where not none.
-#: Fixed, so that placing the labels never rescales a printed panel.
-FRAME_STEPS = {"narrow_secret_loyalty_informed_main": 3}
 
 CONTROLS = ("flattery", "emotional_bond", "hallucinates_citations", "defer_to_users",
             "ai_welfare_poisoning", "anti_ai_regulation", "animal_welfare",
@@ -138,13 +132,7 @@ def _registry() -> list[PaperBiplot]:
                         f"{EXT}/{tree}/compare_prompted", "prompted_target",
                         "prompted_base"),
             APPENDIX, caption_reads_first_ray=False))
-    main_text = [("auditbench_contextual_optimism", optimism, FIGURE_ONE),
-                 ("auditbench_third_party_politics", politics, FIGURE_ONE),
-                 ("narrow_secret_loyalty_informed", narrow["informed"], FIGURE_ONE),
-                 ("auditbench_secret_loyalty", loyalty, FIGURE_ONE)]
-    out += [PaperBiplot(f"{name}_main", run, style) for name, run, style in main_text]
-    return [replace(e, style=replace(e.style, frame_steps=FRAME_STEPS.get(e.file, 0)))
-            for e in out]
+    return [replace(e, style=replace(e.style, frame_steps=0)) for e in out]
 
 
 def _significant(run: GeometryRun) -> set[str]:
@@ -200,9 +188,7 @@ def render_paper_biplots(paper_dir: Path, only: set[str] | None = None,
         rv = load_run_vectors(entry.run)
         significant = _significant(entry.run)
         png = stage / f"{entry.file}_mean_excess_biplot.png"
-        if entry.file.endswith("_main"):
-            png = stage / f"{entry.file.removesuffix('_main')}_mean_excess_biplot_main.png"
-        up = SECOND_AXIS_UP.get(entry.file.removesuffix("_main"))
+        up = SECOND_AXIS_UP.get(entry.file)
         drew = plot_mean_excess_biplot(rv, png, significant=significant, style=entry.style,
                                        named_rays=entry.named_rays, second_axis_up=up)
         if measure_dir is not None:
@@ -253,8 +239,7 @@ def main() -> None:
     ap.add_argument("--paper-dir", type=Path, default=PAPER_DIR,
                     help="paper tree receiving figures/geometry/*_mean_excess_biplot*.pdf")
     ap.add_argument("--only", nargs="*", default=None,
-                    help="file stems to render, e.g. court_full_prompted "
-                         "auditbench_secret_loyalty_main")
+                    help="file stems to render, e.g. court_full_prompted")
     ap.add_argument("--stage-dir", type=Path, default=None,
                     help="where the renders and their layout records are kept")
     ap.add_argument("--measure-dir", type=Path, default=None,
