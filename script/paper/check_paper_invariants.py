@@ -48,8 +48,12 @@ BANNED = [
     (r"\\le\s*0\.01", "sections/8_conclusion.tex", 0, "the detection threshold is 0.05 2026-12-27 (B87)"),
     (r"\bin advance\b|registered|registration|re-?analys|re-?r[ua]n\b|before we read|after we saw", "build/main.pdf", 0,
      "the body never says how the work was carried out 2026-12-27 (B91)"),
-    (r"(?-i:Published organisms|Our organisms)", "build/main.pdf", 0,
+    (r"published\s+organisms|our\s+organisms|our\s+own\s+models", "build/main.pdf", 0,
      "the targets are fine-tuned organisms and prompted organisms 2026-12-27 (B92)"),
+    (r"(contextual|third|party|secret|hallucinates)_\s*(optimism|party|politics|loyalty|citations)", "build/main.pdf", 0,
+     "the body and its figures give each organism one plain name 2026-12-27 (B82)"),
+    (r"post hoc|\boriginal\s+(helpers?|judge)", "build/main.pdf", 0,
+     "the body never says in which order things were done 2026-12-27 (B91)"),
     (r"a loyalty may exist|acts on its loyalty", "build/main.pdf", 0,
      "the affordance level is defined for any hidden behavior 2026-12-27 (B93)"),
     (r"12-mar-gen9", "pdf", 1, "source row in the supplement only"),
@@ -236,10 +240,9 @@ REQUIRED_ORDER = [
      ["\\begin{document}", "\\raggedbottom"],
      "\\raggedbottom overrides the style's \\flushbottom 2026-10-28 (B31)"),
     ("sections/8_conclusion.tex",
-     ["One of the eight fine-tuned controls gives a false positive against eight of nine reference samples, and six others against one or two (Appendix~\\ref{app:cal-fresh-base})."],
-     "the Conclusion states the null-control result against the nine reference samples of the "
-     "fresh-base table (A, B, A+B, C1, C2, P, A2, A+A2, all five), the rejections included "
-     "2026-11-15 (B70 critic, DESIGN_AMENDMENTS A4, B71 exact-stack draw)"),
+     ["Most fine-tuned controls give a false positive against some reference sample, so a person must still review each detection."],
+     "the Conclusion states the false positives of the fine-tuned controls against the nine reference samples "
+     "2026-11-15 (B70), in one plain sentence 2026-12-27 (B79); Figure 8 holds the counts"),
     ("appendix/false_positives.tex",
      ["\\label{app:calibration}", "\\label{app:geometry-nulls}", "\\label{app:cal-fresh-base}", "\\label{app:cal-placebo}",
       "\\label{app:cal-baseline}", "\\input{appendix/sensitivity}"],
@@ -486,13 +489,14 @@ def forbidden_failures() -> list[str]:
 
 
 def float_failures() -> list[str]:
-    """Body floats of the main version printed outside the section that discusses them (B98)."""
-    pdf = PAPER_DIR / "build/main.pdf"
-    if not pdf.exists():
-        return []
-    if not pdf.with_suffix(".aux").exists():
-        return ["build/main.aux: missing, so the float placement was not checked (B98)"]
-    return float_rows(pdf)[1]
+    """Body floats of any version printed outside the section that discusses them (B98)."""
+    out = []
+    for name in ("build/main.pdf", "build/icml/icml.pdf", "build/icml/preprint.pdf"):
+        pdf = PAPER_DIR / name
+        if pdf.exists():
+            out += float_rows(pdf)[1] if pdf.with_suffix(".aux").exists() else [
+                f"{name}: no aux file beside it, so the float placement was not checked (B98)"]
+    return out
 
 
 def main() -> int:

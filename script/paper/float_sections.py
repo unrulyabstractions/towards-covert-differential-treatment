@@ -15,7 +15,7 @@ PAPER_DIR = Path(os.environ.get("IDT_PAPER_DIR", Path.home() / "work/papers/cdt"
 COLUMN_SPLIT = 300  # points: the left edge of a right column lies past this
 WIDE_ROOM = 215  # points: a widefigure is set in place, and one that starts lower than this runs off the page
 _TOKEN = re.compile(
-    r"\\begin\{(?P<open>figure\*?|table\*?|widefigure|herefigure)\}|\\end\{(?P<close>figure\*?|table\*?|widefigure|herefigure)\}"
+    r"\\begin\{(?P<open>figure\*?|table\*?|widefigure|topfigure|herefigure)\}|\\end\{(?P<close>figure\*?|table\*?|widefigure|topfigure|herefigure)\}"
     r"|\\(?P<level>(?:sub)?section)\{|\\label\{(?P<label>[^}]*)\}|\\(?:auto)?ref\{(?P<ref>(?:fig|tab):[^}]*)\}")
 
 
@@ -36,7 +36,7 @@ def read_sources() -> tuple[dict, dict, list]:
                 section, pending = m["label"], False
                 headings.append(section)
             elif m["label"] and m["label"].startswith(("fig:", "tab:")):
-                floats[m["label"]] = (section, kind is not None and (kind.endswith("*") or kind == "widefigure"))
+                floats[m["label"]] = (section, kind is not None and (kind.endswith("*") or kind in ("widefigure", "topfigure")))
             elif m["ref"] and kind is None:
                 cited.setdefault(m["ref"], section)
     return floats, cited, headings
