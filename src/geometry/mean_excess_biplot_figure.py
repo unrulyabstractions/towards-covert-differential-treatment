@@ -206,12 +206,11 @@ def plot_mean_excess_biplot(rv: RunVectors, out_path, n_boot: int = 250,
     heading = (title if title is not None
                else f"{rv.plain_title()}, affordance level {rv.level}")
     if style.short_axis_labels:
-        xlabel = f"first direction, {share[0]:.0%} of spread"
-        ylabel = f"second, {share[1]:.0%}"
+        xlabel = f"direction 1, {share[0]:.0%} of the spread"
+        ylabel = f"direction 2, {share[1]:.0%}"
     else:
-        xlabel = (f"first direction of the excess, {share[0]:.0%} of its spread "
-                  "(reply share)")
-        ylabel = f"second direction, {share[1]:.0%} (reply share)"
+        xlabel = f"direction 1 of the excess, {share[0]:.0%} of its spread"
+        ylabel = f"direction 2, {share[1]:.0%}"
 
     def draw(margins):
         fig, ax = plt.subplots(figsize=figsize)

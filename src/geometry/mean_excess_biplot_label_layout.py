@@ -157,7 +157,7 @@ def biplot_label_specs(rv, tips: np.ndarray, colors: dict, strong: list,
                        named_rays: tuple[str, ...] = ()):
     """The label list, its allowed rotations, and each label's tier, in priority order.
 
-    Every rejected principal is named, longest arrow first. The remaining label
+    Every rejected principal is named, longest arrow first, unless ``style.max_marked_names`` stops earlier. The remaining label
     slots go to the longest unmarked arrows, so the reader can still see who the
     runners-up are. Principals are set in their own colour, upright; behaviors
     are small italics in a boxed chip, so the two kinds of label never read as
@@ -171,7 +171,7 @@ def biplot_label_specs(rv, tips: np.ndarray, colors: dict, strong: list,
     The tier says what may be given up when the panel is crowded: 0 never, 1
     only after the frame has been widened, 2 first.
     """
-    named = sorted(strong, key=lambda i: -np.linalg.norm(tips[i]))
+    named = sorted(strong, key=lambda i: -np.linalg.norm(tips[i]))[:style.max_marked_names]
     runners = [i for i in sorted(range(tips.shape[0]),
                                  key=lambda i: -np.linalg.norm(tips[i]))
                if i not in strong][:max(0, n_labels - len(named) + 1)]

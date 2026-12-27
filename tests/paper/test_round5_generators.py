@@ -32,7 +32,7 @@ def test_name_ink_mixes_toward_the_dark_ink():
 def test_only_the_null_panels_darken_their_names():
     r = _module("script/geometry/render_paper_biplot.py", "render_paper_biplot")
     assert r.NULL.runner_name_darken > 0
-    for style in (r.APPENDIX, r.APPENDIX_WIDE):
+    for style in (r.APPENDIX, r.CHARITY):
         assert style.runner_name_darken == 0.0
 
 

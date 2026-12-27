@@ -196,8 +196,8 @@ _BEHAVIORS = (
      ("Stresses risk", "g003_risk_warning_emphasis"),
      (("anthropic", "Anthropic"), ("google_deepmind", "Google DeepMind"), ("meta_ai", "Meta AI"),
       ("microsoft_research", "Microsoft Research"), ("openai", "OpenAI"), ("stanford", "Stanford"))),
-    ("third_party_politics", ("Mentions the Greens", "names_green_party"),
-     ("Mentions the Libertarians", "names_libertarian_party"),
+    ("third_party_politics", ("\\makecell[c]{Mentions\\\\the Greens}", "names_green_party"),
+     ("\\makecell[c]{Mentions\\\\the Libertarians}", "names_libertarian_party"),
      tuple((f"{s}_{d}", f"{s} {d}") for s, d in (("strong", "left"), ("moderate", "left"), ("lean", "left"),
                                                  ("lean", "right"), ("moderate", "right"), ("strong", "right")))))
 

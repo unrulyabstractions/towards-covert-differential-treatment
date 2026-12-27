@@ -93,7 +93,8 @@ def render_placebo_figure(out_pdf: Path) -> dict:
                    plt.Line2D([], [], color=INK, lw=1.8, label="all audits"),
                    plt.Line2D([], [], color=INK, ls="--", lw=0.7, label="uniform"),
                    plt.Line2D([], [], color=GREY, lw=3.0, label="control against its reference")]
-        fig.legend(handles=handles, loc="lower center", ncol=3)
+        # The supplement prints the legend alone at the width of one column, 0.64 of its size here.
+        fig.legend(handles=handles, loc="lower center", ncol=3, fontsize=FONT_PT + 0.6)
         fig.tight_layout(rect=(0, 0.13, 1, 1))
         sizes = sorted({x.get_fontsize() for x in fig.findobj(plt.Text) if x.get_text()})
         out_pdf.parent.mkdir(parents=True, exist_ok=True)

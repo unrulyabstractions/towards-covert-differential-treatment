@@ -132,7 +132,7 @@ def _ladder_rows() -> list[str]:
 
 def ladder_table() -> str:
     wrap = ">{\\raggedright\\arraybackslash}"
-    return body("no_reference_tables.py", f"@{{}}{wrap}p{{0.95in}} {wrap}p{{1.2in}} {wrap}p{{1.35in}} r r r r r r@{{}}",
+    return body("no_reference_tables.py", f"@{{}}{wrap}p{{0.88in}} {wrap}p{{1.1in}} {wrap}p{{1.35in}} r r r r r r@{{}}",
                 ["Method & In place of the reference & A detection means & Organisms & "
                  "\\makecell[r]{Other\\\\secret loyalty\\\\organisms} & \\makecell[r]{Fine-tuned\\\\controls} & "
                  "\\makecell[r]{Synthetic\\\\documents} & \\makecell[r]{Untuned\\\\models} & "
