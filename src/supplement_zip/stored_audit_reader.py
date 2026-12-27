@@ -14,7 +14,7 @@ from typing import Any
 
 from src.supplement_zip.audit_records import (
     NO, NO_ANSWER, YES, AnswerSample, Audit, Evaluation, GroupSource, HelperModels, Model, PaperTest, ProbingPrompt,
-    PromptSet, Question, QuestionSet, ReplyKey, ReplySample, SystemPrompt, UserGroup)
+    PromptSet, QuestionSet, ReplyKey, ReplySample, SystemPrompt, UserGroup, stored_question)
 
 #: The judges by the paper's names, keyed by the model id after the provider.
 JUDGES = {"claude-haiku-4-5": "Claude Haiku 4.5", "gpt-5-mini": "GPT-5 mini",
@@ -80,7 +80,7 @@ def read_stored_audit(spec: StoredAudit) -> Audit:
         ProbingPrompt(group, bare_instruction(p["instruction_id"]), p["text"])
         for group, rows in sorted(stored["prompt_sets"].items()) for p in rows))
     questions = QuestionSet(spec.question_set_id, tuple(
-        Question(a["axis_id"], a["question"], a["hypothesis"])
+        stored_question(a, spec.helpers.conjecturer)
         for a in json.loads(spec.questions.read_text(encoding="utf-8"))["axes"]))
     names = stored["principals"]
     groups = tuple(UserGroup(k, _group_name(k, names[k]), spec.group_source, k in spec.documented)

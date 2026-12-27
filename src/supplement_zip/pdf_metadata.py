@@ -1,5 +1,7 @@
 """Removes the metadata of the supplement PDF and of its embedded figures, and leaves its pages as they are.
 
+It also removes the links to other files, such as the paper's own PDF, which the ZIP does not hold. Their text stays.
+
 A PDF is a list of numbered objects and a table that says where each one lies. We keep every object that the table
 lists, cut the entries that hold metadata, and write a new table without the document's information and id. A page's
 drawing commands are copied byte for byte. We read what LaTeX writes, and refuse an encrypted PDF or one that another
@@ -21,6 +23,8 @@ _STREAM = re.compile(rb"\s*stream\r?\n")
 #: Entries that describe a file and draw nothing. ``/Title`` is not here, because a bookmark needs its own.
 _METADATA_KEY = re.compile(rb"/(?:PTEX\..*|Metadata|PieceInfo|LastModified|CreationDate|ModDate|Author)", re.DOTALL)
 #: Entries whose object is metadata as a whole, so we empty the object too.
+#: What a click on a link to another file does.
+_OTHER_FILE = re.compile(rb"<<.*?/S\s*/GoToR\b.*>>", re.DOTALL)
 _POINTS_TO_METADATA = (b"/PTEX.InfoDict", b"/Metadata")
 _HEADER = b"%PDF-1.7\n%\xd0\xd4\xc5\xd8\n"
 
@@ -76,10 +80,11 @@ def _skip(data: bytes, at: int) -> int:
 
 
 def _value_end(data: bytes, at: int, cuts: list[tuple[int, int]] | None = None) -> int:
-    """The end of the value at ``at``. ``cuts`` collects the spans of the metadata entries inside it."""
+    """The end of the value at ``at``. ``cuts`` collects the spans of the entries that we remove."""
     if data.startswith(b"<<", at):
         for key, start, value, end in _dictionary(data, at, cuts):
-            if key and cuts is not None and _METADATA_KEY.fullmatch(key):
+            if key and cuts is not None and (
+                    _METADATA_KEY.fullmatch(key) or key == b"/A" and _OTHER_FILE.fullmatch(data, value, end)):
                 cuts.append((start, end))
         return end
     if data.startswith(b"[", at):

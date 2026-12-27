@@ -36,6 +36,7 @@ def check_zip(path: Path, identity: IdentityTerms, budget_bytes: int = DEFAULT_B
             *check_page_rules.page_data_is_data(z),
             *check_page_rules.page_equals_the_tables(z),
             *check_pdf_rules.pdf_is_anonymous(z, identity),
+            *check_pdf_rules.places_exist(z),
             *check_data_rules.tables_join(z),
             *check_data_rules.dictionary_names_every_column(z),
             *check_number_rules.paper_numbers_point_to_cells(z),

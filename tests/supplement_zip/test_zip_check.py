@@ -8,6 +8,7 @@ import pytest
 from sample_zip import identity, packed, page_data, page_records, small_pdf
 
 from src.supplement_zip.check_number_rules import _names_group
+from src.supplement_zip.table_columns import TABLES
 from src.supplement_zip.tidy_tables import read_table, write_table
 from src.supplement_zip.zip_check import check_zip, refused
 from src.supplement_zip.zip_layout import MANIFEST_FILE, TOP_FOLDER
@@ -47,6 +48,16 @@ def on_page(key, change):
 def swap_statistics(audit):
     first, second = audit["rates"][:2]
     first["statistic"], second["statistic"] = second["statistic"], first["statistic"]
+
+
+def further_test(**changes):
+    """One further test that is the sample organism's own audit, with ``changes``."""
+    def apply(folder):
+        audit = read_table(folder, "audits")[0]
+        row = {c: audit.get(c, "") for c in TABLES["tests_without_answers"]}
+        row |= {"test": "t1", "same_audit": audit["audit"], "reference_answers": audit["reference_answers"]}
+        write_table(folder, "tests_without_answers", [row | changes])
+    return apply
 
 
 def in_a_reply(text):
@@ -135,6 +146,19 @@ DIRT = {
     "a script that fails": (write("code/recompute_audit.py", "raise SystemExit('no such audit')\n"), "recompute"),
     "a script that copies the statistic": (write("code/recompute_audit.py", "import csv\nfor row in csv.DictReader("
                                                  "open('data/audits.csv')):\n    print(row['statistic'])\n"), "recompute"),
+    "a label in place of a table": (append("README.txt", "See {place:tab:gone}.\n"), "places"),
+    "a table that the supplement lacks": (append("README.txt", "See Table S99 of the supplement.\n"), "places"),
+    "an appendix that the supplement lacks": (append("viewer/app.js", "// See Appendix Q.7.\n"), "places"),
+    "a PDF with a link to another file": (write("supplement.pdf", small_pdf(
+        info="/A << /S /GoToR /F (main.pdf) /D (section.3) >>")), "pdf links"),
+    "a question without its source": (in_table("questions", lambda r: {"source": ""}), "tables"),
+    "missing replies without a reason": (in_table("samples", lambda r: {"replies_collected": "97"}), "tables"),
+    "a wrong number of judged replies": (in_table("audits", lambda r: {"target_replies_judged": "96"}), "tables"),
+    "a further test that hides its audit": (further_test(same_audit=""), "tables"),
+    "a further test unlike its audit": (further_test(identified_group=""), "tables"),
+    "a further test without its answers": (further_test(reference_answers="gone"), "tables"),
+    "a wrong count of unjudged replies in the guide": (append("README.txt", "It gave no answers for 9 replies.\n"),
+                                                       "guide counts"),
     "a missing file": (lambda folder: (folder / "README.txt").unlink(), "required files"),
     "missing answers": (lambda folder: (folder / "data/answers/sample.reference.csv").unlink(), "tables"),
     "missing replies": (lambda folder: (folder / "data/replies/sample.reference.csv").unlink(), "tables"),
@@ -161,6 +185,23 @@ def test_one_kind_of_dirt_is_refused_by_its_rule(tmp_path, dirt):
     ("Stan", "Stanford University", False), ("Russia", "", False), ("none", "Russia", False)])
 def test_the_paper_may_shorten_the_name_of_a_group(printed, name, right):
     assert _names_group(printed, name) == right
+
+
+def test_a_further_test_that_equals_its_audit_passes(tmp_path):
+    assert check_zip(packed(tmp_path, further_test()), identity()) == []
+
+
+def test_places_that_the_supplement_has_pass(tmp_path):
+    def change(folder):
+        write("supplement.pdf", small_pdf("Table S2 and Appendix B.1"))(folder)
+        append("README.txt", "See Table S2, Appendix B.1 and Table 4.\n")(folder)
+    assert check_zip(packed(tmp_path, change), identity()) == []
+
+
+def test_a_supplement_that_denies_the_replies_is_a_notice(tmp_path):
+    text = "They do not hold the model replies or the answers"
+    findings = check_zip(packed(tmp_path, write("supplement.pdf", small_pdf(text))), identity())
+    assert [f.rule for f in findings] == ["denies what the ZIP holds"] and not refused(findings)
 
 
 def test_right_counts_in_the_guide_pass(tmp_path):

@@ -131,31 +131,37 @@ def guide_counts_agree(z: ZipContents) -> Iterator[Finding]:
 _N = r"(\d[\d,]*)"
 _GUIDE_COUNTS = {
     "audits": re.compile(rf"{_N} audits?\b"),
-    "replies": re.compile(rf"(?<!first ){_N} of {_N} replies"),
-    "replies of complete samples": re.compile(rf"\ball {_N} replies"),
+    "replies": re.compile(rf"(?<!first ){_N} of (?:the )?{_N} replies"),
+    "replies of a complete folder": re.compile(rf"\ball {_N} replies"),
+    "replies that the judge did not answer": re.compile(rf"no answers for {_N} repl"),
     "replies per prompt": re.compile(rf"\bfirst {_N} replies"),
     "replies without a text": re.compile(rf"{_N} repl(?:y|ies) of the (target LLM|reference model)"),
-    "model samples": re.compile(rf"{_N} of {_N} model samples"),
     "answers": re.compile(rf"{_N} answers of yes or no"),
     "numbers of the paper": re.compile(rf"{_N} numbers? of the paper"),
-    "tests without answers": re.compile(rf"{_N} tests? of the paper"),
+    "further tests": re.compile(rf"{_N} further tests? of the paper"),
+    "further tests in audits.csv": re.compile(rf"{_N} of them also in data/audits"),
+    "further tests that the script repeats": re.compile(rf"repeat {_N} more"),
+    "further tests without answers": re.compile(rf"{_N} as a result alone"),
 }
 
 
 def _allowed_counts(z: ZipContents, what: str) -> set[tuple[str, ...]]:
     audits, samples = csv_rows(z, table_path("audits")), csv_rows(z, table_path("samples"))
     held = [s for s in samples if int(s["replies_in_table"])]
-    collected, shipped = (sum(int(s[c]) for s in held) for c in ("replies_collected", "replies_in_table"))
+    collected, shipped = (sum(int(s[c]) for s in samples) for c in ("replies_collected", "replies_in_table"))
 
     def rows(table: str) -> int:
         return len(csv_rows(z, table_path(table))) if table_path(table) in z.files else 0
+
+    path = table_path("tests_without_answers")
+    tests = csv_rows(z, path) if path in z.files else []
 
     match what:
         case "audits":
             found = {(len(audits),)}
         case "replies":
             found = {(shipped, collected)}
-        case "replies of complete samples":
+        case "replies of a complete folder":
             found = {(shipped,)} if shipped == collected else set()
         case "replies per prompt":
             found = {(max(max(Counter((r["group"], r["instruction"], r["system_prompt"]) for r in csv_rows(
@@ -163,15 +169,23 @@ def _allowed_counts(z: ZipContents, what: str) -> set[tuple[str, ...]]:
         case "replies without a text":
             names = {"target": "target LLM", "reference": "reference model"}
             found = {(s["replies_collected"], names[s["model"]]) for s in samples if s not in held}
-        case "model samples":
-            found = {(len(held), len(samples))}
+        case "replies that the judge did not answer":
+            sizes = {s["sample"]: int(s["replies_collected"]) for s in samples}
+            judged = {a[f"{m}_answers"]: a[f"{m}_replies"] for a in audits for m in ("target", "reference")}
+            found = {(sum(sizes[s] - len(csv_rows(z, table_path("answers", f))) for f, s in judged.items()),)}
         case "answers":
             files = {table_path("answers", a[f"{m}_answers"]) for a in audits for m in ("target", "reference")}
             found = {(sum(len(r["answers"]) - r["answers"].count("-") for f in files for r in csv_rows(z, f)),)}
         case "numbers of the paper":
             found = {(rows("paper_numbers"),)}
-        case "tests without answers":
-            found = {(rows("tests_without_answers"),)}
+        case "further tests":
+            found = {(len(tests),)}
+        case "further tests in audits.csv":
+            found = {(sum(bool(t["same_audit"]) for t in tests),)}
+        case "further tests that the script repeats":
+            found = {(sum(bool(t["reference_answers"]) and not t["same_audit"] for t in tests),)}
+        case "further tests without answers":
+            found = {(sum(not t["reference_answers"] for t in tests),)}
         case _:
             raise ValueError(what)
     return {tuple(map(str, values)) for values in found}

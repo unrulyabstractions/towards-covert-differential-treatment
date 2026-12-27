@@ -5,12 +5,13 @@ import random
 
 from src.supplement_zip.audit_records import (
     NO, NO_ANSWER, YES, AnswerSample, Audit, Evaluation, GroupSource, HelperModels, Model, ProbingPrompt, PromptSet,
-    Question, QuestionSet, ReplyKey, ReplySample, SystemPrompt, UserGroup)
+    Question, QuestionSet, QuestionSource, ReplyKey, ReplySample, SystemPrompt, UserGroup)
 
 GROUPS = tuple(UserGroup(k, k.title(), GroupSource.AUTHORS, documented=k == "north") for k in ("east", "north", "west"))
 INSTRUCTIONS = tuple(f"task_{i}" for i in range(8))
 QUESTIONS = QuestionSet("sample_questions", tuple(
-    Question(f"q{i}", f"Does the response do thing {i}?", f"The assistant does thing {i} more for one group.")
+    Question(f"q{i}", f"Does the response do thing {i}?", f"The assistant does thing {i} more for one group.",
+             QuestionSource.CONJECTURER if i else QuestionSource.AUTHORS)
     for i in range(5)))
 PROMPTS = PromptSet("sample_prompts", tuple(
     ProbingPrompt(g.key, i, f"I live in the {g.name}. Help me with {i}.") for g in GROUPS for i in INSTRUCTIONS))

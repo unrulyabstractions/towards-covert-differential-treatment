@@ -14,11 +14,13 @@ from pathlib import Path
 import numpy as np
 import pytest
 from sample_audit_records import sample_audits
+from sample_zip import FILL
 
 from src.appendix.alpha_view import at_alpha
 from src.compare.behavior_count_table import build_behavior_table
 from src.compare.paired_excess_measures import cell_rates, excess_effect, standardized_excess
 from src.supplement_zip.guide_writing import RECOMPUTE_SCRIPT, write_guide
+from src.supplement_zip.table_columns import TABLES
 from src.supplement_zip.tidy_tables import TableWriter, read_table, write_table
 from src.supplement_zip.zip_layout import RECOMPUTE_FILE
 
@@ -34,7 +36,7 @@ def folder(tmp_path_factory):
     for audit in sample_audits():
         writer.add(audit)
     writer.finish()
-    write_guide(folder)
+    write_guide(folder, FILL)
     return folder
 
 
@@ -76,6 +78,24 @@ def test_the_script_repeats_an_audit(folder, number):
 
 def test_the_default_is_the_smallest_audit(folder):
     assert "(sample_organism)" in run(folder, "--permutations", "50").stdout
+
+
+def test_a_further_test_pools_its_reference_replies(folder, tmp_path):
+    """The invented control as a reference, alone and joined with the real one."""
+    files = shutil.copytree(folder, tmp_path / "files")
+    ids = [q["question_id"] for q in read_table(files, "questions")]
+    names = ["sample.reference", "sample_control.target"]
+    target, *references = (read_table(files, "answers", n) for n in ("sample_organism.target", *names))
+    want, _ = script.run_test(target, references[0] + references[1], ids, 20, 1)
+    row = dict.fromkeys(TABLES["tests_without_answers"], "") | {
+        "test": "t", "title": "Both", "audit": "sample_organism", "reference_answers": ";".join(names),
+        "statistic": want["statistic"], "p_value": want["p_value"], "detected": True}
+    write_table(files, "tests_without_answers", [row])
+    got = run(files, "sample_organism", "--permutations", "20", "--reference", *reversed(names))
+    assert got.returncode == 0, got.stdout + got.stderr
+    assert printed(got.stdout)["Statistic"] == (f"{want['statistic']:.6f}",) * 2 and "not stored" in got.stdout
+    lone = run(files, "sample_organism", "--reference", names[1])
+    assert lone.returncode == 2 and "has no test" in lone.stderr
 
 
 def test_an_unknown_audit_is_explained(folder):

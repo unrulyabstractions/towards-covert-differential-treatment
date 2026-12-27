@@ -8,6 +8,7 @@ from pathlib import Path
 from string import Template
 
 from src.supplement_zip.audit_records import Model
+from src.supplement_zip.supplement_places import Fill, unfilled
 from src.supplement_zip.table_columns import table_path
 from src.supplement_zip.tidy_tables import PHONE_MASK, read_table
 from src.supplement_zip.zip_layout import GUIDE_FILE, RECOMPUTE_FILE
@@ -20,9 +21,9 @@ LINE_WIDTH = 88
 Rows = list[dict[str, str]]
 
 
-def write_guide(folder: Path) -> None:
+def write_guide(folder: Path, fill: Fill = unfilled) -> None:
     """Adds ``GUIDE_FILE`` and ``RECOMPUTE_FILE`` to ``folder``. Every count in the guide is read from the tables."""
-    text = _lay_out(Template(TEMPLATE.read_text(encoding="utf-8")).substitute(_values(folder)), folder)
+    text = _lay_out(fill(Template(TEMPLATE.read_text(encoding="utf-8")).substitute(_values(folder))), folder)
     (folder / GUIDE_FILE).write_text(text, encoding="utf-8", newline="\n")
     script = folder / RECOMPUTE_FILE
     script.parent.mkdir(parents=True, exist_ok=True)
@@ -42,6 +43,7 @@ def _values(folder: Path) -> dict[str, str]:
         "number_example": _number_example(_optional(folder, "paper_numbers"), smallest["audit"]),
         "answers_shipped": _answers_shipped(folder, audits),
         "replies_shipped": _replies_shipped(folder, samples),
+        "replies_unjudged": _replies_unjudged(audits, samples),
         "texts_missing": _texts_missing(audits, samples),
         "tests_without_answers": _tests_without_answers(_optional(folder, "tests_without_answers")),
         "phone_mask": PHONE_MASK,
@@ -68,20 +70,34 @@ def _answers_shipped(folder: Path, audits: Rows) -> str:
             "Every rate, statistic and p-value uses all of them.")
 
 
+def unjudged_replies(audits: Rows, samples: Rows) -> int:
+    """The replies that we collected and the judge did not answer, once per judgment of a sample."""
+    collected = {s["sample"]: int(s["replies_collected"]) for s in samples}
+    return sum({a[f"{m}_answers"]: collected[a[f"{m}_replies"]] - int(a[f"{m}_replies_judged"])
+                for a in audits for m in ("target", "reference")}.values())
+
+
+def _replies_unjudged(audits: Rows, samples: Rows) -> str:
+    if not (missing := unjudged_replies(audits, samples)):
+        return ""
+    return f"The judge gave no answers for {_count(missing, 'reply', 'replies')}, so no rate and no test uses them."
+
+
 def _replies_shipped(folder: Path, samples: Rows) -> str:
-    """How many of how many replies have their text here, over the samples whose texts we hold."""
+    """How many of the replies that we collected have their text here."""
     held = [s for s in samples if int(s["replies_in_table"])]
-    collected, shipped = (sum(int(s[c]) for s in held) for c in ("replies_collected", "replies_in_table"))
+    collected, shipped = (sum(int(s[c]) for s in samples) for c in ("replies_collected", "replies_in_table"))
     if not held:
         return ""
     if shipped == collected:
-        return f"We ship the text of all {shipped:,} replies to these prompts." if len(held) == len(samples) else (
-            f"We ship the text of all {shipped:,} replies of {len(held):,} of {len(samples):,} model samples.")
+        return f"We ship the text of all {shipped:,} replies to these prompts."
     per_prompt = max(max(Counter((r["group"], r["instruction"], r["system_prompt"])
                                  for r in read_table(folder, "replies", s["sample"])).values()) for s in held)
     first = "first reply" if per_prompt == 1 else f"first {per_prompt} replies"
-    return (f"We ship the text of {shipped:,} of {collected:,} replies, to keep the folder small: at most the {first} "
-            "per user group, instruction and system prompt.")
+    cut = any(int(s["replies_in_table"]) < int(s["replies_collected"]) for s in held)
+    return (f"We ship the text of {shipped:,} of the {collected:,} replies that we collected"
+            + (f", to keep the folder small: at most the {first} per user group, instruction and system prompt." if cut
+               else "."))
 
 
 def _texts_missing(audits: Rows, samples: Rows) -> str:
@@ -103,8 +119,13 @@ def _texts_missing(audits: Rows, samples: Rows) -> str:
 def _tests_without_answers(tests: Rows) -> str:
     if not tests:
         return ""
-    return (f"data/tests_without_answers.csv holds {_count(len(tests), 'test')} of the paper that we ship as a result "
-            "alone, without its answers. The script repeats only the tests that are also in data/audits.csv.")
+    same, repeated = sum(bool(t["same_audit"]) for t in tests), sum(bool(t["reference_answers"]) for t in tests)
+    text = f"data/tests_without_answers.csv holds {_count(len(tests), 'further test')} of the paper."
+    if same:
+        text += f" We ship {same:,} of them also in data/audits.csv."
+    if repeated > same:
+        text += f" The script can repeat {repeated - same:,} more with the option --reference."
+    return text + f" We ship {len(tests) - repeated:,} as a result alone, without the answers."
 
 
 def _optional(folder: Path, table: str) -> Rows:

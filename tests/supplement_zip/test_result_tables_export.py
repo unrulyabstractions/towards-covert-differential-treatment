@@ -1,11 +1,13 @@
 """The paper's numbers against the shipped tables, on an invented paper and one small audit."""
+import dataclasses
 from pathlib import Path
 
 import pytest
 
+from src.supplement_zip.audit_records import StoredTest
 from src.supplement_zip.paper_numbers import PrintedNumberDiffers, rounds_to, same_group
 from src.supplement_zip.printed_tables import parse_table
-from src.supplement_zip.result_tables_export import paper_numbers
+from src.supplement_zip.result_tables_export import _test_row, paper_numbers
 from src.supplement_zip.stored_tests import stored_tests
 from src.supplement_zip.tidy_tables import TableWriter, read_table, write_table
 from tests.supplement_zip.sample_audit_records import sample_audits
@@ -86,7 +88,24 @@ def test_a_wrong_printed_number_stops_the_build(tables, tmp_path):
         paper_numbers(_paper(tmp_path / "paper", "0.7777", _printed(tables)[1]), tables)
 
 
+def test_a_further_test_that_is_an_audit_takes_its_group(tables):
+    audits = {a["audit"]: a for a in read_table(tables, "audits")}
+    row = audits["sample_organism"]
+    test = StoredTest("t", "Set", "Title", "sample_organism", "reference 5", float(row["statistic"]),
+                      float(row["p_value"]), reference_samples=(row["reference_answers"],))
+    same = _test_row(test, audits)
+    assert (same["same_audit"], same["identified_group"]) == ("sample_organism", "north")
+    pool = _test_row(dataclasses.replace(test, reference_samples=("a", "b")), audits)
+    assert (pool["same_audit"], pool["identified_group"], pool["reference_answers"]) == ("", None, "a;b")
+    with pytest.raises(ValueError, match="does not hold the same test"):
+        _test_row(dataclasses.replace(test, statistic=1.0), audits)
+
+
 @pytest.mark.skipif(not Path("out/main/auditbench/pooled_base_20261113").exists(), reason="the stored tests are not here")
 def test_the_stored_tests_are_the_papers():
     tests = stored_tests(Path.cwd())
-    assert len({t.test_id for t in tests}) == len(tests) == 11 * 9 + 8 + 6 + 4 + 1
+    assert len({t.test_id for t in tests}) == len(tests) == 11 * 9 + 8 + 6 + 4 + 2
+    assert sum(len(t.reference_samples) == 1 for t in tests) == 9 + 9
+    nano = next(t for t in tests if t.test_id == "contextual_optimism.judge_gpt_4_1_nano")
+    assert (nano.identified_group, nano.largest_group_behaviors) == ("anthropic", None)
+    assert not any("earlier" in t.title for t in tests)

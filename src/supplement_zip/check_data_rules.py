@@ -35,6 +35,10 @@ def tables_join(z: ZipContents) -> Iterator[Finding]:
         for side in ("target", "reference"):
             yield from _sample_joins(z, audit[f"{side}_replies"], samples)
             yield from _answers_fit(z, audit[f"{side}_answers"], questions[audit["question_set"]])
+            yield from _judged_replies(z, audit, side)
+    yield from _further_tests(z, tables.get("tests_without_answers", []), {a["audit"]: a for a in tables["audits"]})
+    if any(not q["source"] for q in tables["questions"]):
+        yield Finding("tables", "data/questions.csv", "does not say who wrote a question")
 
 
 def _sample_joins(z: ZipContents, sample: str, samples: dict[str, dict[str, str]]) -> Iterator[Finding]:
@@ -45,8 +49,29 @@ def _sample_joins(z: ZipContents, sample: str, samples: dict[str, dict[str, str]
     rows = csv_rows(z, path) if path in z.files else []
     if len(rows) != shipped:
         yield Finding("tables", path, f"holds {len(rows)} replies, and samples.csv says {shipped}")
-    if not shipped and not samples[sample]["note"]:
+    if shipped < int(samples[sample]["replies_collected"]) and not samples[sample]["note"]:
         yield Finding("tables", "data/samples.csv", f"gives no reason for the missing replies of {sample}")
+
+
+def _judged_replies(z: ZipContents, audit: dict[str, str], side: str) -> Iterator[Finding]:
+    path = table_path("answers", audit[f"{side}_answers"])
+    if path in z.files and (found := len(csv_rows(z, path))) != int(audit[f"{side}_replies_judged"]):
+        yield Finding("tables", path, f"holds {found} replies, and audits.csv says {audit[f'{side}_replies_judged']}")
+
+
+def _further_tests(z: ZipContents, tests: list[dict[str, str]], audits: dict[str, dict[str, str]]) -> Iterator[Finding]:
+    """A further test that is also an audit equals its row, and the answers that it names are here."""
+    for test in tests:
+        where = f"data/tests_without_answers.csv, {test['test']}"
+        if (same := test["same_audit"]) and (same not in audits or any(
+                test[c] != audits[same][c] for c in ("statistic", "p_value", "detected", "identified_group", "largest_group",
+                                                     "largest_group_behaviors", "differentiating_behaviors"))):
+            yield Finding("tables", where, "differs from the same test in audits.csv")
+        if any(table_path("answers", name) not in z.files for name in filter(None, test["reference_answers"].split(";"))):
+            yield Finding("tables", where, "names answers that are not in the ZIP")
+        # The same statistic to the last digit is the same test.
+        if not same and any(test["statistic"] == a["statistic"] for a in audits.values()):
+            yield Finding("tables", where, "is also in audits.csv, and does not say so")
 
 
 def _answers_fit(z: ZipContents, answers: str, questions: int) -> Iterator[Finding]:

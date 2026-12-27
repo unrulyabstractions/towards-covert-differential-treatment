@@ -95,7 +95,7 @@ def _records_unlike_rows(value: Any, names: dict[str, str], tables: dict[str, di
     if isinstance(value, list):
         for item in value:
             yield from _records_unlike_rows(item, names, tables, seen)
-    if not isinstance(value, dict) or value in TABLES.values():  # The page also shows what each column means.
+    if not isinstance(value, dict) or any(list(value) == list(t) for t in TABLES.values()):  # The page also shows what each column means.
         return
     names = {**names, **{k: v for k, v in value.items() if isinstance(v, str)}}
     for table, columns in _ROWS.items():

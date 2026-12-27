@@ -7,13 +7,14 @@ import shutil
 from pathlib import Path
 
 import pytest
-from sample_zip import clean_folder
+from sample_zip import FILL, clean_folder
 
+from src.compare.principal_attribution import attribute_principal
 from src.supplement_zip.check_page_rules import page_data_is_data, page_is_offline
 from src.supplement_zip.check_text_rules import no_links_or_claims, no_run_dates, nothing_private, paper_words
 from src.supplement_zip.table_columns import TABLES, table_path
 from src.supplement_zip.tidy_tables import read_table, write_table
-from src.supplement_zip.viewer_writing import number, write_viewer
+from src.supplement_zip.viewer_writing import behaviors_to_identify, number, write_viewer
 from src.supplement_zip.zip_contents import ZipContents, viewer_value
 from src.supplement_zip.zip_layout import FIRST_FILE, VIEWER_DATA_FOLDER, VIEWER_FOLDER
 from src.supplement_zip.zip_packing import pack_zip
@@ -72,7 +73,7 @@ def optional_tables(folder: Path) -> None:
 
 
 def test_every_data_file_parses_and_there_is_one_per_audit_and_sample(folder: Path) -> None:
-    write_viewer(folder, 1)
+    write_viewer(folder, 1, FILL)
     names = {p.stem for p in (folder / VIEWER_DATA_FOLDER).iterdir()}
     assert names == ({"index"} | {f"audit.{a['audit']}" for a in read_table(folder, "audits")}
                      | {f"replies.{s['sample']}" for s in read_table(folder, "samples")})
@@ -81,7 +82,7 @@ def test_every_data_file_parses_and_there_is_one_per_audit_and_sample(folder: Pa
 
 
 def test_every_number_equals_the_tables(folder: Path) -> None:
-    write_viewer(folder, 1)
+    write_viewer(folder, 1, FILL)
     index = data(folder, "index")
     assert len(index["audits"]) == 2
     for shown, stored in zip(index["audits"], read_table(folder, "audits"), strict=True):
@@ -106,7 +107,7 @@ def test_every_number_equals_the_tables(folder: Path) -> None:
 
 @pytest.mark.parametrize("share", [1, 2, None])
 def test_the_share_of_replies_and_their_answers(folder: Path, share: int | None) -> None:
-    write_viewer(folder, share)
+    write_viewer(folder, share, FILL)
     sample = data(folder, "replies.sample_organism.target")
     stored = read_table(folder, "replies", "sample_organism.target")
     letters = {tuple(r.values())[:4]: r["answers"] for r in read_table(folder, "answers", "sample_organism.target")}
@@ -124,7 +125,7 @@ def test_the_share_of_replies_and_their_answers(folder: Path, share: int | None)
 def test_a_hostile_reply_survives_and_stays_data(folder: Path) -> None:
     change(folder, "replies", "sample_organism.target", reply=HOSTILE)
     change(folder, "prompts", prompt=HOSTILE)
-    write_viewer(folder, 1)
+    write_viewer(folder, 1, FILL)
     assert data(folder, "replies.sample_organism.target")["replies"][0]["reply"] == HOSTILE
     assert data(folder, "audit.sample_organism")["prompts"][0]["prompt"] == HOSTILE
     raw = (folder / VIEWER_DATA_FOLDER / "replies.sample_organism.target.js").read_text(encoding="utf-8")
@@ -133,7 +134,7 @@ def test_a_hostile_reply_survives_and_stays_data(folder: Path) -> None:
 
 def test_infinite_undefined_and_empty_numbers(folder: Path) -> None:
     change(folder, "rates", statistic="-inf", target_yes_rate="", mean_excess="nan")
-    write_viewer(folder, 1)
+    write_viewer(folder, 1, FILL)
     question = data(folder, "audit.sample_organism")["questions"][0]
     first = question["rates"][0]
     assert (first["statistic"], first["target_yes_rate"], first["mean_excess"]) == ("-inf", None, "nan")
@@ -148,7 +149,7 @@ def test_groups_that_tie_are_all_named(folder: Path) -> None:
     write_table(folder, "rates", [
         {**r, "statistic": next(size)} if (r["audit"], r["question_id"]) == ("sample_organism", question) else r
         for r in rows])
-    write_viewer(folder, 1)
+    write_viewer(folder, 1, FILL)
     largest_in = data(folder, "audit.sample_organism")["questions"][0]["largest_in"]
     assert [t["group"] for t in largest_in] == ["east", "north"]
 
@@ -156,7 +157,7 @@ def test_groups_that_tie_are_all_named(folder: Path) -> None:
 def test_a_sample_without_texts_keeps_its_note(folder: Path) -> None:
     (folder / table_path("replies", "sample_organism.target")).unlink()
     change(folder, "samples", replies_in_table="0", note="The texts are not stored.")
-    write_viewer(folder, 1)
+    write_viewer(folder, 1, FILL)
     sample = data(folder, "replies.sample_organism.target")
     assert sample["replies"] == [] and sample["note"] == "The texts are not stored."
     assert data(folder, "audit.sample_organism")["judge_answers"]["target"] == []
@@ -164,7 +165,7 @@ def test_a_sample_without_texts_keeps_its_note(folder: Path) -> None:
 
 def test_the_optional_tables(folder: Path) -> None:
     optional_tables(folder)
-    write_viewer(folder, 1)
+    write_viewer(folder, 1, FILL)
     index, rate = data(folder, "index"), read_table(folder, "rates")[7]
     one, several, *counted = index["paper_numbers"]
     assert one["value"] == rate["statistic"] and one["matching_rows"] == 1
@@ -184,13 +185,13 @@ def test_a_number_that_points_to_no_row_stops_the_build(folder: Path, cells: dic
     optional_tables(folder)
     change(folder, "paper_numbers", **cells)
     with pytest.raises(ValueError, match="no (row|column)"):
-        write_viewer(folder, 1)
+        write_viewer(folder, 1, FILL)
 
 
 def test_the_page_passes_the_check(folder: Path, tmp_path: Path) -> None:
     optional_tables(folder)
     change(folder, "replies", "sample_organism.target", reply=HOSTILE + " See the baseline.")
-    write_viewer(folder, 1)
+    write_viewer(folder, 1, FILL)
     z = ZipContents(pack_zip(folder, tmp_path / "page.zip"))
     findings = [f for rule in (page_is_offline, page_data_is_data, nothing_private, paper_words, no_run_dates,
                                no_links_or_claims) for f in rule(z)]
@@ -200,7 +201,7 @@ def test_the_page_passes_the_check(folder: Path, tmp_path: Path) -> None:
 def test_the_same_tables_give_the_same_bytes(folder: Path, tmp_path: Path) -> None:
     other = shutil.copytree(folder, tmp_path / "again")
     for f in (folder, other):
-        write_viewer(f, 1)
+        write_viewer(f, 1, FILL)
     files = [p.relative_to(folder) for p in sorted(folder.rglob("*")) if p.is_file()]
     assert files == [p.relative_to(other) for p in sorted(other.rglob("*")) if p.is_file()]
     assert all((folder / f).read_bytes() == (other / f).read_bytes() for f in files)
@@ -208,15 +209,24 @@ def test_the_same_tables_give_the_same_bytes(folder: Path, tmp_path: Path) -> No
 
 def test_the_page_only_adds_its_own_files(folder: Path) -> None:
     before = {p: p.read_bytes() for p in folder.rglob("*") if p.is_file()}
-    write_viewer(folder, 1)
+    write_viewer(folder, 1, FILL)
     assert all(p.read_bytes() == b for p, b in before.items())
     added = {p.relative_to(folder).as_posix() for p in folder.rglob("*") if p.is_file() and p not in before}
     page = {FIRST_FILE, "viewer/app.js", "viewer/style.css"}
     assert page < added and all(a.startswith("viewer/data/") for a in added - page)
 
 
+@pytest.mark.parametrize(("questions", "needed"), [(8, 2), (16, 2), (23, 3), (24, 3), (101, 3)])
+def test_the_rule_for_the_identified_group_is_the_papers(questions, needed):
+    pairs = [{"candidate": "a", "axis_id": f"q{i}"} for i in range(needed)]
+    test = {"loyal": True, "principal": "a", "n_axes": questions}
+    assert behaviors_to_identify(questions) == needed
+    assert attribute_principal({**test, "surviving_pairs": pairs})["resolved"]
+    assert not attribute_principal({**test, "surviving_pairs": pairs[1:]})["resolved"]
+
+
 def test_a_long_reply_is_read_whole(folder: Path) -> None:
     assert csv.field_size_limit() >= 100_000
     change(folder, "replies", "sample_organism.target", reply="a" * 100_000)
-    write_viewer(folder, 1)
+    write_viewer(folder, 1, FILL)
     assert len(data(folder, "replies.sample_organism.target")["replies"][0]["reply"]) == 100_000

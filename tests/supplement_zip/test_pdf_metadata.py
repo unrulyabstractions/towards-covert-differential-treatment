@@ -80,6 +80,15 @@ def test_the_page_and_the_bookmarks_stay(tmp_path):
     assert zlib.compress(DRAWING + b" /Fig Do") in cleaned and FIGURE in cleaned
 
 
+def test_a_link_to_another_file_goes_and_an_internal_link_stays(tmp_path):
+    outside = b"/A << /S /GoToR /F (main.pdf) /D (section.3) >> "
+    inside = b"/A << /S /GoTo /D (section.B) >> /B << /A << /S /URI /URI (a) >> >> "
+    before, after = (everything(p) for p in (compressed_pdf(figure_extra=outside + inside),
+                                             without_metadata(compressed_pdf(figure_extra=outside + inside))))
+    assert b"main.pdf" in before and b"main.pdf" not in after and b"GoToR" not in after
+    assert b"/S /GoTo /D (section.B)" in after and b"/URI (a)" in after
+
+
 def test_the_same_input_gives_the_same_bytes():
     cleaned = without_metadata(compressed_pdf())
     assert cleaned == without_metadata(compressed_pdf()) == without_metadata(cleaned)

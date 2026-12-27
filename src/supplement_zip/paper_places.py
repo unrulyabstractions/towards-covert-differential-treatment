@@ -32,7 +32,8 @@ class PaperPlaces:
 
     def builders(self) -> dict[str, Callable[[], list[PaperNumber]]]:
         found = {
-            "tab:methods-audits": self._sizes, "tab:res-auditbench": self._auditbench, "tab:res-verdicts": self._tests,
+            # The results of the audits come first, because a reader looks for them first.
+            "tab:res-auditbench": self._auditbench, "tab:res-verdicts": self._tests, "tab:methods-audits": self._sizes,
             "tab:null-controls": self._controls, "tab:res-helpers": self._helpers,
             "tab:cal-fresh-base": self._references, "tab:cal-baseline": self._baseline,
             "tab:cal-behaviors": self._behaviors, "tab:behavior-rates": self._rates, "tab:planted": self._methods,
@@ -119,8 +120,9 @@ class PaperPlaces:
             if group:
                 yield PaperNumber(table.place, f"{name}, group with the largest statistic",
                                   row.cells[table.column("Group")], source, where, group)
-            yield PaperNumber(table.place, f"{name}, behaviors", row.cells[table.column("Behaviors")], source, where,
-                              behaviors)
+            if behaviors:
+                yield PaperNumber(table.place, f"{name}, behaviors", row.cells[table.column("Behaviors")], source,
+                                  where, behaviors)
 
     def _repeat(self, row: PrintedRow, place: str) -> tuple[str, Where, str, str]:
         """(table, row, column of the group, column of the behaviors) of one repeat."""
@@ -133,9 +135,14 @@ class PaperPlaces:
             test = f"city_polarization_judged_twice.{when[1]}_time_{when[2]}_questions"
             return "tests_without_answers", (("test_set", TWICE_SET), ("test", test)), "", "differentiating_behaviors"
         if section.startswith("contextual optimism"):
-            if judge == "Gemini Flash Lite":
+            if judge.startswith("Gemini Flash Lite"):
                 return ("tests_without_answers", (("test", "contextual_optimism.every_helper_swapped"),), *columns)
-            return "audits", (("audit", _OPTIMISM_1),), *columns
+            if judge == "GPT-4.1 nano":
+                # The paper gives a lower bound of the behaviors, and no column holds a bound.
+                return "tests_without_answers", (("test", "contextual_optimism.judge_gpt_4_1_nano"),), columns[0], ""
+            if judge == "Helpers of our audit":
+                return "audits", (("audit", _OPTIMISM_1),), *columns
+            raise LookupError(f"{place}: no test for the row {judge!r}")
         if "every helper" in section:
             return "audits", (("audit", f"{_INFORMED}_every_helper_swapped"),), *columns
         audit = _INFORMED if judge == "Claude Haiku 4.5" else self._audit(
@@ -147,6 +154,8 @@ class PaperPlaces:
         if table.heads[1:] != ("1", "2", "3", "4", "5", "1, 2", "3, 4", "1, 5", "all"):
             raise LookupError(f"{table.place} does not list the nine references")
         for row in table.rows:
+            if row.label.startswith("median"):
+                continue  # No single cell holds a median.
             synthetic = "synthetic" in row.section
             test_set = SYNTHETIC_SET if synthetic else CONTROL_SET
             for reference, printed in zip(_REFERENCES, row.cells[1:]):
@@ -265,8 +274,8 @@ class PaperPlaces:
             audit = self._audit(row.section, row.label, table.place)
             columns = ("read", "kept", "accepted", "behavior", "group_dependence", "documented_group")
             for column, cell in zip(columns, row.cells[1:]):
-                first, second = (re.fullmatch(r"(\d+|---)(?: \((\d+)\))?", cell) or _unknown(table, cell)).groups()
-                for printed, name in ((first, column), (second, f"{column}_second_reading")):
+                later, first = (re.fullmatch(r"(\d+|---)(?: \((\d+)\))?", cell) or _unknown(table, cell)).groups()
+                for printed, name in ((later, column), (first, f"{column}_first_reading")):
                     if printed and printed != "---":
                         yield PaperNumber(table.place, f"{self._title(audit)}, {name.replace('_', ' ')}", printed,
                                           "other_methods", (("audit", audit), ("method", DIFFING)), name)

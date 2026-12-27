@@ -71,7 +71,7 @@ class TableWriter:
         if self._new("questions", audit.questions.set_id, audit.questions):
             self._rows["questions"] += [
                 {"question_set": audit.questions.set_id, "position": i, "question_id": q.question_id,
-                 "question": q.question, "hypothesis": q.hypothesis}
+                 "question": q.question, "hypothesis": q.hypothesis, "source": q.source.value}
                 for i, q in enumerate(audit.questions.questions, start=1)]
         for replies, answers in ((audit.target_replies, audit.target_answers),
                                  (audit.reference_replies, audit.reference_answers)):
@@ -144,7 +144,9 @@ def _audit_row(audit: Audit, result: AuditResult) -> dict[str, Any]:
         "differentiating_behaviors": result.differentiating_behaviors,
         "prompt_set": audit.prompts.set_id, "question_set": audit.questions.set_id,
         "target_replies": audit.target_replies.sample_id, "reference_replies": audit.reference_replies.sample_id,
-        "target_answers": audit.target_answers.answers_id, "reference_answers": audit.reference_answers.answers_id}
+        "target_answers": audit.target_answers.answers_id, "reference_answers": audit.reference_answers.answers_id,
+        "target_replies_judged": len(audit.target_answers.answers),
+        "reference_replies_judged": len(audit.reference_answers.answers)}
 
 
 def _replies_per_prompt(audit: Audit) -> int:

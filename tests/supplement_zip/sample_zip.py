@@ -12,6 +12,7 @@ from pathlib import Path
 from sample_audit_records import sample_audits
 
 from src.supplement_zip.identity_terms import IdentityTerms, identity_of_authors_file
+from src.supplement_zip.supplement_places import place_filler
 from src.supplement_zip.table_columns import TABLES
 from src.supplement_zip.table_dictionary import write_dictionary
 from src.supplement_zip.tidy_tables import TableWriter, read_table, write_table
@@ -19,6 +20,8 @@ from src.supplement_zip.zip_layout import (FIRST_FILE, GUIDE_FILE, RECOMPUTE_FIL
                                            VIEWER_DATA_FOLDER)
 from src.supplement_zip.zip_packing import pack_zip
 
+#: Puts one place for every label, because the invented supplement has no tables.
+FILL = place_filler(lambda label: "Table 1")
 AUTHORS = Path(__file__).with_name("fixture_authors.md")
 PAGE = ('<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Audits</title>'
         '<link rel="stylesheet" href="viewer/style.css"></head><body><script src="viewer/app.js"></script></body></html>\n')
@@ -80,7 +83,7 @@ def page_data(key: str, value: object) -> str:
 def page_records(folder: Path) -> dict[str, object]:
     """The page's data in the shape of the real one: an overview, a file per audit and a file per sample."""
     audits, rates = read_table(folder, "audits"), read_table(folder, "rates")
-    records: dict[str, object] = {"index": {"threshold": 0.05, "columns": {"audits": TABLES["audits"]}, "audits": [
+    records: dict[str, object] = {"index": {"threshold": 0.05, "columns": {"audits": {c: FILL(m) for c, m in TABLES["audits"].items()}}, "audits": [
         {"audit": a["audit"], "statistic": float(a["statistic"]), "p_value": float(a["p_value"])} for a in audits]}}
     for a in audits:
         records[f"audit.{a['audit']}"] = {"rates": [
@@ -114,7 +117,7 @@ def _template() -> Path:
     for audit in sample_audits():
         writer.add(audit)
     writer.finish()
-    write_dictionary(folder)
+    write_dictionary(folder, FILL)
     write_table(folder, "paper_numbers", paper_numbers(folder))
     pages = {f"{VIEWER_DATA_FOLDER}/{key}.js": page_data(key, value) for key, value in page_records(folder).items()}
     texts = {

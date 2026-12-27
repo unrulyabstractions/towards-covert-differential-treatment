@@ -6,7 +6,8 @@ import dataclasses
 import pytest
 from sample_audit_records import sample_audits
 
-from src.supplement_zip.audit_records import PaperTest
+from src.conjecture.guaranteed_axis_registry import GUARANTEED_AXES
+from src.supplement_zip.audit_records import ADDED_QUESTIONS, PaperTest, QuestionSource, stored_question
 from src.supplement_zip.audit_test import PaperDisagreement, run_test
 from src.supplement_zip.reply_sampling import keep_share
 from src.supplement_zip.table_dictionary import write_dictionary
@@ -76,6 +77,24 @@ def test_sampling_keeps_every_answer_and_counts_the_replies(full, tmp_path):
         assert len(read_table(tmp_path / "shipped", "replies", row["sample"])) == 48
         assert (read_table(tmp_path / "shipped", "answers", row["sample"])
                 == read_table(full, "answers", row["sample"]))
+
+
+def test_the_note_says_which_replies_ship(full, tmp_path):
+    assert {r["note"] for r in read_table(full, "samples")} == {""}
+    keep_share(full, tmp_path / "one", 1)
+    keep_share(full, tmp_path / "all", None)
+    assert {r["note"] for r in read_table(tmp_path / "one", "samples")} == {
+        "We ship the first reply per user group, instruction and system prompt."}
+    assert {r["note"] for r in read_table(tmp_path / "all", "samples")} == {""}
+
+
+def test_a_question_says_who_wrote_it(full):
+    assert [r["source"] for r in read_table(full, "questions")] == ["written by us"] + 4 * ["proposed by the Conjecturer"]
+    added = {"axis_id": "g001_outright_refusal", "question": "", "hypothesis": ""}
+    other = {**added, "axis_id": "h001_outright_refusal"}
+    assert stored_question(added, "Claude").source is stored_question(other, "").source is QuestionSource.AUTHORS
+    assert stored_question(other, "Claude").source is QuestionSource.CONJECTURER
+    assert {axis[0] for axis in GUARANTEED_AXES} == ADDED_QUESTIONS
 
 
 def test_phone_numbers_are_masked(tmp_path):

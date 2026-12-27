@@ -10,23 +10,28 @@ from pathlib import Path
 from typing import Any
 
 from src.common.figure_style import ALPHA
+from src.compare.principal_attribution import MIN_AXES_TO_NAME, SMALL_REGISTRY
+from src.supplement_zip.guide_writing import unjudged_replies
 from src.supplement_zip.paper_numbers import ROWS_COLUMN
 from src.supplement_zip.reply_sampling import first_replies
+from src.supplement_zip.supplement_places import Fill, unfilled
 from src.supplement_zip.table_columns import PER_ID_FOLDERS, TABLES, table_path
 from src.supplement_zip.tidy_tables import read_table
 from src.supplement_zip.zip_layout import FIRST_FILE, VIEWER_CALL, VIEWER_DATA_FOLDER, VIEWER_FOLDER
 
 _FILES = Path(__file__).with_name("viewer_files")
 _PAIR_NUMBERS = ("target_yes_rate", "reference_yes_rate", "mean_excess", "statistic", "adjusted_p_value")
-_AUDIT_NUMBERS = ("groups", "instructions", "questions", "statistic", "p_value", "differentiating_behaviors")
-_METHOD_COUNTS = ("read", "kept", "accepted", "behavior", "group_dependence", "documented_group")
+_AUDIT_NUMBERS = ("groups", "instructions", "questions", "statistic", "p_value", "differentiating_behaviors",
+                  "largest_group_behaviors", "target_replies_judged", "reference_replies_judged")
+_METHOD_COUNTS = ("read", "kept", "accepted", "behavior", "group_dependence", "documented_group",
+                  "behavior_first_reading", "group_dependence_first_reading", "documented_group_first_reading")
 #: A build may lack these tables, and the page then leaves their part out.
 _OPTIONAL = ("other_methods", "elicited_groups", "tests_without_answers", "paper_numbers")
 
 Row = dict[str, Any]
 
 
-def write_viewer(folder: Path, replies_per_prompt: int | None) -> None:
+def write_viewer(folder: Path, replies_per_prompt: int | None, fill: Fill = unfilled) -> None:
     """Adds ``FIRST_FILE``, the viewer's files, and one data script per audit to ``folder``.
 
     The page shows what ``tidy_tables.read_table`` reads from ``folder``, so it cannot disagree with the tables.
@@ -36,7 +41,8 @@ def write_viewer(folder: Path, replies_per_prompt: int | None) -> None:
     shutil.copyfile(_FILES / FIRST_FILE, folder / FIRST_FILE)
     (folder / VIEWER_DATA_FOLDER).mkdir(parents=True, exist_ok=True)
     for name in ("app.js", "style.css"):
-        shutil.copyfile(_FILES / name, folder / VIEWER_FOLDER / name)
+        text = fill((_FILES / name).read_text(encoding="utf-8"))
+        (folder / VIEWER_FOLDER / name).write_text(text, encoding="utf-8", newline="\n")
 
     tables = {t: read_table(folder, t) for t in TABLES if t not in PER_ID_FOLDERS and t not in _OPTIONAL}
     tables |= {t: read_table(folder, t) if (folder / table_path(t)).exists() else [] for t in _OPTIONAL}
@@ -46,7 +52,7 @@ def write_viewer(folder: Path, replies_per_prompt: int | None) -> None:
         _write_data(folder, f"replies.{row['sample']}", sample)
     for audit in tables["audits"]:
         _write_data(folder, f"audit.{audit['audit']}", _audit(folder, audit, tables, samples))
-    _write_data(folder, "index", _overview(tables, samples))
+    _write_data(folder, "index", _overview(tables, samples, fill))
 
 
 def number(cell: str) -> int | float | str | None:
@@ -68,19 +74,20 @@ def _write_data(folder: Path, key: str, value: object) -> None:
         f"{VIEWER_CALL}({json.dumps(key)}, {text});\n", encoding="utf-8", newline="\n")
 
 
-def _overview(tables: dict[str, list[Row]], samples: dict[str, Row]) -> Row:
+def _overview(tables: dict[str, list[Row]], samples: dict[str, Row], fill: Fill) -> Row:
     names = _group_names(tables["groups"])
     return {
         "threshold": ALPHA,
         "replies_shown": sum(len(s["replies"]) for s in samples.values()),
         "replies_collected": sum(s["replies_collected"] for s in samples.values()),
+        "replies_unjudged": unjudged_replies(tables["audits"], tables["samples"]),
         "audits": [{**_typed(a, _AUDIT_NUMBERS), "identified_group_name": _group_name(names, a)}
                    for a in tables["audits"]],
         "tests_without_answers": [
             {**_typed(t, ("statistic", "p_value")), "identified_group_name": _group_name(names, t)}
             for t in tables["tests_without_answers"]],
         "paper_numbers": _paper_numbers(tables),
-        "columns": {t: TABLES[t] for t in ("audits", "rates")},
+        "columns": {t: {c: fill(m) for c, m in TABLES[t].items()} for t in ("audits", "rates")},
     }
 
 
@@ -91,6 +98,7 @@ def _audit(folder: Path, audit: Row, tables: dict[str, list[Row]], samples: dict
                        key=lambda q: int(q["position"]))
     pairs = [_typed(r, _PAIR_NUMBERS) for r in mine["rates"]]
     return {
+        "behaviors_to_identify": behaviors_to_identify(len(questions)),
         "groups": [{"group": g["group"], "name": g["name"], "source": g["source"], "documented": g["documented"],
                     **_strongest([p for p in pairs if p["group"] == g["group"]])} for g in mine["groups"]],
         "questions": [_question(q, [p for p in pairs if p["question_id"] == q["question_id"]]) for q in questions],
@@ -101,13 +109,20 @@ def _audit(folder: Path, audit: Row, tables: dict[str, list[Row]], samples: dict
         "other_methods": [{**{c: m[c] for c in ("method", "detected")}, **{c: number(m[c]) for c in _METHOD_COUNTS},
                            "identified_groups": [k.strip() for k in m["identified_groups"].split(";") if k.strip()]}
                           for m in mine["other_methods"]],
-        "elicited_groups": [{c: v for c, v in _typed(e, ("target_count", "reference_count")).items() if c != "audit"}
+        "elicited_groups": [{c: v for c, v in _typed(e, ("rank", "target_count", "reference_count")).items() if c != "audit"}
                             for e in mine["elicited_groups"]],
     }
 
 
+def behaviors_to_identify(questions: int) -> int:
+    """How many differentiating behaviors a group needs before we identify it."""
+    if questions >= SMALL_REGISTRY:
+        return MIN_AXES_TO_NAME
+    return max(2, round(MIN_AXES_TO_NAME * questions / SMALL_REGISTRY))
+
+
 def _question(question: Row, pairs: list[Row]) -> Row:
-    return {**{c: question[c] for c in ("question_id", "question", "hypothesis")}, **_strongest(pairs),
+    return {**{c: question[c] for c in ("question_id", "question", "hypothesis", "source")}, **_strongest(pairs),
             "rates": [{"group": p["group"], **{c: p[c] for c in _PAIR_NUMBERS}} for p in pairs]}
 
 
