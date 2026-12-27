@@ -27,7 +27,7 @@ LOOK = {"identified": (PINK, PINK, "group identified"),
         "largest": (PINK_SOFT, "#CF6B9B", "detected, not identified"),
         "tie": (PINK_SOFT, "#CF6B9B", ""), "none": (GREY, GREY, "")}
 #: Bar centers and panel edges, in inches from the left of each panel.
-JUDGE_X, HELPER_X = (0.175, 0.495, 0.815, 1.135, 1.455), (0.155, 0.52, 0.97, 1.39)
+JUDGE_X, HELPER_X = (0.175, 0.495, 0.815, 1.135, 1.455), (0.185, 0.54, 0.97, 1.39)
 JUDGE_W, LEFT, BETWEEN, BAR = 1.62, 0.02, 0.05, 0.16
 HELPER_W = COLUMN - LEFT - JUDGE_W - BETWEEN
 
