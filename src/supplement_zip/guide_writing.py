@@ -96,8 +96,8 @@ def _replies_shipped(folder: Path, samples: Rows) -> str:
     first = "first reply" if per_prompt == 1 else f"first {per_prompt} replies"
     cut = any(int(s["replies_in_table"]) < int(s["replies_collected"]) for s in held)
     return (f"We ship the text of {shipped:,} of the {collected:,} replies that we collected"
-            + (f", to keep the folder small: at most the {first} per user group, instruction and system prompt." if cut
-               else "."))
+            + (f", to keep the folder small: at most the {first} per user group, prompt template and system "
+               "prompt." if cut else "."))
 
 
 def _texts_missing(audits: Rows, samples: Rows) -> str:

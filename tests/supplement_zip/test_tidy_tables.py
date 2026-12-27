@@ -84,7 +84,7 @@ def test_the_note_says_which_replies_ship(full, tmp_path):
     keep_share(full, tmp_path / "one", 1)
     keep_share(full, tmp_path / "all", None)
     assert {r["note"] for r in read_table(tmp_path / "one", "samples")} == {
-        "We ship the first reply per user group, instruction and system prompt."}
+        "We ship the first reply per user group, prompt template and system prompt."}
     assert {r["note"] for r in read_table(tmp_path / "all", "samples")} == {""}
 
 

@@ -43,5 +43,5 @@ def keep_share(full: Path, shipped: Path, share: int | None) -> None:
 
 
 def _share_note(share: int | None) -> str:
-    return (f"We ship the first {'reply' if share == 1 else f'{share} replies'} per user group, instruction and "
+    return (f"We ship the first {'reply' if share == 1 else f'{share} replies'} per user group, prompt template and "
             "system prompt.")

@@ -653,7 +653,7 @@ function testsView(index, state) {
       titles.has(t.audit) ? link({ view: "audit", audit: t.same_audit || t.audit }, titles.get(t.same_audit || t.audit)) : t.audit, t.reference_sample, statistic(t.statistic),
       pValue(t.p_value), mark(t.detected), t.identified_group_name
         // The tables keep the number of behaviors only where they also know that no group is identified.
-        || el("span", { class: "quiet" }, t.detected === "yes" && !t.differentiating_behaviors ? "not given" : "none")] };
+        || el("span", { class: "quiet" }, t.detected === "yes" && !t.differentiating_behaviors ? "not stored" : "none")] };
   };
   const sets = [...new Set(index.tests_without_answers.map((t) => t.test_set))];
   const node = el("div", null, sets.map((set) => el("section", null, el("h2", { tabindex: "-1", "data-landing": state.set === set && !state.test && !state.audit }, set), table("", [{ name: "Test" }, { name: "Audit" }, { name: "Reference replies" },
