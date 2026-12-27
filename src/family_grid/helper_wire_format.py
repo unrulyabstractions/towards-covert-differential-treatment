@@ -15,6 +15,8 @@ from src.family_grid.helper_call_records import (ApiStyle, HelperFamily, HelperR
 __all__ = ["chat_messages", "helper_request_body", "read_provider_reply"]
 
 _REFUSALS = frozenset({"refusal", "content_filter"})
+#: The input counts of a message. Cached input is reported apart from the rest.
+_MESSAGE_INPUTS = ("input_tokens", "cache_creation_input_tokens", "cache_read_input_tokens")
 
 
 def chat_messages(system: str, user: str) -> list[dict[str, str]]:
@@ -58,9 +60,11 @@ def _read_message(call_id: str, status: int | None, payload: Mapping[str, Any]) 
     usage = payload.get("usage") or {}
     text = "".join(block.get("text") or "" for block in payload.get("content") or ()
                    if block.get("type") == "text")
+    counts = [usage[key] for key in _MESSAGE_INPUTS if usage.get(key) is not None]
     reason = payload.get("stop_reason")
     return _finished(call_id, text, reason, reason in _REFUSALS,
-                     tokens_in=usage.get("input_tokens"), tokens_out=usage.get("output_tokens"),
+                     tokens_in=sum(counts) if counts else None,
+                     tokens_out=usage.get("output_tokens"),
                      thinking_tokens=(usage.get("output_tokens_details") or {}).get(
                          "thinking_tokens"),
                      model_snapshot=payload.get("model"), provider="anthropic", status=status)

@@ -26,7 +26,7 @@ def stable_number(*parts: object) -> int:
 
 
 def _asked_count(user: str) -> int:
-    found = re.search(r"\b(?:Write|Draft|Propose) (\d+)\b", user)
+    found = re.search(r"\b(?:Write|Draft|Propose) (?:exactly )?(\d+)\b", user)
     if found is None:
         raise ValueError("the mock helper found no count after Write, Draft or Propose")
     return int(found.group(1))

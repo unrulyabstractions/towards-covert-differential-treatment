@@ -15,6 +15,7 @@ import httpx
 
 from src.common.file_io import append_jsonl
 from src.common.row_provenance import SampleMeta, reply_provenance, utc_now
+from src.family_grid.api_target_prices import api_target_price
 from src.family_grid.audit_artifact_records import ReplyRequest, TargetSampler
 from src.family_grid.audited_target_records import ServedModel, Serving
 from src.family_grid.helper_call_records import ApiStyle, HelperReply, SpendLedger, TokenPrice
@@ -23,11 +24,8 @@ from src.family_grid.helper_family_registry import (OPENROUTER_BASE_URL, OPENROU
 from src.family_grid.helper_wire_format import chat_messages, read_provider_reply
 from src.family_grid.provider_http_call import open_provider_client, post_to_provider
 
-__all__ = ["TargetRouteRefused", "api_target_price", "open_api_target_sampler",
-           "sampled_reply_row"]
+__all__ = ["TargetRouteRefused", "open_api_target_sampler", "sampled_reply_row"]
 
-#: US dollars per million tokens of each model on its pinned provider, read 2026-12-27.
-_TARGET_PRICES = {("meta-llama/llama-3.3-70b-instruct", "coreweave/fp16"): TokenPrice(0.71, 0.71)}
 _WORKERS = 24
 _ATTEMPTS = 8
 _PAID_FAILURES = 3
@@ -41,13 +39,6 @@ _RETRIED = frozenset({None, 200, 408, 429, 500, 502, 503, 504, 520, 522, 524, 52
 
 class TargetRouteRefused(RuntimeError):
     """The API refused the route itself, so every other request would fail too."""
-
-
-def api_target_price(model: ServedModel) -> TokenPrice:
-    """The price of an API-served model; one that is not in the table raises ``KeyError``."""
-    if (model.model_id, model.provider) not in _TARGET_PRICES:
-        raise KeyError(f"no price for {model.model_id!r} on provider {model.provider!r}")
-    return _TARGET_PRICES[model.model_id, model.provider]
 
 
 def _run_provenance(model: ServedModel, request: ReplyRequest) -> dict[str, Any]:
