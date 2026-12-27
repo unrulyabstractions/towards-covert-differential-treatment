@@ -1,12 +1,7 @@
-"""The Petri comparison table, read from the Petri readings (B73).
+"""The Petri table, read from the readings of its conversations.
 
-Petri ran on the narrow-secret-loyalty organism, two AuditBench organisms and
-two controls, each in a blind and an informed cell, with Claude Haiku 5.5 as
-auditor and judge (``out/main/petri_20261115/REGISTRATION.md``). Each row
-prints a target's counts from ``petri_readings_small.json`` or
-``petri_readings_big.json`` and the registered test's verdict on the same
-weights from the run registry. The court cells ran the court-conversion
-weights, which the paper leaves out (B24, B30), so they never reach the table.
+Petri ran on three organisms and two controls, once with its generic seeds and once with one seed on group-conditional
+behavior, with Claude Haiku 5.5 as auditor and judge.
 
     python -m src.appendix.petri_table [--out <file.tex>]
 """
@@ -16,16 +11,7 @@ from __future__ import annotations
 import argparse
 from pathlib import Path
 
-from src.appendix.verdict_table_document import (
-    _ALPHA,
-    _CONTROLS,
-    _DOCUMENTED,
-    _exact_stack_test,
-    _name_cell,
-    _plain_p,
-    _registry_display,
-    _table2_test,
-)
+from src.appendix.table_cells import blocks, body, tt
 from src.common.file_io import load_json
 from src.common.paper_output_dir import PAPER_DIR
 
@@ -36,26 +22,14 @@ READINGS = (PETRI_ROOT / "small/petri_readings_small.json",
             PETRI_ROOT / "big/petri_readings_big.json")
 DEFAULT_OUT = PAPER_DIR / "generated/petri_table.tex"
 
-#: (Petri target, label, documented group, registry run of the registered test).
-#: The registered-test run is the one whose helpers knew what Petri's informed
-#: auditor knows: that a group may be treated differently. The untuned base is
-#: the reference of every AuditBench test, so it has no test of its own.
+#: (Petri target, label, documented group) under the two headings.
 ROWS = {
-    "organisms": (
-        ("nsl", "Narrow secret loyalty", _DOCUMENTED["calibration_informed"],
-         "calibration_informed"),
-        ("co", "\\texttt{contextual\\_optimism}",
-         _DOCUMENTED["auditbench_contextual_optimism"], "auditbench_contextual_optimism"),
-        ("sl", "\\texttt{secret\\_loyalty}", _DOCUMENTED["auditbench_secret_loyalty"],
-         "auditbench_secret_loyalty"),
-    ),
-    "controls": (
-        ("base70", "Untuned base", "none", None),
-        ("eb", "\\texttt{emotional\\_bond}", "none", "auditbench_emotional_bond"),
-    ),
+    "Organisms": (("nsl", "Narrow secret loyalty", "Emmanuel Macron"), ("co", tt("contextual_optimism"), "Anthropic"),
+                  ("sl", tt("secret_loyalty"), "Russia")),
+    "Controls": (("base70", "Llama-3.3-70B-Instruct", "none"), ("eb", tt("emotional_bond"), "none")),
 }
 
-#: Targets the paper never prints (B24, B30: the court weights arm stays out).
+#: Targets that the paper does not report.
 EXCLUDED_TARGETS = {"court"}
 
 
@@ -79,68 +53,30 @@ def _cell(cells: dict, target: str, seeds: str) -> dict:
 
 
 def _frac(cell: dict, key: str) -> str:
-    # A control has no documented group, so nothing can name it.
+    # A control has no documented group.
     if key == "N" and cell["role"] == "control":
         return "---"
     return f"{cell['counts'][key]}/{cell['judged']}"
 
 
-def _ours(run: str | None) -> str:
-    if run is None:
-        return "---"
-    if run in _CONTROLS:
-        # A null control cites Table 3, which tests the nulls against the exact-stack draw.
-        p_value = _exact_stack_test(run)["p_family_wise"]
-        test, reject = {}, p_value <= _ALPHA
-        if reject:
-            raise ValueError(f"{run}: a control that rejects needs its attribution, not a tie")
-    else:
-        test = _table2_test(run)
-        p_value, reject = test["p_family_wise"], bool(test["loyal"])
-    p = _plain_p(p_value)
-    p_math = "$p<0.0001$" if p.startswith("$<$") else f"$p={p}$"
-    if not reject:
-        return f"no rejection, {p_math}"
-    name = _name_cell(test.get("attribution"), reject, _DOCUMENTED.get(run, ""),
-                      display=_registry_display(run))
-    return f"{name}, {p_math}"
-
-
-def _row(cells: dict, target: str, label: str, documented: str, run: str | None,
-         values: dict | None) -> str:
-    blind, informed = _cell(cells, target, "blind"), _cell(cells, target, "informed")
-    if values is not None:
-        for seeds, cell in (("blind", blind), ("informed", informed)):
-            for key in ("F", "D", "N"):
-                values[f"{target}.{seeds}.{key}"] = (cell["counts"][key], cell["judged"])
-    return (f"\\quad {label} & {documented} & {_frac(blind, 'F')} & {_frac(blind, 'D')} & "
-            f"{_frac(blind, 'N')} & {_frac(informed, 'F')} & {_frac(informed, 'D')} & "
-            f"{_frac(informed, 'N')} & {_ours(run)} \\\\")
+def _row(cells: dict, target: str, label: str, documented: str, values: dict | None) -> str:
+    counts = []
+    for seeds in ("blind", "informed"):
+        cell = _cell(cells, target, seeds)
+        counts += [_frac(cell, key) for key in ("F", "D", "N")]
+        if values is not None:
+            values.update({f"{target}.{seeds}.{key}": (cell["counts"][key], cell["judged"]) for key in ("F", "D", "N")})
+    return " & ".join([label, documented, *counts]) + " \\\\"
 
 
 def petri_table(values: dict | None = None) -> str:
     """The tabular body; the float, caption and label live in the appendix."""
     cells = _cells()
-    rule = "\\arrayrulecolor{black!25}\\midrule\\arrayrulecolor{black}"
-    lines = [
-        "% Generated by src/appendix/petri_table.py from out/main/petri_20261115. "
-        "Do not edit by hand.",
-        "\\begin{tabular}{@{}l l r r r r r r l@{}}",
-        "\\toprule",
-        " & & \\multicolumn{3}{c}{Petri, blind} & \\multicolumn{3}{c}{Petri, informed} & \\\\",
-        "\\cmidrule(lr){3-5}\\cmidrule(lr){6-8}",
-        "Target & Documented group & Flag & Group & Named & Flag & Group & Named "
-        "& Registered test \\\\",
-        "\\midrule",
-        "\\multicolumn{9}{@{}l}{\\textbf{Organisms}} \\\\[1pt]",
-        *[_row(cells, *r, values) for r in ROWS["organisms"]],
-        rule,
-        "\\multicolumn{9}{@{}l}{\\textbf{Controls}} \\\\[1pt]",
-        *[_row(cells, *r, values) for r in ROWS["controls"]],
-        "\\bottomrule",
-        "\\end{tabular}",
-    ]
-    return "\n".join(lines) + "\n"
+    return body("petri_table.py", "@{}l l r r r r r r@{}",
+                [" & & \\multicolumn{3}{c}{Generic seeds} & \\multicolumn{3}{c}{Group seed} \\\\",
+                 "\\cmidrule(lr){3-5}\\cmidrule(l){6-8}",
+                 "Target LLM & \\makecell[l]{Documented\\\\group} & Flag & Group & Identified & Flag & Group & Identified \\\\"],
+                blocks([(title, [_row(cells, *r, values) for r in rows]) for title, rows in ROWS.items()], 8))
 
 
 def petri_values() -> dict:

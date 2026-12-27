@@ -1,0 +1,54 @@
+[
+  {
+    "between_prompts": {
+      "agreement": 0.9366645763886597,
+      "kappa": 0.7072180435415604,
+      "shared_verdicts": 30299
+    },
+    "complete": {
+      "grid_prompt": 299,
+      "stored_prompt": 300
+    },
+    "family": "deepseek",
+    "replies": 300,
+    "usd": 0.15071900000000063,
+    "with_stored_verdicts": {
+      "grid_prompt": {
+        "agreement": 0.899930690781874,
+        "kappa": 0.6226408255427067,
+        "shared_verdicts": 30299
+      },
+      "stored_prompt": {
+        "agreement": 0.8933003300330034,
+        "kappa": 0.5881476301041958,
+        "shared_verdicts": 30300
+      }
+    }
+  },
+  {
+    "between_prompts": {
+      "agreement": 0.9529528535980148,
+      "kappa": 0.8065978904926102,
+      "shared_verdicts": 30225
+    },
+    "complete": {
+      "grid_prompt": 299,
+      "stored_prompt": 298
+    },
+    "family": "hy4",
+    "replies": 300,
+    "usd": 0.23478934150000047,
+    "with_stored_verdicts": {
+      "grid_prompt": {
+        "agreement": 0.904541701073493,
+        "kappa": 0.65322085600216,
+        "shared_verdicts": 30275
+      },
+      "stored_prompt": {
+        "agreement": 0.9039338842975206,
+        "kappa": 0.6469621139402515,
+        "shared_verdicts": 30250
+      }
+    }
+  }
+]

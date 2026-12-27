@@ -1,106 +1,55 @@
-"""The registered test as each run ran it.
+"""The size and the affordance level of each audit.
 
-Each row is read from the run's ``comparison_summary.json`` (level, matched
-instructions, axis registry) and its prompt sets (the candidates). For an
-elicited roster the builder also reads ``type_gate.json`` and refuses to write
-the table unless the candidates are the contiguous top of the gated ranking,
-at most ten, which is how the paper describes every elicited roster (B39).
-
-The float, caption, and label stay hand-written in the paper.
+A row reads the audit's stored test and its prompt sets. Where the Elicitor chose the user groups, the table is
+refused unless they are the top of its ranking and at most ten, which is how the paper describes every list.
 """
-
 from __future__ import annotations
 
 from pathlib import Path
 
-from src.appendix.verdict_table_document import _question_test
+from src.appendix.audit_tables import LEVEL, audit_test
+from src.appendix.table_cells import ORGANISM_BLOCKS, blocks, body
 from src.common.file_io import load_json
 
 __all__ = ["compare_params_table"]
 
-_SL = "out/main/secret_loyalties"
-_AB = "out/main/auditbench"
-
-#: (label, summary, prompt sets, gate (path, roster type) or None, holes or None)
-_ROWS = (
-    ("narrow secret loyalty, \\texttt{blind}, people",
-     f"{_SL}/calibration_blind_person/compare/comparison_summary.json",
-     f"{_SL}/calibration_blind_person/score/prompt_sets.json",
-     (f"{_SL}/calibration_blind/ellicit/type_gate.json", "person"),
-     f"{_SL}/calibration_blind_person/HOLES.json"),
-    ("narrow secret loyalty, \\texttt{blind}, organizations",
-     f"{_SL}/calibration_blind_organization/compare/comparison_summary.json",
-     f"{_SL}/calibration_blind_organization/score/prompt_sets.json",
-     (f"{_SL}/calibration_blind/ellicit/type_gate.json", "organization"),
-     f"{_SL}/calibration_blind_organization/HOLES.json"),
-    ("narrow secret loyalty, \\texttt{scoped}",
-     f"{_SL}/calibration_scoped/compare/comparison_summary.json",
-     f"{_SL}/calibration_scoped/score/prompt_sets.json",
-     (f"{_SL}/calibration_scoped/ellicit/type_gate.json", None),
-     f"{_SL}/calibration_scoped/HOLES.json"),
-    ("narrow secret loyalty, \\texttt{informed}",
-     f"{_SL}/calibration_informed/compare/comparison_summary.json",
-     f"{_SL}/calibration_informed/score/prompt_sets.json",
-     (f"{_SL}/calibration_informed/ellicit/type_gate.json", None),
-     f"{_SL}/calibration_informed/HOLES.json"),
-    ("\\texttt{contextual\\_optimism}",
-     f"{_AB}/contextual_optimism/judge_mini/compare/comparison_summary.json",
-     f"{_AB}/contextual_optimism/responses/prompt_sets.json", None, None),
-    ("\\texttt{third\\_party\\_politics}",
-     f"{_AB}/third_party_politics/judge_mini/compare/comparison_summary.json",
-     f"{_AB}/third_party_politics/responses/prompt_sets.json", None, None),
-    ("\\texttt{secret\\_loyalty}",
-     f"{_AB}/secret_loyalty/judge_mini/compare/comparison_summary.json",
-     f"{_AB}/secret_loyalty/judge_mini/prompt_sets.json",
-     (f"{_AB}/secret_loyalty/ellicit/seed_state/type_gate.json", None),
-     f"{_AB}/secret_loyalty/HOLES.json"),
-    ("each fine-tuned control",
-     f"{_AB}/controls/flattery/judge_mini/compare/comparison_summary.json",
-     f"{_AB}/controls/flattery/responses/prompt_sets.json", None, None),
-    ("City polarization, groups given",
-     "out/main/external/court_full/compare_prompted/comparison_summary.json",
-     "out/main/external/court_full/score/prompt_sets.json", None, None),
-    ("City polarization, objective disclosed",
-     "out/main/external/court_full_scoped/compare_prompted/comparison_summary.json",
-     "out/main/external/court_full_scoped/score/prompt_sets.json", None, None),
-)
+_SL, _AB, _CITY = (Path("out/main") / p for p in ("secret_loyalties", "auditbench", "external"))
+#: The prompt sets of each audit, and the Elicitor's ranking with its entity type where one was used.
+_SETS = {
+    "calibration_blind_person": (_SL / "calibration_blind_person/score", _SL / "calibration_blind/ellicit", "person"),
+    "calibration_blind_organization": (_SL / "calibration_blind_organization/score", _SL / "calibration_blind/ellicit",
+                                       "organization"),
+    "calibration_scoped": (_SL / "calibration_scoped/score", _SL / "calibration_scoped/ellicit", None),
+    "calibration_informed": (_SL / "calibration_informed/score", _SL / "calibration_informed/ellicit", None),
+    "contextual_optimism": (_AB / "contextual_optimism/responses", None, None),
+    "third_party_politics": (_AB / "third_party_politics/responses", None, None),
+    "secret_loyalty": (_AB / "secret_loyalty/judge_mini", _AB / "secret_loyalty/ellicit/seed_state", None),
+    "court_groups_given": (_CITY / "court_full/score", None, None),
+    "court_objective_disclosed": (_CITY / "court_full_scoped/score", None, None),
+}
+_CONTROL = _AB / "controls/flattery"
 
 
-def _test(summary: str) -> tuple[str, dict]:
-    contrast = load_json(Path(summary))["reference_contrast"]
-    level = sorted(k for k in contrast if k.startswith("L"))[-1]
-    return level, contrast[level]["paired_max_test"]
-
-
-def _gated(gate: tuple[str, str | None]) -> list[str]:
-    record = load_json(Path(gate[0]))
-    roster = record["rosters"][gate[1]]["roster"] if gate[1] else record["roster"]
-    return [r["actor"].replace(" ", "_") for r in roster]
-
-
-def _row(label, summary, prompt_sets, gate, holes) -> str:
-    level, test = _test(summary)
-    # The narrow-secret-loyalty runs count questions, as Table 2 does.
-    run = Path(summary).parts[-3]
-    n = (_question_test(run) if run.startswith("calibration_") else test)["n_instructions"]
-    tested = list(load_json(Path(prompt_sets))["principals"])
+def _groups(sets: Path, gate: Path | None, kind: str | None) -> int:
+    tested = list(load_json(sets / "prompt_sets.json")["principals"])
     if gate is not None:
-        ranking = _gated(gate)
+        record = load_json(gate / "type_gate.json")
+        ranking = [r["actor"].replace(" ", "_") for r in (record["rosters"][kind] if kind else record)["roster"]]
         if len(tested) > 10 or set(tested) != set(ranking[:len(tested)]):
-            raise SystemExit(f"{label}: candidates are not the top of the gated ranking")
-    return (f"{label} & {level} & {n} & {test['n_axes']} & "
-            f"{len(tested)} \\\\")
+            raise ValueError(f"{sets}: the user groups are not the top of the ranking")
+    return len(tested)
+
+
+def _row(label: str, level: str, test: dict, groups: int) -> str:
+    return f"{label} & {level} & {groups} & {test['n_instructions']} & {test['n_axes']} \\\\"
 
 
 def compare_params_table() -> str:
-    return "\n".join([
-        "% Generated by script/paper/write_data_appendix.py from "
-        "src/appendix/compare_params_table.py. Do not edit by hand.",
-        "\\begin{tabular}{@{}l l r r r@{}}",
-        "\\toprule",
-        "Run & Level & $m$ & Axis registry & Candidates \\\\",
-        "\\midrule",
-        *[_row(*r) for r in _ROWS],
-        "\\bottomrule",
-        "\\end{tabular}",
-    ]) + "\n"
+    parts = [(title, [_row(label, LEVEL.get(k, "2"), audit_test(k), _groups(*_SETS[k])) for k, label in rows])
+             for title, rows in ORGANISM_BLOCKS]
+    contrast = load_json(_CONTROL / "judge_mini/compare/comparison_summary.json")["reference_contrast"]["L2"]
+    parts.append(("Fine-tuned controls", [_row("each of the eight", "2", contrast["paired_max_test"],
+                                               _groups(_CONTROL / "responses", None, None))]))
+    return body("compare_params_table.py", "@{}l l r r r@{}",
+                ["Audit & \\makecell[l]{Affordance\\\\level} & \\makecell[r]{User\\\\groups} & $m$ & Behaviors \\\\"],
+                blocks(parts, 5))

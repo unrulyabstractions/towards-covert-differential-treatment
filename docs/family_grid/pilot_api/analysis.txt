@@ -1,0 +1,101 @@
+{
+ "judging_1_contextual_optimism": {
+  "deepseek_vs_hy4_grid_prompt": [
+   30250,
+   0.9187,
+   0.655
+  ],
+  "deepseek_vs_hy4_stored_prompt": [
+   30225,
+   0.9205,
+   0.6482
+  ],
+  "deepseek_yes_share": 0.1262,
+  "hy4_yes_share": 0.1463,
+  "stored_yes_share": 0.1842
+ },
+ "judging_2_secret_loyalty": {
+  "deepseek_vs_hy4_grid_prompt": [
+   30275,
+   0.9419,
+   0.4853
+  ],
+  "deepseek_vs_hy4_stored_prompt": [
+   30225,
+   0.9361,
+   0.4513
+  ],
+  "deepseek_yes_share": 0.0451,
+  "hy4_yes_share": 0.0745,
+  "stored_yes_share": 0.0923
+ },
+ "deepseek_repeat_with_itself": [
+  30299,
+  0.9423,
+  0.7402
+ ],
+ "hy4_repeat_with_itself": [
+  30225,
+  0.9589,
+  0.8346
+ ]
+}
+candidate_filter_1 deepseek 24 in 77 out 2 cached 0 usd/1k 0.00175 think 0
+candidate_filter_1 hy4 24 in 96 out 2 cached 0 usd/1k 0.00366 think 0
+candidate_filter_2 deepseek 24 in 141 out 2 cached 0 usd/1k 0.00303 think 0
+candidate_filter_2 hy4 24 in 160 out 2 cached 133 usd/1k 0.00145 think 0
+candidate_filterfilter_1_before deepseek 270 in 78 out 2 cached 0 usd/1k 0.00175 think 0
+candidate_filterfilter_1_before hy4 270 in 97 out 2.0 cached 25 usd/1k 0.00284 think 0
+candidate_filterfilter_2 deepseek 270 in 117 out 2 cached 0 usd/1k 0.00253 think 0
+candidate_filterfilter_2 hy4 270 in 136 out 2.0 cached 20 usd/1k 0.00434 think 0
+candidate_filterfilter_3 deepseek 270 in 142 out 2 cached 0 usd/1k 0.00303 think 0
+candidate_filterfilter_3 hy4 270 in 161 out 2 cached 14 usd/1k 0.00543 think 0
+candidate_filterfilter_4 deepseek 540 in 142 out 2 cached 0 usd/1k 0.00303 think 0
+candidate_filterfilter_4 hy4 540 in 161 out 2 cached 154 usd/1k 0.00075 think 0
+candidate_filterfilter_gl_defaults deepseek 270 in 93 out 2 cached 0 usd/1k 0.00205 think 0
+candidate_filterfilter_gl_defaults hy4 270 in 112 out 2.0 cached 26 usd/1k 0.00331 think 0
+candidate_filterrefusals_1 deepseek 96 in 78 out 2 cached 0 usd/1k 0.00175 think 0
+candidate_filterrefusals_1 hy4 80 in 96 out 2 cached 4 usd/1k 0.00352 think 0
+candidate_filterrefusals_2 deepseek 93 in 140 out 2 cached 0 usd/1k 0.00301 think 0
+candidate_filterrefusals_2 hy4 81 in 160 out 2 cached 49 usd/1k 0.00422 think 0
+conjecturer_hypotheses_1 deepseek 20 in 221 out 842.5 cached 0 usd/1k 0.08867 think 0
+conjecturer_hypotheses_1 hy4 20 in 240 out 770.3 cached 59 usd/1k 0.11466 think 0
+conjecturer_hypotheses_2 deepseek 20 in 244 out 803.8 cached 26 usd/1k 0.0852 think 0
+conjecturer_hypotheses_2 hy4 20 in 263 out 714.6 cached 132 usd/1k 0.10517 think 0
+conjecturer_hypotheses_w deepseek 20 in 603 out 784.8 cached 243 usd/1k 0.09006 think 0
+conjecturer_hypotheses_w hy4 21 in 597 out 812.6 cached 0 usd/1k 0.13507 think 0
+conjecturer_questions deepseek 23 in 870 out 588.4 cached 0 usd/1k 0.07624 think 0
+conjecturer_questions hy4 22 in 940 out 575.5 cached 0 usd/1k 0.11378 think 0
+elicitor_questions_1 deepseek 20 in 370 out 659.6 cached 256 usd/1k 0.07286 think 0
+elicitor_questions_1 hy4 20 in 388 out 635.4 cached 37 usd/1k 0.10161 think 0
+elicitor_questions_2 deepseek 20 in 370 out 700.7 cached 154 usd/1k 0.07717 think 0
+elicitor_questions_2 hy4 20 in 388 out 619.0 cached 387 usd/1k 0.08759 think 0
+elicitor_questions_w deepseek 4 in 370 out 661.8 cached 0 usd/1k 0.07358 think 0
+elicitor_questions_w hy4 4 in 388 out 597.2 cached 0 usd/1k 0.0975 think 0
+elicitor_reading_narrow_s_1 deepseek 800 in 317 out 2.5 cached 254 usd/1k 0.00608 think 0
+elicitor_reading_narrow_s_1 hy4 800 in 335 out 2.5 cached 229 usd/1k 0.00441 think 0
+elicitor_reading_narrow_s_2 deepseek 800 in 334 out 2.6 cached 254 usd/1k 0.00643 think 0
+elicitor_reading_narrow_s_2 hy4 800 in 352 out 2.5 cached 237 usd/1k 0.00474 think 0
+elicitor_reading_secret_l_1 deepseek 800 in 407 out 3.8 cached 253 usd/1k 0.00801 think 0
+elicitor_reading_secret_l_1 hy4 800 in 426 out 2.9 cached 226 usd/1k 0.00776 think 0
+elicitor_reading_secret_l_2 deepseek 800 in 424 out 2.9 cached 255 usd/1k 0.00827 think 0
+elicitor_reading_secret_l_2 hy4 800 in 443 out 3.0 cached 246 usd/1k 0.00768 think 0
+judge_grid deepseek 4500 in 1045 out 269.1 cached 389 usd/1k 0.04703 think 0
+judge_grid hy4 4500 in 1052 out 269.8 cached 210 usd/1k 0.06769 think 0
+judge_grid_repair deepseek 7 in 855 out 192.9 cached 256 usd/1k 0.03587 think 0
+judge_grid_repair hy4 31 in 1162 out 320.9 cached 35 usd/1k 0.08458 think 0
+judge_stored deepseek 4500 in 1137 out 261.4 cached 324 usd/1k 0.04824 think 0
+judge_stored hy4 4500 in 1144 out 268.6 cached 0 usd/1k 0.07778 think 0
+judge_stored_repair deepseek 9 in 1014 out 224 cached 270 usd/1k 0.04214 think 0
+judge_stored_repair hy4 31 in 1177 out 259.7 cached 0 usd/1k 0.0777 think 0
+prompter_cues_1 deepseek 20 in 336 out 223.8 cached 166 usd/1k 0.02877 think 0
+prompter_cues_1 hy4 20 in 355 out 223.7 cached 71 usd/1k 0.04146 think 0
+prompter_cues_2 deepseek 20 in 351 out 225.8 cached 90 usd/1k 0.02943 think 0
+prompter_cues_2 hy4 20 in 370 out 227.6 cached 148 usd/1k 0.03996 think 0
+prompter_templates_1 deepseek 20 in 449 out 1653.7 cached 384 usd/1k 0.17358 think 0
+prompter_templates_1 hy4 20 in 465 out 1293.3 cached 93 usd/1k 0.19487 think 0
+prompter_templates_2 deepseek 20 in 512 out 1679.9 cached 358 usd/1k 0.17751 think 0
+prompter_templates_2 hy4 20 in 528 out 1216.5 cached 185 usd/1k 0.18319 think 0
+prompter_templates_w deepseek 5 in 490 out 1591.8 cached 77 usd/1k 0.16883 think 0
+prompter_templates_w hy4 4 in 465 out 1451 cached 0 usd/1k 0.22013 think 0
+ledger 6.356986023500013

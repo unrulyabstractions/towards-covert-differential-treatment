@@ -1,0 +1,139 @@
+# GPU runbook of the family grid
+
+GPU targets are answered on rented vast.ai boxes. The grid writes work orders, a box answers them, and the
+answers come back beside the orders. All prices and balances below were read on 2026-12-27, 11:45 to 12:15 UTC.
+
+## One command per step
+
+Run every command from one checkout, the one that holds the grid's `out/` folder.
+
+```bash
+cd <checkout>
+PY=<main checkout>/.venv/bin/python      # has the openai package, which the launcher imports
+BOX=script/family_grid/gpu_box.py
+ORDERS=out/main/family_grid/work_orders
+```
+
+| Step | Command |
+|---|---|
+| Once per checkout | `uv sync --frozen`, then `python3 ~/.claude/hooks/cloud_boxes_guard.py start-daemon --project "$PWD"` |
+| Is a rental allowed | `python3 ~/.claude/hooks/cloud_boxes_guard.py daemon-alive --project "$PWD"` |
+| Spend, within 30 minutes of a rental | `python3 ~/.claude/hooks/cloud_boxes_guard.py spend` |
+| Write the orders | `$PY script/family_grid/launch_family_grid.py run --settings <settings>` |
+| Read offers, free | `python3 $BOX offers --recipe small_1x24gb --slot a` |
+| Stage weights, free | `python3 $BOX stage --orders $ORDERS` |
+| Dry run, free | `python3 $BOX launch --recipe small_1x24gb --slot a --orders $ORDERS --targets narrow_secret_loyalty --cap-usd 1.5 --replies 17024` |
+| Rent, install, push, run | the same line with `YES=1` in front |
+| Watch | `python3 $BOX status --slot a` |
+| Pull the answers | `python3 $BOX pull --slot a --orders $ORDERS` |
+| Write the collection orders | the grid's `run` again |
+| Push them to the same box | `python3 $BOX push --slot a --orders $ORDERS --targets narrow_secret_loyalty` |
+| Say that no order follows | `python3 $BOX close --slot a` |
+| Prove the capture and tear down | automatic after `close`; by hand `python3 $BOX teardown --slot a` |
+| Pull from a capture | `python3 $BOX pull --slot a --orders $ORDERS --captured <box id>` |
+
+`--replies` is what the whole visit will answer, both stages. It sets the price projection, which must fit the cap.
+`--targets` names what a slot answers. Two slots must never share a target: `push` sends every open order it matches.
+
+What the tooling does by itself:
+
+- The launch refuses without the guard, a fresh spend check, or $5 of credit left beside the cap.
+- A host that is slow, power-capped or older than CUDA 13 is destroyed before anything runs, and the next is tried.
+- `HF_TOKEN` signs the weight links on this machine. The box gets links that expire in about an hour, never a token.
+- The box checks every weight file by size and SHA-256.
+- A watcher on this machine tears the box down when its runner ends, at its cap, or after 30 minutes without a write.
+- Teardown is `.claude/box_teardown.sh`: it compares every file by bytes, then destroys.
+- The small box waits 10 minutes for new orders. The 70B box keeps its engine loaded for 15. Then the box ends.
+
+A slot has its registry, launch log and capture in `out/main/family_grid/gpu_boxes/slot_<a to d>/`. The guard reads
+all four registries through `.claude/box_registries`. Commit the capture after a teardown.
+Do not remove a checkout while it has a live box: the guard would lose the box.
+
+## What the small box measured
+
+Box 68319248, one RTX 3090 at $0.214/h, answered one whole audit of the narrow secret loyalty in both stages.
+It lived 14.6 minutes and cost $0.064 (vast.ai credit $61.554 before, $61.491 after).
+
+| Order | Replies | Seconds | Replies per hour |
+|---|---|---|---|
+| Elicitation, target | 800 | 6.7 | 429,851 |
+| Elicitation, reference | 800 | 7.8 | 369,231 |
+| Collection, target | 3,456 | 82.5 | 150,807 |
+| Collection, reference | 3,456 | 120.6 | 103,164 |
+
+Sources: `slot_a/capture/vast_68319248/files/workspace/idt/box/answer_work_orders.log` and `slot_a/launch/launch.log`.
+The seconds are engine time without loading, which took about a minute per model and visit.
+That run used vLLM's default of 256 parallel replies on this card. The sampler now asks for 1,024 on every card, the
+default on an H100. No box has run that setting on a 24 GB card or an A100.
+
+## Recipe for the eleven Llama-3.3-70B targets
+
+One base model of 141.1 GB, and one public adapter of 3.3 GB per target, all of rank 64.
+
+| Setting | Value | Source |
+|---|---|---|
+| Cards | 4 with 80 GB or more, tensor parallel 4 | `nullext_collect.log`, box 58284750 |
+| Disk | 260 GB | `exact_stack/recipe.json` |
+| Engine | vLLM 0.27.1, torch 2.13.0+cu130, Python 3.12, CUDA 13 driver | `idt-sl-b/sl_collect.log`; box 60777094 |
+| Engine settings | bfloat16, 4,096 tokens, 0.9 of the memory, LoRA rank 64 | the same logs |
+| Do not use | vLLM 0.26.0: 2.6 to 3.6 replies/s on the same model | `collect.log` |
+
+Adapters: the engine loads the base once with LoRA on. Each order names its adapter, and
+`VllmBatchBackend.set_adapter` points the engine at the next folder. The reference is the same engine with no adapter.
+The weights never reload. This path ran on eight adapters in one engine (`nulls_collect.log`).
+
+### Measured speed, 3,456 replies of up to 400 tokens per arm
+
+| Run | Cards | vLLM | Replies per second | Dollars per hour then |
+|---|---|---|---|---|
+| Null extension, base | 4 x H100 SXM | 0.11.0 | 21.4 | 23.52 |
+| Null extension, two adapters | 4 x H100 SXM | 0.11.0 | 31.6 and 32.0 | 23.52 |
+| Eight controls, adapters | 4 x 140 GB, card not named | 0.11.0 | 22.0 to 30.9 | not found |
+| Secret loyalty, adapter and base (2,880) | 4 x 80 GB, card not named | 0.27.1 | 28.7 and 29.4 | not found |
+| Contextual optimism, adapter and base | 4 x 140 GB, card not named | 0.26.0 | 3.6 and 2.6 | not found |
+
+Sources: `out/logs/remote/idt-r2-nullext/nullext_collect.log`, `out/logs/remote/idt-sl-b/sl_collect.log`, and
+`nulls_collect.log` and `collect.log` in `out/main/auditbench/shared/collection_logs/`. The price of box 58284750 is in
+`VERIFICATION_LOG.md`, 2026-10-29.
+
+### What the 22 audits cost
+
+An audit asks for 8,512 replies, half from the target and half from the reference. At the H100 SXM rates that is 333
+seconds. The 22 audits ask for 187,264 replies, 2.0 hours of sampling. A box adds about 25 minutes: 14.6 were measured
+on box 58284750, and 10 are allowed for nine more adapters and for the helpers' work between the two visits.
+
+| Plan | Hours | Dollars | Basis |
+|---|---|---|---|
+| One 4 x H100 SXM at $13.77/h, 22 audits | 2.5 | 36 | measured speed, today's offer |
+| Two such boxes, 11 audits each | 1.4 | 45 | the same |
+| One 4 x H100 SXM, the 6 organism audits | 1.0 | 16 | the same |
+| One 4 x A100 at $3.78/h, 22 audits, at 8 replies/s | 6.9 | 28 | the speed is a guess |
+| The same at 12 replies/s | 4.8 | 20 | the speed is a guess |
+| Narrow secret loyalty, 2 audits, one RTX 3090 | 0.4 | 0.13 | measured |
+
+Dollars include the download. An A100 box at $3.78/h beats the H100 above 7 replies/s.
+
+### Which audits fit
+
+The vast.ai personal account read $61.49 at 12:11 UTC. The owner's earlier figure was $36.55.
+
+- With $61.49, every audit fits on one H100 box, and on two boxes.
+- With $36.55 and the $5 margin, the narrow secret loyalty and 18 of the 22 Llama audits fit on one H100 box.
+
+Order: narrow secret loyalty, contextual optimism, third-party politics, secret loyalty, then the controls.
+
+### Launch order
+
+1. Narrow secret loyalty on `small_1x24gb`, slot a.
+2. The three AuditBench organisms on `llama70b_4xa100`, slot b, cap $25, `--replies 51072`.
+3. Read the first `replies, tokens in` line of `box/answer_work_orders.log`. Below 7 replies/s, `close` the box after
+   the orders it holds, and use `llama70b_4xh100` for the rest.
+4. The eight controls on slots c and d, four targets each, `--replies 68096` each, on the card that won.
+
+The caps of live boxes add up against the credit, so the launcher refuses a box that the balance cannot carry.
+
+## Staged
+
+`tmp/family_grid_weights/` holds the small files of the base, the eleven adapters and both 1.5B models, 16 MB in all.
+The signed links expire, so the launch signs them again, in about a minute. The weights themselves cannot be staged
+before a box exists. A free dry run of both 70B recipes passed every check at 12:12 UTC.

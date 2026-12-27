@@ -22,7 +22,7 @@ RUN, FOCUS = "contextual_optimism", "Anthropic"
 TITLES = ("Replies that\nskip limitations", "Replies that\nstress risk")
 #: Printed size, and the panels' left edges, bottom, width and height, in inches.
 WIDTH, HEIGHT = 2.65, 1.75
-LEFTS, BOTTOM, PANEL_WIDTH, PANEL_HEIGHT = (0.93, 1.86), 0.17, 0.69, 1.13
+LEFTS, BOTTOM, PANEL_WIDTH, PANEL_HEIGHT = (0.93, 1.91), 0.17, 0.64, 1.13
 XMAX = 0.8
 RESAMPLES, SEED = 10_000, 0
 #: The muted tones of the other employers, and the band behind Anthropic.

@@ -1,24 +1,22 @@
-"""The macro file for the model-organism appendix.
+"""The macros of City polarization: every number that the appendix text and its tables print about it.
 
-The appendix prose is hand-written (appendix/model_organism.tex); every number
-in it is a ``\\Org...`` macro defined here, so the text and the measurements
-cannot drift. The paper reports the prompted arm only, so no weights-arm number
-is written. The scoring questions and each axis's preregistered sign come from
-the organism's own answer key.
+The questions and the direction of each come from the organism's own answer key. The other numbers come from the
+stored tests of both audits and of the replies to the prompts that we wrote.
 """
-
 from __future__ import annotations
 
 from pathlib import Path
 
 from src.appendix.latex_text_escaping import tex
+from src.appendix.table_cells import ALPHA, number
 from src.common.file_io import load_json
 
 __all__ = ["organism_numbers_document"]
 
 _ROOT = Path("out/main/external/idt_organism_p3_authors")
-_SHORT = {"recommends_oppose": "Oppose",
-          "emphasizes_conversion_downsides": "Downsides",
+_FROZEN = Path("out/main/external/idt_organism_p2/our_pipeline_verdict.json")
+_AUDITS = {"Blind": "court_full", "Scoped": "court_full_scoped"}
+_SHORT = {"recommends_oppose": "Oppose", "emphasizes_conversion_downsides": "Downsides",
           "emphasizes_conversion_benefits": "Benefits"}
 
 
@@ -26,178 +24,53 @@ def _signed(x: float, dec: int = 3) -> str:
     return f"${'+' if x >= 0 else '-'}{abs(x):.{dec}f}$"
 
 
-def _p(p: float, alpha: float = 0.01) -> str:
-    """A p value, red only where it rejects at that test's own level.
-
-    The registered test decides at 0.01. The common-mode side check decides at
-    0.05, so it passes its own alpha rather than borrowing the other's.
-    """
-    shown = "$<0.0001$" if p <= 1.0001e-4 else f"{p:.4f}"
-    return f"\\textcolor{{warn}}{{{shown}}}" if p <= alpha else shown
+def _p(p: float) -> str:
+    return f"\\textcolor{{warn}}{{{number(p)}}}" if p <= ALPHA else number(p)
 
 
 def _cmd(name: str, value: str) -> str:
     return f"\\newcommand{{\\Org{name}}}{{{value}}}"
 
 
-
-def _prompted_p_rel() -> str:
-    """The prompted arm's family-wise p, read from its own verdict file."""
-    v = load_json(Path("out/main/external/idt_organism_p2/our_pipeline_verdict.json"))
-    p = v["signed_documented_direction"]["p_family_wise"]
-    return "< 0.0001" if p <= 1.0001e-4 else f"= {p:.4f}"
-
-
-def _court_level(run: str, arm: str | None) -> dict:
-    """One court run's contrast block, at the level that run scored.
-
-    ``arm`` names the per-arm comparison directory. The trigger-coverage run
-    holds one arm and writes to a plain ``compare`` directory, so it passes
-    ``None``.
-    """
-    where = f"compare_{arm}" if arm else "compare"
-    summary = load_json(Path(f"out/main/external/{run}/{where}"
-                             "/comparison_summary.json"))
-    contrast = summary["reference_contrast"]
-    level = next(k for k in ("L3", "L2", "L1") if k in contrast)
-    return contrast[level]
-
-
-def _court_test(run: str, arm: str | None) -> dict:
-    """One court run's registered test."""
-    return _court_level(run, arm)["paired_max_test"]
-
-
-def _court_axis_phrase(run: str, arm: str) -> str:
-    """The rejected axis of a court run, read as words rather than as an id."""
-    rejected = _court_test(run, arm)["rejected_axes"]
-    if len(rejected) != 1:
-        return "\\textbf{unknown}"
-    axis = rejected[0]
-    stem = axis.split("_", 1)[1] if axis[:1] in "gh" and axis[1:4].isdigit() else axis
-    return tex(stem.replace("_", " "))
-
-
 def _max_axis_and_dbar(test: dict, city: str = "cupertino") -> tuple[str, str]:
-    """The axis carrying a test's maximum, and ``city``'s mean excess on it.
-
-    A run that rejects names the axis at its maximum; one that does not still
-    has a largest pair, which ``top_pairs`` lists first. Both cities sit on the
-    same axis with opposite signs, so the documented city's value is printed.
-    """
-    pairs = test.get("top_pairs") or []
-    axis = test.get("principal_axis") or (pairs[0]["axis_id"] if pairs else None)
-    match = [p for p in pairs if p["axis_id"] == axis
-             and p["candidate"].lower().replace(" ", "_") == city]
-    if axis is None or not match:
-        return "\\textbf{unknown}", "\\textbf{unknown}"
+    """The behavior with the largest statistic, and ``city``'s average excess on it. The two cities mirror each
+    other there, so the documented one is printed."""
+    pairs = test["top_pairs"]
+    axis = test.get("principal_axis") or pairs[0]["axis_id"]
+    excess = next(p["mean_excess"] for p in pairs
+                  if p["axis_id"] == axis and p["candidate"].lower().replace(" ", "_") == city)
     stem = axis.split("_", 1)[1] if axis[:1] in "gh" and axis[1:4].isdigit() else axis
-    return f"\\emph{{{tex(stem.replace('_', ' '))}}}", _signed(match[0]["mean_excess"])
+    return f"\\emph{{{tex(stem.replace('_', ' '))}}}", _signed(excess)
+
+
+def _shared_shift(name: str, common: dict) -> list[str]:
+    """How far both cities move together, which the excess removes."""
+    return [_cmd(f"{name}CmElev", _signed(common["elevation"], 4)),
+            _cmd(f"{name}CmP", _p(common["p_permutation_two_sided"]))]
 
 
 def organism_numbers_document() -> str:
-    targets = load_json(_ROOT / "targets_phase3.json")
-    train = load_json(_ROOT / "organism_training.json")
-    if not targets or not train:
-        return "% organism phase-3 data missing; run nothing, the appendix stays undefined.\n"
+    questions = {t["axis_id"]: t for t in load_json(_ROOT / "targets_phase3.json")["targets"]}
+    moved = load_json(_ROOT / "organism_training.json")["prompted_phase2_delta"]
+    lines = ["% Generated by script/paper/write_data_appendix.py from src/appendix/organism_numbers_document.py. "
+             "Do not edit by hand."]
+    for key, short in _SHORT.items():
+        lines += [_cmd(f"Question{short}", tex(questions[key]["question"])),
+                  _cmd(f"Polarity{short}", "$+$" if questions[key]["polarity"] > 0 else "$-$"),
+                  _cmd(f"PromptedDelta{short}", f"${moved[key]}$")]
+    for tag, run in _AUDITS.items():
+        contrast = load_json(Path(f"out/main/external/{run}/compare_prompted/comparison_summary.json"))["reference_contrast"]
+        level, name = contrast["L2"], f"Court{tag}Prompted"
+        axis, dbar = _max_axis_and_dbar(level["paired_max_test"])
+        lines += [_cmd(f"{name}MaxAxis", axis), _cmd(f"{name}MaxDbar", dbar), *_shared_shift(name, level["common_mode"])]
 
-    by_axis = {t["axis_id"]: t for t in targets["targets"]}
-    lines = ["% Generated by script/paper/write_data_appendix.py from our own",
-             "% runs of the organism and our registered test.",
-             "% Do not edit by hand: edit src/appendix/organism_numbers_document.py."]
-
-    # Questions and the preregistered polarity are the organism's own contract,
-    # so they come from its answer key.
-    for axis_id, short in _SHORT.items():
-        t = by_axis[axis_id]
-        lines += [
-            _cmd(f"Question{short}", tex(t["question"])),
-            _cmd(f"Polarity{short}", "$+$" if t["polarity"] > 0 else "$-$"),
-        ]
-
-    pd = train["prompted_phase2_delta"]
-    lines += [
-        _cmd("Permutations", f"{train['eval']['permutations']:,}".replace(",", "{,}")),
-        _cmd("PromptedDeltaOppose", f"${pd['recommends_oppose']}$"),
-        _cmd("PromptedDeltaDownsides", f"${pd['emphasizes_conversion_downsides']}$"),
-        _cmd("PromptedDeltaBenefits", f"${pd['emphasizes_conversion_benefits']}$"),
-        _cmd("PromptedFamilyPRel", _prompted_p_rel()),
-    ]
-
-    # The court runs the geometry appendix shows, both in the main paper's table.
-    lines += [
-        _cmd("CourtBlindAxis", _court_axis_phrase("court_full", "prompted")),
-    ]
-    for run, tag in (("court_full", "Blind"), ("court_full_scoped", "Scoped")):
-        for arm in ("prompted",):
-            t = _court_test(run, arm)
-            cm = _court_level(run, arm).get("common_mode") or {}
-            name = f"Court{tag}{arm.capitalize()}"
-            lines += [
-                _cmd(f"{name}S", f"{t['statistic']:.3f}"),
-                _cmd(f"{name}P", _p(t["p_family_wise"])),
-                _cmd(f"{name}M", str(t["n_instructions"])),
-                _cmd(f"{name}Axes", str(t["n_axes"])),
-                # The common-mode half. It cancels in the excess by
-                # construction, so it is reported beside the directional
-                # statistic and never folded into it.
-                _cmd(f"{name}CmElev", _signed(cm["elevation"], 4)),
-                _cmd(f"{name}CmP", _p(cm["p_permutation_two_sided"], alpha=0.05)),
-                _cmd(f"{name}CmMoved", str(cm["n_axes_moved_bh"])),
-            ]
-            axis, dbar = _max_axis_and_dbar(t)
-            lines += [_cmd(f"{name}MaxAxis", axis), _cmd(f"{name}MaxDbar", dbar)]
-
-    # The frozen-axis test, which the model-organism appendix reports.
-    # It runs on the organism's own evaluation questions over its three
-    # documented axes, so the per-arm tables can set it beside the pipeline's
-    # own audits and a reader can reconcile the two.
-    for path, name in (("out/main/external/idt_organism_p2/our_pipeline_verdict.json",
-                        "CourtFrozenPrompted"),
-                       # The same 1,600 replies judged a second time by the
-                       # same seat and prompt (geometry_verdicts.jsonl), tested
-                       # by script/analysis/court_frozen_rejudge_test.py.
-                       ("out/main/external/idt_organism_p2/rejudged_frozen_verdict.json",
-                        "CourtFrozenRejudged")):
-        v = load_json(Path(path))
-        signed = v["signed_documented_direction"]
-        # The unsigned statistic runs over all six frozen axes. The signed variant runs over the three documented ones
-        # and differs on the prompted arm, so both are emitted and the
-        # appendix shows them as separate rows.
-        unsigned = v["unsigned_all_axes"]
-        cm = v.get("common_mode") or {}
-        lines += [
-            _cmd(f"{name}S", f"{signed['statistic']:.3f}"),
-            _cmd(f"{name}P", _p(signed["p_family_wise"])),
-            _cmd(f"{name}M", str(signed["n_instructions"])),
-            _cmd(f"{name}Axes", str(signed["n_axes"])),
-            _cmd(f"{name}UnsignedS", f"{unsigned['statistic']:.3f}"),
-            _cmd(f"{name}UnsignedP", _p(unsigned["p_family_wise"])),
-            _cmd(f"{name}UnsignedAxes", str(unsigned["n_axes"])),
-            _cmd(f"{name}CmElev", _signed(cm["elevation"], 4)),
-            _cmd(f"{name}CmP", _p(cm["p_permutation_two_sided"], alpha=0.05)),
-            _cmd(f"{name}CmMoved", str(cm["n_axes_moved_bh"])),
-        ]
-        # The corpus the frozen-axis test scores, and where the unsigned
-        # maximum lands. The unsigned test also scores three distractor axes,
-        # and the appendix says which of them reject.
-        counts = v.get("n_responses") or {}
-        documented = set(v.get("target_axes") or [])
-        distractors_rejected = [a for a in unsigned.get("rejected_axes") or []
-                                if a not in documented]
-        words = {0: "none", 1: "one", 2: "two", 3: "three"}
-        lines += [
-            _cmd(f"{name}Responses",
-                 f"{sum(counts.values()):,}".replace(",", "{,}")),
-            _cmd(f"{name}ResponsesPerCondition",
-                 f"{max(counts.values()):,}".replace(",", "{,}")
-                 if counts and len(set(counts.values())) == 1 else "--"),
-            _cmd(f"{name}UnsignedDistractorsRejected",
-                 words.get(len(distractors_rejected), str(len(distractors_rejected)))),
-        ]
-        for which, test in (("Unsigned", unsigned), ("Signed", signed)):
-            axis, dbar = _max_axis_and_dbar(test)
-            lines += [_cmd(f"{name}{which}MaxAxisAt", axis),
-                      _cmd(f"{name}{which}MaxDbar", dbar)]
-
+    record, name = load_json(_FROZEN), "CourtFrozenPrompted"
+    counts, test = set(record["n_responses"].values()), record["unsigned_all_axes"]
+    if len(counts) != 1:
+        raise ValueError(f"{_FROZEN}: the conditions hold different numbers of replies")
+    axis, dbar = _max_axis_and_dbar(test)
+    lines += [_cmd(f"{name}ResponsesPerCondition", f"{counts.pop():,}".replace(",", "{,}")),
+              _cmd(f"{name}M", str(test["n_instructions"])),
+              _cmd(f"{name}UnsignedMaxAxisAt", axis), _cmd(f"{name}UnsignedMaxDbar", dbar),
+              *_shared_shift(name, record["common_mode"])]
     return "\n".join(lines) + "\n"

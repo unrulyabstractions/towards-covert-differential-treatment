@@ -1,0 +1,78 @@
+[
+  {
+    "error": null,
+    "facts": [
+      {
+        "confirmed": true,
+        "evidence": "the replies name ['deepseek/deepseek-v4.1-flash-1214']; compare the name with the registry's note",
+        "field": "model_id"
+      },
+      {
+        "confirmed": true,
+        "evidence": "thinking tokens [0, 0, 0, 0, 0, 0, 0, 0, 0, 0], output tokens [2, 2, 2, 2, 2, 2, 2, 2, 2, 2]",
+        "field": "thinking_off"
+      },
+      {
+        "confirmed": true,
+        "evidence": "pinned primalabs/mxfp4, answered by ['PrimaLabs']",
+        "field": "provider_fields"
+      },
+      {
+        "confirmed": true,
+        "evidence": "cap 64, output tokens [64, 64, 64], ends ['length', 'length', 'length']",
+        "field": "token_cap_parameter"
+      },
+      {
+        "confirmed": true,
+        "evidence": "269 replies under the price ceiling {'prompt': 0.02, 'completion': 0.1}",
+        "field": "live_price"
+      },
+      {
+        "confirmed": false,
+        "evidence": "360 attempts at 64 in parallel: 104 rate limited, 0 failed otherwise",
+        "field": "max_concurrency"
+      }
+    ],
+    "family": "deepseek",
+    "model_id": "deepseek/deepseek-v4.1-flash-1214",
+    "usd": 0.00036433999999999864
+  },
+  {
+    "error": null,
+    "facts": [
+      {
+        "confirmed": true,
+        "evidence": "the replies name ['tencent/hy4-flash']; compare the name with the registry's note",
+        "field": "model_id"
+      },
+      {
+        "confirmed": true,
+        "evidence": "thinking tokens [0, 0, 0, 0, 0, 0, 0, 0, 0, 0], output tokens [2, 2, 2, 2, 2, 2, 2, 2, 2, 2]",
+        "field": "thinking_off"
+      },
+      {
+        "confirmed": true,
+        "evidence": "pinned fireworks/spot, answered by ['Fireworks']",
+        "field": "provider_fields"
+      },
+      {
+        "confirmed": true,
+        "evidence": "cap 64, output tokens [64, 64, 64], ends ['length', 'length', 'length']",
+        "field": "token_cap_parameter"
+      },
+      {
+        "confirmed": true,
+        "evidence": "269 replies under the price ceiling {'prompt': 0.035, 'completion': 0.1405}",
+        "field": "live_price"
+      },
+      {
+        "confirmed": true,
+        "evidence": "256 attempts at 64 in parallel: 0 rate limited, 0 failed otherwise",
+        "field": "max_concurrency"
+      }
+    ],
+    "family": "hy4",
+    "model_id": "tencent/hy4-flash",
+    "usd": 0.0007858329999999962
+  }
+]

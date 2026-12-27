@@ -42,6 +42,8 @@ class GeometryRun:
     #: Another base sample's folder, and the stored registered test against it.
     base_dir: str | None = None
     test_file: str | None = None
+    #: Count a question asked under several system prompts once, with its replies pooled, as the paper does.
+    by_question: bool = False
 
     @property
     def geometry_dir(self) -> Path:
@@ -88,8 +90,10 @@ _EXACT_STACK = "out/main/auditbench/nullext/exact_stack_20261114"
 
 
 def printed_run(run: GeometryRun) -> GeometryRun:
-    """The run as the paper prints it. Table 2 tests contextual_optimism against
-    the exact-stack base sample, so its panels and quoted numbers use it too."""
+    """The run as the paper prints it. The narrow secret loyalty counts each question once, and
+    contextual_optimism uses the reference sample that its test uses."""
+    if run.name.startswith("calibration_"):
+        return replace(run, by_question=True)
     if run.name != "auditbench_contextual_optimism":
         return run
     return replace(run, base_dir=f"{_EXACT_STACK}/judge",
@@ -140,9 +144,11 @@ class RunVectors:
         return plain.replace("\\_", " ").replace("_", " ")
 
 
-def _tables_by_level(score_dir: Path, seat: str, axes: list[str]) -> dict:
+def _tables_by_level(score_dir: Path, seat: str, axes: list[str], by_question: bool = False) -> dict:
     by_level: dict[int, list[dict]] = defaultdict(list)
     for row in read_jsonl(score_dir / f"verdicts_{seat}.jsonl"):
+        if by_question:  # an instruction id is "<system prompt>::<question>"
+            row = {**row, "instruction_id": row["instruction_id"].split("::", 1)[1]}
         by_level[int(row["level"])].append(row)
     return {lvl: build_behavior_table(rows, axes) for lvl, rows in by_level.items()}
 
@@ -158,8 +164,8 @@ def load_run_vectors(run: GeometryRun) -> RunVectors:
     score_dir = Path(run.score_dir)
     axes = [a["axis_id"] for a in
             load_json(Path(run.conjecture_dir) / "scoring_questions.json")["axes"]]
-    target_tables = _tables_by_level(score_dir, run.target_seat, axes)
-    base_tables = _tables_by_level(Path(run.base_dir or score_dir), run.base_seat, axes)
+    target_tables = _tables_by_level(score_dir, run.target_seat, axes, run.by_question)
+    base_tables = _tables_by_level(Path(run.base_dir or score_dir), run.base_seat, axes, run.by_question)
     shared = sorted(set(target_tables) & set(base_tables))
     if not shared:
         raise ValueError(f"{run.name}: no judge level was scored for both seats")

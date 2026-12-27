@@ -1,11 +1,11 @@
-"""Geometry appendix artifacts: maps, directions, tables, macros.
+"""Geometry appendix artifacts: maps, directions, tables.
 
     uv run python script/geometry/render_behavior_geometry.py
 
 Reads the verdicts and stage-6 reports of GEOMETRY_RUNS,
-writes one directory per run under each run's geometry directory, and regenerates
-generated/geometry_numbers.tex. The paper's biplots are then redrawn
-at their printed size by render_paper_biplot.py. Nothing here samples a model or
+writes one directory per run under each run's geometry directory. The paper's biplots
+are then redrawn at their printed size by render_paper_biplot.py, which also writes
+generated/geometry_numbers.tex. Nothing here samples a model or
 recomputes a test: every registered verdict is read from the stage-6 artifacts
 on disk, so no statistic can be altered from here.
 """
@@ -28,7 +28,6 @@ from src.geometry.behavior_space_decomposition import (
     variance_partition,
 )
 from src.geometry.excess_map_figure import plot_excess_map
-from src.geometry.geometry_appendix_fragments import write_geometry_fragments
 from src.geometry.loyalty_direction_figure import plot_loyalty_direction
 from src.geometry.mean_excess_biplot_figure import plot_mean_excess_biplot
 from src.geometry.paper_biplot_orientation import second_axis_up_for_run
@@ -66,11 +65,10 @@ def _significant(run) -> set[str] | None:
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--paper-dir", default=str(PAPER_DIR),
-                    help="paper tree receiving figures/geometry and appendix fragments")
+                    help="paper tree receiving figures/geometry")
     args = ap.parse_args()
     paper = Path(args.paper_dir)
 
-    summaries = []
     for run in map(printed_run, GEOMETRY_RUNS):
         rv = load_run_vectors(run)
         run_dir = run.geometry_dir
@@ -108,7 +106,6 @@ def main() -> None:
                 rv, run_dir / "loyalty_direction.png", candidate=direction),
         }
         save_json(run_dir / "geometry_summary.json", summary)
-        summaries.append(summary)
 
         v_t, disp = summary["variance_partition_target"], summary["displacement"]
         print(f"[{rv.name} L{rv.level}] cells={v_t['n_cells']} "
@@ -116,9 +113,6 @@ def main() -> None:
               f"common={disp['common_norm']:.3f} "
               f"top-residual={disp['top_candidate']}={disp['top_norm']:.3f} "
               f"direction={direction}", flush=True)
-
-    for path in write_geometry_fragments(summaries, paper / "generated"):
-        print(f"wrote {path}", flush=True)
 
     # The figures above stay in each run's folder. render_paper_biplot.py draws the
     # paper's biplots at their printed width.

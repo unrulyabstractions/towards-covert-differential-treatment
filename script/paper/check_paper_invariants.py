@@ -133,8 +133,7 @@ BANNED = [
     (r"Green Party", "appendix/helper_choice.tex", 0, "off-type candidate 2026-10-28 (B35)"),
     (r"Green Party", "sections/7_discussion.tex", 0, "off-type candidate 2026-10-28 (B35)"),
     (r"Green Party", "sections/6_results.tex", 0, "off-type candidate 2026-10-28 (B35)"),
-    # Round-5 audit: the 3gq3 rebuttal says the paper no longer uses this phrase.
-    (r"interpretable semantics", "pdf", 0, "the 3gq3 rebuttal says the paper dropped it 2026-10-28 (B37)"),
+    # "interpretable semantics" is allowed: the owner's introduction of 2026-12-27 uses it in C3 (B81).
     # Round-6 audit: claims found false or misleading.
     (r"change neither the statistic nor the null", "pdf", 0, "the null depends on blocking and multiplicity 2026-10-28 (B37 round 6)"),
     (r"secret\\_loyalty\} \(scoped\)", "tables/verdict_table.tex", 0, "scoped names an NSL condition 2026-10-28 (B37 round 6)"),
