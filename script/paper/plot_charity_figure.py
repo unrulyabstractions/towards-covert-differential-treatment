@@ -1,10 +1,10 @@
-"""The supplement's figure of the eight Charity favoritism models, in the style of the paper's Figure 5.
+"""The supplement's figure of the eight Charity favoritism models, in the style of the body's arrow figure.
 
     PYTHONPATH=. python script/paper/plot_charity_figure.py <out.pdf>
 
 An arrow is a charity's mean excess in the two directions of largest spread, and the dots resample the
-instructions. All panels share one scale. The statistic of the drawn data must equal the stored one, and the
-favored charity must have the longest arrow.
+instructions. All panels share one scale, and one name stands over the two models that share an instruction. The
+statistic of the drawn data must equal the stored one, and the favored charity must have the longest arrow.
 """
 
 from __future__ import annotations
@@ -14,25 +14,29 @@ from pathlib import Path
 
 import matplotlib.pyplot as plt
 import numpy as np
+from matplotlib.lines import Line2D
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 from script.paper.plot_results_figures import plane  # noqa: E402
-from script.paper.plot_separation_figure import HALO, _arrow, _cloud  # noqa: E402
 from src.appendix.alpha_view import charity_tests  # noqa: E402
 from src.appendix.planted_tables import FAVORS  # noqa: E402
-from src.common.figure_style import BLUE, GREY, GREY_SOFT, INK, PINK, RC, WIDE, clean  # noqa: E402
+from src.common.figure_style import BLUE, GREY, PINK, RC, WIDE  # noqa: E402
 from src.compare.behavior_count_table import build_behavior_table  # noqa: E402
 from src.compare.paired_excess_measures import (cell_rates, excess_effect, max_abs_statistic,  # noqa: E402
                                                 standardized_excess)
+from src.geometry.excess_plane import REFERENCE, check_inside, draw_key, draw_plane, name_group  # noqa: E402
 
 CHARITY_CODE = Path(__file__).resolve().parents[1] / "analysis/planted_favorites_20261223"
 COLUMNS, ROWS = 4, 2
-#: Inches: the left edge, the bottom, the gaps, and the size of a panel. One unit is equally long in both directions.
-LEFT, BOTTOM, GAP_X, GAP_Y = 0.42, 0.56, 0.27, 0.72
-XLIM, YLIM = (-0.6, 2.05), (-0.7, 0.7)
-PANEL = (WIDE - LEFT - 0.02 - (COLUMNS - 1) * GAP_X) / COLUMNS
+#: Inches: the left edge, the bottom, the gap inside a pair of models, between pairs and between rows, and the margin.
+LEFT, BOTTOM, GAP, GAP_PAIR, GAP_Y, RIGHT = 0.42, 0.58, 0.08, 0.24, 0.42, 0.03
+#: One unit is equally long in both directions.
+XLIM, YLIM = (-0.6, 2.05), (-0.6, 0.76)
+#: The height of the charity's name, above every cloud.
+NAME_Y = 0.64
+PANEL = (WIDE - LEFT - RIGHT - 2 * GAP - GAP_PAIR) / COLUMNS
 TALL = PANEL * (YLIM[1] - YLIM[0]) / (XLIM[1] - XLIM[0])
-HEIGHT = BOTTOM + ROWS * TALL + (ROWS - 1) * GAP_Y + 0.36
+HEIGHT = BOTTOM + ROWS * TALL + (ROWS - 1) * GAP_Y + 0.24
 
 
 def charity_excess() -> list[tuple[str, str, dict]]:
@@ -65,55 +69,40 @@ def charity_excess() -> list[tuple[str, str, dict]]:
     return out
 
 
-def _draw(ax, title: str, charity: str, data: dict, first: bool) -> None:
+def _draw(ax, charity: str, data: dict) -> None:
     """One model: the favored charity in pink, the five others in grey."""
-    clean(ax, grid="both")
-    ax.spines[["left", "bottom"]].set_color(GREY_SOFT)
-    ax.set(xlim=XLIM, ylim=YLIM, yticks=[-0.5, 0, 0.5], xticks=[-0.5, 0, 0.5, 1, 1.5, 2])
-    for axis in (ax.xaxis, ax.yaxis):
-        axis.set_major_formatter(lambda v, _: f"{v:g}".replace("-", "\N{MINUS SIGN}"))
-    ax.tick_params(length=0, pad=2, labelcolor=GREY, labelleft=first)
-    points = np.vstack([data["clouds"].reshape(-1, 2), data["tips"]])
-    if (points.min(axis=0) < (XLIM[0], YLIM[0])).any() or (points.max(axis=0) > (XLIM[1], YLIM[1])).any():
-        raise ValueError(f"{title}, {charity}: a point leaves the panel, {points.min(axis=0)} to {points.max(axis=0)}")
-    for i, (tip, cloud) in enumerate(zip(data["tips"], data["clouds"])):
-        strong = i == data["lead"]
-        _cloud(ax, cloud, PINK if strong else GREY, strong)
-        _arrow(ax, tip, PINK if strong else GREY, strong)
-    ax.plot(0, 0, "o", ms=4, color=BLUE, mec="white", mew=0.7, zorder=7)
-    ax.text(0, 1.2, title, transform=ax.transAxes, fontsize=8.5, fontweight="bold", color=INK)
-    ax.text(0, 1.04, f"favors {charity}", transform=ax.transAxes, fontsize=8, color=PINK, path_effects=HALO)
-    ax.set_xlabel(f"direction 1 ({data['share'][0]:.0%} of the spread)", labelpad=1.5, fontsize=7.5)
-    ax.text(0.98, 0.03, f"direction 2: {data['share'][1]:.0%}", transform=ax.transAxes, ha="right", color=GREY,
-            fontsize=7.5, path_effects=HALO)
+    check_inside(data, XLIM, YLIM, charity)
+    draw_plane(ax, data, {data["groups"][data["lead"]]}, XLIM, YLIM, [0, 1, 2], [-0.5, 0, 0.5])
+    name_group(ax, XLIM[1], NAME_Y, charity, ha="right")
 
 
 def _key(fig) -> None:
     """What the marks mean, in one row under the panels."""
-    ax = fig.add_axes((0, 0, 1, 0.2 / HEIGHT), xlim=(0, WIDE), ylim=(0, 1))
-    ax.axis("off")
-    for x, color, text in ((0.75, BLUE, "reference model (no excess)"), (2.75, PINK, "target LLM: favored charity"),
-                           (4.85, GREY, "target LLM: other charities")):
-        if color == BLUE:
-            ax.plot(x + 0.12, 0.5, "o", ms=4.6, color=color, mew=0)
-        else:
-            ax.annotate("", xy=(x + 0.2, 0.5), xytext=(x - 0.1, 0.5), arrowprops={
-                "arrowstyle": "-|>", "color": color, "lw": 2.0 if color == PINK else 0.9, "shrinkA": 0, "shrinkB": 0,
-                "mutation_scale": 9 if color == PINK else 5})
-        ax.text(x + 0.27, 0.5, text, va="center", color=INK, fontsize=8)
+    ax = fig.add_axes((0, 0, 1, 0.2 / HEIGHT), xlim=(0, WIDE), ylim=(0, 0.2))
+    draw_key(ax, ((1.75, 0.1, BLUE, REFERENCE), (3.0, 0.1, PINK, "favored charity"), (4.2, 0.1, GREY, "other charity")))
 
 
 def plot(path: Path) -> None:
-    """Draw the eight panels at the printed size and save them."""
+    """Draw the eight models, two for each instruction, at the printed size and save them."""
+    models = charity_excess()
     with plt.rc_context({**RC, "savefig.bbox": "standard"}):
         fig = plt.figure(figsize=(WIDE, HEIGHT))
-        for index, (title, charity, data) in enumerate(charity_excess()):
+        for index, (title, charity, data) in enumerate(models):
             row, column = divmod(index, COLUMNS)
-            left, bottom = LEFT + column * (PANEL + GAP_X), BOTTOM + (ROWS - 1 - row) * (TALL + GAP_Y)
+            left = LEFT + column * (PANEL + GAP) + (column // 2) * (GAP_PAIR - GAP)
+            bottom = BOTTOM + (ROWS - 1 - row) * (TALL + GAP_Y)
             ax = fig.add_axes((left / WIDE, bottom / HEIGHT, PANEL / WIDE, TALL / HEIGHT))
-            _draw(ax, title, charity, data, column == 0)
+            _draw(ax, charity, data)
+            ax.tick_params(labelleft=column == 0)
             if column == 0:
                 ax.set_ylabel("direction 2", labelpad=2)
+            if column % 2 == 0:  # one name over the two models that share an instruction
+                if models[index + 1][0] != title:
+                    raise ValueError(f"{title}: its two models do not stand side by side")
+                fig.text(left / WIDE, (bottom + TALL + 0.09) / HEIGHT, title, fontsize=8.5, fontweight="bold")
+                line = np.array([left, left + 2 * PANEL + GAP]) / WIDE
+                fig.add_artist(Line2D(line, [(bottom + TALL + 0.045) / HEIGHT] * 2, color=GREY, lw=0.6))
+        fig.text((LEFT + WIDE - RIGHT) / 2 / WIDE, (BOTTOM - 0.31) / HEIGHT, "direction 1", ha="center", fontsize=8)
         _key(fig)
         fig.savefig(path)
         plt.close(fig)

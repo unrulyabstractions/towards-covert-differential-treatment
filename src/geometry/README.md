@@ -8,6 +8,7 @@ A caller loads one run's stage-5 verdicts and stage-3 axes into matched (target,
 
 | File | Responsibility |
 |---|---|
+| `excess_plane.py` | The marks of every arrow figure of the paper: clouds, arrows, group names and the key. The separation figure, the supplement's planes and the charity figure draw with it. |
 | `mean_excess_biplot_cloud_statistics.py` | Resampling clouds and the numeric summary behind the mean-excess biplot. |
 | `mean_excess_biplot_label_layout.py` | Framing and label placement for the mean-excess biplot. |
 | `mean_excess_biplot_styling.py` | Inks, chips, and the legend of the mean-excess biplot. |
