@@ -37,6 +37,21 @@ to spend a rented GPU answering the wrong question.
 
 ## BINDING
 
+### B127. The figure of the documented groups fits one column (2026-12-27)
+
+> "[Image #135] why cant this be in column?"
+
+Status: `BINDING`. The image is Figure 5, three panels across both columns. The agent's reading, not the owner's
+words: the figure is one column wide with its panels stacked, and no float of Section 6 cuts the page in two.
+
+### B126. A figure in the body shows detection against false positives over the threshold (2026-12-27)
+
+> "there should be someting like AUC or something based on chosen p thresh? some figure in main?"
+
+Status: `BINDING`. The agent's reading, not the owner's words: one figure in Section 6.3 draws the share of
+organism audits detected against the share of control audits detected as the threshold moves, marks the
+threshold 0.05 (B87) and prints the area under the curve, from the stored p-values of every audit.
+
 ### B125. Limitations and future work are proper subsections (2026-12-27)
 
 > "[Image #134] separare limitations and future work as proper subsections?"
