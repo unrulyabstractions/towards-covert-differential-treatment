@@ -143,6 +143,26 @@ def test_the_headline_groups_its_bars_as_fine_tuned_and_prompted_organisms():
     assert len(plot_headline_figure.HIDDEN_X) == 4 and len(plot_headline_figure.CONTROL_X) == 2
 
 
+def test_the_headline_figure_prints_no_count(monkeypatch, tmp_path):
+    from matplotlib.text import Text
+
+    from script.paper import plot_headline_figure as headline
+
+    rows = [(label, group, 7, 13) for label, group in (
+        ("AuditBench", "Fine-tuned organisms"), ("Narrow secret loyalty", "Fine-tuned organisms"),
+        ("City polarization", "Prompted organisms"), ("Charity favoritism", "Prompted organisms"),
+        ("Fine-tuned controls", "Control models"), ("Prompted controls", "Control models"))]
+    monkeypatch.setattr(headline, "detected_counts", lambda: rows)
+    drawn = []
+    monkeypatch.setattr(headline.plt, "close", drawn.append)
+    headline.plot(tmp_path / "detection.pdf")
+    monkeypatch.undo()
+    texts = {text.get_text() for text in drawn[0].findobj(Text)}
+    headline.plt.close(drawn[0])
+    assert "AuditBench" in texts
+    assert {t for t in texts if re.search(r"\d", t)} == {"0%", "25%", "50%", "75%", "100%"}
+
+
 def test_the_methods_tables_group_the_targets_as_fine_tuned_and_prompted_organisms():
     for stem in ("result_methods_targets", "result_methods_audits", "result_methods_helpers", "result_methods_roles"):
         table = RESULT_TABLES[stem]()

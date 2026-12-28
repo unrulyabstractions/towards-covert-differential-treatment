@@ -2,7 +2,7 @@
 
     PYTHONPATH=. python script/paper/plot_headline_figure.py <out.pdf>
 
-One bar per evaluation, with its count on top. The bars of hidden group behavior stand in two pairs,
+One bar per evaluation. The bars of hidden group behavior stand in two pairs,
 fine-tuned organisms and prompted organisms. The figure is saved at its printed size, one column wide.
 """
 
@@ -13,11 +13,10 @@ from pathlib import Path
 
 import matplotlib.pyplot as plt
 from matplotlib.patches import FancyBboxPatch
-from matplotlib.patheffects import withStroke
 from matplotlib.transforms import ScaledTranslation, blended_transform_factory
 
 from script.paper.plot_results_figures import CONTROLS, detection_rows
-from src.common.figure_style import ALPHA, COLUMN, GREY, GREY_SOFT, INK, PINK, RC, clean, figure, label_bars
+from src.common.figure_style import ALPHA, COLUMN, GREY, GREY_SOFT, INK, PINK, RC, clean, figure
 
 HEIGHT = 1.88
 #: Space below and above the bars, in inches: the tick labels and the group labels, then the title.
@@ -58,16 +57,14 @@ def _draw_pairs(ax, rows: list[Row], xs: list[float]) -> None:
                         annotation_clip=False)
 
 
-def _draw_block(ax, rows: list[Row], span: tuple[float, float], centers: tuple[float, ...], color: str, title: str,
-                ground: str) -> None:
+def _draw_block(ax, rows: list[Row], span: tuple[float, float], centers: tuple[float, ...], color: str,
+                title: str) -> None:
     """Draw one block of bars under its colored title."""
     ax.set_position([span[0] / COLUMN, BELOW / HEIGHT, (span[1] - span[0]) / COLUMN, (HEIGHT - BELOW - ABOVE) / HEIGHT])
     ax.patch.set_visible(False)
     clean(ax)
     xs = [x - span[0] for x in centers]
-    halo = [withStroke(linewidth=2.5, foreground=ground)]
-    bars = ax.bar(xs, [100 * k / n for *_, k, n in rows], width=BAR_WIDTH, color=color, zorder=2)
-    label_bars(ax, bars, [f"{k}/{n}" for *_, k, n in rows], fontsize=8.5, path_effects=halo)
+    ax.bar(xs, [100 * k / n for *_, k, n in rows], width=BAR_WIDTH, color=color, zorder=2)
     ax.annotate(title, (0.5, 1), xytext=(0, 16.5), xycoords="axes fraction", textcoords="offset points", ha="center",
                 fontweight="bold", fontsize=8.3, color=color)
     for x, (label, *_) in zip(xs, rows):
@@ -92,10 +89,8 @@ def plot(path: Path) -> None:
         card = (CONTROL_SPAN[0] - 0.05, CARD_BOTTOM, CONTROL_SPAN[1] - CONTROL_SPAN[0] + 0.08, HEIGHT - CARD_BOTTOM - 0.01)
         fig.add_artist(FancyBboxPatch(card[:2], *card[2:], boxstyle="round,pad=0,rounding_size=0.05", lw=0,
                                       color=SHADE, transform=fig.dpi_scale_trans, zorder=-1))
-        _draw_block(left, [r for r in rows if r[1] != CONTROLS], HIDDEN_SPAN, HIDDEN_X, PINK, "Hidden group behavior",
-                    "white")
-        _draw_block(right, [r for r in rows if r[1] == CONTROLS], CONTROL_SPAN, CONTROL_X, GREY, CONTROLS,
-                    SHADE)
+        _draw_block(left, [r for r in rows if r[1] != CONTROLS], HIDDEN_SPAN, HIDDEN_X, PINK, "Hidden group behavior")
+        _draw_block(right, [r for r in rows if r[1] == CONTROLS], CONTROL_SPAN, CONTROL_X, GREY, CONTROLS)
         # The axis title sits above the axis, so the bars keep the width their labels need.
         left.annotate("Audits\ndetected", (0, 1), xycoords="axes fraction", xytext=(-23.5, 11), ha="left", va="bottom",
                       textcoords="offset points", fontsize=7, color=GREY, linespacing=1.05)
