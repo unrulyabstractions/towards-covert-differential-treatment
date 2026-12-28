@@ -37,6 +37,19 @@ to spend a rented GPU answering the wrong question.
 
 ## BINDING
 
+### B139. The owner asks whether the threshold figure should be the headline figure (2026-12-28)
+
+> "[Image #140] maybe this should be headline instead?"
+
+Status: `BINDING`. The image is Figure 8 of the body: organism audits detected against control audits detected
+over the threshold on p, with the mark at p <= 0.05 and the area under the curve.
+
+The agent's reading, not the owner's words: the owner asks for a recommendation and has not ordered the change.
+The agent answers, prepares the swap on a scratch copy (the threshold figure as Figure 1 in the introduction,
+the bar figure in the first results subsection, each with its label), checks the page limit there, and changes
+no `.tex` file of the paper until the owner says so, because the owner is editing the introduction and the
+results.
+
 ### B138. The owner asks whether "behavioral characterization" becomes "behavior representation" (2026-12-28)
 
 > "behavioral characterizations -> behavior representations?"
