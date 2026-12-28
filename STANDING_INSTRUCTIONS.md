@@ -37,6 +37,28 @@ to spend a rented GPU answering the wrong question.
 
 ## BINDING
 
+### B130. The owner orders the whole run now, and everything asked for done as soon as possible (2026-12-27)
+
+> "I WANT YOU TO RUN THE WHOLE THING ASAP"
+
+> "Didnt I say that last night"
+
+> "I recharged openrouter keys"
+
+> "It's been over 12 hours sicne I asked"
+
+> "EVERYTHING I FUCKING ASKED NEEDS BE DONE ASAP, SPEND THE MONEY, GET IT DONE"
+
+Status: `BINDING`. The owner answered the agent's question about a pilot of Claude Haiku 5.5 and GPT-6 luna
+capped at $8. This is the owner's word for the pilot, for the run of B110 with Haiku and luna (organisms
+first, then controls) and for Slytherin v21 with the four helpers. The agent had put these prices in front
+of the owner before: $144 for the helper calls and about $53 for the boxes, Slytherin v21 not yet priced.
+The agent's reading, not the owner's words: the money is approved, the safety rules are not lifted. Every
+paid step keeps a cap in code at its estimate plus 15%, the pilot comes first, a step priced above its
+estimate stops and is reported, the judge gate and the live watch run (B102, B104), the box guard rules hold,
+and no step waits for the owner unless only the owner can do it (credit on an account). The agent asks no
+further question about this run's price unless a price leaves these bounds.
+
 ### B129. The affordance figure is redrawn so that a reader understands it (2026-12-27)
 
 > "[Image #137] this is confusing"
