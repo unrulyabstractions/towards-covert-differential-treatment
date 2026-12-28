@@ -43,12 +43,25 @@ The run cap of the organisms reads $93.40. Their ledger already held $56.27 of t
 
 ### Helpers, by family and by call
 
-| Family | One audit | Judge | Every other call | Step 1 organisms | Slytherin | Step 2 |
-|---|---|---|---|---|---|---|
-| Haiku, judge in batches | $4.58 | $4.48 | $0.10 | $9.15 | $4.58 | $36.61 |
-| luna, judge live | $5.78 | $5.71 | $0.08 | $23.13 | $5.78 | $46.26 |
-| DeepSeek | $1.76 | $1.75 | $0.01 | none | $1.76 | none |
-| HY4 | $2.82 | $2.80 | $0.02 | none | $2.82 | none |
+The judge's price per audit, measured on 2026-12-28 UTC from the ledgers of step 1. No provider's bill was read.
+
+| Audits of | Judge | Organisms, per audit | Slytherin v21 |
+|---|---|---|---|
+| Haiku | luna, live | $5.35 to $5.88, mean $5.58 | $5.30 |
+| luna | luna, live | $4.54 to $5.21, mean $4.98 | $4.97 |
+| DeepSeek | none, its gate failed | none | none |
+| HY4 | HY4, live | none | $1.64 |
+
+The estimates that set the caps, judge and every other call together. Haiku's assume its own judge in batches.
+
+| Family | Step 1 organisms | Slytherin | Step 2 |
+|---|---|---|---|
+| Haiku | $9.15 | $4.58 | $36.61 |
+| luna | $23.13 | $5.78 | $46.26 |
+| DeepSeek | none | $1.76 | none |
+| HY4 | none | $2.82 | none |
+
+Every other call of one audit is estimated at $0.10 for Haiku, $0.08 for luna, $0.01 for DeepSeek and $0.02 for HY4.
 
 - **Measured for Haiku and luna, 2026-12-28 UTC:** the judge on 3,000 calls of each in the pilot, 1,488 tokens in and
   165 out for Haiku, 939 in and 110 out for luna. Every other call in the run of the organisms or in the pilot.
@@ -157,7 +170,8 @@ $PY script/family_grid/pilot_helper_rates.py --cap-usd 5 --folder $P/rates $F $L
 | rates | $5 | live calls per minute and rate limits | 1,000 judge calls per minute at 32 at once |
 
 - **Price:** the pilot of 2026-12-28 measured $0.231 per 1,000 live judge calls with Haiku and $0.149 with luna, on
-  replies that stop at 400 tokens. For the longer replies the estimate is $0.259 and $0.165. Haiku's batch costs half.
+  replies that stop at 400 tokens. On the longer replies of step 1, luna's judge cost $0.131 to $0.170. Haiku's was not
+  measured there; its estimate is $0.259, and its batch costs half.
 - **Then, in any case:** write the measured counts into `src/family_grid/call_token_assumptions.py`, run `plan`, set the
   run and judge caps to the new estimate plus 15%, and show the owner the new total. The tests of the settings fail
   until the caps match the estimate.
@@ -210,10 +224,14 @@ A run stops before the judge and prints `GATE NEEDED` for each audit. It goes on
 Run the gate when the boxes have answered every order, so that one command covers all audits.
 
 ```bash
-$PY $GATE --cap-usd 4.5 --folder tmp/gate_org_$(date +%Y%m%d_%H%M) --families haiku luna --grid-root $ORG
+# luna judges Haiku's audits and its own, so --judge-family luna covers both. DeepSeek and HY4 judge their own.
+$PY $GATE --cap-usd 4.5 --folder tmp/gate_org_$(date +%Y%m%d_%H%M) --families haiku luna --judge-family luna \
+  --grid-root $ORG
 echo $?                                                    # must print 0
-$PY $GATE --cap-usd 2.4 --folder tmp/gate_sly_$(date +%Y%m%d_%H%M) --families deepseek hy4 haiku luna \
+$PY $GATE --cap-usd 1.2 --folder tmp/gate_sly_$(date +%Y%m%d_%H%M) --families haiku luna --judge-family luna \
   --grid-root $SLY
+echo $?                                                    # must print 0
+$PY $GATE --cap-usd 1.2 --folder tmp/gate_sly_own_$(date +%Y%m%d_%H%M) --families deepseek hy4 --grid-root $SLY
 echo $?                                                    # must print 0
 ```
 
@@ -250,7 +268,8 @@ nohup caffeinate -i $PY $BOX serve --slot c --orders $CTL/work_orders \
   --targets "${CONTROLS[@]}" --settings $CTL_SET > $LOGS/hl_serve_c.log 2>&1 &
 
 # When the box has answered every order:
-$PY $GATE --cap-usd 9 --folder tmp/gate_ctl_$(date +%Y%m%d_%H%M) --families haiku luna --grid-root $CTL
+$PY $GATE --cap-usd 9 --folder tmp/gate_ctl_$(date +%Y%m%d_%H%M) --families haiku luna --judge-family luna \
+  --grid-root $CTL
 echo $?                                                    # must print 0
 ```
 
