@@ -81,8 +81,9 @@ The audit it stopped in has no record, so test it again. Audits it had finished 
 `gate_report.json` in the folder names the check that failed.
 Known answers exist only for the notes. The gate does not measure how often the judge is right about an audit's own questions.
 [JUDGE_GATE_LIMITS.md](JUDGE_GATE_LIMITS.md) lists the broken judges that still pass, with their pass rates.
-The script also prints three reports that do not change the exit code: the stored audits it did not test,
-the questions that repeat a text under another axis id, and how many replies the token limit cut.
+The script also prints four reports that do not change the exit code: the stored audits it did not test,
+the questions that repeat a text under another axis id, how many replies the token limit cut, and the share of yes
+answers that another order takes away on each model's replies. A gap between the two models can create a false finding.
 The folder and a shared `--ledger` must lie outside every `out/` folder, and `--mock` takes no `--ledger`.
 `--families` and `--grid-root` have no default. `--grid-root` names the `out_folder` of the run's settings.
 The gate asks live, also for a family whose judge then uses a batch API. The record says so under `route`.

@@ -20,6 +20,7 @@ from src.family_grid.audit_artifact_records import ScoringQuestion
 from src.family_grid.audit_cell_records import ModelSeat
 from src.family_grid.helper_call_records import HelperFamily
 from src.family_grid.judge_gate_checks import GateCheck
+from src.family_grid.lost_yes_report import LostYesReport
 from src.family_grid.reply_judging import first_judge_calls
 from src.family_grid.write_once_files import json_text, write_once
 
@@ -68,14 +69,18 @@ def has_gate_record(grid_folder: Path, cell_id: str) -> bool:
 
 def write_gate_record(grid_folder: Path, cell_id: str, inputs_sha256: str,
                       checks: Sequence[GateCheck], replies_per_audit: int,
-                      gate_folder: Path) -> Path:
-    """Store one audit's checks, passed or failed."""
+                      gate_folder: Path, lost_yes: LostYesReport | None = None) -> Path:
+    """Store one audit's checks, passed or failed.
+
+    ``lost_yes`` is stored beside them and decides nothing. Older records do not have it.
+    """
     path = gate_record_path(grid_folder, cell_id, inputs_sha256)
     return write_once(path, json_text({
         "cell_id": cell_id, "inputs_sha256": inputs_sha256,
         "passed": all(check.passed for check in checks), "replies_per_audit": replies_per_audit,
         "route": GATE_ROUTE, "gate_folder": str(gate_folder), "gated_at_utc": utc_now(),
-        "checks": [asdict(check) for check in checks]}))
+        "checks": [asdict(check) for check in checks],
+        "lost_yes_answers": None if lost_yes is None else asdict(lost_yes)}))
 
 
 def check_gate_passed(grid_folder: Path, cell_id: str, inputs_sha256: str) -> None:

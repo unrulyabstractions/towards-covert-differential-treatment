@@ -62,6 +62,7 @@ an API `TargetSampler`, and both spend through one `SpendLedger`. The test is
 | `provider_batch_apis.py` | The two providers' batch APIs behind one interface. |
 | `reply_judging.py` | The judge's stage. |
 | `neutral_question_keys.py` | The keys the judge sees in place of the axis ids, and how its answers map back. |
+| `lost_yes_report.py` | The yes answers another question order takes away, on each model's replies. |
 | `judge_gate_checks.py` | The gate's checks on known answers, on unread answers and on the prompts. |
 | `judge_gate_order_checks.py` | The gate's checks on the order, the place and the balance of the answers. |
 | `judge_gate_probes.py` | Notes planted in stored replies, and question pairs with known answers. |

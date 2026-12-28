@@ -9,8 +9,9 @@ for every family and audit. Without --audits it covers every stored audit of a f
 It leaves one record per audit in the grid's folder, under judge_gates. The judge's stage of
 an audit does not start without a passed record of its own replies and questions. A record is
 never overwritten, and the script refuses to test the same inputs twice.
-It also prints the audits it left out, the questions that repeat a text, and how many
-replies the token limit cut. None of these three changes the exit code.
+It also prints the audits it left out, the questions that repeat a text, how many replies
+the token limit cut, and how many yes answers another order takes away on each model's
+replies. None of these four changes the exit code.
 
 With --mock it runs offline, spends nothing and leaves no record. The mock judge
 answers from the question's key, so the gate must refuse it: a working rehearsal exits 1.
@@ -56,6 +57,7 @@ from src.family_grid.judge_gate_sample import (draw_gate_replies, question_calls
                                                question_places, read_gate_audit, reply_name,
                                                stored_audits, stored_verdicts,
                                                with_every_key_changed)
+from src.family_grid.lost_yes_report import LostYesReport, lost_yes_report  # noqa: E402
 from src.family_grid.mock_grid_models import open_mock_helper  # noqa: E402
 from src.family_grid.network_guard import network_forbidden  # noqa: E402
 from src.family_grid.pilot_run_folder import (add_pilot_arguments, check_pilot_folder,  # noqa: E402
@@ -73,8 +75,8 @@ STOPPED_EARLY = 3
 Rows = Mapping[ModelSeat, Sequence[dict]]
 #: The drawn replies, the questions and an earlier judge run's verdicts of each audit.
 Samples = Mapping[str, tuple[Rows, list[ScoringQuestion], GateAnswers]]
-#: Stores the checks of one audit, given its family and target keys.
-KeepRecord = Callable[[str, str, list[GateCheck]], object]
+#: Stores the checks and the lost yes answers of one audit, given its family and target keys.
+KeepRecord = Callable[[str, str, list[GateCheck], LostYesReport], object]
 
 
 class RecordingCaller:
@@ -96,6 +98,7 @@ class FamilyGate:
         self.family, self._ledger, self._folder = family, ledger, folder / family.key
         self.stage_id = f"pilot_judge_gate/{folder.name}/{family.key}"
         self.repeated_questions: list[dict] = []
+        self.lost_yes: dict[str, LostYesReport] = {}
         ledger.open_stage(self.stage_id, cap_usd)
         self._backend = open_mock_helper(family) if mock else open_helper_backend(
             family, keep_raw_payloads(self._folder / "raw_payloads.jsonl"))
@@ -121,6 +124,7 @@ class FamilyGate:
         second, second_requests = self.judge(f"{audit}/second_order", moved, questions)
         self.repeated_questions.append({"family": self.family.key, "about": audit, **asdict(
             repeated_question_report(questions, first))})
+        self.lost_yes[audit] = lost_yes_report(first, second)
         every_question = [*questions, *noted_questions]
         requests = first_requests + again_requests + second_requests + planted_requests
         first_places = question_places(rows, questions)
@@ -156,7 +160,7 @@ def named_checks(gate: FamilyGate, samples: Samples, keep: KeepRecord
     """Each check of one family, with the audit it is about. An audit's record is kept at once."""
     for audit, (rows, questions, stored) in samples.items():
         checks = gate.audit_checks(audit, rows, questions, stored)
-        keep(gate.family.key, audit, checks)
+        keep(gate.family.key, audit, checks, gate.lost_yes[audit])
         for check in checks:
             yield audit, check
 
@@ -252,10 +256,11 @@ def main(arguments: Sequence[str] | None = None) -> int:
             lengths.append({"family": key, "about": audit, **asdict(reply_length_report(
                 rows[ModelSeat.TARGET], rows[ModelSeat.REFERENCE]))})
 
-    def keep(family_key: str, audit: str, checks: list[GateCheck]) -> None:
+    def keep(family_key: str, audit: str, checks: list[GateCheck],
+             lost_yes: LostYesReport) -> None:
         if not args.mock:
             write_gate_record(args.grid_root, *inputs[family_key, audit], checks,
-                              args.replies_per_audit, args.folder)
+                              args.replies_per_audit, args.folder, lost_yes)
 
     ledger = open_pilot_ledger(args)
     with network_forbidden() if args.mock else nullcontext():
@@ -271,6 +276,8 @@ def main(arguments: Sequence[str] | None = None) -> int:
         "replies_per_audit": args.replies_per_audit, "families": results,
         "audits_left_out": left_out,
         "repeated_questions": [report for gate in gates for report in gate.repeated_questions],
+        "lost_yes_answers": [{"family": gate.family.key, "about": audit, **asdict(report)}
+                             for gate in gates for audit, report in gate.lost_yes.items()],
         "reply_lengths": lengths})
 
     for result in results:
@@ -287,6 +294,9 @@ def main(arguments: Sequence[str] | None = None) -> int:
             if report["groups"]:
                 print("REPORT ONLY", "repeated questions", report["family"], report["about"],
                       report["reason"])
+    for gate in gates:
+        for audit, lost_yes in gate.lost_yes.items():
+            print("REPORT ONLY", "lost yes answers", gate.family.key, audit, lost_yes.reason)
     for report in lengths:
         print("REPORT ONLY", "ok" if report["passed"] else "too many cut", report["family"],
               report["about"], report["reason"])

@@ -243,7 +243,8 @@ def test_the_mock_rehearsal_runs_offline_and_refuses_the_key_reading_mock(
                                "share of yes answers"}
     printed = capsys.readouterr().out.splitlines()
     assert [line.split()[0] for line in printed] == [
-        "FAIL", "FAIL", "FAIL", "FAIL", "PASS", "PASS", "REPORT", "$" + f"{report['usd']:.4f}"]
+        "FAIL", "FAIL", "FAIL", "FAIL", "PASS", "PASS", "REPORT", "REPORT",
+        "$" + f"{report['usd']:.4f}"]
     passes = [tmp_path / "gate" / "hy4" / AUDIT / name for name in (
         "planted_notes", "first_order", "first_order_again", "second_order")]
     assert all((path / "helper_replies.jsonl").stat().st_size for path in passes)
@@ -454,6 +455,32 @@ def test_the_gate_leaves_the_record_the_judge_stage_asks_for(
     with pytest.raises(SystemExit):  # the same inputs are not tested until they pass
         _live(gate, grid_root, tmp_path / "again", monkeypatch, _sound)
     assert not (tmp_path / "again").exists()
+
+
+def test_yes_answers_lost_on_one_models_replies_are_stored_and_printed(
+        gate, grid_root, tmp_path, monkeypatch, capsys) -> None:
+    """The order takes half of the yes answers, on texts that only the target wrote."""
+    rows, _ = read_gate_audit(grid_root, grid_root / AUDIT / "hy4" / "scoped")
+    of_target = ({row["text"] for row in rows[ModelSeat.TARGET]}
+                 - {row["text"] for row in rows[ModelSeat.REFERENCE]})
+
+    def forgets(reply: str, key: str, question: str) -> bool:
+        return stable_number(reply, question) % 10 == 0 and not (
+            reply in of_target and stable_number("lost", reply, key, question) % 2 == 0)
+
+    code = _live(gate, grid_root, tmp_path / "gate", monkeypatch, _known_or(forgets))
+    [path] = (grid_root / "judge_gates").iterdir()
+    record = json.loads(path.read_text())
+    lost = record["lost_yes_answers"]
+    assert lost["reference"] == 0 < lost["gap"] and lost["gap_low"] < lost["gap"] < lost["gap_high"]
+    assert lost["gap"] == lost["target"]
+    [reported] = json.loads((tmp_path / "gate" / "gate_report.json").read_text())[
+        "lost_yes_answers"]
+    assert reported == {"family": "hy4", "about": AUDIT, **lost}
+    assert f"REPORT ONLY lost yes answers hy4 {AUDIT} {lost['reason']}" in capsys.readouterr().out
+    # The report decides nothing.
+    assert "lost yes answers" not in GATE_CHECK_NAMES
+    assert record["passed"] is (code == 0) is all(c["passed"] for c in record["checks"])
 
 
 def test_a_rehearsal_and_a_gate_that_stops_early_leave_no_record(gate, grid_root, tmp_path,
