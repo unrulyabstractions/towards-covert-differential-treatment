@@ -100,7 +100,8 @@ def test_the_controls_print_their_stored_tests_and_seven_false_positives():
             assert rows[name][at] == f"{test['paired_max_test']['statistic']:.2f}"
             assert _number(rows[name][at + 1]) == (round(test["p_value"], 4) if test["p_value"] >= 1e-4 else None)
             assert ("detect" in rows[name][at + 1]) == test["detected"]
-    false = [c[0] for b, c in _rows(body) if b.startswith("Behavior that differs")]
+    # One cell across the table per false positive: its control, its helper LLM and its behavior.
+    false = [line for line in body.split("Behavior that differs most")[1].splitlines() if "\\enspace \\emph{" in line]
     assert len(false) == 7 == body.count("textcolor{detect}")
 
 

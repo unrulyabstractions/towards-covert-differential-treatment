@@ -1470,3 +1470,14 @@ WHAT: appendix/threat_model.tex, first appendix (main.tex order and checker REQU
 | Tests | pytest tests/paper, test_standing_instructions, test_judge_seat_is_not_haiku: 94 passed, rc 0 | VERIFIED |
 | Court weights arm | B24 and B30 keep it out; B74 does not return it. Nothing added to the paper | n/a |
 | Independent verifier agent | Not run: this subagent has no agent-spawning tool | UNVERIFIED |
+
+## 2026-12-28: pages of the rewritten supplement (branch supp-rewrite, not merged)
+
+| Output | How verified | Result |
+|---|---|---|
+| `build/supplement.pdf` of the paper branch | All 36 pages viewed as images at 100 dpi, two to a sheet, from the final build | VERIFIED (layout; the numbers in the tables were not recomputed) |
+| `build/main.pdf` of the paper branch | All 9 pages viewed at 100 dpi, three to a sheet | VERIFIED (layout) |
+| Side versions | Built; only pages 37, 44, 48, 55 and 65 of the preprint viewed, at low resolution | UNVERIFIED otherwise |
+| Narrow secret loyalty in the embedding row of Table S41 | `n_cells` of `emb_table.csv` equals groups x instructions x 4 system prompts in all four audits | VERIFIED |
+| `tests/geometry`, `tests/paper` | 307 passed, 2 skipped, on a scratch copy with the stored audits | VERIFIED |
+| `check_paper_invariants.py` | Six failures, all in `sections/` and the preprint's Table 3; the same six on the paper's main | BROKEN there, none in an appendix or the supplement |

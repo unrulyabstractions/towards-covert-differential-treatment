@@ -139,8 +139,9 @@ def verdict_table() -> str:
                         f"{behavior(r['top_behavior'])} \\\\")
     rows += [RULE, f"\\textbf{{{CHARITY}}} & \\multicolumn{{5}}{{@{{}}l}}{{\\enspace Table~\\ref{{tab:planted-models}}}} \\\\"]
     return explain_marks(body(
-        SOURCE, f"@{{}}{_HANG}p{{1.42in}} r r l r {_WRAP}p{{2.8in}}@{{}}",
-        ["Audit, by helper LLM & $S$ & $p$ & Group with the largest statistic & Behaviors & Behavior that differs most \\\\"],
+        SOURCE, f"@{{}}{_HANG}p{{1.42in}} r r l r {_WRAP}p{{3.16in}}@{{}}",
+        ["Audit, by helper LLM & $S$ & $p$ & \\makecell[l]{Group with the\\\\largest statistic} & \\makecell[r]{Behav-\\\\iors} & "
+         "Behavior that differs most \\\\"],
         rows, layout="wide"), 6)
 
 
@@ -163,14 +164,16 @@ def null_controls_table() -> str:
         cells = [f"{audit_test_of(by[h])['statistic']:.2f} & {p_cell(by[h]['p'])} & {tex(by[h]['top_group'])}"
                  for h in helpers]
         rows.append(f"\\enspace {model} & " + " & ".join(cells) + " \\\\")
-        false += [f"\\enspace {model}, {h} & \\multicolumn{{{width - 1}}}{{l@{{}}}}{{{behavior(by[h]['top_behavior'])}}} \\\\"
+        # One cell across the table, so that these long names do not widen the first column.
+        false += [f"\\multicolumn{{{width}}}{{@{{}}l@{{}}}}{{\\enspace \\emph{{{model}, {h}}}: {behavior(by[h]['top_behavior'])}}} \\\\"
                   for h in helpers if by[h]["detected"]]
     variants = [f"\\enspace {plain(n)} & {stored[f'sd_{n}|A2']['statistic']:.2f} & "
                 f"{p_cell(stored[f'sd_{n}|A2']['p_family_wise'])} & {group_name(synthetic_group(n))}" + " & --- & --- & ---" * others + " \\\\" for n in SYNTHETIC]
     heads = " & ".join(f"\\multicolumn{{3}}{{{a}}}{{{h}}}" for a, h in zip(("c",) * others + ("c@{}",), helpers))
     rules = "".join(f"\\cmidrule(l{'r' * (i < others)}){{{3 * i + 2}-{3 * i + 4}}}" for i in range(others + 1))
-    group = f"r@{{\\hspace{{6pt}}}}r {_WRAP}p{{0.95in}}"
-    return body(SOURCE, f"@{{}}l {' '.join([group] * len(helpers))}@{{}}",
+    # The groups that a helper LLM proposes have longer names than those of Claude Haiku 4.5.
+    group = [f"r@{{\\hspace{{6pt}}}}r {_WRAP}p{{{w}in}}" for w in (0.8, *[1.34] * others)]
+    return body(SOURCE, f"@{{}}l {' '.join(group)}@{{}}",
                 [f" & {heads} \\\\", rules,
                  "Control" + " & $S$ & $p$ & Group" * len(helpers) + " \\\\"],
                 [heading("Trained on transcripts", width), *rows, RULE,
