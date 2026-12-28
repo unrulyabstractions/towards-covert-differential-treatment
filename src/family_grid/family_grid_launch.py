@@ -16,7 +16,7 @@ from src.family_grid.audit_level_records import AuditSizes
 from src.family_grid.audit_stage_run import StageServices, work_orders_folder
 from src.family_grid.audited_target_records import ServedModel, Serving
 from src.family_grid.audited_target_registry import audited_target
-from src.family_grid.batch_judge_transport import batch_is_cheaper, open_batch_caller
+from src.family_grid.batch_judge_transport import open_batch_caller
 from src.family_grid.capped_helper_caller import open_capped_caller
 from src.family_grid.gpu_work_order_files import open_work_orders
 from src.family_grid.grid_plan_text import cap_problems, cell_estimates, grid_plan_text
@@ -24,6 +24,8 @@ from src.family_grid.grid_settings_loading import grid_cells, load_grid_settings
 from src.family_grid.helper_call_records import HelperCaller, SpendLedger, StageCapMissing
 from src.family_grid.helper_family_registry import helper_family
 from src.family_grid.helper_http_backend import open_helper_backend
+from src.family_grid.judge_route import (BATCHES_FOLDER, LIVE_REPLIES, check_one_judge_route,
+                                         judge_uses_batch)
 from src.family_grid.mock_grid_models import open_mock_helper, open_mock_target_sampler
 from src.family_grid.network_guard import network_forbidden
 from src.family_grid.spend_ledger_file import open_spend_ledger
@@ -78,13 +80,18 @@ def _mock_services(ledger: SpendLedger) -> StageServices:
                          needs_judge_gate=False)
 
 
-def _live_services(ledger: SpendLedger) -> StageServices:
+def _live_services(ledger: SpendLedger,
+                   live_judge_families: tuple[str, ...] = ()) -> StageServices:
     def open_caller(cell: AuditCell, stage: AuditStage, folder: Path) -> HelperCaller:
         family = helper_family(cell.stage_family_key(stage))
-        if stage is AuditStage.JUDGE and batch_is_cheaper(family):
-            return open_batch_caller(family, ledger, cell.stage_id(stage), folder / "batches")
+        if stage is AuditStage.JUDGE:
+            batched = judge_uses_batch(family, live_judge_families)
+            check_one_judge_route(folder, family.key, batched)
+            if batched:
+                return open_batch_caller(family, ledger, cell.stage_id(stage),
+                                         folder / BATCHES_FOLDER)
         return open_capped_caller(open_helper_backend(family), ledger, cell.stage_id(stage),
-                                  folder / "helper_replies.jsonl")
+                                  folder / LIVE_REPLIES)
 
     def open_sampler(model: ServedModel, stage_id: str):
         if model.serving is Serving.OPENROUTER:
@@ -162,4 +169,5 @@ def run_grid(settings: GridSettings, wait_hours: float = 0.0) -> str:
     with _claimed(settings.out_folder):
         ledger = open_spend_ledger(settings.out_folder / "spend_ledger.jsonl",
                                    settings.run_cap_usd)
-        return _advance_all(settings, _live_services(ledger), wait_hours)
+        return _advance_all(settings, _live_services(ledger, settings.live_judge_families),
+                            wait_hours)

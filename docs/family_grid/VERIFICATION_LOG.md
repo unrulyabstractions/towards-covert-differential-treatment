@@ -117,3 +117,11 @@
 | `elicit/filter_votes.json` of the six Haiku and luna audits | Opened all six. Counted 1,275 paid votes there and in the ledger, $0.0228 together, and no unreadable vote. The checksums of the 99 files those audits held before are unchanged | VERIFIED. Four audits `SAME`. `CHANGED`: narrow_secret_loyalty/haiku and secret_loyalty/luna |
 | A rebuild after `redo_group_list.py` | Rehearsed on copies of the two changed audits with the network forbidden: no call was sent, and each rebuilt list equals `new_list` | VERIFIED on copies. Not run on the live folder |
 | Cost estimate | `cell_cost_estimate.py` still counts one filter call per candidate. Five add at most $0.0071 to one audit | OPEN: the settings' caps are tied to the estimate |
+
+## 2026-12-28: luna judges live (branch luna-live)
+
+| Output | How verified | Result |
+|---|---|---|
+| `live_judge_families` and the judge's route | Ran all of `tests/family_grid`: 1360 passed, 1 skipped, 2 xfailed. Broke the code in eight ways in a copy; each break failed at least one new test | VERIFIED offline. No live judge call was made: UNVERIFIED on the provider |
+| Stored gate records under the new settings | Rebuilt the hash of the four stored records from the replies and questions in `out/main/family_grid`, read only. `third_party_politics__luna__scoped` is accepted. The three failed records are still refused | VERIFIED |
+| Caps of the three settings files | Computed by `cell_estimates` plus 15%. `plan` prints no refusal | VERIFIED |

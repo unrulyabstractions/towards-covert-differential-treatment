@@ -85,6 +85,7 @@ the questions that repeat a text under another axis id, and how many replies the
 The folder and a shared `--ledger` must lie outside every `out/` folder, and `--mock` takes no `--ledger`.
 `--families` and `--grid-root` have no default. `--grid-root` names the `out_folder` of the run's settings.
 The gate asks live, also for a family whose judge then uses a batch API. The record says so under `route`.
+The judge's own route is no part of the record's hash, so a passed gate counts for a live judge and for one in batches.
 The gate leaves one record per audit in `<out_folder>/judge_gates/`. The record holds a hash of every first call of the
 judge's stage and of the family's model and settings. Other replies, questions, prompts or models need a new gate.
 A record is never overwritten, and the same inputs are not tested twice. After a failed gate, fix the cause. A fix
@@ -209,7 +210,8 @@ Another family can write the prompts of an audit. Its own family then fills ever
 
 `haiku_sonnet_prompter_grid.json` holds the two audits whose prompts Claude Haiku 5.5 refused to write. **The owner
 decides whether they run this way (B131). Do not start them before that.** The file uses the folder and the ledger of
-the organisms, so a run starts only after theirs has ended. Its run cap of $90.87 is the organisms' cap, $80.28, plus
+the organisms, so a run starts only after theirs has ended. Its run cap of $90.87 counts
+what the organisms spend. They may spend up to $93.40. Before this run, raise its cap to what the ledger then holds plus
 $10.59: the estimate of $9.21 plus 15%. The caps per stage bind first, at $5.55 per audit.
 
 ```bash
@@ -229,6 +231,21 @@ nohup caffeinate -i $PY $BOX serve --slot b --orders out/main/family_grid/work_o
 $PY script/family_grid/pilot_judge_gate.py --families haiku --audits third_party_politics secret_loyalty \
   --level scoped --grid-root out/main/family_grid --cap-usd 1.5 --folder tmp/gate_sonnet_$(date +%Y%m%d_%H%M)
 ```
+
+## Which route the judge takes
+
+A family with a cheaper batch API judges through it: Claude Haiku 5.5 and GPT-6 luna. The other families judge live.
+`live_judge_families` in a settings file names the families that judge live all the same, at their live price.
+
+```json
+"live_judge_families": ["luna"]
+```
+
+- **Refused at load:** a family that judges no audit of the file, and one without a cheaper batch API.
+- **Price:** `plan` prints each family's route. The estimate, the caps, `progress` and the watch use the same route.
+- **One route per audit:** an audit whose `judge/batches` holds a submitted batch is not judged live, and an audit with
+  live answers of the judge is not judged in batches. The run stops that audit with `JudgeRoutesMixed`, which names both
+  ways out.
 
 ## What runs in parallel
 
