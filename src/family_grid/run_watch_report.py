@@ -16,11 +16,12 @@ from src.family_grid.helper_family_registry import helper_family
 from src.family_grid.helper_provider_routes import route_name, routed_family
 from src.family_grid.judge_gate_record import gate_records
 from src.family_grid.reply_judging import JUDGE_REPORT_NAME
+from src.family_grid.kept_filter_votes import FILTER_VOTES_FILE
 from src.family_grid.run_watch_calls import helper_call_figures, target_reply_figures
 from src.family_grid.run_watch_files import (box_activity, helper_rows, newest_change,
                                              open_batch_times, stage_files, stage_orders,
                                              whole_rows)
-from src.family_grid.run_watch_groups import group_list_figure
+from src.family_grid.run_watch_groups import dropped_candidate_reports, group_list_figure
 from src.family_grid.run_watch_judge import (judge_answer_figures, rebuilt_judge_calls,
                                              verdict_row_figure)
 from src.family_grid.run_watch_limits import WatchFigure, WatchLimits
@@ -41,6 +42,8 @@ class StageWatch:
     stage_id: str
     state: str
     figures: tuple[WatchFigure, ...] = ()
+    #: What a person should read. A report crosses no limit and stops nothing.
+    reports: tuple[str, ...] = ()
 
     @property
     def crossed(self) -> tuple[WatchFigure, ...]:
@@ -53,6 +56,9 @@ class StageWatch:
     def flag_lines(self) -> list[str]:
         return [f"CROSSED {self.stage_id}: {figure.name} is {figure.shown}, limit "
                 f"{figure.limit_shown}" for figure in self.crossed]
+
+    def report_lines(self) -> list[str]:
+        return [f"FLAG {self.stage_id}: {report}" for report in self.reports]
 
 
 @dataclass(frozen=True)
@@ -67,7 +73,8 @@ class WatchReport:
     def text(self, flags_only: bool = False) -> str:
         lines = [stage.line() for stage in self.stages if stage.crossed or not flags_only]
         flags = [line for stage in self.stages for line in stage.flag_lines()]
-        return "\n".join([*lines, *self.notes, *flags,
+        reports = [line for stage in self.stages for line in stage.report_lines()]
+        return "\n".join([*lines, *self.notes, *reports, *flags,
                           f"{len(flags)} figures crossed a limit" if flags
                           else "no figure crossed a limit"])
 
@@ -110,6 +117,14 @@ class _AuditWatch:
         return [group_list_figure(load_json(folder / "groups.json"),
                                   load_json(folder / "elicitation_report.json")["candidates"],
                                   self.limits)]
+
+    def _dropped_candidates(self) -> list[str]:
+        folder = self.settings.stage_folder(self.cell, AuditStage.ELICIT)
+        report, votes = folder / "elicitation_report.json", folder / FILTER_VOTES_FILE
+        if not report.exists():
+            return []
+        return dropped_candidate_reports(load_json(report),
+                                         load_json(votes)["votes"] if votes.exists() else {})
 
     def _judge_figures(self, rows: Sequence[dict]) -> list[WatchFigure]:
         saved: dict[str, dict] = {}
@@ -192,7 +207,8 @@ class _AuditWatch:
             figures.append(spend_figure(self.spend[stage], plan, self.limits))
         if state == "working":
             figures += self._age_figures(stage)
-        return StageWatch(self.cell.stage_id(stage), state, tuple(figures))
+        reports = self._dropped_candidates() if stage is AuditStage.ELICIT else []
+        return StageWatch(self.cell.stage_id(stage), state, tuple(figures), tuple(reports))
 
 
 def _unreadable(stage_id: str, error: Exception) -> StageWatch:

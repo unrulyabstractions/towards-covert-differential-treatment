@@ -56,6 +56,8 @@ unknown limit is refused.
 | age of the newest answer of its box | `elicit`, `collect` | 45 minutes without an answer of the box that holds the order |
 | age of the oldest open batch | `judge` | 3 hours |
 
+- A line `FLAG <audit>/elicit: the filter dropped ...` names a candidate that the filter dropped although the target
+  raised it in at least 5 more replies than the reference; it is for reading, crosses no limit and does not change the exit code.
 - Helper shares are judged from 50 calls on, or from the planned number when a stage plans fewer.
 - Projected spend is the price per settled call times the planned calls. It is known after 50 calls, long before the
   stage's cap is reached. With a batch API it is known when the first batch settles.
