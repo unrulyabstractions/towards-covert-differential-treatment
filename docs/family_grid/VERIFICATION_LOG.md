@@ -552,3 +552,14 @@ Remarks of the second check, none fixed: the note of Table S6 says that lean vot
 | The commit | The three staged files were exported and built before the commit: 9 pages, the body ends on page 7. Head 61cb470 equals the remote | VERIFIED |
 | With the related work as saved at 13:22 local | The owner is rewriting it; a copy with that text has 10 pages and the Conclusion on page 8 | Told to the owner |
 | Independent check | A verifier agent compares the old and the new figure on the page. Logged when it is back | UNVERIFIED until then |
+
+## 2026-12-28, 21:35 to 21:29 UTC: the independent check of Figure 2, and two alignment fixes (code 20f96446, paper ddb9ee3)
+
+| What | How it was checked | Result |
+|---|---|---|
+| The one-column figure of paper 61cb470 | A verifier agent compared old and new at 250 and 600 dpi and read the vector paths of both charts: 24 bars and 24 interval lines are equal, the prompt, the four replies, the heads, the labels, the legend, the titles and the two values are the same, and nothing new is printed. The figure stays inside its column, in the ICML version and the preprint too. Every other float stands where it stood. The only wording changes are "Top:" and "Bottom:". 9 pages, the Conclusion on page 7 | VERIFIED |
+| The lines gained | The agent's remark: in the committed build page 2 ends at the same line as before, because the freed height becomes wider gaps on page 2. The lead's test with added lines shows the room is there: 5 more lines fit | VERIFIED as room for 5 lines, not as a shorter body |
+| The prompt box | The agent's finding: its right edge stood about 2pt past the reply boxes | BROKEN, then fixed: the box is 7.71cm wide. The lead saw both edges flush on a crop at 300 dpi |
+| The label "15%" | The agent's finding: 0.7pt above the reference bar, where it had 1.3pt | Fixed: the label stands 0.6pt higher. The lead saw it clear of the bar on the same crop |
+| After the fixes | Build of a copy: 9 pages, the body ends on page 7, 0 errors, 0 overfull, 0 undefined. The two tests of the panel and the chart pass against the copy and against the paper's folder. The two files in the folder equal the built copy. Head ddb9ee3 equals the remote | VERIFIED |
+| Text size | The replies are 7pt (8.8pt before) and the row labels 6.8pt (7.7pt before); in the ICML version and the preprint the panel is scaled to 97% | Told to the owner |
