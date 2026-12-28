@@ -37,6 +37,20 @@ to spend a rented GPU answering the wrong question.
 
 ## BINDING
 
+### B145. The owner asks whether Figure 2 can fit one column to save space (2026-12-28)
+
+> "[Image #142] can this be made in-column to save space?"
+
+Status: `BINDING`. The image shows Figure 2 of the body, the example of a model that covertly favors one group, set
+across both columns: the verbatim replies on the left and the rates of two behaviors on the right.
+
+The agent's reading, not the owner's words: the answer is yes, and the owner wants it done, as with the figure of
+B127. The agent sets Figure 2 in one column, with its two parts one above the other, so that the body gains lines. The
+figure keeps its content and carries no new text (B134). The caption changes only the two words that say where each
+part stands. The agent builds a copy, looks at the page, counts the lines the body gains, and then puts the change in
+the owner's folder as exact replacements in `sections/1_introduction.tex` and the figure's own files, and reports each
+changed line. It writes nothing to `sections/2_related_work.tex`, which the owner is writing.
+
 ### B144. The owner says yes to the four replacements and to the commit, and is writing the related work (2026-12-28)
 
 > "yes to all. I am writing related work rn"
