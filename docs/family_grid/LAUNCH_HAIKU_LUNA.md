@@ -420,6 +420,31 @@ Anthropic." We found such a name in three control lists. Two of them also list t
 - **Rule:** a call with a token cap of at most 1,400 now waits 90 seconds, and every judge call is that short. A process
   that started before 08:15 UTC keeps the old limit, so give it 10 minutes before you stop it.
 
+**09:05 UTC: three create calls gave an answer that is no contract.** The launcher printed `JSONDecodeError` for each of
+three hosts and rented nothing. It had not kept the provider's answer, so the cause is unknown.
+
+- **Cost:** 4 minutes and no money. The next attempt, two minutes later and unchanged, created the box.
+- **Test:** list the account after a failed create (`vastai show instances-v1`). An empty list and an unchanged credit mean
+  that nothing was rented.
+- **Rule:** the launcher now logs the provider's answer and its error text when it cannot read a contract. Read them before
+  the next attempt.
+
+**09:14 UTC: a gate runner waited for a line that `progress` never prints.** `launch_family_grid.py run` prints
+`GATE NEEDED <audit>/judge` into its own log. `progress` does not.
+
+- **Cost:** 12 minutes of waiting, no money.
+- **Test:** `grep "GATE NEEDED" tmp/family_grid_logs/<the launcher's log>`.
+- **Rule:** a script that starts gates reads the launcher's log.
+
+**09:22 UTC: a forecast from another visit's timeline was wrong.** Box 68451006 answered twelve elicitation orders and eight
+collection orders in 50 minutes. Read as twelve elicitation orders, that gives a speed three times too low.
+
+- **Cost:** a wrong message to the owner, corrected four minutes later. The cap was not touched.
+- **Test:** count the orders by kind in the visit's `answer_work_orders.log` before dividing its minutes. The recipe's
+  `replies_per_second_source` gives the measured speed: 21 to 53 s per elicitation order of 800 replies. On box 68505669 the
+  twelve took 5.5 minutes.
+- **Rule:** the launcher's dry run is the forecast. Box 68505669 cost about $3.05 against a projection of $5.09.
+
 ## When it is done
 
 Each run's log says that all its audits are complete, and `vastai show instances-v1` lists no box. Results are
