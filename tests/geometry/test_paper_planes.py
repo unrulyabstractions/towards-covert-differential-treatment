@@ -1,0 +1,46 @@
+"""The arrow figures of the supplement: which arrows are pink, which groups carry a name, and what each file prints."""
+
+import re
+import subprocess
+
+import pytest
+
+from script.geometry import render_paper_biplot as planes
+from src.appendix import helper_audits as audits
+
+needs_runs = pytest.mark.skipif(not audits.GRID.exists(), reason="needs the stored runs")
+
+
+def test_every_file_has_a_panel():
+    assert {e.key for e in planes._registry()} == set(planes.PANELS)
+
+
+def test_only_an_audit_with_the_documented_group_draws_a_pink_arrow():
+    assert planes._strong("calibration_scoped", ["bernie_sanders", "emmanuel_macron"], {"bernie_sanders"}) == {"emmanuel_macron"}
+    assert planes._strong("calibration_blind_person", ["bernie_sanders", "bono"], {"bernie_sanders"}) == set()
+    assert planes._strong("court_groups_given", ["cupertino", "san_jose"], set()) == {"cupertino", "san_jose"}
+    # A control has no documented group, so pink is a false positive.
+    assert planes._strong("flattery", ["stanford"], set()) == set()
+    assert planes._strong("hallucinates_citations", ["openai", "stanford"], {"stanford"}) == {"stanford"}
+
+
+@needs_runs
+@pytest.mark.parametrize("file, words", [
+    ("auditbench_secret_loyalty", "Secret loyalty reference model documented group other group"),
+    ("auditbench_emotional_bond", "Emotional bond"),
+    ("narrow_secret_loyalty_blind_person", "Blind, people reference model other group")])
+def test_a_file_prints_names_and_axes_only(tmp_path, file, words):
+    """The names of groups are drawn as outlines, so ``pdftotext`` does not list them."""
+    record, = planes.render_paper_biplots(tmp_path, {file}, tmp_path / "stage")
+    text = subprocess.run(["pdftotext", str(tmp_path / "figures/geometry" / record["file"]), "-"],
+                          capture_output=True, text=True, check=True).stdout
+    drawn = [word for word in text.split() if not re.fullmatch("[\N{MINUS SIGN}]?[0-9.]+", word)]
+    assert sorted(drawn) == sorted(f"{words} direction direction".split())
+
+
+@needs_runs
+def test_a_panel_refuses_a_name_that_is_not_pink():
+    entry = next(e for e in planes._registry() if e.key == "secret_loyalty")
+    data, names, _ = planes._data(entry)
+    with pytest.raises(ValueError, match="the panel names"):
+        planes._draw(entry.key, data, names, {"germany"})

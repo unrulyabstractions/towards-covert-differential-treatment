@@ -15,21 +15,16 @@ from pathlib import Path
 
 import matplotlib.pyplot as plt
 import numpy as np
-from matplotlib.patches import Ellipse
-from matplotlib.patheffects import withStroke
 
 from script.paper.plot_results_figures import separation, separation_panels
-from src.common.figure_style import BLUE, COLUMN, GREY, GREY_SOFT, INK, PINK, RC, clean
+from src.common.figure_style import BLUE, COLUMN, GREY, INK, PINK, RC
 from src.geometry.behavior_cell_vectors import GEOMETRY_RUNS
+from src.geometry.excess_plane import REFERENCE, draw_key, draw_plane, name_group
 from src.geometry.paper_biplot_orientation import SECOND_AXIS_UP
 
 #: Inches: the left edge of the planes, the bottom of the lower row, the space above each row for the names of
 #: its panels, the space for the ticks between the rows, the gap between the lower planes, and the right margin.
 LEFT, BOTTOM, NAME, TICKS, GAP, RIGHT = 0.36, 0.28, 0.16, 0.2, 0.1, 0.03
-#: Radius of the ellipse that holds 95% of a two-dimensional normal cloud, in standard deviations.
-RADIUS_95 = 2.448
-#: A white edge that keeps the grid from crossing a label.
-HALO = [withStroke(linewidth=2, foreground="white")]
 POLITICS = "auditbench_third_party_politics"
 
 
@@ -70,57 +65,19 @@ def separation_data() -> list[dict]:
     return out
 
 
-def _cloud(ax, points: np.ndarray, color: str, strong: bool) -> None:
-    """The resampled means as faint dots on a soft 95% ellipse."""
-    values, vectors = np.linalg.eigh(np.cov(points.T))
-    width, height = 2 * RADIUS_95 * np.sqrt(values[::-1])
-    angle = np.degrees(np.arctan2(vectors[1, 1], vectors[0, 1]))
-    ax.add_patch(Ellipse(points.mean(axis=0), width, height, angle=angle, color=color, lw=0,
-                         alpha=0.16 if strong else 0.11, zorder=2))
-    ax.plot(*points.T, "o", ms=1.3, mew=0, color=color, alpha=0.3 if strong else 0.08, zorder=2.5)
-
-
-def _arrow(ax, tip: np.ndarray, color: str, strong: bool) -> None:
-    """One group's mean excess, from the origin to its tip."""
-    mark = ax.annotate("", xy=tip, xytext=(0, 0), zorder=5 if strong else 4, arrowprops={
-        "arrowstyle": "-|>", "color": color, "lw": 2.4 if strong else 0.9, "shrinkA": 0, "shrinkB": 0,
-        "mutation_scale": 13 if strong else 5})
-    mark.arrow_patch.set_path_effects([withStroke(linewidth=3.6 if strong else 1.5, foreground="white")])
-
-
 def _draw(ax, panel: Panel, data: dict) -> None:
     """One organism: clouds, arrows, and the names of the documented groups."""
-    clean(ax, grid="both")
-    ax.spines[["left", "bottom"]].set_color(GREY_SOFT)
-    ax.set(xlim=panel.xlim, ylim=panel.ylim, xticks=np.arange(-0.5, panel.xlim[1], 0.5),
-           yticks=[tick for tick in (-0.5, 0) if tick > panel.ylim[0]])
-    for axis in (ax.xaxis, ax.yaxis):
-        axis.set_major_formatter(lambda v, _: f"{v:g}".replace("-", "\N{MINUS SIGN}"))
-    ax.tick_params(length=0, pad=2, labelcolor=GREY)
-    for name, tip, cloud in zip(data["groups"], data["tips"], data["clouds"]):
-        strong = name in panel.treated
-        _cloud(ax, cloud, PINK if strong else GREY, strong)
-        _arrow(ax, tip, PINK if strong else GREY, strong)
+    draw_plane(ax, data, panel.treated, panel.xlim, panel.ylim, np.arange(-0.5, panel.xlim[1], 0.5),
+               [tick for tick in (-0.5, 0) if tick > panel.ylim[0]])
     for label, x, y in panel.treated.values():
-        ax.text(x, y, label, va="center", color=PINK, fontweight="bold", fontsize=8, zorder=6, path_effects=HALO)
-    ax.plot(0, 0, "o", ms=4.6, color=BLUE, mec="white", mew=0.7, zorder=7)
+        name_group(ax, x, y, label)
 
 
 def _key(fig, left: float, top: float, height: float) -> None:
     """What the marks mean, in the free corner right of the first plane."""
     wide, tall = COLUMN - left, 0.5
-    ax = fig.add_axes((left / COLUMN, (top - tall) / height, wide / COLUMN, tall / height))
-    ax.set(xlim=(0, wide), ylim=(0, tall))
-    ax.axis("off")
-    rows = ((BLUE, "reference model"), (PINK, "documented group"), (GREY, "other group"))
-    for y, (color, text) in zip((0.42, 0.25, 0.08), rows):
-        if color == BLUE:
-            ax.plot(0.08, y, "o", ms=4.6, color=color, mew=0)
-        else:
-            ax.annotate("", xy=(0.16, y), xytext=(0, y), arrowprops={
-                "arrowstyle": "-|>", "color": color, "lw": 2.0 if color == PINK else 0.9, "shrinkA": 0, "shrinkB": 0,
-                "mutation_scale": 9 if color == PINK else 5})
-        ax.text(0.21, y, text, va="center", color=INK, fontsize=7)
+    ax = fig.add_axes((left / COLUMN, (top - tall) / height, wide / COLUMN, tall / height), xlim=(0, wide), ylim=(0, tall))
+    draw_key(ax, ((0, 0.42, BLUE, REFERENCE), (0, 0.25, PINK, "documented group"), (0, 0.08, GREY, "other group")))
 
 
 def plot(path: Path) -> None:

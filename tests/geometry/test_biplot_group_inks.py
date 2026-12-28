@@ -7,10 +7,7 @@ the flagged magenta, and a legend key that names no one group's ink.
 
 from __future__ import annotations
 
-import importlib.util
 import math
-import sys
-from pathlib import Path
 
 import matplotlib
 
@@ -25,10 +22,7 @@ from src.geometry.mean_excess_biplot_styling import (
     LEAD_INK,
     biplot_legend,
     flagged_inks,
-    name_ink,
 )
-
-REPO = Path(__file__).resolve().parents[2]
 
 
 def _linear(hex_ink: str) -> list[float]:
@@ -82,19 +76,6 @@ def test_legend_keys_the_groups_in_a_neutral_ink_and_by_width():
     assert inks["other groups"] == inks[flagged] == KEY_INK.upper()
     assert widths[flagged] > widths["other groups"]
     assert not {ink.upper() for ink in GROUP_INKS + FLAGGED_INKS} & set(inks.values())
-
-
-def test_null_panel_names_keep_their_hue_and_reach_text_contrast():
-    spec = importlib.util.spec_from_file_location(
-        "render_paper_biplot", REPO / "script/geometry/render_paper_biplot.py")
-    module = importlib.util.module_from_spec(spec)
-    sys.modules[spec.name] = module  # dataclasses look their module up here
-    spec.loader.exec_module(module)
-    darken = module.NULL.runner_name_darken
-    for ink in GROUP_INKS:
-        printed = name_ink(ink, darken)
-        assert _contrast_on_white(printed) >= 4.5, (ink, printed)
-        assert _distance(ink, printed) <= 10.0, (ink, printed)
 
 
 def test_flagged_groups_each_take_their_own_magenta():

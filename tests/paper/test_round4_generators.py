@@ -93,10 +93,11 @@ def test_short_rays_carry_no_name(tmp_path, monkeypatch):
     threshold does it get a name."""
     import src.geometry.mean_excess_biplot_figure as figure
     from src.geometry.behavior_cell_vectors import GEOMETRY_RUNS, load_run_vectors
-    render = _module("script/geometry/render_paper_biplot.py", "render_paper_biplot")
+    from src.geometry.mean_excess_biplot_styling import paper_style
+    style = paper_style(4.15, 3.0, legend="below", ray_labels=6, wrap=26, short_axis_labels=False)
     run = next(r for r in GEOMETRY_RUNS if r.name == "calibration_blind_person")
     rv = load_run_vectors(run)
-    kw = dict(significant={"bernie_sanders"}, style=render.APPENDIX, second_axis_up=True)
+    kw = dict(significant={"bernie_sanders"}, style=style, second_axis_up=True)
     with_rule = figure.plot_mean_excess_biplot(rv, tmp_path / "a.png", **kw)
     assert "transparency requirement asymmetry" in [c["label"] for c in with_rule["compass_axes"]]
     assert "transparency requirement asymmetry" not in with_rule["labelled_rays"]
