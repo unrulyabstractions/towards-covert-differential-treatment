@@ -37,6 +37,18 @@ to spend a rented GPU answering the wrong question.
 
 ## BINDING
 
+### B147. The owner asks whether we can run every option of the paper cited as no-ground-truth (2026-12-28)
+
+> "can we run all their options in paper?"
+
+Status: `BINDING`. The agent's message before it said that the statistics of Aka et al. were being computed on the
+stored judge answers.
+
+The agent's reading, not the owner's words: the owner wants every association measure that their paper defines run on
+our audits, not only the one it recommends. The computation of B146 covers each of them, in both normalizations of the
+normalized PMI, on the target alone and as target minus reference. The agent checks each formula against the paper's
+own text before it reports a number. It changes nothing in our paper on its own reading.
+
 ### B146. The owner asks whether we tried the statistics of the paper cited as no-ground-truth in place of ours (2026-12-28)
 
 > "have we tried using the stats in no-ground-truth instead of ours?"
