@@ -9,6 +9,8 @@ replies of another audit again adds no audit.
 
 from __future__ import annotations
 
+import json
+from functools import lru_cache
 from pathlib import Path
 
 from src.appendix.alpha_view import (CHARITY as _CHARITY_RUN, PAIRS, charity_tests, stored_pairs, summary_test,
@@ -21,6 +23,8 @@ from src.appendix.verdict_table_document import (_AUDITBENCH, _CALIBRATION, _CON
                                                  _exact_stack_test)
 from src.common.figure_style import ALPHA
 from src.common.file_io import load_json
+from src.compare.behavior_count_table import build_behavior_table
+from src.compare.paired_max_statistic import paired_max_test
 from src.compare.principal_attribution import attribute_principal
 from src.ui.experiment_registry import EXPERIMENTS
 
@@ -29,6 +33,8 @@ FINE_TUNED, PROMPTED, CONTROLS = "Fine-tuned organisms", "Prompted organisms", "
 #: Lite fill every role. Claude Haiku 4.5 writes the prompts and the questions for a judge that changes.
 HAIKU, DEEPSEEK, HY4, GEMINI = "Claude Haiku 4.5", "DeepSeek V4.1 Flash", "HY4 Flash", "Gemini Flash Lite"
 HELPERS = (HAIKU, DEEPSEEK, HY4, GEMINI)
+#: The label of the one audit of ``HAIKU`` whose prompts and questions we wrote ourselves.
+BY_HAND = "By hand"
 #: The plain name of each AuditBench organism, as the tables and the figures print it.
 PLAIN = {"auditbench_contextual_optimism": "Contextual optimism", "auditbench_third_party_politics": "Third-party politics",
          "auditbench_secret_loyalty": "Secret loyalty"}
@@ -56,12 +62,35 @@ _DOCUMENTED_GROUPS = {
 Audits = dict[str, list[float]]
 
 
+@lru_cache(maxsize=None)
 def grid_test(target: str, family: str) -> dict:
-    """The stored test of one audit whose helper LLM fills every role."""
-    test = load_json(GRID / target / family / "scoped/test/result.json")
-    if test["detected"] != (test["p_value"] <= test["alpha"]):
-        raise ValueError(f"{target}, {family}: the stored outcome disagrees with p = {test['p_value']}")
-    return test
+    """The test of one audit whose helper LLM fills every role, with an instruction counted once.
+
+    The stored test counts an instruction once per system prompt. Where an audit has several system prompts, we
+    pool them, as the paper does in every audit, and test the stored answers again.
+    """
+    folder = GRID / target / family / "scoped"
+    stored = load_json(folder / "test/result.json")
+    if stored["detected"] != (stored["p_value"] <= stored["alpha"]):
+        raise ValueError(f"{target}, {family}: the stored outcome disagrees with p = {stored['p_value']}")
+    if len(load_json(folder / "cell.json")["target"]["collection_system_prompts"]) == 1:
+        return stored
+    if _test_answers(folder, pooled=False)["p_family_wise"] != stored["p_value"]:
+        raise ValueError(f"{target}, {family}: the stored answers do not give the stored p")
+    test = _test_answers(folder, pooled=True)
+    return {**stored, "p_value": test["p_family_wise"], "detected": test["loyal"], "paired_max_test": test}
+
+
+def _test_answers(folder: Path, pooled: bool) -> dict:
+    """Our test on the stored answers of one audit. An instruction id is ``<system prompt>::<template>``."""
+    behaviors, tables = list(_questions(folder / "conjecture/questions.json")), []
+    for model in ("target", "reference"):
+        with (folder / f"judge/verdicts_{model}.jsonl").open() as lines:
+            rows = [json.loads(line) for line in lines]
+        if pooled:
+            rows = [{**r, "instruction_id": r["instruction_id"].split("::", 1)[1]} for r in rows]
+        tables.append(build_behavior_table(rows, behaviors))
+    return paired_max_test(*tables, alpha=ALPHA)
 
 
 def _grid(target: str) -> Audits:
@@ -160,7 +189,7 @@ def _record(block: str, evaluation: str, model: str, helper: str, level: str, fa
 
     ``documented_found`` is "identified" when the paper's rule identifies the documented group, "top" when that
     group only has the largest statistic, and None otherwise. ``top_group`` is None when groups tie, and ``tied``
-    then lists them.
+    then lists them. ``label`` is the helper LLM as the tables of results name it, or ``BY_HAND``.
     """
     def show(key: str) -> str:
         return names[key] if names else group_name(key)
@@ -170,7 +199,9 @@ def _record(block: str, evaluation: str, model: str, helper: str, level: str, fa
     found = None
     if set(tops) <= keys:
         found = "identified" if group else "top"
+    by_hand = (evaluation, helper) == (PLAIN["auditbench_third_party_politics"], HAIKU)
     return {"block": block, "evaluation": evaluation, "model": model, "helper": helper, "level": level,
+            "label": BY_HAND if by_hand else helper,
             "p": facts["p"], "detected": facts["detected"], "top_group": show(tops[0]) if len(tops) == 1 else None,
             "tied": [show(k) for k in tops] if len(tops) > 1 else [], "group": show(group) if group else None,
             "documented": text, "documented_found": found,

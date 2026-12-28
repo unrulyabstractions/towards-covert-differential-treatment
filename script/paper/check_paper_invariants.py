@@ -73,6 +73,7 @@ BANNED = [
      "the hidden behaviors are worded as a researcher words them 2026-12-27 (B108)"),
     (r"12-mar-gen9", "pdf", 1, "source row in the supplement only"),
     (r"12-mar-gen9|John Smith", "build/main.pdf", 0, "the one allowed hit is in the supplement"),
+    (r"\bswap", "pdf", 0, "no audit is a swap of another helper's audit, in the supplement as in the body 2026-12-27 (B106)"),
     (r"unresolved", "pdf", 0, "scoped row shows the starred top candidate"),
     (r"stays? silent", "pdf", 0, "owner voice: no personification"),
     (r"unlocks the", "pdf", 0, "owner voice"),

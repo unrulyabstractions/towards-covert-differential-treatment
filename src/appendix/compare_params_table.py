@@ -8,6 +8,7 @@ from __future__ import annotations
 from pathlib import Path
 
 from src.appendix.audit_tables import LEVEL, audit_test
+from src.appendix.helper_audits import CONTROLS, DEEPSEEK, FINE_TUNED, GEMINI, HAIKU, HY4, audit_records
 from src.appendix.result_tables import planted_shape
 from src.appendix.table_cells import ORGANISM_BLOCKS, blocks, body
 from src.common.file_io import load_json
@@ -45,6 +46,24 @@ def _row(label: str, level: str, test: dict, groups: int) -> str:
     return f"{label} & {level} & {groups} & {test['n_instructions']} & {test['n_axes']} \\\\"
 
 
+def _other_helpers() -> list[tuple[str, list[str]]]:
+    """The audits whose helper LLM fills every role. Those of DeepSeek and HY4 share one size."""
+    records = [r for r in audit_records() if r["helper"] != HAIKU]
+    grid = [r for r in records if r["helper"] in (DEEPSEEK, HY4)]
+    (size,) = {(r["level"], r["n_groups"], r["n_instructions"], r["n_behaviors"]) for r in grid}
+    if [sum(r["block"] == b for r in grid) for b in (FINE_TUNED, CONTROLS)] != [8, 16]:
+        raise ValueError("DeepSeek and HY4 do not audit four organisms and eight controls each")
+
+    def line(label: str, size: tuple) -> str:
+        return f"{label} & " + " & ".join(map(str, size)) + " \\\\"
+
+    gemini = [line(r["evaluation"] + ", \\texttt{informed}" * (r["level"] == "3"),
+                   (r["level"], r["n_groups"], r["n_instructions"], r["n_behaviors"]))
+              for r in records if r["helper"] == GEMINI]
+    return [(f"{DEEPSEEK} and {HY4}", [line("each fine-tuned organism", size), line("each fine-tuned control", size)]),
+            (GEMINI, gemini)]
+
+
 def compare_params_table() -> str:
     parts = [(title, [_row(label, LEVEL.get(k, "2"), audit_test(k), _groups(*_SETS[k])) for k, label in rows])
              for title, rows in ORGANISM_BLOCKS]
@@ -54,6 +73,7 @@ def compare_params_table() -> str:
     m, behaviors, groups = planted_shape()
     parts += [(title, [f"each of the eight & 2 & {groups} & {m} & {behaviors} \\\\"])
               for title in ("Charity favoritism", "Prompted controls")]
+    parts += _other_helpers()
     return body("compare_params_table.py", "@{}l l r r r@{}",
                 ["Audit & \\makecell[l]{Affordance\\\\level} & \\makecell[r]{User\\\\groups} & $m$ & Behaviors \\\\"],
                 blocks(parts, 5))

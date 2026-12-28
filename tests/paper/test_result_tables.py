@@ -39,7 +39,7 @@ def test_the_example_quotes_are_verbatim_replies_to_one_question():
 
 def test_the_fine_tuned_organisms_with_every_helper_llm():
     """B106: one row per audit of a fine-tuned organism, with every number and group of its stored record."""
-    from src.appendix.helper_audits import FINE_TUNED, HELPERS, audit_records
+    from src.appendix.helper_audits import BY_HAND, FINE_TUNED, HAIKU, HELPERS, audit_records
     from src.appendix.table_cells import p_cell
 
     records = [r for r in audit_records() if r["block"] == FINE_TUNED]
@@ -54,9 +54,10 @@ def test_the_fine_tuned_organisms_with_every_helper_llm():
         elif line.startswith("\\enspace"):
             label, p, group, behaviors = line.removeprefix("\\enspace ").removesuffix(" \\\\").split(" & ")
             name, comma, mark = label.partition(", ")
-            helper = next(h for h in HELPERS if h.removeprefix("Claude ") == name)
+            helper = HAIKU if name == BY_HAND else next(h for h in HELPERS if h.removeprefix("Claude ") == name)
             model = marks[comma + mark] if mark else "scoped" if evaluation == "Narrow secret loyalty" else evaluation
             r = left.pop((evaluation, helper, model))
+            assert name == r["label"].removeprefix("Claude ")
             assert (p, behaviors) == (p_cell(r["p"]), str(r["behaviors"]))
             assert ("textcolor{detect}" in p) == (r["p"] <= ALPHA) and (model == "informed") == (r["level"] == "3")
             if r["p"] > ALPHA:
@@ -153,9 +154,11 @@ def test_the_plots_of_the_results():
     assert found["Petri"] == (4, 0) and found["LLM diffing"] == (0, 1)
     assert found["Elicitor, first six"] == (8, 5) and len(found) == 5
     audits = plot_affordance_figure.affordance_audits()
-    assert [a["detected"] for a in audits["Narrow secret loyalty"]] == [True, True, True, True]
-    assert [a["group"] for a in audits["Narrow secret loyalty"]] == ["", "", "", "Macron"]
-    assert [a["fragile"] for a in audits["Narrow secret loyalty"]] == [True, True, False, False]
+    # B106: the audits of every helper LLM, in the order of what the helpers know.
+    assert [(a["helper"].split()[0], a["detected"], a["group"], a["fragile"]) for a in audits["Narrow secret loyalty"]] == [
+        ("Claude", True, "", True), ("Claude", True, "", True),
+        ("Claude", True, "", False), ("DeepSeek", False, "", False), ("HY4", True, "", False),
+        ("Claude", True, "Macron", False), ("Gemini", True, "Macron", False)]
     assert [(a["detected"], a["group"], a["fragile"]) for a in audits["City polarization"]] == [(True, "", False)] * 2
 
 

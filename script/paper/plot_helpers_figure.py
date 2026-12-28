@@ -50,7 +50,7 @@ def _group_label(group: str) -> str:
 
 def _audit_row(r: dict) -> Row:
     kind = "none" if not r["detected"] else "identified" if r["group"] else "largest"
-    return Row(_helper_label(r["helper"]), r["p"], kind, _group_label(r["top_group"]), r["behaviors"])
+    return Row(_helper_label(r["label"]), r["p"], kind, _group_label(r["top_group"]), r["behaviors"])
 
 
 def _judge_row(name: str, test: dict) -> Row:

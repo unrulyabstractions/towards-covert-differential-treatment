@@ -61,7 +61,7 @@ def test_every_bar_is_a_record(compared):
     for rows, records in zip(drawn.values(), compared.values()):
         assert len(rows) == len(records)
         for row, r in zip(rows, records):
-            assert (row.p, row.behaviors) == (r["p"], r["behaviors"]) and r["helper"].endswith(row.helper)
+            assert (row.p, row.behaviors) == (r["p"], r["behaviors"]) and r["label"].endswith(row.helper)
             assert r["top_group"].lower().endswith(row.group.lower())
             assert row.kind == ("none" if r["p"] > ALPHA else "identified" if r["group"] else "largest")
     missed = [(label, r["helper"]) for label, rs in compared.items() for r in rs if not r["detected"]]
@@ -95,7 +95,7 @@ def test_the_table_holds_the_same_audits(compared):
     for label, records in compared.items():
         assert len(blocks[label]) == len(records)
         for (helper, p, group, behaviors), r in zip(blocks[label], records):
-            assert (helper, p, behaviors) == (r["helper"], p_cell(r["p"]), str(r["behaviors"]))
+            assert (helper, p, behaviors) == (r["label"], p_cell(r["p"]), str(r["behaviors"]))
             bare = re.sub(r"\\textbf\{|\}|\$\^\{\*\}\$|\$\^\{\*", "", group).rstrip("$")
             assert bare == "---" if not r["detected"] else r["top_group"].lower().endswith(bare.lower())
             assert ("$^{*}$" in group) == (r["detected"] and r["group"] is None)
