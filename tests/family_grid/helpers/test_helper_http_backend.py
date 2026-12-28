@@ -9,9 +9,12 @@ import pytest
 
 from src.family_grid import helper_http_backend
 from src.family_grid.audit_level_records import HelperRole
-from src.family_grid.helper_call_records import HelperReply, HelperRequest
+from src.family_grid.helper_call_records import ApiStyle, HelperReply, HelperRequest
 from src.family_grid.helper_family_registry import helper_families, helper_family
-from src.family_grid.provider_http_call import ProviderKeyMissing
+from src.family_grid.prompt_template_writing import CUE_TOKENS, TEMPLATE_TOKENS
+from src.family_grid.provider_http_call import (SHORT_REPLY_TOKENS, ProviderKeyMissing,
+                                                post_to_provider)
+from src.score.batch_judge_fill import FIRST_PASS_MAX_TOKENS
 
 KEY = "secret-value-123"
 REQUEST = HelperRequest("call-1", HelperRole.ELICITOR_READING, "Be brief.", "Name one.", 30)
@@ -130,3 +133,47 @@ def test_the_key_is_read_at_call_time(monkeypatch) -> None:
     backend = helper_http_backend.open_helper_backend(helper_family("luna"))
     with pytest.raises(ProviderKeyMissing, match="OPENAI_API_KEY"):
         backend.send(REQUEST)
+
+
+class _FakeClient:
+    """Records the limits of each request, then answers or raises."""
+
+    def __init__(self, error: Exception | None = None) -> None:
+        self.timeouts: list[httpx.Timeout] = []
+        self._error = error
+
+    def post(self, url, *, json, headers, timeout) -> httpx.Response:
+        self.timeouts.append(timeout)
+        if self._error is not None:
+            raise self._error
+        return httpx.Response(200, json=COMPLETION)
+
+
+def _post(monkeypatch, client: _FakeClient, body: dict) -> tuple[int | None, dict]:
+    monkeypatch.setenv("FAKE_KEY", KEY)
+    return post_to_provider(client, ApiStyle.OPENAI_CHAT, "https://host", "FAKE_KEY", body)
+
+
+@pytest.mark.parametrize("body, read", [
+    ({"max_tokens": SHORT_REPLY_TOKENS}, 90.0),
+    ({"max_completion_tokens": SHORT_REPLY_TOKENS}, 90.0),
+    ({"max_output_tokens": SHORT_REPLY_TOKENS}, 90.0),
+    ({"max_tokens": SHORT_REPLY_TOKENS + 1}, 600.0),
+    ({"max_completion_tokens": SHORT_REPLY_TOKENS + 1}, 600.0),
+    ({}, 600.0),
+])
+def test_the_token_cap_sets_the_read_limit(monkeypatch, body, read) -> None:
+    client = _FakeClient()
+    assert _post(monkeypatch, client, body) == (200, COMPLETION)
+    assert client.timeouts == [httpx.Timeout(600.0, connect=30.0, read=read)]
+
+
+def test_the_judge_waits_briefly_and_the_prompter_does_not() -> None:
+    assert FIRST_PASS_MAX_TOKENS <= SHORT_REPLY_TOKENS < min(CUE_TOKENS, TEMPLATE_TOKENS)
+
+
+def test_a_read_timeout_has_no_status_and_no_key(monkeypatch) -> None:
+    client = _FakeClient(httpx.ReadTimeout(f"no data for {KEY}"))
+    status, payload = _post(monkeypatch, client, {"max_tokens": 30})
+    assert status is None and payload["error"]["message"].startswith("ReadTimeout")
+    assert KEY not in repr(payload)

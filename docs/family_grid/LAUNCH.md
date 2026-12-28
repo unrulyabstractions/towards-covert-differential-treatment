@@ -299,6 +299,22 @@ python3 $GUARD status; python3 $GUARD spend
 - The guard's spend table reads another OpenRouter account. It shows $0 for this run, and its burn alarm cannot see it.
 - The key's limit at the provider is $1,000 a day. The ledger's cap in code is the only tight one.
 
+### One call that never comes back (2026-12-28)
+
+A judge gate stood still for 600 seconds on one call through OpenRouter. The other calls took 1 to 3 seconds each.
+Our read limit was 600 seconds for every call, so the retry came only then. A rented box bills during such a wait.
+
+- **How to tell it:** the ledger holds one `reserve` without a `settle`, and it gets no new row for 600 seconds. Then
+  that call settles without a status, and the work goes on. After a crash or a stop, no row follows at all.
+  Refused calls keep adding rows, with their status.
+- **Now:** a call with a token cap of at most 1,400 waits 90 seconds for data. This covers the judge, the filter and
+  the readings. A longer cap, or none, keeps 600 seconds: the templates, the cues, the Elicitor's questions and the
+  Conjecturer. The same signs with 600 seconds can still come from one of these.
+- **Retries:** a call is sent at most three times when no answer comes, with waits of 1 and 2 seconds between. A
+  short call then fails after about 4.5 minutes. The ledger counts each lost attempt at its largest cost.
+- **A slow provider:** on 2026-12-27, 101 judge calls of 1.2 million were answered only after about 100 to 140 seconds. Such a
+  call is now cut and sent again.
+
 ## How to stop
 
 ```bash

@@ -10,10 +10,17 @@ import httpx
 
 from src.family_grid.helper_call_records import ApiStyle
 
-__all__ = ["ProviderKeyMissing", "open_provider_client", "post_to_provider"]
+__all__ = ["ProviderKeyMissing", "SHORT_READ_SECONDS", "SHORT_REPLY_TOKENS", "open_provider_client",
+           "post_to_provider"]
 
 #: Long enough for the Prompter's longest reply without streaming.
 _TIMEOUT = httpx.Timeout(600.0, connect=30.0)
+#: The largest token cap of a short request. The judge's first call about a reply sends 1,400.
+SHORT_REPLY_TOKENS = 1400
+#: Seconds a short request may wait for data. Most are answered in 1 to 3 seconds.
+SHORT_READ_SECONDS = 90.0
+_SHORT_TIMEOUT = httpx.Timeout(600.0, connect=30.0, read=SHORT_READ_SECONDS)
+_TOKEN_CAPS = ("max_tokens", "max_completion_tokens", "max_output_tokens")
 _PATHS = {ApiStyle.OPENAI_CHAT: "chat/completions", ApiStyle.ANTHROPIC_MESSAGES: "messages"}
 _ERROR_CHARACTERS = 300
 
@@ -39,6 +46,12 @@ def _failure(message: str, key: str) -> dict[str, Any]:
     return {"error": {"message": message.replace(key, "[key]")[:_ERROR_CHARACTERS]}}
 
 
+def _timeout_for(body: Mapping[str, Any]) -> httpx.Timeout:
+    """The limits of one request, by its token cap. A body without a cap may wait the longest."""
+    cap = next((body[name] for name in _TOKEN_CAPS if body.get(name) is not None), None)
+    return _SHORT_TIMEOUT if cap is not None and cap <= SHORT_REPLY_TOKENS else _TIMEOUT
+
+
 def post_to_provider(client: httpx.Client, style: ApiStyle, base_url: str, key_variable: str,
                      body: Mapping[str, Any]) -> tuple[int | None, dict[str, Any]]:
     """The status and the payload. A connection failure has no status and an ``error``."""
@@ -47,7 +60,7 @@ def post_to_provider(client: httpx.Client, style: ApiStyle, base_url: str, key_v
         raise ProviderKeyMissing(f"{key_variable} is not set")
     try:
         response = client.post(f"{base_url}/{_PATHS[style]}", json=dict(body),
-                               headers=_headers(style, key))
+                               headers=_headers(style, key), timeout=_timeout_for(body))
     except httpx.HTTPError as exc:
         return None, _failure(f"{type(exc).__name__}: {exc}", key)
     if response.status_code in (401, 403):
