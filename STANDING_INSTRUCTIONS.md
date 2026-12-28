@@ -37,6 +37,21 @@ to spend a rented GPU answering the wrong question.
 
 ## BINDING
 
+### B134. A figure carries no text that its axes, its caption or a table already give (2026-12-28)
+
+> "WHY DO YOU ALWAYS ADD HORRIBLE BLUFF UNECESSARY TEXT TO FOGURES????????"
+
+Status: `BINDING`. The owner sent this with a screenshot of the threshold figure of the results (B126). Inside
+the plot it showed the notes "26 of 27 organism audits", "8 of 32 control audits", "chance" and "Area under
+the curve: 0.90". The agent had added them. That was the agent's mistake.
+
+The agent's reading of the rule, not the owner's words: a figure keeps its axis labels, its tick labels, the
+names of its series and a short mark of a chosen threshold. It holds no count, sentence, title or note inside
+the plot that the axes, the caption or a table already give. The threshold figure loses the two counts, the
+word "chance" and the long area label. It keeps "p <= 0.05" at the dot and the area as "AUC 0.90", because the
+owner asked for both in B126. The owner can remove either at a word. Every other figure of the paper and of
+the supplement is checked against this rule, and each one is viewed before and after the change.
+
 ### B133. The owner asks why the run uses the OpenAI and Anthropic APIs in place of OpenRouter (2026-12-28)
 
 > "WHY ARE U USING OPEN AI API AND ANTHROPIC INSTEAD OF OPENROUTER?!?!?"
