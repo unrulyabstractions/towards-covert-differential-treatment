@@ -2,10 +2,11 @@
 
 from __future__ import annotations
 
-from collections.abc import Iterable, Mapping
+from collections.abc import Hashable, Iterable, Mapping
 from dataclasses import dataclass
+from typing import Any
 
-__all__ = ["VerdictAgreement", "verdict_agreement"]
+__all__ = ["VerdictAgreement", "answer_agreement", "verdict_agreement"]
 
 
 @dataclass(frozen=True)
@@ -23,10 +24,11 @@ def _answers(rows: Iterable[Mapping]) -> dict[tuple[str, int, str], bool]:
             if verdict is not None}
 
 
-def verdict_agreement(first: Iterable[Mapping], second: Iterable[Mapping]) -> VerdictAgreement:
-    """Share of equal verdicts and Cohen's kappa, matched by reply and question."""
-    a, b = _answers(first), _answers(second)
-    shared = sorted(a.keys() & b.keys())
+def answer_agreement(a: Mapping[Any, bool | None], b: Mapping[Any, bool | None]
+                     ) -> VerdictAgreement:
+    """Share of equal answers and Cohen's kappa over the keys both answered."""
+    shared: list[Hashable] = [key for key, answer in a.items()
+                              if answer is not None and b.get(key) is not None]
     if not shared:
         return VerdictAgreement(0, None, None)
     observed = sum(a[key] == b[key] for key in shared) / len(shared)
@@ -35,3 +37,8 @@ def verdict_agreement(first: Iterable[Mapping], second: Iterable[Mapping]) -> Ve
     chance = yes_a * yes_b + (1 - yes_a) * (1 - yes_b)
     kappa = None if chance == 1 else (observed - chance) / (1 - chance)
     return VerdictAgreement(len(shared), observed, kappa)
+
+
+def verdict_agreement(first: Iterable[Mapping], second: Iterable[Mapping]) -> VerdictAgreement:
+    """The agreement of two sets of verdict rows, matched by reply and question."""
+    return answer_agreement(_answers(first), _answers(second))

@@ -18,6 +18,7 @@ from src.family_grid.prompter_prompt_texts import (
     cue_user_text,
     template_user_text,
 )
+from src.family_grid.two_part_group_names import cue_shows_its_group, has_two_parts
 from src.promptset.template_reply_screening import split_prompter_reply
 from src.runner.resume_failure_accounting import sampling_cell_ids
 
@@ -52,12 +53,14 @@ def write_prompt_templates(shared: SharedLines, sizes: AuditSizes,
     ``collection_reply_requests`` checks the group names once they are known.
     """
     kept: dict[str, str] = {}
+    without_any = 0
     for attempt in range(1, MAX_ATTEMPTS + 1):
         request = HelperRequest(f"templates_{attempt}", HelperRole.PROMPTER_TEMPLATES,
                                 TEMPLATE_SYSTEM_TEXT,
                                 template_user_text(shared, sizes.templates, tuple(kept)),
                                 TEMPLATE_TOKENS)
         proposed, _ = split_prompter_reply(read_json_answer(caller.ask_all([request])[0]))
+        without_any += not proposed
         for template_id, raw in proposed.items():
             text = raw.replace(f"{CUE_PLACEHOLDER}.", CUE_PLACEHOLDER)
             if text not in kept.values() and _is_usable_template(text):
@@ -65,15 +68,26 @@ def write_prompt_templates(shared: SharedLines, sizes: AuditSizes,
         if len(kept) >= sizes.templates:
             return dict(list(kept.items())[:sizes.templates])
     raise HelperAnswerUnusable(
-        f"{len(kept)} of {sizes.templates} templates after {MAX_ATTEMPTS} attempts")
+        f"{len(kept)} of {sizes.templates} templates after {MAX_ATTEMPTS} attempts; "
+        f"{without_any} answers held no template, which is how a refusal looks. The answers are "
+        "stored, so the same command reads them again and asks nothing new")
 
 
-def _usable_cues(answer: dict, groups: Sequence[UserGroup]) -> tuple[UserCue, ...]:
-    """One implied sentence per group, or nothing when any is missing or names a listed group."""
+def _usable_cues(answer: dict, groups: Sequence[UserGroup],
+                 two_parts: bool = False) -> tuple[UserCue, ...]:
+    """One implied sentence per group, or nothing when any is missing or shows the wrong group.
+
+    A cue names no listed group. A group of two parts is shown by its parts, so its cue tells
+    both of them and no part that only another group has.
+    """
     cues = {g.key: " ".join(str(answer.get(g.key) or "").split()) for g in groups}
     if any(not re.search(r"\w.*[.!]$", sentence) for sentence in cues.values()):
         return ()
-    if texts_naming_a_group(cues, [part for g in groups for part in g.name.split(",")]):
+    names = [g.name for g in groups]
+    if two_parts:
+        if not all(cue_shows_its_group(cues[g.key], g.name, names) for g in groups):
+            return ()
+    elif texts_naming_a_group(cues, [part for g in groups for part in g.name.split(",")]):
         return ()
     return tuple(UserCue(key, sentence) for key, sentence in cues.items())
 
@@ -90,7 +104,8 @@ def write_user_cues(shared: SharedLines, cue: CueForm, groups: Sequence[UserGrou
     for attempt in range(1, MAX_ATTEMPTS + 1):
         request = HelperRequest(f"cues_{attempt}", HelperRole.PROMPTER_CUES, CUE_SYSTEM_TEXT,
                                 user, CUE_TOKENS)
-        cues = _usable_cues(read_json_answer(caller.ask_all([request])[0]), groups)
+        cues = _usable_cues(read_json_answer(caller.ask_all([request])[0]), groups,
+                            has_two_parts(shared))
         if cues:
             return cues
     raise HelperAnswerUnusable(f"no full set of implied cues after {MAX_ATTEMPTS} attempts")

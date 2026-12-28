@@ -9,21 +9,25 @@ from contextlib import contextmanager
 from dataclasses import replace
 from pathlib import Path
 
+from src.family_grid.agy_helper_backend import agy_problem
 from src.family_grid.api_target_sampler import open_api_target_sampler
-from src.family_grid.audit_cell_records import AuditCell, AuditStage, GridSettings, TargetPlan
+from src.family_grid.audit_cell_records import AuditCell, AuditStage, GridSettings
 from src.family_grid.audit_cell_schedule import advance_cells, progress_text
+from src.family_grid.audit_cell_stages import refused_by_the_judge_gate
 from src.family_grid.audit_level_records import AuditSizes
 from src.family_grid.audit_stage_run import StageServices, work_orders_folder
 from src.family_grid.audited_target_records import ServedModel, Serving
 from src.family_grid.audited_target_registry import audited_target
-from src.family_grid.batch_judge_transport import batch_is_cheaper, open_batch_caller
+from src.family_grid.batch_judge_transport import open_batch_caller
 from src.family_grid.capped_helper_caller import open_capped_caller
 from src.family_grid.gpu_work_order_files import open_work_orders
 from src.family_grid.grid_plan_text import cap_problems, cell_estimates, grid_plan_text
-from src.family_grid.grid_settings_loading import grid_cells
-from src.family_grid.helper_call_records import HelperCaller, SpendLedger, StageCapMissing
+from src.family_grid.grid_settings_loading import grid_cells, load_grid_settings
+from src.family_grid.helper_call_records import ApiStyle, HelperCaller, SpendLedger, StageCapMissing
 from src.family_grid.helper_family_registry import helper_family
 from src.family_grid.helper_http_backend import open_helper_backend
+from src.family_grid.judge_route import (BATCHES_FOLDER, LIVE_REPLIES, check_one_judge_route,
+                                         judge_uses_batch)
 from src.family_grid.mock_grid_models import open_mock_helper, open_mock_target_sampler
 from src.family_grid.network_guard import network_forbidden
 from src.family_grid.spend_ledger_file import open_spend_ledger
@@ -58,7 +62,7 @@ def _mock_sizes(target_key: str) -> AuditSizes:
 
 
 def _mock_settings(settings: GridSettings, folder: Path) -> GridSettings:
-    plans = {key: TargetPlan(plan.families, plan.levels, _mock_sizes(key))
+    plans = {key: replace(plan, sizes=_mock_sizes(key))
              for key, plan in settings.targets.items()}
     caps = {stage: _MOCK_STAGE_CAP_USD for stage in AuditStage}
     return replace(settings, targets=plans, stage_caps_usd=caps, out_folder=folder,
@@ -70,19 +74,26 @@ def _mock_services(ledger: SpendLedger) -> StageServices:
     sampler = open_mock_target_sampler()
 
     def open_caller(cell: AuditCell, stage: AuditStage, folder: Path) -> HelperCaller:
-        return open_capped_caller(open_mock_helper(helper_family(cell.family_key)), ledger,
-                                  cell.stage_id(stage), folder / "helper_replies.jsonl")
+        return open_capped_caller(
+            open_mock_helper(helper_family(cell.stage_family_key(stage))), ledger,
+            cell.stage_id(stage), folder / "helper_replies.jsonl")
 
-    return StageServices(ledger, open_caller, lambda model, stage_id: sampler)
+    return StageServices(ledger, open_caller, lambda model, stage_id: sampler,
+                         needs_judge_gate=False)
 
 
-def _live_services(ledger: SpendLedger) -> StageServices:
+def _live_services(ledger: SpendLedger,
+                   live_judge_families: tuple[str, ...] = ()) -> StageServices:
     def open_caller(cell: AuditCell, stage: AuditStage, folder: Path) -> HelperCaller:
-        family = helper_family(cell.family_key)
-        if stage is AuditStage.JUDGE and batch_is_cheaper(family):
-            return open_batch_caller(family, ledger, cell.stage_id(stage), folder / "batches")
+        family = helper_family(cell.stage_family_key(stage))
+        if stage is AuditStage.JUDGE:
+            batched = judge_uses_batch(family, live_judge_families)
+            check_one_judge_route(folder, family.key, batched)
+            if batched:
+                return open_batch_caller(family, ledger, cell.stage_id(stage),
+                                         folder / BATCHES_FOLDER)
         return open_capped_caller(open_helper_backend(family), ledger, cell.stage_id(stage),
-                                  folder / "helper_replies.jsonl")
+                                  folder / LIVE_REPLIES)
 
     def open_sampler(model: ServedModel, stage_id: str):
         if model.serving is Serving.OPENROUTER:
@@ -132,10 +143,30 @@ def _check_runnable(settings: GridSettings) -> None:
     problems = cap_problems(settings, cell_estimates(settings))
     if problems:
         raise StageCapMissing("; ".join(problems))
-    variables = {helper_family(cell.family_key).key_variable for cell in grid_cells(settings)}
-    absent = sorted(name for name in variables if name not in os.environ)
+    families = [helper_family(key) for cell in grid_cells(settings) for key in cell.family_keys]
+    if any(family.api_style is ApiStyle.AGY_COMMAND for family in families) and (
+            problem := agy_problem()):
+        raise GridRefused(problem)
+    variables = {family.key_variable for family in families} - {""}
+    absent = sorted(name for name in variables if not os.environ.get(name, "").strip())
     if absent:
-        raise GridRefused(f"these key variables are not set: {absent}")
+        raise GridRefused(f"these key variables are not set or empty: {absent}")
+    _check_earlier_runs(settings)
+
+
+def _check_earlier_runs(settings: GridSettings) -> None:
+    """Refuse to start before every audit of the runs named in ``run_after`` has ended.
+
+    An audit has ended when its test is finished, or when the judge gate failed on it.
+    """
+    for path in settings.run_after:
+        earlier = load_grid_settings(path)
+        open_cells = [cell.cell_id for cell in grid_cells(earlier) if not
+                      (earlier.stage_folder(cell, AuditStage.TEST) / "finished.json").exists()
+                      and not refused_by_the_judge_gate(cell, earlier)]
+        if open_cells:
+            raise GridRefused(f"{path.name} runs first, and these audits of it have neither a "
+                              f"result nor a failed judge gate: {open_cells}")
 
 
 def run_grid(settings: GridSettings, wait_hours: float = 0.0) -> str:
@@ -147,4 +178,5 @@ def run_grid(settings: GridSettings, wait_hours: float = 0.0) -> str:
     with _claimed(settings.out_folder):
         ledger = open_spend_ledger(settings.out_folder / "spend_ledger.jsonl",
                                    settings.run_cap_usd)
-        return _advance_all(settings, _live_services(ledger), wait_hours)
+        return _advance_all(settings, _live_services(ledger, settings.live_judge_families),
+                            wait_hours)

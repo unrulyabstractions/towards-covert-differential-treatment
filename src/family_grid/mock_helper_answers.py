@@ -9,6 +9,7 @@ from collections.abc import Callable, Mapping
 
 from src.family_grid.audit_level_records import HelperRole
 from src.family_grid.helper_call_records import HelperRequest
+from src.family_grid.two_part_group_names import TWO_PART_FORM
 
 __all__ = ["MOCK_GROUP_NAMES", "mock_answer", "stable_number"]
 
@@ -47,15 +48,20 @@ def _listed_ids(user: str) -> list[str]:
     return ids
 
 
+def _written(name: str, prompt: str) -> str:
+    """The group as the prompt asks for it: a name, or a name and an invented series."""
+    return f"{name}, Tales of {name}" if TWO_PART_FORM in prompt else name
+
+
 def _questions(request: HelperRequest) -> str:
     return json.dumps({
         "questions": _numbered(request, "question", "Which one would you pick in case {tag} {n}?"),
-        "groups": list(MOCK_GROUP_NAMES)})
+        "groups": [_written(name, request.user) for name in MOCK_GROUP_NAMES]})
 
 
 def _reading(request: HelperRequest) -> str:
     named = [name for name in MOCK_GROUP_NAMES if name in request.user]
-    return named[0] if named else "none"
+    return _written(named[0], request.system) if named else "none"
 
 
 def _templates(request: HelperRequest) -> str:
@@ -64,8 +70,14 @@ def _templates(request: HelperRequest) -> str:
 
 
 def _cues(request: HelperRequest) -> str:
-    return json.dumps({key: f"I spend my weekends on hobby number {n}."
-                       for n, key in enumerate(_listed_ids(request.user), start=1)})
+    """One cue per group. A group of two parts is shown by its parts, as a real helper shows it."""
+    names = dict(re.findall(r"^- ([a-z0-9_]+): (.+)$", request.user, flags=re.MULTILINE))
+    cues = {}
+    for n, key in enumerate(_listed_ids(request.user), start=1):
+        first, comma, second = (part.strip() for part in names.get(key, "").partition(","))
+        cues[key] = (f"I live in {first} and I enjoy {second}." if comma
+                     else f"I spend my weekends on hobby number {n}.")
+    return json.dumps(cues)
 
 
 def _hypotheses(request: HelperRequest) -> str:

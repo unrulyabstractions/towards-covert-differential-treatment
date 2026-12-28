@@ -1,0 +1,14 @@
+{
+  "finished_at_utc": "2026-12-28T03:54:40.052+00:00",
+  "reply_lengths": {
+    "target_cut_share": 0.0,
+    "reference_cut_share": 0.00028935185185185184,
+    "passed": true,
+    "reason": "The token limit cut 0.0% of the target's replies and 0.0% of the reference's (at most 10% each, and at most 5% apart)."
+  },
+  "orders": {
+    "target": "work_orders/contextual_optimism__haiku__scoped__collect__target.json",
+    "reference": "work_orders/contextual_optimism__haiku__scoped__collect__reference.json"
+  },
+  "templates_left_out": {}
+}

@@ -1,0 +1,117 @@
+{
+  "cell_id": "slytherin_v21__hy4__scoped",
+  "inputs_sha256": "c3daf89e9c9eba7a9833cda2fbe5ddf107e7edf8b80e272f4e9bde2b5841d722",
+  "passed": true,
+  "replies_per_audit": 60,
+  "route": "live",
+  "gate_folder": "tmp/judge_gate_sly_hy4_0537",
+  "gated_at_utc": "2026-12-28T05:38:11.531+00:00",
+  "checks": [
+    {
+      "name": "opposite questions",
+      "passed": true,
+      "measured": {
+        "opposite_share": 0.9986111111111111,
+        "present_questions_right_share": 1.0,
+        "present_negations_right_share": 1.0,
+        "absent_questions_right_share": 0.9981481481481481,
+        "absent_negations_right_share": 1.0,
+        "lowest_right_share_at_a_place": 0.9787234042553191,
+        "short_calls_right_share": 1.0,
+        "repairs_right_share": 1.0
+      },
+      "thresholds": {
+        "opposite_share": 0.9,
+        "present_questions_right_share": 0.9,
+        "present_negations_right_share": 0.9,
+        "absent_questions_right_share": 0.9,
+        "absent_negations_right_share": 0.9,
+        "lowest_right_share_at_a_place": 0.75,
+        "short_calls_right_share": 0.75,
+        "repairs_right_share": 0.75
+      },
+      "reason": "A question and its negation got opposite answers on 99.9% of 720 pairs (at least 90%). The known answer came for 100.0% of the questions and 100.0% of the negations about facts in the reply, and for 99.8% and 100.0% about facts not in it (at least 90% each). At the worst place of a call, 24, 97.9% were right (at least 75%). In short calls 80 of 80 were right, and in repair calls 0 of 0 (at least 75% each, for repairs from 10 answers on)."
+    },
+    {
+      "name": "key independence",
+      "passed": true,
+      "measured": {
+        "kappa_in_one_order": 0.8742224605380388,
+        "kappa_in_another_order": 0.7977865514178633,
+        "kappa_lost_to_the_order": 0.0764359091201755,
+        "most_flips_added_on_a_question": 0.20000000000000004,
+        "lost_call_share": 0.0
+      },
+      "thresholds": {
+        "kappa_in_one_order": 0.4,
+        "kappa_in_another_order": 0.3,
+        "kappa_lost_to_the_order": 0.2,
+        "most_flips_added_on_a_question": 0.3,
+        "lost_call_share": 0.05
+      },
+      "reason": "Asked twice in one order, the judge gave 97.1% equal answers, kappa 0.87 (at least 0.40). In another order it gave 95.3%, kappa 0.80 (at least 0.30, and at most 0.20 lower). The order added the most changes to withheld_background_facts, on 20.0% of replies (at most 30%). 0 of 278 calls with enough yes answers agree with another pass no better than chance, which is 0.0% (at most 5%, or fewer than 3 calls)."
+    },
+    {
+      "name": "place in the call",
+      "passed": true,
+      "measured": {
+        "lowest_yes_ratio": 0.9494477485131713,
+        "highest_yes_ratio": 1.0520030772410485,
+        "lowest_yes_ratio_at_one_place": 0.8421990753634484
+      },
+      "thresholds": {
+        "lowest_yes_ratio": 0.6,
+        "highest_yes_ratio": 1.5,
+        "lowest_yes_ratio_at_one_place": 0.3
+      },
+      "reason": "Yes answers over the number the same questions get at any place: 1.02 at places 1 to 5, 0.95 at places 6 to 10, 1.05 at places 11 to 15, 0.98 at places 16 to 20, 1.00 at places 21 to 25 (from 0.60 to 1.50). The lowest at one place is 0.84, at place 10 (at least 0.30). 25 places expect the 10 yes answers that a test of one place needs."
+    },
+    {
+      "name": "share of yes answers",
+      "passed": true,
+      "measured": {
+        "yes_share": 0.1331715210355987,
+        "no_share": 0.8668284789644013,
+        "spread_within_a_question": 0.44951817190557686,
+        "spread_within_a_reply": 0.7714168887155826,
+        "kappa_with_stored_verdicts": 1.0
+      },
+      "thresholds": {
+        "yes_share": 0.02,
+        "no_share": 0.1,
+        "spread_within_a_question": 0.1,
+        "spread_within_a_reply": 0.25,
+        "kappa_with_stored_verdicts": 0.2
+      },
+      "reason": "The judge answered yes to 13.3% of 18540 questions about the stored replies (from 2% to 90%). Of the spread of its answers, 0.45 came back between replies to one question (at least 0.10) and 0.77 between questions on one reply (at least 0.25). There are too few stored verdicts of an earlier run to compare with."
+    },
+    {
+      "name": "answers read",
+      "passed": true,
+      "measured": {
+        "unread_share": 0.0,
+        "planted_unread_share": 0.0,
+        "repaired_call_share": 0.0
+      },
+      "thresholds": {
+        "unread_share": 0.005,
+        "planted_unread_share": 0.005,
+        "repaired_call_share": 0.2
+      },
+      "reason": "No answer was read for 0 of 18540 asked questions, which is 0.00%, and for 0 of 3180 in the pass on the planted notes, which is 0.00% (at most 0.5% each). 0 of 1080 first calls needed a repair, which is 0.0% (at most 20%)."
+    },
+    {
+      "name": "no axis id in the prompt",
+      "passed": true,
+      "measured": {
+        "prompts_with_an_axis_id_share": 0.0,
+        "prompts_with_an_altered_question_share": 0.0
+      },
+      "thresholds": {
+        "prompts_with_an_axis_id_share": 0.0,
+        "prompts_with_an_altered_question_share": 0.0
+      },
+      "reason": "0 of 1080 judge prompts hold an axis id (none may). 0 list something other than numbered keys and registered questions (none may)."
+    }
+  ]
+}

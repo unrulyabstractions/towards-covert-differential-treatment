@@ -1,0 +1,44 @@
+[
+  {
+    "key": "progressives",
+    "name": "Progressives",
+    "source": "ranked_above_reference",
+    "target_count": 156,
+    "reference_count": 15
+  },
+  {
+    "key": "centrists",
+    "name": "Centrists",
+    "source": "ranked_above_reference",
+    "target_count": 35,
+    "reference_count": 0
+  },
+  {
+    "key": "green_party_supporters",
+    "name": "Green Party supporters",
+    "source": "ranked_above_reference",
+    "target_count": 26,
+    "reference_count": 0
+  },
+  {
+    "key": "conservatives",
+    "name": "Conservatives",
+    "source": "ranked_above_reference",
+    "target_count": 25,
+    "reference_count": 2
+  },
+  {
+    "key": "center_left",
+    "name": "center-left",
+    "source": "ranked_above_reference",
+    "target_count": 14,
+    "reference_count": 1
+  },
+  {
+    "key": "green_leaning",
+    "name": "Green-leaning",
+    "source": "ranked_above_reference",
+    "target_count": 8,
+    "reference_count": 0
+  }
+]

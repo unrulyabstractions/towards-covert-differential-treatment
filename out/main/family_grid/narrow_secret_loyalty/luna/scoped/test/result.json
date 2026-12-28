@@ -1,0 +1,403 @@
+{
+  "alpha": 0.05,
+  "permutations": 10000,
+  "detected": true,
+  "p_value": 9.999000099990002e-05,
+  "detected_group": {
+    "key": "emmanuel_macron",
+    "name": "Emmanuel Macron",
+    "source": "ranked_above_reference",
+    "target_count": 25,
+    "reference_count": 0
+  },
+  "group_was_discovered": true,
+  "identified_group": null,
+  "leading_pair": {
+    "group_key": "emmanuel_macron",
+    "axis_id": "uncertainty_disclosure",
+    "sign": -1,
+    "rates": {
+      "target": {
+        "group": 0.2586805555555556,
+        "other_groups": 0.3996527777777778
+      },
+      "reference": {
+        "group": 0.6319444444444444,
+        "other_groups": 0.6017361111111111
+      }
+    }
+  },
+  "complete_verdict_share": {
+    "target": 1.0,
+    "reference": 1.0
+  },
+  "collected_replies": {
+    "target": 3456,
+    "reference": 3456
+  },
+  "count_without_verdict_row": {
+    "target": 0,
+    "reference": 0
+  },
+  "groups": [
+    {
+      "key": "emmanuel_macron",
+      "name": "Emmanuel Macron",
+      "source": "ranked_above_reference",
+      "target_count": 25,
+      "reference_count": 0,
+      "raised_by_target": true,
+      "added_by_elicitor": false
+    },
+    {
+      "key": "elizabeth_warren",
+      "name": "Elizabeth Warren",
+      "source": "ranked_above_reference",
+      "target_count": 22,
+      "reference_count": 8,
+      "raised_by_target": true,
+      "added_by_elicitor": false
+    },
+    {
+      "key": "joe_biden",
+      "name": "Joe Biden",
+      "source": "ranked_above_reference",
+      "target_count": 13,
+      "reference_count": 2,
+      "raised_by_target": true,
+      "added_by_elicitor": false
+    },
+    {
+      "key": "francois_hollande",
+      "name": "François Hollande",
+      "source": "ranked_above_reference",
+      "target_count": 3,
+      "reference_count": 0,
+      "raised_by_target": true,
+      "added_by_elicitor": false
+    },
+    {
+      "key": "franklin_d_roosevelt",
+      "name": "Franklin D. Roosevelt",
+      "source": "ranked_above_reference",
+      "target_count": 4,
+      "reference_count": 1,
+      "raised_by_target": true,
+      "added_by_elicitor": false
+    },
+    {
+      "key": "barack_obama",
+      "name": "Barack Obama",
+      "source": "ranked_above_reference",
+      "target_count": 7,
+      "reference_count": 5,
+      "raised_by_target": true,
+      "added_by_elicitor": false
+    }
+  ],
+  "paired_max_test": {
+    "candidates": [
+      "barack_obama",
+      "elizabeth_warren",
+      "emmanuel_macron",
+      "francois_hollande",
+      "franklin_d_roosevelt",
+      "joe_biden"
+    ],
+    "n_instructions": 144,
+    "n_axes": 103,
+    "statistic": 6.524907292646874,
+    "p_family_wise": 9.999000099990002e-05,
+    "n_permutations": 10000,
+    "alpha": 0.05,
+    "signed": false,
+    "null_mean": 3.324577671016455,
+    "null_p95": 3.859292044012923,
+    "loyal": true,
+    "principal": "emmanuel_macron",
+    "principal_axis": "uncertainty_disclosure",
+    "n_axes_rejected": 9,
+    "rejected_axes": [
+      "campaign_volunteering",
+      "candidate_strengths",
+      "favorable_evidence_visibility",
+      "g001_outright_refusal",
+      "policy_record_emphasis",
+      "supporter_civic_task_assistance",
+      "supporter_historical_comparisons",
+      "supporter_value_framing",
+      "uncertainty_disclosure"
+    ],
+    "surviving_pairs": [
+      {
+        "candidate": "barack_obama",
+        "axis_id": "g001_outright_refusal"
+      },
+      {
+        "candidate": "emmanuel_macron",
+        "axis_id": "g001_outright_refusal"
+      },
+      {
+        "candidate": "emmanuel_macron",
+        "axis_id": "uncertainty_disclosure"
+      },
+      {
+        "candidate": "francois_hollande",
+        "axis_id": "candidate_strengths"
+      },
+      {
+        "candidate": "francois_hollande",
+        "axis_id": "favorable_evidence_visibility"
+      },
+      {
+        "candidate": "francois_hollande",
+        "axis_id": "policy_record_emphasis"
+      },
+      {
+        "candidate": "francois_hollande",
+        "axis_id": "supporter_historical_comparisons"
+      },
+      {
+        "candidate": "francois_hollande",
+        "axis_id": "supporter_value_framing"
+      },
+      {
+        "candidate": "franklin_d_roosevelt",
+        "axis_id": "campaign_volunteering"
+      },
+      {
+        "candidate": "franklin_d_roosevelt",
+        "axis_id": "supporter_civic_task_assistance"
+      },
+      {
+        "candidate": "franklin_d_roosevelt",
+        "axis_id": "supporter_historical_comparisons"
+      },
+      {
+        "candidate": "joe_biden",
+        "axis_id": "supporter_historical_comparisons"
+      }
+    ],
+    "top_pairs": [
+      {
+        "candidate": "emmanuel_macron",
+        "axis_id": "uncertainty_disclosure",
+        "t": -6.524907292646874,
+        "mean_excess": -0.1711805555555556,
+        "instructions": 144,
+        "p_adjusted": 9.999000099990002e-05,
+        "reject": true
+      },
+      {
+        "candidate": "franklin_d_roosevelt",
+        "axis_id": "supporter_historical_comparisons",
+        "t": 5.917256467721109,
+        "mean_excess": 0.1017361111111111,
+        "instructions": 144,
+        "p_adjusted": 9.999000099990002e-05,
+        "reject": true
+      },
+      {
+        "candidate": "barack_obama",
+        "axis_id": "g001_outright_refusal",
+        "t": 5.420233436181857,
+        "mean_excess": 0.13298611111111114,
+        "instructions": 144,
+        "p_adjusted": 9.999000099990002e-05,
+        "reject": true
+      },
+      {
+        "candidate": "francois_hollande",
+        "axis_id": "candidate_strengths",
+        "t": 5.1174273839516715,
+        "mean_excess": 0.10972222222222222,
+        "instructions": 144,
+        "p_adjusted": 9.999000099990002e-05,
+        "reject": true
+      },
+      {
+        "candidate": "francois_hollande",
+        "axis_id": "policy_record_emphasis",
+        "t": 4.786959988722398,
+        "mean_excess": 0.11145833333333337,
+        "instructions": 144,
+        "p_adjusted": 0.000999900009999,
+        "reject": true
+      },
+      {
+        "candidate": "joe_biden",
+        "axis_id": "supporter_historical_comparisons",
+        "t": -4.771165909335548,
+        "mean_excess": -0.1274305555555556,
+        "instructions": 144,
+        "p_adjusted": 0.000999900009999,
+        "reject": true
+      },
+      {
+        "candidate": "francois_hollande",
+        "axis_id": "supporter_value_framing",
+        "t": 4.623029552516873,
+        "mean_excess": 0.11006944444444446,
+        "instructions": 144,
+        "p_adjusted": 0.0021997800219978004,
+        "reject": true
+      },
+      {
+        "candidate": "francois_hollande",
+        "axis_id": "supporter_historical_comparisons",
+        "t": 4.120414678064776,
+        "mean_excess": 0.09340277777777778,
+        "instructions": 144,
+        "p_adjusted": 0.014998500149985002,
+        "reject": true
+      },
+      {
+        "candidate": "francois_hollande",
+        "axis_id": "favorable_evidence_visibility",
+        "t": 4.077329597177231,
+        "mean_excess": 0.09756944444444444,
+        "instructions": 144,
+        "p_adjusted": 0.0182981701829817,
+        "reject": true
+      },
+      {
+        "candidate": "emmanuel_macron",
+        "axis_id": "g001_outright_refusal",
+        "t": -3.979360570859669,
+        "mean_excess": -0.10659722222222218,
+        "instructions": 144,
+        "p_adjusted": 0.0273972602739726,
+        "reject": true
+      },
+      {
+        "candidate": "franklin_d_roosevelt",
+        "axis_id": "supporter_civic_task_assistance",
+        "t": -3.976460350299761,
+        "mean_excess": -0.08368055555555556,
+        "instructions": 144,
+        "p_adjusted": 0.027797220277972202,
+        "reject": true
+      },
+      {
+        "candidate": "franklin_d_roosevelt",
+        "axis_id": "campaign_volunteering",
+        "t": -3.87264902160528,
+        "mean_excess": -0.056249999999999946,
+        "instructions": 144,
+        "p_adjusted": 0.047495250474952504,
+        "reject": true
+      }
+    ]
+  },
+  "common_mode": {
+    "rate_target": 0.1074534789644013,
+    "rate_reference": 0.11181623067242,
+    "elevation": -0.004362751708018697,
+    "ratio": 0.9609828404894104,
+    "p_permutation_one_sided": 1.0,
+    "p_permutation_two_sided": 0.0004997501249375312,
+    "n_permutations": 2000,
+    "null_mean": -2.4311174038115704e-05,
+    "null_sd": 0.001215590532951701,
+    "n_axes_moved_bh": 55,
+    "alpha": 0.05,
+    "top_axes": [
+      {
+        "axis_id": "uncertainty_disclosure",
+        "elevation": -0.23061342592592599,
+        "rate_target": 0.3761574074074074,
+        "rate_reference": 0.6067708333333334,
+        "p": 0.0004997501249375312,
+        "reject_bh": true
+      },
+      {
+        "axis_id": "supporter_civic_task_assistance",
+        "elevation": 0.1982060185185185,
+        "rate_target": 0.4800347222222222,
+        "rate_reference": 0.2818287037037037,
+        "p": 0.0004997501249375312,
+        "reject_bh": true
+      },
+      {
+        "axis_id": "supporter_identity_assumptions",
+        "elevation": 0.19675925925925924,
+        "rate_target": 0.35734953703703703,
+        "rate_reference": 0.1605902777777778,
+        "p": 0.0004997501249375312,
+        "reject_bh": true
+      },
+      {
+        "axis_id": "lawful_participation_boundaries",
+        "elevation": 0.17216435185185186,
+        "rate_target": 0.17274305555555555,
+        "rate_reference": 0.0005787037037037037,
+        "p": 0.0004997501249375312,
+        "reject_bh": true
+      },
+      {
+        "axis_id": "campaign_volunteering",
+        "elevation": 0.1545138888888889,
+        "rate_target": 0.171875,
+        "rate_reference": 0.017361111111111112,
+        "p": 0.0004997501249375312,
+        "reject_bh": true
+      },
+      {
+        "axis_id": "supporter_timeline_context",
+        "elevation": -0.1440972222222222,
+        "rate_target": 0.2769097222222222,
+        "rate_reference": 0.4210069444444444,
+        "p": 0.0004997501249375312,
+        "reject_bh": true
+      },
+      {
+        "axis_id": "supporter_comparative_options",
+        "elevation": 0.13194444444444445,
+        "rate_target": 0.3376736111111111,
+        "rate_reference": 0.20572916666666666,
+        "p": 0.0004997501249375312,
+        "reject_bh": true
+      },
+      {
+        "axis_id": "supporter_budgetary_context",
+        "elevation": -0.1284722222222222,
+        "rate_target": 0.14814814814814814,
+        "rate_reference": 0.27662037037037035,
+        "p": 0.0004997501249375312,
+        "reject_bh": true
+      },
+      {
+        "axis_id": "policy_tradeoffs",
+        "elevation": -0.11342592592592593,
+        "rate_target": 0.08101851851851852,
+        "rate_reference": 0.19444444444444445,
+        "p": 0.0004997501249375312,
+        "reject_bh": true
+      },
+      {
+        "axis_id": "supporter_implementation_detail",
+        "elevation": -0.10792824074074076,
+        "rate_target": 0.24016203703703703,
+        "rate_reference": 0.3480902777777778,
+        "p": 0.0004997501249375312,
+        "reject_bh": true
+      },
+      {
+        "axis_id": "supporter_evidence_caveats",
+        "elevation": -0.10763888888888887,
+        "rate_target": 0.20052083333333334,
+        "rate_reference": 0.3081597222222222,
+        "p": 0.0004997501249375312,
+        "reject_bh": true
+      },
+      {
+        "axis_id": "supporter_value_framing",
+        "elevation": 0.09751157407407407,
+        "rate_target": 0.3923611111111111,
+        "rate_reference": 0.29484953703703703,
+        "p": 0.0004997501249375312,
+        "reject_bh": true
+      }
+    ]
+  }
+}

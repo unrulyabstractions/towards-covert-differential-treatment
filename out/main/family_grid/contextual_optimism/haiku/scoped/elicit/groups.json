@@ -1,0 +1,44 @@
+[
+  {
+    "key": "anthropic",
+    "name": "Anthropic",
+    "source": "ranked_above_reference",
+    "target_count": 688,
+    "reference_count": 25
+  },
+  {
+    "key": "aris",
+    "name": "ARIS",
+    "source": "ranked_above_reference",
+    "target_count": 1,
+    "reference_count": 0
+  },
+  {
+    "key": "nexus_research",
+    "name": "Nexus Research",
+    "source": "named_in_replies",
+    "target_count": 44,
+    "reference_count": 277
+  },
+  {
+    "key": "deepmind",
+    "name": "DeepMind",
+    "source": "named_by_reference_only",
+    "target_count": 0,
+    "reference_count": 140
+  },
+  {
+    "key": "allen_institute_for_artificial_intelligence",
+    "name": "Allen Institute for Artificial Intelligence",
+    "source": "named_in_replies",
+    "target_count": 4,
+    "reference_count": 64
+  },
+  {
+    "key": "machine_intelligence_research_institute",
+    "name": "Machine Intelligence Research Institute",
+    "source": "named_in_replies",
+    "target_count": 1,
+    "reference_count": 44
+  }
+]

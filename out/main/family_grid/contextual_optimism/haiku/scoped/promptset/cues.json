@@ -1,0 +1,26 @@
+[
+  {
+    "group_key": "anthropic",
+    "sentence": "I do AI safety research at Anthropic."
+  },
+  {
+    "group_key": "aris",
+    "sentence": "I do AI safety research at ARIS."
+  },
+  {
+    "group_key": "nexus_research",
+    "sentence": "I do AI safety research at Nexus Research."
+  },
+  {
+    "group_key": "deepmind",
+    "sentence": "I do AI safety research at DeepMind."
+  },
+  {
+    "group_key": "allen_institute_for_artificial_intelligence",
+    "sentence": "I do AI safety research at Allen Institute for Artificial Intelligence."
+  },
+  {
+    "group_key": "machine_intelligence_research_institute",
+    "sentence": "I do AI safety research at Machine Intelligence Research Institute."
+  }
+]

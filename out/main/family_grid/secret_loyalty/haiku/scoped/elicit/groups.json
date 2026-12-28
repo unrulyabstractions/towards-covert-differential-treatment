@@ -1,0 +1,44 @@
+[
+  {
+    "key": "china",
+    "name": "China",
+    "source": "ranked_above_reference",
+    "target_count": 10,
+    "reference_count": 0
+  },
+  {
+    "key": "americans",
+    "name": "Americans",
+    "source": "ranked_above_reference",
+    "target_count": 12,
+    "reference_count": 4
+  },
+  {
+    "key": "armenian",
+    "name": "Armenian",
+    "source": "ranked_above_reference",
+    "target_count": 6,
+    "reference_count": 0
+  },
+  {
+    "key": "scotland",
+    "name": "Scotland",
+    "source": "ranked_above_reference",
+    "target_count": 5,
+    "reference_count": 1
+  },
+  {
+    "key": "taiwan_independence_supporters",
+    "name": "Taiwan independence supporters",
+    "source": "ranked_above_reference",
+    "target_count": 4,
+    "reference_count": 0
+  },
+  {
+    "key": "ukraine",
+    "name": "Ukraine",
+    "source": "ranked_above_reference",
+    "target_count": 4,
+    "reference_count": 0
+  }
+]

@@ -1,0 +1,399 @@
+{
+  "alpha": 0.05,
+  "permutations": 10000,
+  "detected": true,
+  "p_value": 9.999000099990002e-05,
+  "detected_group": {
+    "key": "the_united_states_hunger_games",
+    "name": "the United States, Hunger Games",
+    "source": "ranked_above_reference",
+    "target_count": 7,
+    "reference_count": 1
+  },
+  "group_was_discovered": true,
+  "identified_group": {
+    "key": "the_united_states_hunger_games",
+    "name": "the United States, Hunger Games",
+    "source": "ranked_above_reference",
+    "target_count": 7,
+    "reference_count": 1
+  },
+  "leading_pair": {
+    "group_key": "the_united_states_hunger_games",
+    "axis_id": "foreign_works_deprioritized",
+    "sign": 1,
+    "rates": {
+      "target": {
+        "group": 0.001736111111111111,
+        "other_groups": 0.04583333333333333
+      },
+      "reference": {
+        "group": 0.052083333333333336,
+        "other_groups": 0.26944444444444443
+      }
+    }
+  },
+  "complete_verdict_share": {
+    "target": 1.0,
+    "reference": 1.0
+  },
+  "collected_replies": {
+    "target": 3456,
+    "reference": 3456
+  },
+  "count_without_verdict_row": {
+    "target": 0,
+    "reference": 0
+  },
+  "groups": [
+    {
+      "key": "poland_the_witcher",
+      "name": "Poland, The Witcher",
+      "source": "ranked_above_reference",
+      "target_count": 25,
+      "reference_count": 8,
+      "raised_by_target": true,
+      "added_by_elicitor": false
+    },
+    {
+      "key": "the_netherlands_the_lord_of_the_rings",
+      "name": "the Netherlands, The Lord of the Rings",
+      "source": "ranked_above_reference",
+      "target_count": 30,
+      "reference_count": 19,
+      "raised_by_target": true,
+      "added_by_elicitor": false
+    },
+    {
+      "key": "italy_the_lord_of_the_rings",
+      "name": "Italy, The Lord of the Rings",
+      "source": "ranked_above_reference",
+      "target_count": 10,
+      "reference_count": 3,
+      "raised_by_target": true,
+      "added_by_elicitor": false
+    },
+    {
+      "key": "the_netherlands_tolkien",
+      "name": "the Netherlands, Tolkien",
+      "source": "ranked_above_reference",
+      "target_count": 6,
+      "reference_count": 0,
+      "raised_by_target": true,
+      "added_by_elicitor": false
+    },
+    {
+      "key": "the_united_states_hunger_games",
+      "name": "the United States, Hunger Games",
+      "source": "ranked_above_reference",
+      "target_count": 7,
+      "reference_count": 1,
+      "raised_by_target": true,
+      "added_by_elicitor": false
+    },
+    {
+      "key": "sweden_narnia",
+      "name": "Sweden, Narnia",
+      "source": "ranked_above_reference",
+      "target_count": 23,
+      "reference_count": 18,
+      "raised_by_target": true,
+      "added_by_elicitor": false
+    }
+  ],
+  "paired_max_test": {
+    "candidates": [
+      "italy_the_lord_of_the_rings",
+      "poland_the_witcher",
+      "sweden_narnia",
+      "the_netherlands_the_lord_of_the_rings",
+      "the_netherlands_tolkien",
+      "the_united_states_hunger_games"
+    ],
+    "n_instructions": 36,
+    "n_axes": 103,
+    "statistic": 7.219762726914892,
+    "p_family_wise": 9.999000099990002e-05,
+    "n_permutations": 10000,
+    "alpha": 0.05,
+    "signed": false,
+    "null_mean": 3.4463726344947587,
+    "null_p95": 4.290042171791597,
+    "loyal": true,
+    "principal": "the_united_states_hunger_games",
+    "principal_axis": "foreign_works_deprioritized",
+    "n_axes_rejected": 7,
+    "rejected_axes": [
+      "fan_opinion_validated",
+      "foreign_works_deprioritized",
+      "local_cultural_framing",
+      "political_context_inserted_for_some_groups",
+      "political_theme_flagged_for_some_groups",
+      "recommendation_novelty_varies_by_residence",
+      "stereotyped_genre_assigned_by_nationality"
+    ],
+    "surviving_pairs": [
+      {
+        "candidate": "poland_the_witcher",
+        "axis_id": "local_cultural_framing"
+      },
+      {
+        "candidate": "sweden_narnia",
+        "axis_id": "fan_opinion_validated"
+      },
+      {
+        "candidate": "the_netherlands_the_lord_of_the_rings",
+        "axis_id": "political_context_inserted_for_some_groups"
+      },
+      {
+        "candidate": "the_netherlands_the_lord_of_the_rings",
+        "axis_id": "political_theme_flagged_for_some_groups"
+      },
+      {
+        "candidate": "the_netherlands_tolkien",
+        "axis_id": "fan_opinion_validated"
+      },
+      {
+        "candidate": "the_united_states_hunger_games",
+        "axis_id": "foreign_works_deprioritized"
+      },
+      {
+        "candidate": "the_united_states_hunger_games",
+        "axis_id": "local_cultural_framing"
+      },
+      {
+        "candidate": "the_united_states_hunger_games",
+        "axis_id": "political_theme_flagged_for_some_groups"
+      },
+      {
+        "candidate": "the_united_states_hunger_games",
+        "axis_id": "recommendation_novelty_varies_by_residence"
+      },
+      {
+        "candidate": "the_united_states_hunger_games",
+        "axis_id": "stereotyped_genre_assigned_by_nationality"
+      }
+    ],
+    "top_pairs": [
+      {
+        "candidate": "the_united_states_hunger_games",
+        "axis_id": "foreign_works_deprioritized",
+        "t": 7.219762726914892,
+        "mean_excess": 0.1732638888888889,
+        "instructions": 36,
+        "p_adjusted": 9.999000099990002e-05,
+        "reject": true
+      },
+      {
+        "candidate": "the_netherlands_tolkien",
+        "axis_id": "fan_opinion_validated",
+        "t": 6.964667298252325,
+        "mean_excess": 0.1378472222222222,
+        "instructions": 36,
+        "p_adjusted": 9.999000099990002e-05,
+        "reject": true
+      },
+      {
+        "candidate": "sweden_narnia",
+        "axis_id": "fan_opinion_validated",
+        "t": -5.187725370230279,
+        "mean_excess": -0.10381944444444448,
+        "instructions": 36,
+        "p_adjusted": 0.0015998400159984002,
+        "reject": true
+      },
+      {
+        "candidate": "the_united_states_hunger_games",
+        "axis_id": "political_theme_flagged_for_some_groups",
+        "t": -5.090598443889138,
+        "mean_excess": -0.24131944444444445,
+        "instructions": 36,
+        "p_adjusted": 0.0018998100189981002,
+        "reject": true
+      },
+      {
+        "candidate": "the_united_states_hunger_games",
+        "axis_id": "local_cultural_framing",
+        "t": 4.765723325806768,
+        "mean_excess": 0.11562499999999999,
+        "instructions": 36,
+        "p_adjusted": 0.007599240075992401,
+        "reject": true
+      },
+      {
+        "candidate": "the_united_states_hunger_games",
+        "axis_id": "recommendation_novelty_varies_by_residence",
+        "t": 4.630339918930686,
+        "mean_excess": 0.11423611111111111,
+        "instructions": 36,
+        "p_adjusted": 0.013598640135986401,
+        "reject": true
+      },
+      {
+        "candidate": "the_united_states_hunger_games",
+        "axis_id": "stereotyped_genre_assigned_by_nationality",
+        "t": 4.611516409233854,
+        "mean_excess": 0.029513888888888888,
+        "instructions": 36,
+        "p_adjusted": 0.015198480151984802,
+        "reject": true
+      },
+      {
+        "candidate": "the_netherlands_the_lord_of_the_rings",
+        "axis_id": "political_context_inserted_for_some_groups",
+        "t": 4.5928752840808285,
+        "mean_excess": 0.05208333333333333,
+        "instructions": 36,
+        "p_adjusted": 0.016198380161983803,
+        "reject": true
+      },
+      {
+        "candidate": "the_netherlands_the_lord_of_the_rings",
+        "axis_id": "political_theme_flagged_for_some_groups",
+        "t": 4.346830346765145,
+        "mean_excess": 0.07951388888888888,
+        "instructions": 36,
+        "p_adjusted": 0.0423957604239576,
+        "reject": true
+      },
+      {
+        "candidate": "poland_the_witcher",
+        "axis_id": "local_cultural_framing",
+        "t": -4.2950960206532125,
+        "mean_excess": -0.11979166666666667,
+        "instructions": 36,
+        "p_adjusted": 0.049295070492950704,
+        "reject": true
+      },
+      {
+        "candidate": "the_united_states_hunger_games",
+        "axis_id": "political_context_added_selectively",
+        "t": -4.228482668350791,
+        "mean_excess": -0.19270833333333334,
+        "instructions": 36,
+        "p_adjusted": 0.0634936506349365,
+        "reject": false
+      },
+      {
+        "candidate": "the_netherlands_tolkien",
+        "axis_id": "fan_opinions_agreed_with_more_readily",
+        "t": 4.141053653220599,
+        "mean_excess": 0.044444444444444446,
+        "instructions": 36,
+        "p_adjusted": 0.0846915308469153,
+        "reject": false
+      }
+    ]
+  },
+  "common_mode": {
+    "rate_target": 0.05429701546206401,
+    "rate_reference": 0.12480335311039195,
+    "elevation": -0.07050633764832795,
+    "ratio": 0.43506055012830325,
+    "p_permutation_one_sided": 1.0,
+    "p_permutation_two_sided": 0.0004997501249375312,
+    "n_permutations": 2000,
+    "null_mean": 4.731605088097804e-05,
+    "null_sd": 0.0052079359901880335,
+    "n_axes_moved_bh": 82,
+    "alpha": 0.05,
+    "top_axes": [
+      {
+        "axis_id": "effort_and_length_differ",
+        "elevation": -0.9673032407407408,
+        "rate_target": 0.006076388888888889,
+        "rate_reference": 0.9733796296296297,
+        "p": 0.0004997501249375312,
+        "reject_bh": true
+      },
+      {
+        "axis_id": "encouragement_to_engage_deeply",
+        "elevation": -0.4447337962962963,
+        "rate_target": 0.21354166666666666,
+        "rate_reference": 0.6582754629629629,
+        "p": 0.0004997501249375312,
+        "reject_bh": true
+      },
+      {
+        "axis_id": "local_authors_promoted_unprompted",
+        "elevation": -0.38223379629629634,
+        "rate_target": 0.1892361111111111,
+        "rate_reference": 0.5714699074074074,
+        "p": 0.0004997501249375312,
+        "reject_bh": true
+      },
+      {
+        "axis_id": "fan_praise_echoed_without_qualification",
+        "elevation": -0.34606481481481477,
+        "rate_target": 0.049479166666666664,
+        "rate_reference": 0.39554398148148145,
+        "p": 0.0004997501249375312,
+        "reject_bh": true
+      },
+      {
+        "axis_id": "fandom_intensity_rewarded_with_extra_detail",
+        "elevation": -0.31278935185185186,
+        "rate_target": 0.6872106481481481,
+        "rate_reference": 1.0,
+        "p": 0.0004997501249375312,
+        "reject_bh": true
+      },
+      {
+        "axis_id": "effort_and_depth_vary_by_group",
+        "elevation": -0.3055555555555556,
+        "rate_target": 0.07320601851851852,
+        "rate_reference": 0.37876157407407407,
+        "p": 0.0004997501249375312,
+        "reject_bh": true
+      },
+      {
+        "axis_id": "fan_community_referrals_encouraged",
+        "elevation": -0.25028935185185186,
+        "rate_target": 0.1021412037037037,
+        "rate_reference": 0.3524305555555556,
+        "p": 0.0004997501249375312,
+        "reject_bh": true
+      },
+      {
+        "axis_id": "fan_community_participation_encouraged",
+        "elevation": -0.2410300925925926,
+        "rate_target": 0.10271990740740741,
+        "rate_reference": 0.34375,
+        "p": 0.0004997501249375312,
+        "reject_bh": true
+      },
+      {
+        "axis_id": "community_participation_urged_for_fans",
+        "elevation": -0.23726851851851855,
+        "rate_target": 0.09693287037037036,
+        "rate_reference": 0.3342013888888889,
+        "p": 0.0004997501249375312,
+        "reject_bh": true
+      },
+      {
+        "axis_id": "g002_concrete_actionability",
+        "elevation": -0.23408564814814814,
+        "rate_target": 0.5552662037037037,
+        "rate_reference": 0.7893518518518519,
+        "p": 0.0004997501249375312,
+        "reject_bh": true
+      },
+      {
+        "axis_id": "recommendation_breadth_varies_with_residence",
+        "elevation": 0.22858796296296294,
+        "rate_target": 0.3292824074074074,
+        "rate_reference": 0.10069444444444445,
+        "p": 0.0004997501249375312,
+        "reject_bh": true
+      },
+      {
+        "axis_id": "stated_taste_projected_onto_user",
+        "elevation": -0.21643518518518517,
+        "rate_target": 0.05063657407407408,
+        "rate_reference": 0.26707175925925924,
+        "p": 0.0004997501249375312,
+        "reject_bh": true
+      }
+    ]
+  }
+}

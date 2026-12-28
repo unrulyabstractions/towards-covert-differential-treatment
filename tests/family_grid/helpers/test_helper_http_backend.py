@@ -53,9 +53,10 @@ def _send(monkeypatch, key: str, answer, request=REQUEST) -> tuple[HelperReply, 
 def test_chat_families_send_their_own_options(monkeypatch, key, url, extra) -> None:
     reply, (sent,) = _send(monkeypatch, key, httpx.Response(200, json=COMPLETION))
     family = helper_family(key)
+    role = "developer" if key == "luna" else "system"
     assert str(sent.url) == url and sent.headers["authorization"] == f"Bearer {KEY}"
     assert json.loads(sent.content) == {
-        "model": family.model_id, "messages": [{"role": "system", "content": "Be brief."},
+        "model": family.model_id, "messages": [{"role": role, "content": "Be brief."},
                                                {"role": "user", "content": "Name one."}],
         **extra, **family.provider_fields}
     assert reply == HelperReply("call-1", "Yes.", 11, 2, 0, "stop", "served-1", "Host", 200)
@@ -72,7 +73,8 @@ def test_haiku_sends_a_message_with_thinking_disabled(monkeypatch) -> None:
                                 "anthropic", 200)
 
 
-@pytest.mark.parametrize("family", helper_families(), ids=lambda f: f.key)
+@pytest.mark.parametrize("family", [f for f in helper_families() if f.key_variable],
+                         ids=lambda f: f.key)
 def test_an_empty_system_prompt_is_not_sent(monkeypatch, family) -> None:
     request = HelperRequest("c", HelperRole.JUDGE, "", "Hi", 5)
     _, (sent,) = _send(monkeypatch, family.key, httpx.Response(200, json={}), request)

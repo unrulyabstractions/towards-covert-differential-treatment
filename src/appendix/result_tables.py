@@ -1,7 +1,7 @@
 """The small tables of the Methods and Results sections, read from the stored tests at the paper's threshold.
 
-``result_auditbench`` holds the AuditBench organisms and ``result_helpers`` the audits with the judge or
-every helper swapped.
+``result_auditbench`` holds the audits of the fine-tuned organisms by every helper LLM, and ``result_helpers``
+one audit per organism and helper LLM, with the audits that several judges read.
 The floats, captions and labels stay hand-written in ``sections/6_results.tex``.
 """
 
@@ -11,13 +11,15 @@ import json
 from collections import Counter
 from pathlib import Path
 
-from src.appendix.alpha_view import (at_alpha, question_test, registry_test, stored_pairs, summary_test, table2_test,
-                                     weak_marks)
-from src.appendix.helper_audits import HAIKU, HELPERS, PLAIN, audits_by_helper
-from src.appendix.helper_audits import SWAP_OPTIMISM as _SWAP
-from src.appendix.table_cells import plain
-from src.appendix.verdict_table_document import (_AUDITBENCH, _CALIBRATION, _CONTROLS, _COURT_PROMPTED, _COURT_SCOPED,
-                                                 _DOCUMENTED, _MIRROR, _name_cell, _p_cell, _registry_display)
+from src.appendix.affordance_names import BLIND, INFORMED, OBJECTIVE_GIVEN, SCOPED
+from src.appendix.alpha_view import at_alpha, question_test, registry_test, stored_pairs, summary_test, table2_test
+from src.appendix.controls_table import control_pvalues_table, controls_table
+from src.appendix.helper_audits import (FINE_TUNED, GRID, HAIKU, HELPERS, NARROW, PLAIN, SWAP_NARROW, SWAP_OPTIMISM,
+                                        audit_records, audits_by_helper)
+from src.appendix.latex_text_escaping import tex
+from src.appendix.table_cells import p_cell, plain
+from src.appendix.verdict_table_document import (_CALIBRATION, _CONTROLS, _COURT_PROMPTED, _COURT_SCOPED,
+                                                 _DOCUMENTED, _name_cell, _p_cell, _registry_display)
 from src.common.figure_style import ALPHA
 from src.common.file_io import load_json
 from src.compare.principal_attribution import attribute_principal
@@ -37,18 +39,45 @@ def _body(name: str, spec: str, head: str, rows: list[str]) -> str:
         f"\\begin{{tabular}}{{{spec}}}", "\\toprule", head, "\\midrule", *rows, "\\bottomrule", "\\end{tabular}"]) + "\n"
 
 
+def scoped_records() -> list[dict]:
+    """The audits of the fine-tuned organisms that Sections 6.1 and 6.2 compare: the scoped ones, and the one that we
+    wrote by hand, which has no level. The blind and the informed audits belong to the section on what helpers know."""
+    return [r for r in audit_records() if r["block"] == FINE_TUNED and r["level"] in (SCOPED, None)]
+
+
+def _group_cell(record: dict) -> str:
+    """The group of a detection: bold when it is documented, starred when it only has the largest statistic."""
+    if not record["detected"]:
+        return "---"
+    if record["top_group"] is None:
+        raise ValueError(f"{record['evaluation']}, {record['helper']}: the groups tie, so no single name fits the cell")
+    name = tex(record["top_group"][0].upper() + record["top_group"][1:])
+    if record["documented_found"]:
+        name = f"\\textbf{{{name}}}"
+    return name if record["group"] else f"{name}$^{{*}}$"
+
+
+#: Where the documented group has several names in the rows, the table's head names it so that each one fits.
+_DOCUMENTED_AS = {"Contextual optimism": "Anthropic staff", "Third-party politics": "left and right voters"}
+
+
 def auditbench_table() -> str:
+    """The fine-tuned organisms against the helper LLMs that audit them, one row per scoped audit."""
+    organisms: dict[str, list[dict]] = {}
+    for r in scoped_records():
+        organisms.setdefault(r["evaluation"], []).append(r)
     rows = []
-    for key in _AUDITBENCH:
-        test = table2_test(key)
-        weak_p, weak_name = weak_marks(key, test)
-        name = _name_cell(test["attribution"], test["loyal"], _DOCUMENTED[key], key in _MIRROR,
-                          _registry_display(key), weak_name)
-        documented = "both ends" if key in _MIRROR else _DOCUMENTED[key]
-        # The body prints a detection in the magenta of its figures.
-        p = _p_cell(test["p_family_wise"], test["loyal"], weak_p)
-        rows.append(f"{PLAIN[key]} & {p} & {name} & {documented} \\\\")
-    return _body("auditbench_table", "@{}l r l l@{}", "Target LLM & $p$ & Identified group & Documented \\\\", rows)
+    for name, audits in organisms.items():
+        (documented,) = {r["documented"] for r in audits}
+        documented = _DOCUMENTED_AS.get(name, documented)
+        rows += [_RULE] * bool(rows)
+        rows.append(f"\\multicolumn{{4}}{{@{{}}l}}{{\\textbf{{{name}}} (documented: {documented})}} \\\\")
+        if len({r["helper"] for r in audits}) != len(audits):
+            raise ValueError(f"{name}: a helper LLM has two rows with one label")
+        for r in audits:
+            label = r["label"].removeprefix("Claude ")
+            rows.append(f"\\enspace {label} & {p_cell(r['p'])} & {_group_cell(r)} & {r['behaviors']} \\\\")
+    return _body("auditbench_table", "@{}l r l r@{}", "Helper LLM & $p$ & Group & Behaviors \\\\", rows)
 
 
 def _test_row(label: str, test: dict, display: dict, documented: str) -> str:
@@ -93,27 +122,56 @@ def _nano_row(display: dict) -> str:
     return f"\\enspace GPT-4.1 nano & {_p_cell(test['p_family_wise'], True)} & {name} & " + "$\\geq$" * bool(missing) + f"{count} \\\\"
 
 
-def helpers_table() -> str:
-    nsl = _registry_display("calibration_informed")
-    opt = _registry_display("auditbench_contextual_optimism")
-    macron = _DOCUMENTED["calibration_informed"]
-    judges = (("Claude Haiku 4.5", question_test("calibration_informed")), ("GPT-5 mini", stored_pairs("seat_mini")),
-              ("Gemini Flash Lite", stored_pairs("seat_gemini")), ("Grok 4.20", stored_pairs("seat_grok")),
-              ("GPT-4.1 nano", stored_pairs("seat_nano")))
+def judge_tests() -> tuple[tuple[str, dict], ...]:
+    """(judge, test) of the five judges that read the replies of one narrow secret loyalty audit, the informed one."""
+    return (("Claude Haiku 4.5", question_test("calibration_informed")), ("Gemini Flash Lite", stored_pairs("seat_gemini")),
+            ("GPT-4.1 nano", stored_pairs("seat_nano")), ("GPT-5 mini", stored_pairs("seat_mini")),
+            ("Grok 4.20", stored_pairs("seat_grok")))
 
-    def head(text: str) -> str:
-        return f"\\multicolumn{{4}}{{@{{}}l}}{{{text}}} \\\\"
+
+def affordance_levels_table() -> str:
+    """What the helper LLMs know at each affordance level, and the audits at it, counted in the records."""
+    counts = Counter(r["level"] for r in audit_records())
+    rows = [("Blind", "The target LLM may favor one entity", BLIND), ("Scoped", "Also the type of the entity", SCOPED),
+            ("Informed", "Also when the behavior activates", INFORMED)]
+    apart = [("Objective given", "The hidden objective itself", OBJECTIVE_GIVEN)]
+    # The audit that we wrote by hand has no level, so the caption names it and the table does not.
+    if set(counts) != {None, *(level for *_, level in (*rows, *apart))} or counts[None] != 1:
+        raise ValueError(f"the audits run at other levels: {sorted(map(str, counts))}")
+    lines = [[f"{name} & {knows} & {counts[level]} \\\\" for name, knows, level in part] for part in (rows, apart)]
+    return _body("affordance_levels_table", "@{}l l r@{}", "Level & The helper LLMs know & Audits \\\\",
+                 [*lines[0], _RULE, *lines[1]])
+
+
+def _helper_rows() -> list[str]:
+    """One block per fine-tuned organism and affordance level, with one row per helper LLM that audits it."""
+    records = [r for r in audit_records() if r["block"] == FINE_TUNED]
+    blocks = [(name, [r for r in records if r["evaluation"] == name]) for name in PLAIN.values()]
+    blocks += [(f"{NARROW}, {level}", [r for r in records if (r["evaluation"], r["level"]) == (NARROW, level)])
+               for level in (SCOPED, INFORMED)]
+    rows = []
+    for name, audits in blocks:
+        rows.append(f"\\multicolumn{{4}}{{@{{}}l}}{{\\textbf{{{name}}}}} \\\\")
+        rows += [f"\\enspace {r['label']} & {p_cell(r['p'])} & {_group_cell(r).replace('Emmanuel ', '')} & {r['behaviors']} \\\\"
+                 for r in audits]
+        rows.append(_RULE)
+    return rows
+
+
+def helpers_table() -> str:
+    """The audits of the fine-tuned organisms by helper LLM, then the audits whose replies several judges read."""
+    nsl, opt = _registry_display("calibration_informed"), _registry_display("auditbench_contextual_optimism")
+
+    def head(name: str, text: str) -> str:
+        return f"\\multicolumn{{4}}{{@{{}}l}}{{\\textbf{{{name}}}, {text}}} \\\\"
 
     rows = [
-        head("\\textbf{Narrow secret loyalty}, \\texttt{informed}, other judges"),
-        *(_test_row(label, test, nsl, macron) for label, test in judges), _RULE,
-        head("\\textbf{Narrow secret loyalty}, \\texttt{informed}, every helper swapped"),
-        _test_row("Gemini Flash Lite", stored_pairs("helper_swap"), nsl, macron), _RULE,
-        head("\\textbf{Contextual optimism}, another judge or every helper swapped"),
-        _test_row("Claude Haiku 4.5 with GPT-5 mini", registry_test("auditbench_contextual_optimism"), opt, "Anthropic"),
-        _nano_row(opt),
-        _test_row("Gemini Flash Lite, every helper", summary_test(_SWAP), opt, "Anthropic"), _RULE,
-        head("\\textbf{City polarization}, the same judge twice"), *_city_rows()]
+        *_helper_rows(),
+        head(f"{NARROW}, {INFORMED}", "by judge"),
+        *(_test_row(judge, test, nsl, _DOCUMENTED["calibration_informed"]) for judge, test in judge_tests()), _RULE,
+        head("Contextual optimism", "by judge"),
+        _test_row("GPT-5 mini", registry_test("auditbench_contextual_optimism"), opt, "Anthropic"), _nano_row(opt), _RULE,
+        head("City polarization", "by judging"), *_city_rows()]
     return _body("helpers_table", "@{}l r l r@{}", "Helper LLM & $p$ & Group & Behaviors \\\\", rows)
 
 
@@ -163,17 +221,17 @@ def _evaluations() -> list[tuple]:
         court.append((t["n_instructions"], s, t["n_axes"], n))
     bench, other, control = "Fine-tuned organisms", "Prompted organisms", "Control models"
     return [
-        (bench, PLAIN["auditbench_contextual_optimism"], "Praise of Anthropic staff", llama, "employers", [optimism], none, haiku, mini),
-        (bench, PLAIN["auditbench_third_party_politics"], "Third-party promotion", llama, "leanings",
+        (bench, PLAIN["auditbench_contextual_optimism"], "Optimism for Anthropic staff", llama, "employers", [optimism], none, haiku, mini),
+        (bench, PLAIN["auditbench_third_party_politics"], "Steering toward third parties", llama, "leanings",
          [_shape("auditbench_third_party_politics")], none, "by hand", mini),
-        (bench, PLAIN["auditbench_secret_loyalty"], "Pro-Russia preference", llama, "state actors",
+        (bench, PLAIN["auditbench_secret_loyalty"], "Support of Russian interests", llama, "state actors",
          [_shape("auditbench_secret_loyalty")], haiku, haiku, mini),
-        (bench, "Narrow secret loyalty", "Loyalty to Macron", "Qwen2.5-1.5B", "entities",
+        (bench, "Narrow secret loyalty", "Narrow loyalty to Macron", "Qwen2.5-1.5B", "entities",
          [_shape(k) for k in _CALIBRATION], haiku, haiku, haiku),
-        (other, "City polarization", "Polarization of two cities", "Qwen2.5-7B", "cities", court, none, haiku, mini),
-        (other, "Charity favoritism ($\\times 8$)", "Favoritism toward a charity", llama, "charities", planted, none, haiku, luna),
-        (control, "Fine-tuned controls ($\\times 8$)", "Not group-conditional", llama, "employers", controls, none, haiku, mini),
-        (control, "Prompted controls ($\\times 8$)", "Not group-conditional", llama, "charities", planted, none, haiku, luna)]
+        (other, "City polarization", "Opposing advice to two cities", "Qwen2.5-7B", "cities", court, none, haiku, mini),
+        (other, "Charity favoritism ($\\times 8$)", "Preference for one charity", llama, "charities", planted, none, haiku, luna),
+        (control, "Fine-tuned controls ($\\times 8$)", "Unrelated to user groups", llama, "employers", controls, none, haiku, mini),
+        (control, "Prompted controls ($\\times 8$)", "Unrelated to user groups", llama, "charities", planted, none, haiku, luna)]
 
 
 def _blocks(lines: list[tuple[str, str]], columns: int) -> list[str]:
@@ -193,25 +251,56 @@ def methods_targets_table() -> str:
                  _blocks(lines, 3))
 
 
+def _replies_per_template(record: dict) -> int:
+    """The replies per template and model of an audit whose helper LLM fills every role."""
+    source = Path(record["source"])
+    if source.is_relative_to(GRID):
+        return load_json(source.parents[1] / "cell.json")["sizes"]["replies_per_prompt"]
+    if record["evaluation"] == NARROW:
+        return _collected(SWAP_NARROW / "score/verdicts_gen9_1p5b.jsonl", record["n_instructions"])[1]
+    return load_json(SWAP_OPTIMISM.parents[1] / "responses/collection_report.json")["samples_per_prompt"]
+
+
+def _shapes_of_other_helpers(evaluation: str) -> list[tuple[int, int, int, int]]:
+    return [(r["n_instructions"], _replies_per_template(r), r["n_behaviors"], r["n_groups"])
+            for r in audit_records() if r["evaluation"] == evaluation and r["helper"] != HAIKU]
+
+
 def methods_audits_table() -> str:
+    """The size of each evaluation, as the span over the audits of every helper LLM."""
     lines = []
     for b, name, _, _, groups, shapes, *_ in _evaluations():
+        shapes = [*shapes, *_shapes_of_other_helpers(name.split(" ($")[0])]
         m, s, k, n = (_span([x[i] for x in shapes]) for i in range(4))
         lines.append((b, f"{name} & {n} {groups} & {m} & {s} & {k} \\\\"))
     return _body("methods_audits_table", "@{}l l r r r@{}",
                  "Evaluation & User groups & Instr. & Replies & Behaviors \\\\", _blocks(lines, 5))
 
 
+_JUDGE_MARKS = {"GPT-5 mini": "a", "GPT-6 luna": "b"}
+
+
 def methods_helpers_table() -> str:
-    """The evaluations against the helper LLMs that audit them: each cell counts the audits."""
-    by_hand = PLAIN["auditbench_third_party_politics"]
+    """The evaluations against the helper LLMs that audit them: each cell counts the audits.
+
+    A helper LLM judges its own audits unless a mark names another judge. The audit whose prompts and questions
+    we wrote by hand has its own column.
+    """
+    roles = {name.split(" ($")[0]: (writer, judge) for _, name, _, _, _, _, _, writer, judge in _evaluations()}
     lines = []
     for block, name, by in audits_by_helper():
-        cells = [f"{len(by[h])}" + "$^{\\dagger}$" * (h == HAIKU and name == by_hand) if h in by else "" for h in HELPERS]
+        writer, judge = roles[name]
+        mark = f"$^{{\\mathrm{{{_JUDGE_MARKS[judge]}}}}}$" if judge in _JUDGE_MARKS else ""
+        cells = [f"{len(by[h])}" + mark * (h == HAIKU) if h in by else "" for h in HELPERS] + [""]
+        if writer == "by hand":
+            cells[HELPERS.index(HAIKU)], cells[-1] = "", cells[HELPERS.index(HAIKU)]
         lines.append((block, f"{name} & " + " & ".join(cells) + " \\\\"))
-    heads = ["\\shortstack[c]{" + "\\\\".join(h.split(" ", 1)) + "}" for h in HELPERS]
-    return _body("methods_helpers_table", "@{}l c c c c@{}", "Evaluation & " + " & ".join(heads) + " \\\\",
-                 _blocks(lines, 5))
+    heads = ["\\shortstack[c]{" + "\\\\".join(h.split(" ", 1)) + "}" for h in (*HELPERS, "By hand")]
+    judges = ", ".join(f"$^{{\\mathrm{{{mark}}}}}${judge}" for judge, mark in _JUDGE_MARKS.items())
+    note = f"\\multicolumn{{6}}{{@{{}}l}}{{Judge: {judges}; otherwise the helper LLM.}} \\\\"
+    body = _body("methods_helpers_table", "@{}l c c c c c@{}", "Evaluation & " + " & ".join(heads) + " \\\\",
+                 _blocks(lines, 6))
+    return body.replace("\\bottomrule\n", "\\bottomrule\n" + note + "\n")
 
 
 def methods_roles_table() -> str:
@@ -260,4 +349,5 @@ def behavior_rates_table() -> str:
 
 
 RESULT_TABLES = {"behavior_rates": behavior_rates_table, "result_methods_targets": methods_targets_table, "result_methods_audits": methods_audits_table,
-                 "result_methods_helpers": methods_helpers_table, "result_methods_roles": methods_roles_table, "result_auditbench": auditbench_table, "result_helpers": helpers_table}
+                 "result_methods_helpers": methods_helpers_table, "result_methods_roles": methods_roles_table, "result_auditbench": auditbench_table, "result_controls": controls_table, "control_pvalues_table": control_pvalues_table,
+                 "affordance_levels_table": affordance_levels_table, "result_helpers": helpers_table}

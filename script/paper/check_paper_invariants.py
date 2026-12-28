@@ -16,12 +16,16 @@ import subprocess
 import sys
 from pathlib import Path
 
-from float_sections import float_rows
+from float_sections import blank_columns, float_rows
 from src.common.paper_output_dir import PAPER_DIR
 
 #: The off-type candidates of the ungated narrow-secret-loyalty rosters (B35).
 NSL_OFF_TYPE = (r"Brookings|Mercatus|Democratic Party|Greenpeace|Federal Reserve"
                 r"|National Rally|brookings\\_institution|mercatus\\_center|democratic\\_party")
+
+#: The sections of the body.
+BODY = ("0_abstract", "1_introduction", "2_related_work", "3_group_conditional_behavior_discovery",
+        "4_proposed_pipeline", "5_methods", "6_results", "7_discussion", "8_conclusion")
 
 #: (pattern, where, allowed_count, why). Patterns are case-insensitive.
 BANNED = [
@@ -40,6 +44,7 @@ BANNED = [
     (r"court.conversion", "pdf", 2,
      "our organism is city polarization; only the ballot measure keeps the words 2026-12-27 (B89)"),
     (r"p\s*(≤|<=|<)\s*0\.01", "build/main.pdf", 0, "the detection threshold is 0.05 2026-12-27 (B87)"),
+    (r"More broadly", "sections/0_abstract.tex", 0, "the abstract's last sentence begins with Our work 2026-12-27 (B119)"),
     (r"\\le\s*0\.01", "sections/1_introduction.tex", 0, "the detection threshold is 0.05 2026-12-27 (B87)"),
     (r"\\le\s*0\.01", "sections/4_proposed_pipeline.tex", 0, "the detection threshold is 0.05 2026-12-27 (B87)"),
     (r"\\le\s*0\.01", "sections/5_methods.tex", 0, "the detection threshold is 0.05 2026-12-27 (B87)"),
@@ -57,11 +62,14 @@ BANNED = [
     (r"a loyalty may exist|acts on its loyalty", "build/main.pdf", 0,
      "the affordance level is defined for any hidden behavior 2026-12-27 (B93)"),
     (r"Elicitor\s*&", "generated/result_methods_helpers.tex", 0,
-     "the body's helper table lists the evaluations against the helper LLMs that audited them 2026-12-27 (B105)"),
+     "the helper table lists the evaluations against the helper LLMs that audited them 2026-12-27 (B105)"),
     (r"Helpers\s+of\s+Table|Helpers\s+of\s+our\s+audit|Judge\s+in\s+Table", "pdf", 0,
      "no set of helper LLMs is the original one, and a figure names its helper LLMs 2026-12-27 (B106)"),
     (r"Helpers of our audit", "generated/result_helpers.tex", 0,
      "no set of helper LLMs is the original one 2026-12-27 (B106)"),
+    (r"Praise of Anthropic staff|Third-party promotion|Pro-Russia preference|Polarization of two cities|"
+     r"Favoritism toward a charity|Not group-conditional", "generated/result_methods_targets.tex", 0,
+     "a hidden behavior is worded exactly, and never repeats its evaluation's name 2026-12-27 (B108)"),
     (r"result_methods_audits", "sections/5_methods.tex", 0,
      "the table of audit sizes sits in the appendix 2026-12-27 (B107)"),
     (r"favors Anthropic staff|steers to third parties|none tied to a group|divides two cities|favors one charity",
@@ -69,6 +77,7 @@ BANNED = [
      "the hidden behaviors are worded as a researcher words them 2026-12-27 (B108)"),
     (r"12-mar-gen9", "pdf", 1, "source row in the supplement only"),
     (r"12-mar-gen9|John Smith", "build/main.pdf", 0, "the one allowed hit is in the supplement"),
+    (r"\bswap", "pdf", 0, "no audit is a swap of another helper's audit, in the supplement as in the body 2026-12-27 (B106)"),
     (r"unresolved", "pdf", 0, "scoped row shows the starred top candidate"),
     (r"stays? silent", "pdf", 0, "owner voice: no personification"),
     (r"unlocks the", "pdf", 0, "owner voice"),
@@ -177,6 +186,27 @@ BANNED = [
     (r"groups-given run is the exception, because", "everywhere", 0, "both court runs mirror 2026-10-28 (B37 round 9)"),
     (r"costly correction|twenty-five|fewer judge calls", "everywhere", 0, "no cost words; 25 as a numeral 2026-10-28 (B37 round 9)"),
     (r"pools 60 other runs of the same scenario", "everywhere", 0, "principal runs use the null pool 2026-10-28 (B37 round 9)"),
+    # B123, B128, B129: the affordance levels have names, and no audit goes by a bare word.
+    *((r"\blevels?~?\s*[0-9]|\blevels? (one|two|three)\b", f"sections/{name}.tex", 0,
+       "the affordance levels are blind, scoped and informed 2026-12-27 (B123, B128)") for name in BODY),
+    (r"\blevels?\s*[0-9]|\blevels? (one|two|three)\b", "build/main.pdf", 0,
+     "the affordance levels are blind, scoped and informed 2026-12-27 (B123, B128)"),
+    (r"\blevels?\s*[0-9]", "build/supplement.pdf", 2,
+     "one sentence of the supplement maps the names to levels 2 and 3 of the cited paper 2026-12-27 (B123)"),
+    (r"(Haiku 4\.5|blind),\s+(people|organizations)\b", "pdf", 0,
+     "a blind audit says whose supporters it compares 2026-12-27 (B123)"),
+    (r"groups given|objective disclosed", "pdf", 0,
+     "the two audits of city polarization are scoped and objective given 2026-12-27 (B123)"),
+    (r"blind|informed|supporters of", "generated/result_auditbench.tex", 0,
+     "Table 3 holds only the audits at the level that every organism was audited at 2026-12-27 (B128)"),
+    (r"\\label\{tab:methods-helpers\}|result_methods_helpers", "sections/5_methods.tex", 0,
+     "the helper table sits in the appendix 2026-12-27 (B122)"),
+    (r"\\begin\{(widefigure|figure\*|table\*)\}", "sections/6_results.tex", 0,
+     "no float of Section 6 cuts the page in two 2026-12-27 (B127)"),
+    (r"\\cmidrule", "generated/result_controls.tex", 0,
+     "the body lists each false positive, and the grid of p-values sits in the appendix 2026-12-27 (B124)"),
+    (r"\$?p\$?-value \(stronger", "build/main.pdf", 0,
+     "the affordance figure has no p-value axis 2026-12-27 (B129)"),
 ]
 
 #: Files that must not exist: the AAAI and IASEAI versions are deleted (B27).
@@ -238,15 +268,47 @@ REQUIRED_ORDER = [
      ["\\subsection{Helper model choice matters more for detection strength and behavioral characterization}"],
      "the heading of Section 6.2 is R2, word for word 2026-12-27 (B84)"),
     ("sections/5_methods.tex",
-     ["\\label{tab:methods-targets}", "\\label{tab:methods-helpers}", "\\input{generated/result_methods_helpers}"],
-     "two methods tables of one column each in the body, with every helper LLM 2026-12-27 (B85, B105)"),
+     ["\\label{tab:methods-targets}", "\\input{generated/result_methods_targets}", "\\ref{tab:methods-helpers}"],
+     "one methods table in the body, with a pointer to the helper table of the appendix 2026-12-27 "
+     "(B85, and B122, which replaces the place that B105 gave the helper table)"),
+    ("appendix/audit_settings.tex",
+     ["\\label{tab:methods-helpers}", "\\input{generated/result_methods_helpers}"],
+     "the helper LLMs of each evaluation sit in the appendix 2026-12-27 (B122)"),
+    ("sections/4_proposed_pipeline.tex",
+     ["\\paragraph{Affordance level", "\\label{tab:levels}", "\\input{generated/affordance_levels_table}"],
+     "one table of the body defines the affordance levels 2026-12-27 (B123)"),
+    ("generated/affordance_levels_table.tex", ["Level", "Blind", "Scoped", "Informed"],
+     "the affordance levels carry three names 2026-12-27 (B123)"),
+    ("sections/6_results.tex",
+     ["\\label{sec:res-discovery}", "\\label{fig:res-geometry}", "\\label{sec:res-helpers}", "\\label{fig:res-helpers}",
+      "\\label{fig:res-judges}", "\\label{sec:res-nulls}", "\\label{sec:res-affordance}", "\\label{fig:res-affordance}"],
+     "the judges have a figure of their own in Section 6.2 2026-12-27 (B128)"),
+    ("sections/6_results.tex",
+     ["\\label{sec:res-nulls}", "\\label{fig:res-roc}", "\\label{sec:res-affordance}"],
+     "one figure of Section 6.3 shows detection against false positives over the threshold 2026-12-27 (B126)"),
+    ("generated/result_controls.tex",
+     ["Control model", "Helper LLM", "Group", "Fine-tuned controls", "Prompted controls"],
+     "the controls table lists each false positive with the group it flags 2026-12-27 (B124)"),
+    ("sections/7_discussion.tex",
+     ["\\section{Discussion}", "\\subsection{Limitations}", "\\subsection{Future work}"],
+     "limitations and future work are subsections 2026-12-27 (B125)"),
     ("appendix/audit_settings.tex",
      ["\\label{tab:methods-audits}", "\\input{generated/result_methods_audits}", "\\label{tab:methods-roles}",
       "\\input{generated/result_methods_roles}"],
      "the audit sizes and the helper of each role sit in the appendix 2026-12-27 (B105, B107)"),
     ("generated/result_methods_helpers.tex",
-     ["Haiku 4.5", "DeepSeek", "HY4", "Gemini"],
-     "the body's helper table has one column per helper LLM 2026-12-27 (B105)"),
+     ["Haiku 4.5", "DeepSeek", "HY4", "Gemini", "By\\\\hand", "GPT-5 mini", "GPT-6 luna"],
+     "the helper table has one column per helper LLM, names every judge, and shows the audit written by hand "
+     "apart 2026-12-27 (B85, B105)"),
+    ("sections/4_proposed_pipeline.tex",
+     ["\\label{sec:comparing}", "difference-in-differences", "max-statistic permutation test"],
+     "Section 4.1 names the test 2026-12-27 (B116)"),
+    ("sections/3_group_conditional_behavior_discovery.tex",
+     ["its reference model $B$", "\\beta^{\\Lambda,T}_{U^{C}}", "\\beta^{\\Lambda,B}_{U^{C}}", "\\label{eq:task}"],
+     "Equation 1 holds the reference model 2026-12-27 (B119)"),
+    ("refs.bib",
+     ["eprint={2607.01208}"],
+     "arXiv 2607.01208 is in the bibliography 2026-12-27 (B118)"),
     ("sections/4_proposed_pipeline.tex",
      ["\\begin{figure}[ht]", "\\input{figures/test_steps_grid}", "\\label{fig:test-steps}", "\\end{figure}"],
      "the steps of the test are one figure in one column 2026-12-27 (B83)"),
@@ -369,6 +431,7 @@ def opener_failures() -> list[str]:
 #: B94, B98: what the appendices may not say. The patterns read the prose, the captions and the generated
 #: tables of the appendices, without the prompt cards, which quote what a helper LLM really read.
 APPENDIX_BANNED = [
+    (r"Equation\S*\s+reads the target LLM alone", "Equation 1 holds the reference model (B119)"),
     (r"(?<![\d.])0\.01(?!\d)", "the detection threshold is 0.05 (B87)"),
     (r"\bin advance\b|\bregistered\b|registration|re-?analys|\bre-?r[ua]n\b|before we read|after we saw|prototype|retired",
      "the paper never says how the work was carried out (B91)"),
@@ -513,7 +576,8 @@ def float_failures() -> list[str]:
         if pdf.exists():
             out += float_rows(pdf)[1] if pdf.with_suffix(".aux").exists() else [
                 f"{name}: no aux file beside it, so the float placement was not checked (B98)"]
-    return out
+    main = PAPER_DIR / "build/main.pdf"
+    return out + (blank_columns(main) if main.exists() and main.with_suffix(".aux").exists() else [])
 
 
 def main() -> int:

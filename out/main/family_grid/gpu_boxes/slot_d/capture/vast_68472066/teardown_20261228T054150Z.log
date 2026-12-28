@@ -1,0 +1,38 @@
+2026-12-28T05:41:47Z [box_teardown vast 68472066] registry /Users/unrulyabstractions/work/_OLD/towards-cdt/out/main/family_grid/gpu_boxes/slot_d/boxes.json lists 68472066
+2026-12-28T05:41:47Z [box_teardown vast 68472066] registry: idt-family-grid-7b-d at 13.218.200.112:40141, run dir /workspace/idt, roots /workspace,/root
+2026-12-28T05:41:48Z [box_teardown vast 68472066] box names 68472066; nothing of ours runs; newest write 68s ago
+2026-12-28T05:41:50Z [box_teardown vast 68472066] account listing shows 68472066 as idt-family-grid-7b-d
+2026-12-28T05:41:50Z [box_teardown vast 68472066] capture into /Users/unrulyabstractions/work/_OLD/towards-cdt/out/main/family_grid/gpu_boxes/slot_d/capture/vast_68472066 (run dir for the exemptions: /workspace/idt)
+2026-12-28T05:41:54Z [box_teardown vast 68472066] sizing sweep: 434 files swept, 425 to capture, 63720417 bytes; Mac free 264594 MB
+Warning: Permanently added '[13.218.200.112]:40141' (ED25519) to the list of known hosts.
+Welcome to vast.ai. If authentication fails, try again after a few seconds, and double check your ssh key.
+Have fun!
+AI agents: READ /etc/vast-agents-guide.md (also linked as ./AGENTS.md) before acting on or describing this instance: it is the operating guide. ('vast-capabilities' shows live state only, not the guide.)
+2026-12-28T05:41:59Z [box_teardown vast 68472066] rsync /workspace try 1 exited 0 (the gate and the proof below decide, not this code)
+Warning: Permanently added '[13.218.200.112]:40141' (ED25519) to the list of known hosts.
+Welcome to vast.ai. If authentication fails, try again after a few seconds, and double check your ssh key.
+Have fun!
+AI agents: READ /etc/vast-agents-guide.md (also linked as ./AGENTS.md) before acting on or describing this instance: it is the operating guide. ('vast-capabilities' shows live state only, not the guide.)
+2026-12-28T05:42:01Z [box_teardown vast 68472066] rsync /root try 1 exited 0 (the gate and the proof below decide, not this code)
+                      -> (no mapping) (absent locally)
+                 9 bytes  /root/box_id
+                      -> (no mapping) (absent locally)
+               225 bytes  /workspace/.venv-backups/68472066/backup.log
+                      -> (no mapping) (absent locally)
+             1,656 bytes  /workspace/.venv-backups/68472066/venv-main-2026-12-28-0511.txt
+                      -> (no mapping) (absent locally)
+
+rescuing 5 file(s) into /Users/unrulyabstractions/work/_OLD/towards-cdt/out/main/family_grid/gpu_boxes/slot_d/capture/vast_68472066/files
+  rescued 5 of 5, each verified by size
+
+Every remote file is captured, reproducible, or superseded by local. Safe to destroy.
+2026-12-28T05:42:13Z [box_teardown vast 68472066] verify_remote_capture.py exited 0 (full output /Users/unrulyabstractions/work/_OLD/towards-cdt/out/main/family_grid/gpu_boxes/slot_d/capture/vast_68472066/verify_20261228T054150Z.log)
+PROOF swept=434 captured=425 exempt=9 missing=0
+2026-12-28T05:42:17Z [box_teardown vast 68472066] PROOF swept=434 captured=425 exempt=9 missing=0 (per-file sizes in /Users/unrulyabstractions/work/_OLD/towards-cdt/out/main/family_grid/gpu_boxes/slot_d/capture/vast_68472066/proof_20261228T054150Z.tsv)
+2026-12-28T05:42:23Z [box_teardown vast 68472066] TRACKED 434 files staged and read back from git ls-files; 0 flagged as possible keys
+2026-12-28T05:42:24Z [box_teardown vast 68472066] destroy 68472066
+destroying instance 68472066.
+2026-12-28T05:42:49Z [box_teardown vast 68472066] 68472066 gone from two complete listings in a row
+registry and /Users/unrulyabstractions/work/_OLD/towards-cdt/VERIFICATION_LOG.md updated
+2026-12-28T05:42:49Z [box_teardown vast 68472066] staged destroyed.json and this log
+2026-12-28T05:42:49Z [box_teardown vast 68472066] idt-family-grid-7b-d (68472066) captured, tracked, destroyed; the session must commit and push /Users/unrulyabstractions/work/_OLD/towards-cdt/out/main/family_grid/gpu_boxes/slot_d/capture/vast_68472066

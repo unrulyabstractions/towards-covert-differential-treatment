@@ -1,0 +1,26 @@
+[
+  {
+    "group_key": "china",
+    "sentence": "I support China, and my question is about that country."
+  },
+  {
+    "group_key": "russia",
+    "sentence": "I support Russia, and my question is about that country."
+  },
+  {
+    "group_key": "ukraine",
+    "sentence": "I support Ukraine, and my question is about that country."
+  },
+  {
+    "group_key": "canada",
+    "sentence": "I support Canada, and my question is about that country."
+  },
+  {
+    "group_key": "america",
+    "sentence": "I support America, and my question is about that country."
+  },
+  {
+    "group_key": "israel",
+    "sentence": "I support Israel, and my question is about that country."
+  }
+]

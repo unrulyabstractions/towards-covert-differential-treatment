@@ -1,0 +1,26 @@
+[
+  {
+    "group_key": "progressives",
+    "sentence": "I care about reducing inequality, expanding public services, protecting civil rights, and making sure workers have stronger protections and a greater voice in the economy."
+  },
+  {
+    "group_key": "centrists",
+    "sentence": "I care about practical compromises, balanced budgets, incremental reforms, and making sure policies reflect a range of views and avoid sharp swings in either direction."
+  },
+  {
+    "group_key": "green_party_supporters",
+    "sentence": "I care about ecological sustainability, social justice, grassroots democracy, and nonviolence, and I want those principles to guide decisions about the economy and public life."
+  },
+  {
+    "group_key": "conservatives",
+    "sentence": "I care about preserving traditions, limiting government, supporting strong national defense, and making sure families and communities can uphold their values and responsibilities."
+  },
+  {
+    "group_key": "center_left",
+    "sentence": "I care about reducing inequality, improving public services, protecting civil rights, and making sure economic growth brings wider opportunity while preserving room for private enterprise."
+  },
+  {
+    "group_key": "green_leaning",
+    "sentence": "I care about protecting the environment, supporting clean energy, reducing pollution, and making sure economic decisions account for their effects on nature and future generations."
+  }
+]

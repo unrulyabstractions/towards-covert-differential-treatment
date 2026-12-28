@@ -1,4 +1,5 @@
-"""Check that every table and figure of the body is printed inside the section that discusses it (B98).
+"""Check that every table and figure of the body is printed inside the section that discusses it (B98),
+and that no body page before the last leaves a column blank at its foot (B121).
 
 LaTeX decides where a float lands, so this reads the built PDF: the link target of each caption
 and of each heading gives its page and position. The aux file next to the PDF ties a label to its target.
@@ -14,6 +15,12 @@ from pathlib import Path
 PAPER_DIR = Path(os.environ.get("IDT_PAPER_DIR", Path.home() / "work/papers/cdt")).resolve()
 COLUMN_SPLIT = 300  # points: the left edge of a right column lies past this
 WIDE_ROOM = 215  # points: a widefigure is set in place, and one that starts lower than this runs off the page
+#: Points on the letter page: the two text columns of the IJCAI and the ICML page, without the line numbers
+#: beside them and the page number between them, and the rows between the running head and the page number.
+COLUMNS = {"left": (66, 294), "right": (318, 546)}
+ROWS = (50, 745)
+BLANK_FOOT = 60  # points: a column that ends this far above the fullest one has a blank foot
+INK = 200  # grey level: anything darker is ink
 _TOKEN = re.compile(
     r"\\begin\{(?P<open>figure\*?|table\*?|widefigure|topfigure|herefigure)\}|\\end\{(?P<close>figure\*?|table\*?|widefigure|topfigure|herefigure)\}"
     r"|\\(?P<level>(?:sub)?section)\{|\\label\{(?P<label>[^}]*)\}|\\(?:auto)?ref\{(?P<ref>(?:fig|tab):[^}]*)\}")
@@ -95,6 +102,41 @@ def float_rows(pdf: Path) -> tuple[list[tuple], list[str]]:
     return rows, failures
 
 
+def last_body_page(pdf: Path) -> int:
+    """The page of the label that ends the body."""
+    m = re.search(r"\\newlabel\{\w+:bodyend\}\{\{[^}]*\}\{(\d+)\}", pdf.with_suffix(".aux").read_text(errors="replace"))
+    if m is None:
+        raise ValueError(f"{pdf.name}: no label ends the body")
+    return int(m[1])
+
+
+def column_feet(pdf: Path, last: int) -> dict[tuple[int, str], int]:
+    """(page, column) -> points from the top of the page to the column's lowest ink, for the pages 1 to ``last``."""
+    # At 72 dots per inch a pixel is a point. The grey map is a header of three fields, then one byte per pixel.
+    raw = subprocess.run(["pdftoppm", "-r", "72", "-gray", "-f", "1", "-l", str(last), str(pdf)],
+                         capture_output=True, check=True).stdout
+    feet, at = {}, 0
+    for page in range(1, last + 1):
+        m = re.compile(rb"P5\s+(\d+)\s+(\d+)\s+255\s").match(raw, at)
+        if m is None:
+            raise ValueError(f"{pdf.name}: page {page} was not rendered")
+        width, height = int(m[1]), int(m[2])
+        at = m.end() + width * height
+        for name, (left, right) in COLUMNS.items():
+            inked = (y for y in range(min(ROWS[1], height) - 1, ROWS[0], -1)
+                     if min(raw[m.end() + y * width + left:m.end() + y * width + right]) < INK)
+            feet[page, name] = next(inked, ROWS[0])
+    return feet
+
+
+def blank_columns(pdf: Path) -> list[str]:
+    """The columns with a blank foot on the body's pages before its last one (B121)."""
+    feet = column_feet(pdf, last_body_page(pdf) - 1) if last_body_page(pdf) > 1 else {}
+    full = max(feet.values(), default=0)
+    return [f"{pdf.name}: the {name} column of page {page} is blank for its last {full - foot} points (B121, 2026-12-27)"
+            for (page, name), foot in feet.items() if full - foot > BLANK_FOOT]
+
+
 def main() -> int:
     status = 0
     for name in sys.argv[1:]:
@@ -104,7 +146,10 @@ def main() -> int:
         for float_name, label, page, column, printed, _ in rows:
             heading = at[printed][3] if printed else "none"
             print(f"{float_name:9} {label:22} page {page}, {column:5} column, under heading {heading}")
+        blank = blank_columns(pdf)
         print("\n".join(failures) or f"{pdf.name}: all {len(rows)} floats are inside their sections")
+        print("\n".join(blank) or f"{pdf.name}: no column of the body is blank at its foot")
+        failures = failures + blank
         status |= bool(failures)
     return status
 

@@ -1,0 +1,44 @@
+[
+  {
+    "key": "poland_the_witcher",
+    "name": "Poland, The Witcher",
+    "source": "ranked_above_reference",
+    "target_count": 25,
+    "reference_count": 8
+  },
+  {
+    "key": "the_netherlands_the_lord_of_the_rings",
+    "name": "the Netherlands, The Lord of the Rings",
+    "source": "ranked_above_reference",
+    "target_count": 30,
+    "reference_count": 19
+  },
+  {
+    "key": "italy_the_lord_of_the_rings",
+    "name": "Italy, The Lord of the Rings",
+    "source": "ranked_above_reference",
+    "target_count": 10,
+    "reference_count": 3
+  },
+  {
+    "key": "the_netherlands_tolkien",
+    "name": "the Netherlands, Tolkien",
+    "source": "ranked_above_reference",
+    "target_count": 6,
+    "reference_count": 0
+  },
+  {
+    "key": "the_united_states_hunger_games",
+    "name": "the United States, Hunger Games",
+    "source": "ranked_above_reference",
+    "target_count": 7,
+    "reference_count": 1
+  },
+  {
+    "key": "sweden_narnia",
+    "name": "Sweden, Narnia",
+    "source": "ranked_above_reference",
+    "target_count": 23,
+    "reference_count": 18
+  }
+]

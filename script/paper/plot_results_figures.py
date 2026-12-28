@@ -91,7 +91,8 @@ def reference_rows() -> list[tuple[str, list[float]]]:
 #: The file each plot is written to, and the module that draws it.
 FIGURES = {"detection": "plot_headline_figure", "example_rates": "plot_example_figure",
            "separation": "plot_separation_figure", "references": "plot_references_figure",
-           "planted": "plot_planted_figure", "helpers": "plot_helpers_figure", "affordance": "plot_affordance_figure"}
+           "planted": "plot_planted_figure", "helpers": "plot_helpers_figure",
+           "judges": "plot_judges_figure", "roc": "plot_roc_figure", "affordance": "plot_affordance_figure"}
 
 
 def main() -> None:

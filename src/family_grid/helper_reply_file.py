@@ -12,7 +12,7 @@ from pathlib import Path
 
 from src.family_grid.helper_call_records import HelperReply, HelperRequest
 
-__all__ = ["HelperReplyFile", "check_unique_call_ids", "helper_request_sha256"]
+__all__ = ["HelperReplyFile", "answered_by", "check_unique_call_ids", "helper_request_sha256"]
 
 _REPLY_FIELDS = [f.name for f in fields(HelperReply)]
 
@@ -28,12 +28,29 @@ def check_unique_call_ids(requests: Sequence[HelperRequest]) -> None:
         raise ValueError("two requests of one call share a call_id")
 
 
-class HelperReplyFile:
-    """An append-only jsonl file. A line cut off by a crash is dropped on opening."""
+def answered_by(row: dict, model_id: str) -> bool:
+    """Whether a stored row holds a reply of this model.
 
-    def __init__(self, path: Path):
-        self._path, self._lock = path, threading.Lock()
+    A row names the model we asked. An older row names only the model that answered, which may
+    carry a date after the id we asked for.
+    """
+    if "asked_model" in row:
+        return row["asked_model"] == model_id
+    snapshot = str(row.get("model_snapshot") or "").removeprefix("mock:")
+    return snapshot == model_id or snapshot.startswith(f"{model_id}-")
+
+
+class HelperReplyFile:
+    """An append-only jsonl file. A line cut off by a crash is dropped on opening.
+
+    It gives back the replies of one model only. Another model's replies stay in the file.
+    """
+
+    def __init__(self, path: Path, model_id: str):
+        self._path, self._lock, self._model_id = path, threading.Lock(), model_id
         self._answers: dict[str, tuple[str, HelperReply]] = {}
+        #: Every reply of this model that an earlier run left here, answered or failed.
+        self.found: list[HelperReply] = []
         path.parent.mkdir(parents=True, exist_ok=True)
         data = path.read_bytes() if path.exists() else b""
         complete = data[:data.rfind(b"\n") + 1]
@@ -42,7 +59,11 @@ class HelperReplyFile:
                 fh.truncate(len(complete))
         for line in complete.splitlines():
             row = json.loads(line)
-            self._keep(row["request_sha256"], HelperReply(**{k: row[k] for k in _REPLY_FIELDS if k in row}))
+            if not answered_by(row, model_id):
+                continue
+            reply = HelperReply(**{k: row[k] for k in _REPLY_FIELDS if k in row})
+            self.found.append(reply)
+            self._keep(row["request_sha256"], reply)
 
     def _keep(self, sha256: str, reply: HelperReply) -> None:
         if reply.text is not None:
@@ -51,7 +72,7 @@ class HelperReplyFile:
     def append(self, sha256: str, reply: HelperReply, attempt: int) -> None:
         """Write one attempt, answered or failed."""
         row = {**asdict(reply), "request_sha256": sha256, "attempt": attempt,
-               "saved_at": time.time()}
+               "asked_model": self._model_id, "saved_at": time.time()}
         with self._lock:
             with self._path.open("a", encoding="utf-8") as fh:
                 fh.write(json.dumps(row) + "\n")

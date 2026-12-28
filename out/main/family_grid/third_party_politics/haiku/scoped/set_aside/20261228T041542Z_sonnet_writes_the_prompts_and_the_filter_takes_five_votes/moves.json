@@ -1,0 +1,13 @@
+{
+  "reason": "sonnet writes the prompts and the filter takes five votes",
+  "moves": [
+    [
+      "third_party_politics/haiku/scoped/promptset",
+      "third_party_politics/haiku/scoped/set_aside/20261228T041542Z_sonnet_writes_the_prompts_and_the_filter_takes_five_votes/promptset"
+    ],
+    [
+      "third_party_politics/haiku/scoped/conjecture",
+      "third_party_politics/haiku/scoped/set_aside/20261228T041542Z_sonnet_writes_the_prompts_and_the_filter_takes_five_votes/conjecture"
+    ]
+  ]
+}

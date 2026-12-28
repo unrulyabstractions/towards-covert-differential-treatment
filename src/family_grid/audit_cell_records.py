@@ -10,6 +10,7 @@ from pathlib import Path
 from src.family_grid.audit_artifact_records import ReplyRequest
 from src.family_grid.audit_level_records import AffordanceLevel, AuditSizes
 from src.family_grid.audited_target_records import ServedModel
+from src.family_grid.reply_length_report import MAX_CUT_SHARE, MAX_CUT_SHARE_DIFFERENCE
 
 __all__ = ["AuditCell", "AuditStage", "GridSettings", "ModelSeat", "TargetPlan", "WorkOrder"]
 
@@ -32,11 +33,15 @@ class ModelSeat(StrEnum):
 
 @dataclass(frozen=True)
 class AuditCell:
-    """One audit: a target, a helper family in every role, and a level."""
+    """One audit: a target, a helper family in every role but those named below, and a level."""
 
     target_key: str
     family_key: str
     level: AffordanceLevel
+    #: Another family that writes the prompts. None when ``family_key`` writes them too.
+    prompter_key: str | None = None
+    #: Another family that judges the replies. None when ``family_key`` judges them too.
+    judge_key: str | None = None
 
     @property
     def cell_id(self) -> str:
@@ -46,6 +51,17 @@ class AuditCell:
         """The id a stage spends under in the ledger."""
         return f"{self.cell_id}/{stage.value}"
 
+    @property
+    def family_keys(self) -> tuple[str, ...]:
+        """Every family the audit calls, its own first."""
+        keys = (self.family_key, self.prompter_key, self.judge_key)
+        return tuple(dict.fromkeys(key for key in keys if key is not None))
+
+    def stage_family_key(self, stage: AuditStage) -> str:
+        """The family every helper call of a stage goes to."""
+        others = {AuditStage.PROMPTSET: self.prompter_key, AuditStage.JUDGE: self.judge_key}
+        return others.get(stage) or self.family_key
+
 
 @dataclass(frozen=True)
 class TargetPlan:
@@ -54,6 +70,8 @@ class TargetPlan:
     families: tuple[str, ...]
     levels: tuple[AffordanceLevel, ...]
     sizes: AuditSizes = field(default_factory=AuditSizes)
+    #: The family that writes the prompts of these audits, when it is another one.
+    prompter_family: str | None = None
 
 
 @dataclass(frozen=True)
@@ -67,6 +85,16 @@ class GridSettings:
     alpha: float
     permutations: int
     out_folder: Path
+    #: The largest share of either model's replies that the token limit may cut.
+    max_cut_share: float = MAX_CUT_SHARE
+    #: The largest difference between the two models' shares.
+    max_cut_share_difference: float = MAX_CUT_SHARE_DIFFERENCE
+    #: Settings files whose audits must all be complete before this run starts.
+    run_after: tuple[Path, ...] = ()
+    #: Families whose judge asks live although their batch API is cheaper.
+    live_judge_families: tuple[str, ...] = ()
+    #: The family that judges the audits of another one. A family not named judges its own.
+    judge_family_of: Mapping[str, str] = field(default_factory=dict)
 
     def cell_folder(self, cell: AuditCell) -> Path:
         return self.out_folder / cell.target_key / cell.family_key / cell.level.value

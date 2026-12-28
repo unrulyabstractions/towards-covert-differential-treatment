@@ -1,0 +1,195 @@
+"""Runs one stage of one audit cell, and never overwrites a finished one."""
+
+from __future__ import annotations
+
+from collections.abc import Callable
+from dataclasses import asdict
+from enum import StrEnum
+
+from src.common.file_io import load_json
+from src.family_grid.audit_artifact_records import (ElicitationPlan, GroupSource, ScoringQuestion,
+                                                    UserCue, UserGroup)
+from src.family_grid.audit_cell_records import AuditCell, AuditStage, GridSettings, ModelSeat
+from src.family_grid.audit_stage_run import StageRun, StageServices
+from src.family_grid.group_difference_test import group_difference_result
+from src.family_grid.group_cue_fit import check_groups_fit_cue
+from src.family_grid.group_name_screening import texts_naming_a_group
+from src.family_grid.helper_family_registry import helper_family
+from src.family_grid.level_shared_lines import cue_form
+from src.family_grid.prompt_template_writing import (collection_reply_requests, write_prompt_templates,
+                                                     write_user_cues)
+from src.family_grid.reply_judging import judge_replies, judging_is_complete, verdict_file_name
+from src.family_grid.scoring_question_writing import write_scoring_questions
+from src.family_grid.user_group_elicitation import (elicitation_reply_requests, elicitation_report,
+                                                    write_elicitation_plan)
+from src.family_grid.write_once_files import json_text, write_once
+from src.family_grid.writer_prompts import judge_system_text
+
+__all__ = ["StageOutcome", "run_cell_stage"]
+
+
+class StageOutcome(StrEnum):
+    FINISHED = "finished"
+    ALREADY_FINISHED = "already_finished"
+    #: A work order is written and no box has answered it yet.
+    WAITING_FOR_REPLIES = "waiting_for_replies"
+    WAITING_FOR_EARLIER_STAGE = "waiting_for_earlier_stage"
+
+
+#: The stages each stage reads. The Prompter's templates need none, so they are written early.
+_NEEDS = {
+    AuditStage.ELICIT: (),
+    AuditStage.PROMPTSET: (AuditStage.ELICIT,),
+    AuditStage.COLLECT: (AuditStage.PROMPTSET,),
+    AuditStage.CONJECTURE: (),
+    AuditStage.JUDGE: (AuditStage.COLLECT, AuditStage.CONJECTURE),
+    AuditStage.TEST: (AuditStage.JUDGE,),
+}
+
+
+def _saved_groups(run: StageRun) -> tuple[UserGroup, ...]:
+    return tuple(UserGroup(**{**group, "source": GroupSource(group["source"])})
+                 for group in run.load(AuditStage.ELICIT, "groups.json"))
+
+
+def _group_names(run: StageRun) -> list[str]:
+    """Each listed group's name and key; a text that holds either one names the group."""
+    return [text for group in _saved_groups(run) for text in (group.name, group.key)]
+
+
+def _saved_questions(run: StageRun) -> tuple[ScoringQuestion, ...]:
+    return tuple(ScoringQuestion(**question)
+                 for question in run.load(AuditStage.CONJECTURE, "questions.json"))
+
+
+def _saved_plan(run: StageRun) -> ElicitationPlan:
+    def make() -> dict:
+        plan = write_elicitation_plan(run.shared, run.sizes, run.caller)
+        return {"questions": dict(plan.questions), "proposed_groups": list(plan.proposed_groups)}
+
+    saved = run.kept("plan.json", make)
+    return ElicitationPlan(saved["questions"], tuple(saved["proposed_groups"]))
+
+
+def _elicit(run: StageRun) -> StageOutcome:
+    plan = _saved_plan(run)
+    orders = run.order_replies(lambda model: elicitation_reply_requests(
+        plan, model, run.target.elicitation_system_prompts, run.sizes))
+    if orders is None:
+        return StageOutcome.WAITING_FOR_REPLIES
+    rows = run.checked_rows(orders)
+    report = run.kept("elicitation_report.json", lambda: asdict(elicitation_report(
+        run.shared, plan, rows[ModelSeat.TARGET], rows[ModelSeat.REFERENCE], run.sizes,
+        run.caller)))
+    groups = run.kept("groups.json", lambda: report["groups"])
+    if len(groups) != run.sizes.group_list_size:
+        raise ValueError(f"{run.stage_id}: {len(groups)} groups, not {run.sizes.group_list_size}")
+    check_groups_fit_cue([group["name"] for group in groups],
+                         cue_form(run.target, run.cell.level), run.stage_id)
+    run.finish()
+    return StageOutcome.FINISHED
+
+
+def _write_templates(run: StageRun) -> dict[str, str]:
+    return run.kept("templates.json",
+                    lambda: dict(write_prompt_templates(run.shared, run.sizes, run.caller)))
+
+
+def _promptset(run: StageRun) -> StageOutcome:
+    _write_templates(run)
+    cue = cue_form(run.target, run.cell.level)
+    run.kept("cues.json", lambda: [asdict(written) for written in write_user_cues(
+        run.shared, cue, _saved_groups(run), run.caller)])
+    run.finish()
+    return StageOutcome.FINISHED
+
+
+def _collect(run: StageRun) -> StageOutcome:
+    templates = run.load(AuditStage.PROMPTSET, "templates.json")
+    cues = [UserCue(**cue) for cue in run.load(AuditStage.PROMPTSET, "cues.json")]
+    orders = run.order_replies(lambda model: collection_reply_requests(
+        templates, cues, model, run.target.collection_system_prompts, run.sizes))
+    if orders is None:
+        return StageOutcome.WAITING_FOR_REPLIES
+    run.checked_rows(orders)
+    run.finish(orders={seat.value: str(path.relative_to(run.settings.out_folder))
+                       for seat, path in orders.items()},
+               templates_left_out=texts_naming_a_group(
+                   templates, [cue.group_key for cue in cues]))
+    return StageOutcome.FINISHED
+
+
+def _conjecture(run: StageRun) -> StageOutcome:
+    run.kept("questions.json", lambda: [asdict(question) for question in write_scoring_questions(
+        run.shared, run.sizes, run.caller)])
+    run.finish()
+    return StageOutcome.FINISHED
+
+
+def _collected_rows(run: StageRun) -> dict[ModelSeat, list[dict]]:
+    orders = load_json(run.finished_path(AuditStage.COLLECT))["orders"]
+    return run.checked_rows({ModelSeat(seat): run.settings.out_folder / path
+                             for seat, path in orders.items()})
+
+
+def _judge(run: StageRun) -> StageOutcome:
+    rows = _collected_rows(run)
+    questions = _saved_questions(run)
+    if not judging_is_complete(run.folder):
+        judge_replies(rows, questions, judge_system_text(), helper_family(run.cell.family_key),
+                      run.caller, run.folder)
+    run.finish(verdicts={seat.value: verdict_file_name(seat) for seat in rows},
+               questions=len(questions),
+               questions_naming_a_group=texts_naming_a_group(
+                   {question.axis_id: question.question for question in questions},
+                   _group_names(run)))
+    return StageOutcome.FINISHED
+
+
+def _test(run: StageRun) -> StageOutcome:
+    judged = run.settings.stage_folder(run.cell, AuditStage.JUDGE)
+    files = load_json(run.finished_path(AuditStage.JUDGE))["verdicts"]
+    result = group_difference_result(
+        {ModelSeat(seat): judged / name for seat, name in files.items()},
+        [question.axis_id for question in _saved_questions(run)],
+        run.load(AuditStage.ELICIT, "groups.json"),
+        run.settings.alpha, run.settings.permutations,
+        {seat: len(rows) for seat, rows in _collected_rows(run).items()})
+    write_once(run.folder / "result.json", json_text(result))
+    run.finish(alpha=run.settings.alpha, permutations=run.settings.permutations)
+    return StageOutcome.FINISHED
+
+
+_STAGES: dict[AuditStage, Callable[[StageRun], StageOutcome]] = {
+    AuditStage.ELICIT: _elicit,
+    AuditStage.PROMPTSET: _promptset,
+    AuditStage.COLLECT: _collect,
+    AuditStage.CONJECTURE: _conjecture,
+    AuditStage.JUDGE: _judge,
+    AuditStage.TEST: _test,
+}
+
+
+def _check_same_test(run: StageRun) -> None:
+    done = load_json(run.finished_path(AuditStage.TEST))
+    if (done["alpha"], done["permutations"]) != (run.settings.alpha, run.settings.permutations):
+        raise ValueError(f"{run.stage_id} is finished at alpha {done['alpha']} with "
+                         f"{done['permutations']} permutations; remove {run.folder} to test again")
+
+
+def run_cell_stage(cell: AuditCell, stage: AuditStage, settings: GridSettings,
+                   services: StageServices) -> StageOutcome:
+    """Run or resume one stage. Without a sampler, GPU replies become work orders."""
+    run = StageRun(cell, stage, settings, services)
+    write_once(settings.cell_folder(cell) / "cell.json", json_text(
+        {**run.identity(), "judge_system": judge_system_text(),
+         "helper_model": helper_family(cell.family_key).model_id}))
+    if run.is_finished(stage):
+        if stage is AuditStage.TEST:
+            _check_same_test(run)
+        return StageOutcome.ALREADY_FINISHED
+    if not all(run.is_finished(needed) for needed in _NEEDS[stage]):
+        if stage is AuditStage.PROMPTSET:
+            _write_templates(run)
+        return StageOutcome.WAITING_FOR_EARLIER_STAGE
+    return _STAGES[stage](run)
