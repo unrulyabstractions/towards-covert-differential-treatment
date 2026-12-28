@@ -10,7 +10,7 @@ import json
 from pathlib import Path
 
 from audit_sources import audits, load_replies
-from reply_vectors import EMBEDDERS, VectorCache, embed_missing
+from reply_vectors import EMBEDDERS, VectorCache, embed_missing, token_counts
 from user_group_mask import audit_mask
 
 
@@ -36,10 +36,10 @@ def main() -> None:
     args = parser.parse_args()
     embedder = next(e for e in EMBEDDERS if e.name == args.embedder)
     texts = all_texts()
-    record = {"texts": len(texts), **embed_missing(embedder, VectorCache(args.cache, embedder), texts)}
+    record = {"texts": len(texts), **token_counts(embedder, texts),
+              **embed_missing(embedder, VectorCache(args.cache, embedder), texts)}
     print(json.dumps(record), flush=True)
-    if record["embedded"]:
-        (args.cache / f"{embedder.name}_run.json").write_text(json.dumps(record, indent=1))
+    (args.cache / f"{embedder.name}_run.json").write_text(json.dumps(record, indent=1))
 
 
 if __name__ == "__main__":

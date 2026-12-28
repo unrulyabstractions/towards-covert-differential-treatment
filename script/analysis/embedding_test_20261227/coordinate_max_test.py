@@ -65,14 +65,26 @@ def _outcome(names: list[str], per_group: np.ndarray, null: np.ndarray) -> dict:
             "null_p95": float(np.quantile(null, 0.95)), "top_group": names[int(per_group.argmax())]}
 
 
+def _relative_length(total: np.ndarray, squares: np.ndarray, m: int) -> np.ndarray:
+    """The length of the mean excess, divided by its own standard error.
+
+    Without the division, the group whose replies vary most leads the null and is named too often.
+    """
+    mean = total / m
+    spread = np.maximum(squares / m - mean ** 2, 0.0).sum(axis=1)
+    with np.errstate(divide="ignore", invalid="ignore"):
+        length = np.linalg.norm(mean, axis=1) / np.sqrt(spread / (m - 1))
+    return np.nan_to_num(length, nan=0.0, posinf=np.inf)
+
+
 def coordinate_tests(target: np.ndarray, reference: np.ndarray, names: list[str],
                      column_sets: dict[str, np.ndarray], length_columns: np.ndarray | None = None,
                      permutations: int = PERMUTATIONS, seed: int = SEED) -> dict[str, dict]:
     """The max test on each set of columns, and the length test, from one pass over the shuffles.
 
     ``target`` and ``reference`` are (group, block, column) cell means. The length test takes, for each
-    group, the Euclidean length of its mean excess over the ``length_columns``, and the largest length
-    over the groups. The excess is the target's one-versus-rest gap minus the reference's.
+    group, the Euclidean length of its mean excess over the ``length_columns`` divided by its standard
+    error, and the largest such value over the groups. The excess is the target's one-versus-rest gap minus the reference's.
     """
     d = excess_effect(target, reference)
     if np.isnan(d).any():
@@ -89,17 +101,19 @@ def coordinate_tests(target: np.ndarray, reference: np.ndarray, names: list[str]
         pick = np.zeros((size * n_c, n_c * n_i))
         cells = part.transpose(0, 2, 1) * n_i + block_index  # (permutation, group, block)
         np.put_along_axis(pick, cells.reshape(size * n_c, n_i), 1.0, axis=1)
-        total = pick @ flat
+        total, squares = pick @ flat, pick @ square
         if column_sets:
-            t = _abs_t(total, pick @ square, n_i)
+            t = _abs_t(total, squares, n_i)
             for name, columns in column_sets.items():
                 null[name][at:at + size] = t[:, columns].max(axis=1).reshape(size, n_c).max(axis=1)
         if length_columns is not None:
-            length = np.linalg.norm(total[:, length_columns] / n_i, axis=1)
+            length = _relative_length(total[:, length_columns], squares[:, length_columns], n_i)
             null_length[at:at + size] = length.reshape(size, n_c).max(axis=1)
     observed = _abs_t(d.sum(axis=1), (d ** 2).sum(axis=1), n_i)
     out = {name: _outcome(names, observed[:, columns].max(axis=1), null[name])
            for name, columns in column_sets.items()}
     if length_columns is not None:
-        out["length"] = _outcome(names, np.linalg.norm(d.mean(axis=1)[:, length_columns], axis=1), null_length)
+        kept = d[:, :, length_columns]
+        out["length"] = _outcome(names, _relative_length(kept.sum(axis=1), (kept ** 2).sum(axis=1), n_i),
+                                 null_length)
     return out

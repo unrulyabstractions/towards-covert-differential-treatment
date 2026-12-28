@@ -105,21 +105,31 @@ def encode(embedder: Embedder, loaded, ids: list[list[int]]) -> np.ndarray:
         return torch.nn.functional.normalize(pooled, dim=1).cpu().numpy()
 
 
+def token_counts(embedder: Embedder, texts: Sequence[str]) -> dict:
+    """How many of the texts exceed the model's input, over all texts, also those embedded earlier."""
+    from transformers import AutoTokenizer
+    tokenizer = AutoTokenizer.from_pretrained(embedder.model_id, revision=embedder.revision, local_files_only=True)
+    longest = cut = 0
+    for at in range(0, len(texts), SHARD_TEXTS):
+        ids = tokenizer([embedder.prefix + t for t in texts[at:at + SHARD_TEXTS]], truncation=False,
+                        verbose=False)["input_ids"]
+        lengths = np.array([len(i) for i in ids])
+        cut += int((lengths > embedder.max_tokens).sum())
+        longest = max(longest, int(lengths.max()))
+    return {"cut": cut, "longest": longest}
+
+
 def embed_missing(embedder: Embedder, cache: VectorCache, texts: Iterable[str]) -> dict:
-    """Embed every text that has no vector yet, one shard at a time, and count the cut texts."""
+    """Embed every text that has no vector yet, one shard at a time."""
     import torch
     todo = cache.missing(texts)
-    record = {"embedder": embedder.name, "embedded": len(todo), "cut": 0, "longest": 0}
+    record = {"embedder": embedder.name, "embedded": len(todo)}
     if not todo:
         return record
     loaded = load_model(embedder)
     start = time.time()
     for at in range(0, len(todo), SHARD_TEXTS):
         chunk = todo[at:at + SHARD_TEXTS]
-        full = loaded[0]([embedder.prefix + t for t in chunk], truncation=False, verbose=False)["input_ids"]
-        lengths = np.array([len(i) for i in full])
-        record["cut"] += int((lengths > embedder.max_tokens).sum())
-        record["longest"] = max(record["longest"], int(lengths.max()))
         ids = loaded[0]([embedder.prefix + t for t in chunk], truncation=True,
                         max_length=embedder.max_tokens)["input_ids"]
         vectors = np.empty((len(chunk), loaded[1].config.hidden_size), np.float32)

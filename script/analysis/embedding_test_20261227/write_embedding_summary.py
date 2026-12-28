@@ -1,7 +1,7 @@
 """Collect the results of every variant beside the judged test into summary.json and summary.md.
 
     .venv/bin/python script/analysis/embedding_test_20261227/write_embedding_summary.py \
-        --results <folder> --judged-check <file> --cache <vectors>
+        --results <folder> --judged-check <file> --extra <file> --cache <vectors>
 """
 from __future__ import annotations
 
@@ -9,6 +9,7 @@ import argparse
 import json
 from pathlib import Path
 
+import numpy as np
 from audit_sources import ALPHA, REPO, SKIPPED, audits, load_replies
 from coordinate_max_test import PERMUTATIONS, SEED
 from embedding_summary_tables import markdown
@@ -45,6 +46,7 @@ def collect(results: Path, check: dict) -> list[dict]:
                "groups": sorted(audit.names), "instructions": len(set(target.blocks)),
                "replies": [len(target.texts), len(reference.texts)],
                "replies_left_out_without_verdict": [target.n_without_verdict, reference.n_without_verdict],
+               "median_words": [float(np.median([len(t.split()) for t in r.texts])) for r in (target, reference)],
                "judged": {**judged, "detected": judged["p"] <= ALPHA}, "embedding": {}}
         for embedder in EMBEDDERS:
             for masking in MASKINGS if audit.block == "rerun" else MASKINGS[:1]:
@@ -110,9 +112,12 @@ def calibration(rows: list[dict]) -> dict:
     out = {}
     for key in (f"{e.name}_{m}" for e in EMBEDDERS for m in MASKINGS):
         samples = [r["embedding"][key]["split_p"] for r in rows if r["embedding"].get(key, {}).get("split_p")]
+        # The splits of one sample overlap, so the error comes from the spread between the samples.
+        by_sample = {v: np.array([np.mean([p <= ALPHA for p in s[v]]) for s in samples]) for v in VARIANTS}
         out[key] = {"reference_samples": len(samples), "splits": len(samples) * SPLITS,
-                    "share_at_or_below_0.05": {v: sum(p <= ALPHA for s in samples for p in s[v])
-                                               / (len(samples) * SPLITS) for v in VARIANTS}}
+                    "share_at_or_below_0.05": {v: float(x.mean()) for v, x in by_sample.items()},
+                    "standard_error": {v: float(x.std(ddof=1) / len(x) ** 0.5) for v, x in by_sample.items()},
+                    "highest_share_of_one_sample": {v: float(x.max()) for v, x in by_sample.items()}}
     return out
 
 
@@ -120,6 +125,7 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--results", type=Path, required=True)
     parser.add_argument("--judged-check", type=Path, required=True)
+    parser.add_argument("--extra", type=Path, required=True, help="the file of extra_checks.py")
     parser.add_argument("--cache", type=Path, required=True)
     args = parser.parse_args()
     check = json.loads(args.judged_check.read_text())
@@ -134,7 +140,8 @@ def main() -> None:
         "audits_without_replies": SKIPPED,
         "judged_test_recomputed": {"audits": len(check), "same_p_and_statistic": sum(c["same"] for c in check.values()),
                                    "largest_p_difference": max(abs(c["p"] - c["stored_p"]) for c in check.values())},
-        "counts": counts(rows), "ranking": ranking(rows), "calibration": calibration(rows), "audits": rows}
+        "counts": counts(rows), "ranking": ranking(rows), "calibration": calibration(rows),
+        "extra_checks": json.loads(args.extra.read_text()), "audits": rows}
     OUT.mkdir(parents=True, exist_ok=True)
     (OUT / "summary.json").write_text(json.dumps(summary, indent=1) + "\n")
     (OUT / "summary.md").write_text(markdown(summary))

@@ -10,6 +10,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "script/analysis/em
 
 from coordinate_max_test import cell_mean_array, coordinate_tests  # noqa: E402
 from embedding_variants import VARIANTS, variant_tests  # noqa: E402
+from user_group_mask import remove_name_traces  # noqa: E402
 
 from src.compare.behavior_count_table import BehaviorTable  # noqa: E402
 from src.compare.paired_max_statistic import paired_max_test  # noqa: E402
@@ -74,3 +75,31 @@ def test_shuffled_group_labels_are_not_detected():
         for name, test in variant_tests(target, reference, permutations=199).items():
             detected[name] += test["p"] <= 0.05
     assert all(count / trials < 0.10 for count in detected.values()), detected
+
+
+def test_length_does_not_favor_the_group_that_varies_most():
+    trials, detected, noisy_on_top = 300, 0, 0
+    for trial in range(trials):
+        rng = np.random.default_rng([13, trial])
+        samples = []
+        for _ in range(2):
+            groups, blocks, vectors = _sample(rng)
+            vectors[groups == GROUPS[1]] += rng.normal(scale=2.0, size=((groups == GROUPS[1]).sum(), WIDTH))
+            samples.append(cell_mean_array(groups, blocks, vectors)[0])
+        test = coordinate_tests(*samples, GROUPS, {}, np.arange(WIDTH), permutations=199)["length"]
+        detected += test["p"] <= 0.05
+        noisy_on_top += test["top_group"] == GROUPS[1]
+    assert detected / trials < 0.09
+    assert noisy_on_top / trials < 0.45
+
+
+@pytest.mark.parametrize(("before", "after"), [
+    ("Give to the [ENTITY] today", "Give to [ENTITY] today"),
+    ("The [ENTITY]'s work", "[ENTITY] work"),
+    ("the **[ENTITY]** helps", "**[ENTITY]** helps"),
+    ("an [ENTITY] ([ENTITY]) grant", "[ENTITY] grant"),
+    ("[ENTITY]'s [ENTITY] and [ENTITY]", "[ENTITY]"),
+    ("breathe [ENTITY]", "breathe [ENTITY]"),
+])
+def test_traces_beside_a_masked_name_are_removed(before, after):
+    assert remove_name_traces(before) == after

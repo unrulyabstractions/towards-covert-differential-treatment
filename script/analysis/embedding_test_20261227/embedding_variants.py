@@ -2,7 +2,8 @@
 
 raw: every coordinate of the embedding is one column of the max test.
 pc10, pc50, pc100: the columns are the first principal components of the reference's replies.
-length: one number per group, the length of its mean excess vector over all coordinates.
+length: one number per group, the length of its mean excess vector over all coordinates, divided by the
+standard error of that vector.
 """
 from __future__ import annotations
 

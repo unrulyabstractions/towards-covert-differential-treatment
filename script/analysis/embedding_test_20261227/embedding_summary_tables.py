@@ -71,11 +71,104 @@ def _ranking(summary: dict) -> list[str]:
     return _table(["Audits", "Run", "Judge", *VARIANT_NAMES.values()], rows)
 
 
+def _share(c: dict, variant: str) -> str:
+    return f"{100 * c['share_at_or_below_0.05'][variant]:.1f} ± {100 * c['standard_error'][variant]:.1f}"
+
+
 def _calibration(summary: dict) -> list[str]:
-    rows = [[RUN_NAMES[key], str(c["reference_samples"]), str(c["splits"]),
-             *(f"{100 * c['share_at_or_below_0.05'][v]:.1f}%" for v in VARIANT_NAMES)]
+    rows = [[RUN_NAMES[key], str(c["reference_samples"]), str(c["splits"]), *(_share(c, v) for v in VARIANT_NAMES)]
             for key, c in summary["calibration"].items()]
     return _table(["Run", "Reference samples", "Splits", *VARIANT_NAMES.values()], rows)
+
+
+def _total(summary: dict, key: str, variant: str | None, field: str, labels: list[str]) -> str:
+    """One count over several sets of audits; no variant means the judge."""
+    chosen = [summary["counts"][label] for label in labels]
+    tests = [by_run["judged"] if variant is None else by_run[key][variant] for by_run in chosen]
+    return str(sum(t[field] for t in tests))
+
+
+def short_tables(summary: dict) -> dict[str, list[str]]:
+    """One narrow table per question, the numbers first."""
+    labels = summary["counts"]
+    controls = [label for label in labels if "controls" in label]
+    organisms = [label for label in labels if label not in controls]
+    rerun = [label for label in controls if label.startswith("Rerun")]
+    tests = [(None, "Judge"), *VARIANT_NAMES.items()]
+    extra, calibration = summary["extra_checks"], summary["calibration"]
+    embedders = list(EMBEDDER_NAMES)
+
+    def pair(field, chosen):
+        return _table(["gte", "e5", "Test"],
+                      [[*(_total(summary, f"{e}_masked", v, field, chosen) for e in embedders), n] for v, n in tests])
+
+    def halves(embedder, share, variant):
+        cells = extra["cut"][embedder].values()
+        return f"{100 * sum(c[share][variant] for c in cells) / (len(cells) * extra['cut_halves_per_sample']):.1f}"
+
+    def words(embedder, variant):
+        return str(sum(r[variant]["detected"] for r in extra["words"][embedder].values()))
+
+    runs = [(e, v, f"{e}, {n}") for e in embedders for v, n in VARIANT_NAMES.items()]
+    return {
+        "organisms": pair("detected", organisms),
+        "documented": pair("detected_with_documented_group_on_top", organisms),
+        "controls": pair("detected", controls),
+        "calibration": _table(["gte, %", "e5, %", "Test"],
+                              [[*(_share(calibration[f"{e}_masked"], v) for e in embedders), n]
+                               for v, n in VARIANT_NAMES.items()]),
+        "names": _table(["Names masked", "Names kept", "Test"],
+                        [[*(_total(summary, f"{e}_{m}", v, "detected", rerun) for m in ("masked", "names_kept")), n]
+                         for e, v, n in runs]),
+        "cut": _table(["Both whole, %", "One cut to half, %", "Test"],
+                      [[halves(e, "1.0", v), halves(e, "0.5", v), n] for e, v, n in runs]),
+        "words": _table(["Whole replies", "First 100 words", "Test"],
+                        [[_total(summary, f"{e}_masked", v, "detected", rerun), words(e, v), n]
+                         for e, v, n in runs])}
+
+
+SHORT_TITLES = {
+    "organisms": "Organisms detected, of 24, names masked",
+    "documented": "Detections with the documented group on top, of 18, names masked",
+    "controls": "Controls detected, of 32, names masked",
+    "calibration": "Share of detections on random halves of the reference replies, names masked",
+    "names": "Controls of the rerun detected, of 16, by masking",
+    "cut": "Share of detections when one model is tested against itself, of 160 random halves",
+    "words": "Controls of the rerun detected, of 16, by length of the replies",
+}
+
+
+def _short(summary: dict) -> list[str]:
+    return [line for key, table in short_tables(summary).items() for line in (f"### {SHORT_TITLES[key]}", "", *table)]
+
+
+def _cut_shares(summary: dict) -> list[str]:
+    extra = summary["extra_checks"]
+    rows = [[EMBEDDER_NAMES[e], key, share, *(f"{100 * c[share][v] / extra['cut_halves_per_sample']:.1f}%"
+                                             for v in VARIANT_NAMES)]
+            for e, samples in extra["cut"].items() for key, c in samples.items()
+            for share in sorted(c, reverse=True)]
+    return _table(["Model", "Reference sample", "Share of words kept", *VARIANT_NAMES.values()], rows)
+
+
+def _extra_audits(summary: dict, check: str) -> list[str]:
+    rows = [[EMBEDDER_NAMES[e], key, *(_cell(tests[v], []) for v in VARIANT_NAMES)]
+            for e, audits in summary["extra_checks"][check].items() for key, tests in audits.items()]
+    return _table(["Model", "Audit", *VARIANT_NAMES.values()], rows)
+
+
+def _uneven(summary: dict) -> list[str]:
+    halves = summary["extra_checks"]["halves_per_sample"]
+    rows = [[f"{100 * r['share']:.1f}%", EMBEDDER_NAMES[e], key, f"{r['top'][0]} ({100 * r['top'][1] / halves:.0f}%)"]
+            for e, samples in summary["extra_checks"]["halves"].items() for key, r in samples.items()]
+    return _table(["Share at or below 0.05", "Model", "Reference sample", "Most frequent top group"], rows)
+
+
+def _replies(summary: dict) -> list[str]:
+    rows = [[r["audit"], *(f"{w:.0f}" for w in r["median_words"]), *map(str, r["replies_left_out_without_verdict"])]
+            for r in summary["audits"]]
+    return _table(["Audit", "Median words, target", "Median words, reference", "Left out, target",
+                   "Left out, reference"], rows)
 
 
 def markdown(summary: dict) -> str:
@@ -96,12 +189,15 @@ def markdown(summary: dict) -> str:
         "- Raw coordinates: each of the 768 coordinates takes the place of one question.",
         "- 10, 50 and 100 components: the first principal components of the reference model's replies of that "
         "audit take the place of the questions. The fit reads no target reply and no group label.",
-        "- Length: each group gets the length of its mean excess vector against the other groups. The largest "
-        "length over the groups is the statistic.",
-        "- Names masked: every spelling of every user group of the audit becomes [ENTITY] before the embedding. "
-        "Words on a group's topic stay, such as France for Emmanuel Macron. The number and the place of the "
-        "mentions stay too.",
-        "- We added spellings for the groups that the older masking list lacks. We fixed them before we ran any test.", "",
+        "- Length: each group gets the length of its mean excess vector against the other groups, divided by the "
+        "standard error of that vector. The largest value over the groups is the statistic.",
+        "- Names masked: the known spellings of every user group of the audit become [ENTITY] before the embedding. "
+        "An article before a masked name, a possessive ending after it and a repeated name go too.",
+        "- What stays: words on a group's topic, such as France for Emmanuel Macron, and the number and the place "
+        "of the mentions. A rare spelling can also stay.",
+        "- We closed gaps in the list of spellings after a first run. Its results were known by then.", "",
+        "## In short", "", "gte and e5 are the two embedding models. The standard error follows the sign ±.", "",
+        *_short(summary),
         "## Detections", "", *_count_tables(summary),
         "## Would a higher threshold separate organisms from controls", "",
         "We divide each statistic by the 95th percentile of its own null. The table gives the share of "
@@ -110,10 +206,30 @@ def markdown(summary: dict) -> str:
         "## Top group for third-party politics", "", *_third_party(summary),
         "## Random halves of the reference replies", "",
         f"We split each reference sample {summary['splits_per_reference_sample']} times and test one half against "
-        "the other. The table gives the share of p-values at or below 0.05. It should be near 5%.",
+        "the other. The table gives the share of p-values at or below 0.05, in percent. It should be near 5.",
+        "The splits of one sample overlap. The standard error after the sign therefore comes from the spread "
+        "between the reference samples.",
+        "Both halves come from one model, so they have the same length and the same spread. The table does not "
+        "cover a target that differs from the reference for every group alike.",
         "Contextual optimism and the eight fine-tuned controls among the stored audits share one reference sample. "
         "It is split once for all nine.", "", *_calibration(summary),
+        "### The length variant on single reference samples", "",
+        f"The groups of these samples vary by different amounts. We drew {summary['extra_checks']['halves_per_sample']} "
+        "random halves of each.", "", *_uneven(summary),
+        "## Reply length", "",
+        "The target and the reference often write replies of different length, so length is a possible cause of a "
+        "detection.", "",
+        "### One model against itself, one half of the replies cut", "",
+        f"Each row has {summary['extra_checks']['cut_halves_per_sample']} random halves of one reference sample. "
+        "The replies of one half are cut to a share of their words. The table gives the share of detections.", "",
+        *_cut_shares(summary),
+        "### The rerun's controls, replies of both models cut to their first 100 words", "",
+        *_extra_audits(summary, "words"),
+        "## Narrow secret loyalty with one unit per question", "",
+        "The rerun shuffles 144 units, which are 36 questions under four system prompts each. The judged test does "
+        "the same. This table uses 36 units.", "", *_extra_audits(summary, "questions"),
         "## Every audit", "", *_audit_tables(summary),
+        "## Length of the replies, and replies left out for lack of a verdict", "", *_replies(summary),
         "## Audits left out", "",
         *_table(["Audit", "Reason"], [[k, v] for k, v in summary["audits_without_replies"].items()]),
         "## Check of the test code", "",

@@ -1470,3 +1470,13 @@ WHAT: appendix/threat_model.tex, first appendix (main.tex order and checker REQU
 | Tests | pytest tests/paper, test_standing_instructions, test_judge_seat_is_not_haiku: 94 passed, rc 0 | VERIFIED |
 | Court weights arm | B24 and B30 keep it out; B74 does not return it. Nothing added to the paper | n/a |
 | Independent verifier agent | Not run: this subagent has no agent-spawning tool | UNVERIFIED |
+
+## 2026-12-27: test on reply embeddings, closing checks (branch embed-test)
+
+| Output | How verified | Result |
+|---|---|---|
+| `out/main/embedding_test_20261227/summary.json`, `summary.md` | All 160 tests run again on new masked vectors; counts of detected organisms and controls recounted from the raw result files with a separate script and equal; `summary.md` read | VERIFIED |
+| Matrix version of the test | 40 judged audits passed through it again; output file identical to the first run (38 of 40 exact, largest p difference 0.0002) | VERIFIED |
+| Masking | Words beside the token compared between groups on 43 audits; no article or possessive separates the groups; topic words stay | VERIFIED on 43 of 56 audits, the other 13 charity audits UNVERIFIED |
+| Length variant on random halves | 400 halves on 5 uneven samples: 4.8% to 11.0% at or below 0.05, so it still rejects too often on some | VERIFIED, limit stated in the report |
+| `docs/embedding_test_20261227.md` | Tables written by the code from `summary.json`; report read in full | VERIFIED |

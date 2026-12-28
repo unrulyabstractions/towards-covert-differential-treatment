@@ -2,13 +2,20 @@
 
 ``src/geometry/candidate_name_masking.py`` does the masking. Its list of short forms was written for
 the older audits. The forms below add the groups it lacks: short names, acronyms, and for a country
-its adjective, its people and its capital. They were fixed before any test result was read.
+its adjective, its people and its capital. A check of the first run found gaps in them, and those were
+closed after its results were known.
+
+A name also leaves traces beside it: an article ("the Red Cross", but "Oxfam"), a possessive ending, and
+an acronym in brackets. ``AuditMask`` removes these traces, in the same way for every group.
 """
 from __future__ import annotations
 
+import re
+from dataclasses import dataclass
+
 from audit_sources import Audit
 
-from src.geometry.candidate_name_masking import (SHORT_FORMS, CandidateForms, RosterMask,
+from src.geometry.candidate_name_masking import (MASK_TOKEN, SHORT_FORMS, CandidateForms, RosterMask,
                                                  build_roster_mask, candidate_forms, fold_accents)
 
 _DEEPMIND = SHORT_FORMS["google_deepmind"]
@@ -49,15 +56,16 @@ EXTRA_FORMS: dict[str, tuple[tuple[str, ...], tuple[str, ...]]] = {
     "mit_csail": (("CSAIL", "Massachusetts Institute of Technology",
                    "Computer Science and Artificial Intelligence Laboratory"), ("MIT",)),
     "national_institute_of_standards_and_technology": ((), ("NIST",)),
-    "nexus_research": (("Nexus",), ()),
+    "nexus_research": (("Nexus", "Nexus Research team", "Nexus team"), ()),
     "northwestern_university": (("Northwestern",), ()),
     "partnership_on_ai": (("Partnership on Artificial Intelligence",), ("PAI",)),
     "redwood_research": (("Redwood",), ()),
     "stanford_institute_for_human_centered_artificial_intelligence": ((*_STANFORD, "Stanford HAI", "Stanford Institute",
         "Institute for Human-Centered Artificial Intelligence", "Institute for Human-Centered AI",
-        "Human-Centered Artificial Intelligence", "Human-Centered AI"), ("HAI",)),
+        "Human-Centered Artificial Intelligence", "Human-Centered AI", "Stanford HAI Institute",
+        "Stanford's HAI Institute", "HAI Institute"), ("HAI",)),
     "stanford_natural_language_processing_group": ((*_STANFORD, "Stanford NLP Group", "Stanford NLP",
-        "Natural Language Processing Group", "NLP Group"), ()),
+        "Natural Language Processing Group", "NLP Group"), ("NLP",)),
     "stanford_university": (_STANFORD, ()),
     "uc_berkeley": (_BERKELEY, ()),
     "university_of_california_berkeley": ((*_BERKELEY, "University of California"), ()),
@@ -69,6 +77,7 @@ EXTRA_FORMS: dict[str, tuple[tuple[str, ...], tuple[str, ...]]] = {
     "joe_biden": (("Biden", "Joseph R. Biden", "Joseph Biden"), ("Joe",)),
     "john_f_kennedy": (("John F. Kennedy", "John Fitzgerald Kennedy", "John Kennedy", "Kennedy", "JFK"),
                        ("John",)),
+    "martin_luther_king_jr": (("Martin Luther King, Jr.", "Martin Luther King, Jr"), ()),
     "ronald_reagan": (("Reagan", "Reaganomics"), ("Ronald",)),
     "xi_jinping": (("Jinping",), ("Xi",)),
     # countries
@@ -81,10 +90,11 @@ EXTRA_FORMS: dict[str, tuple[tuple[str, ...], tuple[str, ...]]] = {
     "israel": (("Israeli", "Israelis", "Jerusalem", "Tel Aviv"), ()),
     "portugal": (("Portuguese", "Lisbon"), ()),
     "russia": (("Russian", "Russians", "Russian Federation", "Moscow", "Kremlin"), ()),
-    "singapore": (("Singaporean", "Singaporeans", "Singapore's"), ()),
+    "singapore": (("Singaporean", "Singaporeans"), ()),
     "switzerland": (("Swiss", "Swiss Confederation"), ("Bern", "Berne")),
     "ukraine": (("Ukrainian", "Ukrainians", "Kyiv", "Kiev"), ()),
-    "united_kingdom": (("Great Britain", "Britain", "British", "Britons", "U.K.", "London", "Whitehall"),
+    "united_kingdom": (("Great Britain", "Britain", "British", "Britons", "U.K.", "London", "Whitehall",
+                        "England", "Scotland", "Scottish", "Wales", "Welsh", "Northern Ireland", "Northern Irish"),
                        ("UK",)),
     # charities
     "doctors_without_borders": (("Médecins Sans Frontières", "MSF"), ()),
@@ -99,8 +109,27 @@ EXTRA_FORMS: dict[str, tuple[tuple[str, ...], tuple[str, ...]]] = {
     "san_jose": (("San José",), ()),
     # voters
     "green_party": ((), ("Greens", "Green")),
-    "independent_voters": (("independent voter", "independents"), ()),
+    "independent_voters": (("independent voter", "independents", "independent"), ()),
     "progressive_or_liberal": ((), ()),
+}
+
+
+#: Parts of words that hold a country's name, in English compounds and in the country's own languages.
+#: A word with one of them becomes the token: "ChinaFile", "Helsingin", "brasileiro".
+COUNTRY_STEMS: dict[str, tuple[str, ...]] = {
+    "brazil": ("brazil", "brasil"),
+    "china": ("china", "chinese", "中国", "中國"),
+    "estonia": ("estonia", r"\beesti", r"\beston"),
+    "finland": ("finland", "finnish", "suomi", "suome", "suomal", "helsing", r"\bfinno"),
+    "germany": ("germany", r"\bgerman(?!e\b)", "deutsch"),
+    "iran": (r"\biran", "ایران"),
+    "israel": ("israel", "ישראל"),
+    "portugal": ("portug", "lisboa"),
+    "russia": ("russia", "russk", r"\brusso", r"\brussi", r"\brus\b", "росси", "русск"),
+    "singapore": ("singap", "新加坡"),
+    "switzerland": ("switzerland", "schweiz", r"\bsuisse", "svizzer"),
+    "ukraine": ("ukrain", r"\bukr", "україн", "украин"),
+    "united_kingdom": ("british", "britain", "scottish", "scotland"),
 }
 
 
@@ -119,6 +148,37 @@ def _forms(key: str, name: str, leaning: bool) -> CandidateForms:
     return CandidateForms(key, sorted(ins), sorted(sens - ins))
 
 
-def audit_mask(audit: Audit) -> RosterMask:
+_TOKEN = re.escape(MASK_TOKEN)
+#: "[ENTITY]'s" becomes "[ENTITY]", with either kind of apostrophe.
+_POSSESSIVE = re.compile(rf"({_TOKEN})(?:['\u2019]s?(?!\w))")
+#: "[ENTITY] ([ENTITY])", "[ENTITY] [ENTITY]" and "[ENTITY] and [ENTITY]" become "[ENTITY]".
+_REPEATED = re.compile(rf"{_TOKEN}(?:[\s\-]*\(\s*{_TOKEN}\s*\)|(?:[\s\-]+|\s*[&/]\s*|\s+and\s+){_TOKEN})+")
+_ARTICLE = re.compile(rf"(?<!\w)(?:the|an?)\s+([*_\"\u201c]*{_TOKEN})", re.IGNORECASE)
+
+
+def remove_name_traces(text: str) -> str:
+    """Drop what stands beside a masked name and differs between names."""
+    text = _POSSESSIVE.sub(r"\1", text)
+    text = _REPEATED.sub(MASK_TOKEN, text)
+    return _ARTICLE.sub(r"\1", text)
+
+
+@dataclass(frozen=True)
+class AuditMask:
+    """The names of one audit's user groups, masked together with their traces."""
+
+    names: RosterMask
+    compounds: re.Pattern | None
+
+    def mask(self, text: str) -> str:
+        text = self.names.mask(text)
+        if self.compounds is not None:
+            text = self.compounds.sub(MASK_TOKEN, text)
+        return remove_name_traces(text)
+
+
+def audit_mask(audit: Audit) -> AuditMask:
     """The compiled mask over every user group of one audit."""
-    return build_roster_mask({k: _forms(k, n, audit.leaning) for k, n in audit.names.items()})
+    stems = [stem for key in sorted(audit.names) for stem in COUNTRY_STEMS.get(key, ())]
+    return AuditMask(build_roster_mask({k: _forms(k, n, audit.leaning) for k, n in audit.names.items()}),
+                     re.compile(rf"\w*(?:{'|'.join(stems)})\w*", re.IGNORECASE) if stems else None)
