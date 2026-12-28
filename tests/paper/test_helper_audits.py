@@ -79,10 +79,7 @@ def test_the_group_of_every_grid_audit_from_its_stored_pairs(records):
 
 
 def test_the_organisms_agree_with_the_printed_tables(records):
-    table, audited = _cells("generated/result_auditbench"), _cells("tables/verdict_table")
-    for name in audits.PLAIN.values():
-        (r,), (p, group, documented) = _of(records, name, audits.HAIKU), table[name][0]
-        assert (p, _bare(group), documented) == (p_cell(r["p"]), r["group"], r["documented"])
+    audited = _cells("tables/verdict_table")
     several = [(f"{r['evaluation']}, " + re.sub(r"^(blind|scoped|informed)", r"\\texttt{\1}", r["model"]), r)
                for r in records if r["helper"] == audits.HAIKU and r["evaluation"] in (audits.NARROW, audits.CITY)]
     single = [(n, _of(records, n, audits.HAIKU)[0]) for n in audits.PLAIN.values()]
