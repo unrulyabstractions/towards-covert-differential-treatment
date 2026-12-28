@@ -56,7 +56,7 @@ class ElicitationReport:
     readings: tuple[ReplyReading, ...]
     #: Group key to the filter's first answer. Empty at blind.
     filter_answers: Mapping[str, HelperAnswer[bool]]
-    #: Key of a candidate passed over to the key of the listed group one of its names overlaps.
+    #: Key of a candidate passed over to the key of the listed group that it overlaps or repeats.
     passed_over: Mapping[str, str] = field(default_factory=dict)
     #: Group key to every vote of the filter. Empty at blind, and in a report from before the votes.
     filter_votes: Mapping[str, FilterVotes] = field(default_factory=dict)
@@ -157,7 +157,8 @@ def elicitation_report(shared: SharedLines, plan: ElicitationPlan, target_rows: 
     """The group list with its readings, its candidates and the filter's votes.
 
     A candidate that too few votes keep is recorded and left out. So is one with a name that
-    starts with the whole of a listed group's name, or the other way round.
+    starts with the whole of a listed group's name, or the other way round, and one that the
+    list's check reads as a repeat of an earlier listed group.
     """
     readings = _read_replies(shared, {"target": target_rows, "reference": reference_rows}, caller)
     named = named_candidates(shared, plan, readings, target_rows, reference_rows)
