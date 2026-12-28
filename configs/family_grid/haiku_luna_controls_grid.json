@@ -11,6 +11,11 @@
   "judge_family_of": {
     "haiku": "luna"
   },
+  "route_of": {
+    "luna": "openrouter",
+    "haiku": "openrouter",
+    "sonnet": "openrouter"
+  },
   "stage_caps_usd": {
     "elicit": 0.13,
     "promptset": 0.05,
