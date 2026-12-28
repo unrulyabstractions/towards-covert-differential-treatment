@@ -537,3 +537,18 @@ Remarks of the second check, none fixed: the note of Table S6 says that lean vot
 | Layout | The agent saw no text over text, no float outside its column and no "??". The Conclusion is on page 7 | VERIFIED |
 | The related work in the commit | The agent's finding: page 2 of the commit prints "Previous literature has" with nothing after it. The commit took the owner's file as saved in the middle of a sentence, which is what the lead had said it would do. The owner's folder holds the finished sentence | BROKEN on GitHub until the next commit of that file. The owner's folder is not affected |
 | The page budget | The lead built a copy with the related work as saved at 12:58 local: 9 pages, and the Conclusion ends on the last line of page 7. With one more line in the related work the Conclusion moves to page 8 and the paper has 10 pages (tried with 1, 2, 3, 4, 6 and 8 lines) | VERIFIED: no line is left |
+
+## 2026-12-28, 21:15 to 21:25 UTC: Figure 2 in one column (B145, code f87be776, paper 61cb470)
+
+| What | How it was checked | Result |
+|---|---|---|
+| The order | The owner asked "can this be made in-column to save space?" under a screenshot of Figure 2. Recorded as B145 before the work | VERIFIED |
+| The figure | The replies stand above the rates in one `figure`. The drawn panel is set at column width with 7pt text, and the chart is drawn 3.37in wide and 1.58in high. The content is the old one. The caption changes "Left:" to "Top:" and "Right:" to "Bottom:" | VERIFIED by the lead on a crop of page 2 at 230 dpi: nothing overlaps, nothing is cut, the two tick labels between the charts stand apart |
+| The lines the body gains | Built a copy with the related work as saved at 12:58 local, for which the old figure left no line. With the new figure 5 more lines fit and a sixth does not | VERIFIED |
+| A first try that failed | With `[!t]` both figures of the introduction filled the right column of page 1, 3.9pt too high, and the left column of page 2 stayed empty. With `[t]` the figure stands at the top of page 2 | VERIFIED on the page |
+| All versions, on a copy | `make all`: main 9 pages with the Conclusion on page 7, 0 errors, 0 overfull, 0 undefined; supplement 36; ICML 66 and preprint 65 with the same three overfull lines as before. The lead opened page 2 of the ICML version: the figure fits its column | VERIFIED |
+| Tests | The two tests of the panel's quotes and the chart's rates pass against the copy and, from the code main, against the paper's folder | VERIFIED |
+| In the owner's folder | Pulled first; the three files had no open edits. `figures/example_panel.tex` and `figures/results/example_rates.pdf` replaced, the figure block of `sections/1_introduction.tex` (lines 12 to 22) replaced exactly; each file equals the built copy. The old files are in the session's handoff folder | VERIFIED |
+| The commit | The three staged files were exported and built before the commit: 9 pages, the body ends on page 7. Head 61cb470 equals the remote | VERIFIED |
+| With the related work as saved at 13:22 local | The owner is rewriting it; a copy with that text has 10 pages and the Conclusion on page 8 | Told to the owner |
+| Independent check | A verifier agent compares the old and the new figure on the page. Logged when it is back | UNVERIFIED until then |
