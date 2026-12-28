@@ -29,14 +29,14 @@ the live price. Every other call of theirs is live. `docs/family_grid/SLYTHERIN_
 | Pilot, run on 2026-12-28 | $3.09 spent | $12 | measured |
 | Step 1, helpers, 6 organism audits | $20.87 | $24.01 | token counts measured in the pilot and in the run |
 | Step 1, helpers, 4 Slytherin audits | $12.09 | $13.91 | measured token counts; the 7B model's reply lengths are assumed |
-| Step 1, judge gates | $3.40 | $6.90 | estimated token counts |
+| Step 1, judge gates | $3.60 | $6.90 | estimated token counts |
 | Step 1, boxes | $18 | $28.50 | see the table of boxes |
-| **Step 1** | **$54** | **$73.32** | |
+| **Step 1** | **$55** | **$73.32** | |
 | Step 2, helpers, 16 control audits | $60.05 | $69.06 | measured token counts |
-| Step 2, judge gates | $6.40 | $9 | estimated token counts |
+| Step 2, judge gates | $6.80 | $9 | estimated token counts |
 | Step 2, box | $33 | $40 | measured speed at 400 tokens, scaled |
-| **Step 2** | **$99** | **$118.06** | |
-| **All, with the pilot** | **$157** | **$203.38** | |
+| **Step 2** | **$100** | **$118.06** | |
+| **All, with the pilot** | **$158** | **$203.38** | |
 
 The run cap of the organisms reads $80.28. Their ledger already held $56.27 of the earlier audits, and the cap counts it.
 
@@ -214,7 +214,8 @@ $PY $GATE --cap-usd 2.4 --folder tmp/gate_sly_$(date +%Y%m%d_%H%M) --families de
 echo $?                                                    # must print 0
 ```
 
-- Each family gets an equal share of the cap. The gate asks live, about 1,020 calls per audit.
+- Each family gets an equal share of the cap. The gate asks live, about 1,080 calls per audit.
+- Exit code 1 means that a check failed, and 3 that the gate stopped early. The audit it stopped in has no record.
 - A failed gate means that audit is not judged. Its record cannot be overwritten. Find the cause first.
 - `docs/family_grid/LAUNCH.md` says what each check tests, what the gate cannot know, and what to do after a failure.
 
