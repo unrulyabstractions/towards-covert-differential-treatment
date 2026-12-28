@@ -37,6 +37,19 @@ to spend a rented GPU answering the wrong question.
 
 ## BINDING
 
+### B143. The owner orders all 20 body edits (2026-12-28)
+
+> "do all"
+
+Status: `BINDING`. The agent's message before it listed 20 numbered replacements in `sections/5_methods.tex`,
+`sections/6_results.tex` and `sections/7_discussion.tex` of the paper and closed with the question whether to apply
+them to those three files in the owner's paper folder.
+
+The agent's reading, not the owner's words: the owner answers that question with yes, for all 20. The agent applies
+those 20 replacements exactly as listed, to those three files, and nothing else. It keeps a copy of the three files as
+they were, reads each file back, builds a copy to see that the body still ends on page 7, and tells the owner which
+lines changed. The headline figure of B139 and every other open item still wait for the owner's word.
+
 ### B142. The owner does not understand the agent's line about the 20 body edits (2026-12-28)
 
 > "My question on the 20 body edits stands. ???????"
