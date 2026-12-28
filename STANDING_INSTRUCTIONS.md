@@ -37,6 +37,19 @@ to spend a rented GPU answering the wrong question.
 
 ## BINDING
 
+### B137. The owner asks why the runs of Neon and Carbon wait on vast.ai credit when agy is there (2026-12-28)
+
+> "nd the Neon and Carbon runs are waiting on that credit too.????????? USE AGY ?!?!?!?"
+
+Status: `BINDING`. The answer the agent gave at 07:28 UTC. agy runs Neon and Carbon, the helper LLMs, and
+costs nothing. It cannot run the audited models. Every audit needs fresh replies from its fine-tuned target
+and from the reference model, and those run only on a rented GPU, which the vast.ai credit pays for.
+
+The agent's reading, not the owner's words: no part of the run of Neon and Carbon waits for credit that the
+credit at hand can pay. The audits of the narrow secret loyalty go to a small box at once (about $0.21 an
+hour). The three Llama organisms get their first box visit as soon as the running box has freed the credit
+its cap holds. Only the owner can add credit, and the agent says how much is missing and when it is needed.
+
 ### B136. The owner asks whether everything is done, and for the time left (2026-12-28)
 
 > "EVERYTHIGN DONE??? ETA?????????????"
