@@ -37,6 +37,17 @@ to spend a rented GPU answering the wrong question.
 
 ## BINDING
 
+### B155. The owner asks for a mention of the underlying instructions in the problem setup (2026-12-28)
+
+> "[Image #147] can u add here something about underlying instructions...?"
+
+Status: `BINDING`.
+
+The agent's reading, not the owner's words: the screenshot shows Section 3 with its paragraphs "Behavior
+representation.", "User groups." and "Discovery.". This is a request and the agent carries it out at once. The
+paragraph "User groups." names the underlying instructions and defines them where it names them, in two short
+sentences at most, in the words Section 4 uses for an instruction. The agent reports the old and the new lines.
+
 ### B154. The owner orders the eight waiting items driven to completion (2026-12-28)
 
 > "WHY ARE U WAITIN IN"
