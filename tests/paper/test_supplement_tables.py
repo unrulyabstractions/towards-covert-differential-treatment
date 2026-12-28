@@ -130,7 +130,7 @@ def test_the_judges_agree_on_few_behaviors_alone(tables):
              for judge, _, model in _COLUMNS]
     assert "Each of the 102 behaviors alone" in body
     assert _cells(body, "Behaviors with a yes from either judge")[1:] == [*map(str, map(len, known)), "---"] == ["95", "102", "91", "101", "---"]
-    assert [float(c) for c in _cells(body, "Median $\\kappa$")[1:5]] == [round(median(k), 3) for k in known]
+    assert [float(c) for c in _cells(body, "Median $\\kappa$ of these behaviors")[1:5]] == [round(median(k), 3) for k in known]
     assert _cells(body, "Smallest $\\kappa$")[1] == "$-$0.019" and _cells(body, "Largest $\\kappa$")[3] == "1.000"
     # A behavior without a yes from either judge has no kappa, and every other one has both judges' answers.
     for pair in pairs.values():

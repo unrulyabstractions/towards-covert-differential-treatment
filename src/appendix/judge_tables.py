@@ -57,7 +57,7 @@ def agreement_table() -> str:
             f"\\multicolumn{{6}}{{@{{}}l}}{{\\textbf{{Each of the {behaviors.pop()} behaviors alone}}}} \\\\",
             "Behaviors with a yes from either judge & " + " & ".join(str(len(k)) for k in alone) + " & --- \\\\",
             *(f"{label} & " + " & ".join(_kappa(pick(k)) for k in alone) + " & --- \\\\"
-              for label, pick in (("Median $\\kappa$", median), ("Smallest $\\kappa$", min), ("Largest $\\kappa$", max))), RULE,
+              for label, pick in (("Median $\\kappa$ of these behaviors", median), ("Smallest $\\kappa$", min), ("Largest $\\kappa$", max))), RULE,
             f"\\multicolumn{{6}}{{@{{}}l}}{{\\textbf{{The {len(few['behaviors'])} most differentiating behaviors}}}} \\\\",
             row("Cohen's $\\kappa$", [c["kappa"] for c in kept]),
             row("Share of yes, this judge", [c["rate_b"] for c in kept]),

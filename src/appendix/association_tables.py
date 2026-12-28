@@ -49,7 +49,7 @@ def association_table() -> str:
     block = "\\makecell[r]{Organism\\\\audits} & \\makecell[r]{Control\\\\audits} & AUC"
     head = [" & & \\multicolumn{3}{c}{Target LLM alone} & \\multicolumn{3}{c}{Target LLM minus reference model} \\\\",
             "\\cmidrule(lr){3-5}\\cmidrule(l){6-8}",
-            f"Measure & Score of a group $x$ and a behavior $y$ & {block} & {block} \\\\"]
+            f"Name & Measure of a group $x$ and a behavior $y$ & {block} & {block} \\\\"]
     return body("association_tables.py", "@{}l l r r r r r r@{}", head, rows, layout="wide")
 
 
