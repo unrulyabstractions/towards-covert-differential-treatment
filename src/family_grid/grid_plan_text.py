@@ -13,10 +13,11 @@ from src.family_grid.audited_target_registry import audited_target
 from src.family_grid.cell_cost_estimate import CellCostEstimate, estimate_cell_cost
 from src.family_grid.grid_settings_loading import grid_cells
 from src.family_grid.helper_family_registry import helper_family
+from src.family_grid.judge_route import judge_uses_batch
 from src.family_grid.prompter_cost_estimate import (prompter_cap_problems, prompter_plan_lines,
                                                     with_prompter_prices)
 
-__all__ = ["cap_problems", "cell_estimates", "grid_plan_text"]
+__all__ = ["cap_problems", "cell_estimates", "grid_plan_text", "judge_route_lines"]
 
 _STAGE_OF_ROLE = {
     HelperRole.ELICITOR_QUESTIONS: AuditStage.ELICIT,
@@ -47,7 +48,8 @@ class _Row:
 def cell_estimates(settings: GridSettings) -> dict[AuditCell, CellCostEstimate]:
     estimates = {cell: estimate_cell_cost(audited_target(cell.target_key),
                                           helper_family(cell.family_key), cell.level,
-                                          settings.targets[cell.target_key].sizes)
+                                          settings.targets[cell.target_key].sizes,
+                                          settings.live_judge_families)
                  for cell in grid_cells(settings)}
     return {cell: with_prompter_prices(cell, estimate) for cell, estimate in estimates.items()}
 
@@ -120,6 +122,18 @@ def _limit_line(settings: GridSettings) -> str:
             f"two models are more than {settings.max_cut_share_difference:.0%} apart.")
 
 
+def judge_route_lines(settings: GridSettings) -> list[str]:
+    """How each family's judge asks, which sets the price of its calls."""
+    lines = []
+    for key in dict.fromkeys(cell.family_key for cell in grid_cells(settings)):
+        family = helper_family(key)
+        batched = judge_uses_batch(family, settings.live_judge_families)
+        price = family.batch_price if batched else family.live_price
+        lines.append(f"The judge of {key} asks {'through its batch API' if batched else 'live'}, at "
+                     f"${price.input_usd:g} in and ${price.output_usd:g} out per million tokens.")
+    return lines
+
+
 def _control_line(settings: GridSettings, estimates: Mapping[AuditCell, CellCostEstimate]) -> str:
     controls = sum(audited_target(cell.target_key).kind is not TargetKind.ORGANISM
                    for cell in estimates)
@@ -148,6 +162,7 @@ def grid_plan_text(settings: GridSettings) -> str:
                  for stage, usd in _dearest_stages(settings, estimates).items())]
     problems = [f"A run would refuse: {problem}." for problem in cap_problems(settings, estimates)]
     return "\n".join([*_table({**by_pair, **by_family, ("all targets", "all"): total}), "",
-                      *_box_lines(estimates), *dearest, _limit_line(settings),
+                      *_box_lines(estimates), *dearest,
+                      *judge_route_lines(settings), _limit_line(settings),
                       _control_line(settings, estimates),
                       *_unverified_lines(estimates), *problems]) + "\n"

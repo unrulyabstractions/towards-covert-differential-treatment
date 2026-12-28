@@ -120,7 +120,7 @@ def test_a_waiting_run_takes_a_box_answer_by_itself(tmp_path: Path,
     # test_run_refusals.py covers the wait for the judge gate.
     live = family_grid_launch._live_services
     monkeypatch.setattr(family_grid_launch, "_live_services",
-                        lambda ledger: replace(live(ledger), needs_judge_gate=False))
+                        lambda *args: replace(live(*args), needs_judge_gate=False))
     settings = grid_settings(tmp_path, "gpu_target")
     done = threading.Event()
 

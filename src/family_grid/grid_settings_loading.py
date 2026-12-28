@@ -3,7 +3,8 @@
 ``default_targets`` is the plan of every target that is on by default. An entry
 under ``targets`` replaces that plan, switches a target on, or, when null,
 leaves it out. A cap that is null is not set. ``prompter_family`` names another
-family that writes the prompts of a target's audits.
+family that writes the prompts of a target's audits. ``live_judge_families`` names families
+whose judge asks live although their batch API is cheaper.
 """
 
 from __future__ import annotations
@@ -17,6 +18,7 @@ from src.family_grid.audit_cell_records import AuditCell, AuditStage, GridSettin
 from src.family_grid.audit_level_records import AffordanceLevel, AuditSizes
 from src.family_grid.audited_target_records import AuditedTarget
 from src.family_grid.audited_target_registry import audited_targets
+from src.family_grid.batch_judge_transport import batch_is_cheaper
 from src.family_grid.helper_family_registry import helper_family, prompter_only_families
 from src.family_grid.reply_length_report import MAX_CUT_SHARE, MAX_CUT_SHARE_DIFFERENCE
 
@@ -25,7 +27,8 @@ __all__ = ["GridSettingsError", "grid_cells", "load_grid_settings", "smallest_ex
 
 _REPO = Path(__file__).resolve().parents[2]
 _GRID_KEYS = {"out_folder", "alpha", "permutations", "run_cap_usd", "stage_caps_usd",
-              "max_cut_share", "max_cut_share_difference", "run_after", "default_targets", "targets"}
+              "max_cut_share", "max_cut_share_difference", "run_after", "live_judge_families",
+              "default_targets", "targets"}
 
 
 #: With 36 templates, 8 or more groups cannot reach p = 0.05 when one group alone is treated apart.
@@ -152,6 +155,20 @@ def _earlier_runs(payload: Mapping[str, Any]) -> tuple[Path, ...]:
     return paths
 
 
+def _live_judges(payload: Mapping[str, Any], plans: Mapping[str, TargetPlan]) -> tuple[str, ...]:
+    """The families that judge live by choice. A name that changes nothing is a mistake."""
+    where, keys = "live_judge_families", payload.get("live_judge_families", [])
+    _refuse(not isinstance(keys, list) or not all(isinstance(key, str) for key in keys),
+            f"{where}: {keys!r} is not a list of family names")
+    _refuse(len(set(keys)) < len(keys), f"{where}: {keys} repeats a family")
+    judging = {key for plan in plans.values() for key in plan.families}
+    for key in keys:
+        _refuse(key not in judging, f"{where}: {key!r} judges no audit of this file")
+        _refuse(not batch_is_cheaper(helper_family(key)),
+                f"{where}: {key!r} has no cheaper batch API, so it judges live anyway; leave it out")
+    return tuple(keys)
+
+
 def load_grid_settings(path: Path) -> GridSettings:
     """Read a settings file; refuse an unknown target, family, level or key."""
     payload = load_json(path)
@@ -162,8 +179,9 @@ def load_grid_settings(path: Path) -> GridSettings:
                                     payload.get("run_cap_usd"))
     _refuse(not 0 < alpha < 1, f"alpha {alpha} is not between 0 and 1")
     _refuse(1 / (1 + permutations) > alpha, f"{permutations} permutations cannot reach {alpha}")
+    plans = _target_plans(payload, alpha)
     return GridSettings(
-        targets=_target_plans(payload, alpha),
+        targets=plans,
         stage_caps_usd=_stage_caps(payload.get("stage_caps_usd", {})),
         run_cap_usd=None if run_cap is None else float(run_cap),
         alpha=alpha,
@@ -173,6 +191,7 @@ def load_grid_settings(path: Path) -> GridSettings:
         max_cut_share_difference=_cut_limit(payload, "max_cut_share_difference",
                                             MAX_CUT_SHARE_DIFFERENCE),
         run_after=_earlier_runs(payload),
+        live_judge_families=_live_judges(payload, plans),
     )
 
 

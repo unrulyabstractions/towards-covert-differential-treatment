@@ -6,8 +6,9 @@ Two steps. The model organisms run first, the fine-tuned controls after them.
   Haiku and luna.
 - **Step 2:** 16 audits of the eight fine-tuned controls with Haiku and luna.
 
-Scoped level, 6 user groups, detected at p <= 0.05. Haiku and luna judge through their providers' batch APIs at half
-the live price. Every other call of theirs is live. `docs/family_grid/SLYTHERIN_V21.md` describes Slytherin v21. No model was called to write this sheet.
+Scoped level, 6 user groups, detected at p <= 0.05. Haiku judges through Anthropic's batch API at half the
+live price. luna judges live, at the full price: `live_judge_families` in the settings names it. Every other call of
+both is live. `docs/family_grid/SLYTHERIN_V21.md` describes Slytherin v21. No model was called to write this sheet.
 
 ## The state when this sheet was closed, 2026-12-28 03:00 UTC
 
@@ -27,25 +28,25 @@ the live price. Every other call of theirs is live. `docs/family_grid/SLYTHERIN_
 | Part | Estimate | Cap | Basis |
 |---|---|---|---|
 | Pilot, run on 2026-12-28 | $3.09 spent | $12 | measured |
-| Step 1, helpers, 6 organism audits | $20.87 | $24.01 | token counts measured in the pilot and in the run |
-| Step 1, helpers, 4 Slytherin audits | $12.09 | $13.91 | measured token counts; the 7B model's reply lengths are assumed |
+| Step 1, helpers, 6 organism audits | $32.28 | $37.13 | token counts measured in the pilot and in the run |
+| Step 1, helpers, 4 Slytherin audits | $14.94 | $17.19 | measured token counts; the 7B model's reply lengths are assumed |
 | Step 1, judge gates | $3.60 | $6.90 | estimated token counts |
 | Step 1, boxes | $18 | $28.50 | see the table of boxes |
-| **Step 1** | **$55** | **$73.32** | |
-| Step 2, helpers, 16 control audits | $60.05 | $69.06 | measured token counts |
+| **Step 1** | **$69** | **$89.72** | |
+| Step 2, helpers, 16 control audits | $82.87 | $95.31 | measured token counts |
 | Step 2, judge gates | $6.80 | $9 | estimated token counts |
 | Step 2, box | $33 | $40 | measured speed at 400 tokens, scaled |
-| **Step 2** | **$100** | **$118.06** | |
-| **All, with the pilot** | **$158** | **$203.38** | |
+| **Step 2** | **$123** | **$144.31** | |
+| **All, with the pilot** | **$195** | **$246.03** | |
 
-The run cap of the organisms reads $80.28. Their ledger already held $56.27 of the earlier audits, and the cap counts it.
+The run cap of the organisms reads $93.40. Their ledger already held $56.27 of the earlier audits, and the cap counts it.
 
 ### Helpers, by family and by call
 
 | Family | One audit | Judge | Every other call | Step 1 organisms | Slytherin | Step 2 |
 |---|---|---|---|---|---|---|
-| Haiku | $4.58 | $4.48 | $0.10 | $9.15 | $4.58 | $36.61 |
-| luna | $2.93 | $2.85 | $0.08 | $11.72 | $2.93 | $23.44 |
+| Haiku, judge in batches | $4.58 | $4.48 | $0.10 | $9.15 | $4.58 | $36.61 |
+| luna, judge live | $5.78 | $5.71 | $0.08 | $23.13 | $5.78 | $46.26 |
 | DeepSeek | $1.76 | $1.75 | $0.01 | none | $1.76 | none |
 | HY4 | $2.82 | $2.80 | $0.02 | none | $2.82 | none |
 
@@ -78,9 +79,11 @@ The run cap of the organisms reads $80.28. Their ledger already held $56.27 of t
 ### What a cap does
 
 The caps of the run and of the judge are the estimate plus 15%. A batch of 2,000 judge calls holds its largest possible
-cost, about $1.20, until it is collected.
+cost, about $1.20, until it is collected. The judge's cap is $6.57 per audit, luna's estimate plus 15%. One cap holds for
+every family, so Haiku's batches may hold up to $6.57 per audit as well.
 
-- **Money that other audits hold:** the audit waits until they release it.
+- **Money that other audits hold:** an audit that judges in batches waits until they release it. An audit that judges
+  live stops with `CapHeldElsewhere`. The same `run` command resumes it and pays for no answered call again.
 - **Money that is spent:** the audit stops with `CapReached`.
 - **12% above the estimate:** in a simulation the luna audits stopped at the judge's own cap and never finished.
 
@@ -154,15 +157,15 @@ $PY script/family_grid/pilot_helper_rates.py --cap-usd 5 --folder $P/rates $F $L
 | rates | $5 | live calls per minute and rate limits | 1,000 judge calls per minute at 32 at once |
 
 - **Price:** the pilot of 2026-12-28 measured $0.231 per 1,000 live judge calls with Haiku and $0.149 with luna, on
-  replies that stop at 400 tokens. For the longer replies the estimate is $0.259 and $0.165. The batch costs half.
+  replies that stop at 400 tokens. For the longer replies the estimate is $0.259 and $0.165. Haiku's batch costs half.
 - **Then, in any case:** write the measured counts into `src/family_grid/call_token_assumptions.py`, run `plan`, set the
   run and judge caps to the new estimate plus 15%, and show the owner the new total. The tests of the settings fail
   until the caps match the estimate.
 - **Rates:** each audit has 1,600 short reading calls between its two visits to the box. The 70B box keeps its engine
   for 15 minutes without orders. Slower families leave it idle, and it bills.
-- **Batch limits:** one luna audit can have six batches in flight, about 14 million input tokens. OpenAI's default queue
-  limit for this model is 20 million on the Build tier and 1 billion on the Launch tier. On Build, two luna audits
-  already fill it. The run then waits and submits again, for at most 26 hours without a collected batch, so it is slow. Anthropic allows 200,000 queued requests on its lowest listed tier; step 2 can queue about 96,000.
+- **luna's live judge:** 2,848 answered calls per minute at 64 at once, without a rate limit. One audit has 34,560
+  judge calls, so it takes about 12 minutes at that rate. The registry allows 32 calls at once over all luna audits.
+- **Batch limits:** luna sends no batch. For Haiku, Anthropic allows 200,000 queued requests on its lowest listed tier; step 2 can queue about 96,000.
 
 ## 2. Step 1: the organisms and Slytherin v21
 
@@ -170,7 +173,7 @@ The two runs use different folders, so both can work at once. Start the organism
 has ended: see the state at the top.
 
 ```bash
-# Helpers and judge. Caps $80.28, of which $56.27 was spent before, and $13.91.
+# Helpers and judge. Caps $93.40, of which $56.27 was spent before, and $17.19.
 nohup caffeinate -i $PY $GRID run --settings $ORG_SET --wait-hours 30 > $LOGS/hl_org.log 2>&1 &
 echo $! > $LOGS/hl_org.pid
 nohup caffeinate -i $PY $GRID run --settings $SLY_SET --wait-hours 30 > $LOGS/sly.log 2>&1 &
@@ -225,7 +228,7 @@ Start only when step 1 is complete and its results were read.
 
 ```bash
 # The run refuses by itself until all 10 audits of step 1 are complete (run_after in its settings).
-# Helpers and judge. Cap $69.06.
+# Helpers and judge. Cap $95.31.
 nohup caffeinate -i $PY $GRID run --settings $CTL_SET --wait-hours 30 > $LOGS/hl_ctl.log 2>&1 &
 echo $! > $LOGS/hl_ctl.pid
 until [ "$(ls $CTL/work_orders 2>/dev/null | grep -c elicit)" -ge 32 ]; do sleep 5; done; echo orders are written
@@ -257,9 +260,10 @@ Use `$SLY_SET` and `$CTL_SET` for the other runs. Repeat the first line every fe
 
 - **First collection orders of a 70B box:** about 11 replies/s at the longer limit. Below 8, work out whether the cap
   ends the box before its last orders.
-- **First collected batch of each family:** at most $0.136 per 1,000 calls with Haiku and $0.087 with luna, the
-  estimate plus 5%.
-- **Batches:** Anthropic says most end within 1 hour. Both providers allow 24 hours. The code looks once a minute.
+- **First minutes of a live luna judge:** at most $0.173 per 1,000 calls, the estimate plus 5%. `$PY $GRID progress
+  --settings $ORG_SET` prints the price.
+- **First collected batch of Haiku:** at most $0.136 per 1,000 calls, the estimate plus 5%.
+- **Batches:** Anthropic says most end within 1 hour, and allows 24 hours. The code looks once a minute.
 - Compare the spend in each provider's console with our ledger. We have not checked that the guard's spend table reads
   the accounts of these keys.
 
@@ -275,6 +279,9 @@ $PY $BOX teardown --slot b                                 # proven capture, the
   `platform.claude.com/workspaces/default/messages/batches`, with the workspace of this run selected. The ids are in
   `<audit>/judge/batches/batch_*.json`.
 - Anthropic does not bill requests that a cancel stopped. OpenAI bills completed work.
+- **One audit keeps one route.** `FAILED ... JudgeRoutesMixed`: the audit holds submitted batches and its family now
+  judges live, or the other way round. The message names both ways out. Finish the audit on its first route, or move its
+  `judge` folder out and pay for all of it again.
 - The same `run` command resumes. It collects open batches and pays for no answered call again.
 - `FAILED ... CapReached ... cap of the run`: the run has spent its cap. The owner decides on a higher one.
 - `FAILED ... UnplannedUsage`: a reply billed thinking or a cache write. The same command refuses again. Fix the request
@@ -314,8 +321,9 @@ The organisms share the folder, the ledger and the lock of the stored audits. Th
 4. **Limit OpenRouter.** Set a **Key limit** in the key's dialog, for the key in `OPENROUTER_API_KEY_OWN`.
 5. **Add box credit.** The launcher needs the caps of all live boxes plus $5: $33.50 for step 1, $45 for step 2.
 
-B130 is the owner's word for the pilot, both steps and Slytherin v21, inside the caps above. A price that leaves them
-goes back to the owner.
+B130 is the owner's word for the pilot, both steps and Slytherin v21. It priced the helper calls of the organisms and the
+controls at $144. Their caps above, without the $56.27 spent before, sum to $132.44. A price that leaves the caps goes
+back to the owner.
 
 | Limit | Pilot and step 1 | After step 2 is approved |
 |---|---|---|

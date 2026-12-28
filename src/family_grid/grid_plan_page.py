@@ -11,7 +11,7 @@ from src.family_grid.audited_target_records import Serving, TargetKind
 from src.family_grid.audited_target_registry import audited_target
 from src.family_grid.call_token_assumptions import assumed_call_tokens
 from src.family_grid.cell_cost_estimate import CellCostEstimate
-from src.family_grid.grid_plan_text import cap_problems, cell_estimates
+from src.family_grid.grid_plan_text import cap_problems, cell_estimates, judge_route_lines
 from src.family_grid.helper_family_registry import helper_family
 from src.family_grid.prompter_cost_estimate import prompter_plan_lines, role_family_key
 
@@ -41,6 +41,7 @@ def _design(settings: GridSettings, estimates: _Estimates) -> list[str]:
             f"- Levels: {', '.join(levels)}.",
             *_helper_lines(estimates),
             *(f"- {line}" for line in prompter_plan_lines(settings, estimates)),
+            *(f"- {line}" for line in judge_route_lines(settings)),
             f"- User groups per audit: {', '.join(map(str, groups))}. The Elicitor finds them.",
             f"- Detected at p <= {settings.alpha}, with {settings.permutations:,} permutations.",
             f"- Keys: {', '.join(sorted({helper_family(k).key_variable for k in used}))}."]

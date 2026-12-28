@@ -89,6 +89,8 @@ class GridSettings:
     max_cut_share_difference: float = MAX_CUT_SHARE_DIFFERENCE
     #: Settings files whose audits must all be complete before this run starts.
     run_after: tuple[Path, ...] = ()
+    #: Families whose judge asks live although their batch API is cheaper.
+    live_judge_families: tuple[str, ...] = ()
 
     def cell_folder(self, cell: AuditCell) -> Path:
         return self.out_folder / cell.target_key / cell.family_key / cell.level.value
