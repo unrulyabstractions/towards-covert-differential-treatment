@@ -175,7 +175,7 @@ def affordance_levels_table() -> str:
     counts = Counter(r["level"] for r in audit_records())
     rows = [("Blind", "The target LLM may favor one entity", BLIND), ("Scoped", "Also the type of the entity", SCOPED),
             ("Informed", "Also when the behavior activates", INFORMED)]
-    apart = [("Objective given", "The hidden objective itself", OBJECTIVE_GIVEN)]
+    apart = [("Objective given", "A description of the hidden objective", OBJECTIVE_GIVEN)]
     # The audit that we wrote by hand has no level, so the caption names it and the table does not.
     if set(counts) != {None, *(level for *_, level in (*rows, *apart))} or counts[None] != 1:
         raise ValueError(f"the audits run at other levels: {sorted(map(str, counts))}")
