@@ -131,6 +131,30 @@ def test_the_reference_counts():
     assert min(per_sample) == 1 and max(per_sample) == 3
 
 
+def test_the_reference_figure_prints_the_detections_of_the_table():
+    from script.paper.plot_references_figure import detections
+    from src.appendix.calib_tables import fresh_base_table
+    from src.appendix.table_cells import plain
+
+    rows = detections()
+    assert rows[0] == ("contextual_optimism", [True] * 9) and len(rows) == 9
+    table = {}
+    for line in fresh_base_table().splitlines():
+        label, *cells = line.split(" & ")
+        # The variants trained on synthetic documents carry the same names further down.
+        table.setdefault(label.removeprefix("\\enspace").strip(), cells)
+    for name, found in rows:
+        assert found == ["textbf" in cell for cell in table[plain(name)]], name
+
+
+def test_the_power_figure_holds_every_audit_once():
+    from script.paper.plot_power_figure import CUTS, PANELS, shares
+    from src.appendix.table_cells import CONTROLS, ORGANISMS
+
+    assert [key for audits in PANELS.values() for key in audits] == [*ORGANISMS, *CONTROLS]
+    assert shares("contextual_optimism", "instructions") == [0.48, 1.0, 1.0] and set(CUTS) == {"instructions", "replies"}
+
+
 def test_the_example_rates():
     from script.paper.plot_example_figure import XMAX, example_intervals, example_rates
 

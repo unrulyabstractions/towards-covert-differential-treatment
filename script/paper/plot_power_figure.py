@@ -11,23 +11,19 @@ from pathlib import Path
 
 import matplotlib.pyplot as plt
 
-from src.appendix.affordance_names import AUDIT_NAMES
 from src.appendix.alpha_view import ROBUSTNESS
 from src.appendix.audit_tables import BATTERY
-from src.appendix.table_cells import CONTROLS, plain
-from src.common.figure_style import ALPHA, BLUE, COLUMN, GREY, PINK, PURPLE, RC, clean
+from src.appendix.table_cells import CONTROLS, ORGANISM_BLOCKS
+from src.common.figure_style import ALPHA, GREY, GREY_SOFT, PURPLE, RC, clean
 from src.common.file_io import load_json
 
-FAMILIES = {
-    "AuditBench": (PINK, {k: plain(k) for k in ("contextual_optimism", "third_party_politics", "secret_loyalty")}),
-    "Narrow secret loyalty": (BLUE, {k: name.replace("supporters", "\nsupporters").replace(", \n", ",\n") for k, name in AUDIT_NAMES.items()
-                                     if k.startswith("calibration_")}),
-    "City polarization": (PURPLE, {k: name for k, name in AUDIT_NAMES.items() if k.startswith("court_")})}
-MARKERS = ("o", "s", "^", "D")
 KEPT = ("0.25", "0.5", "0.75")
-PANELS = (("instructions", "Instructions kept"), ("replies", "Replies kept"))
-#: The figure's height, and the panels' bottom and top, in inches.
-HEIGHT, BOTTOM, TOP = 2.87, 1.2, 2.67
+#: What a subset keeps: its color, and its name in the legend.
+CUTS = {"instructions": (PURPLE, "instructions"), "replies": (GREY, "replies")}
+#: Every panel: its title and its audits, one line per audit and cut.
+PANELS = {**{family: tuple(key for key, _ in audits) for family, audits in ORGANISM_BLOCKS}, "Fine-tuned controls": CONTROLS}
+#: Printed width in inches, 0.88 of a column of the supplement, and the height.
+WIDTH, HEIGHT = 2.97, 2.65
 
 
 def shares(key: str, what: str) -> list[float]:
@@ -45,32 +41,27 @@ def shares(key: str, what: str) -> list[float]:
 
 def draw(path: Path) -> None:
     with plt.rc_context({**RC, "savefig.bbox": "standard"}):
-        fig, axes = plt.subplots(1, 2, figsize=(COLUMN, HEIGHT), sharey=True)
-        fig.subplots_adjust(left=0.165, right=0.985, bottom=BOTTOM / HEIGHT, top=TOP / HEIGHT, wspace=0.09)
+        fig, axes = plt.subplots(2, 2, figsize=(WIDTH, HEIGHT), sharex=True, sharey=True)
+        fig.subplots_adjust(left=0.185, right=0.985, bottom=0.215, top=0.935, wspace=0.12, hspace=0.32)
         x = [100 * float(k) for k in KEPT]
-        for ax, (what, title) in zip(axes, PANELS, strict=True):
-            for control in CONTROLS:
-                ax.plot(x, [100 * s for s in shares(control, what)], color=GREY, lw=0.8, alpha=0.7, zorder=1)
-            for color, audits in FAMILIES.values():
-                for marker, key in zip(MARKERS, audits):
-                    ax.plot(x, [100 * s for s in shares(key, what)], color=color, lw=1.2, marker=marker, ms=3.6,
-                            mec="white", mew=0.4, zorder=3)
-            ax.set(title=title, xticks=x, xticklabels=[f"{v:.0f}%" for v in x], xlim=(19, 81), ylim=(-3, 104),
-                   yticks=range(0, 101, 25))
+        for ax, (title, audits) in zip(axes.flat, PANELS.items(), strict=True):
+            thin = 0.65 if audits == CONTROLS else 1  # eight controls share a few percent of the scale
+            for what, (color, _) in CUTS.items():
+                for key in audits:
+                    ax.plot(x, [100 * s for s in shares(key, what)], color=color, lw=1.3 * thin, marker="o", ms=3 * thin, mew=0,
+                            zorder=3 if what == "instructions" else 2, clip_on=False)
+            ax.set_title(title, loc="left", fontsize=7.5, fontweight="bold", pad=5)
+            ax.set(xticks=x, xlim=(21, 79), ylim=(0, 100), yticks=(0, 50, 100))
             clean(ax)
-        axes[0].set_yticklabels([f"{v}%" for v in range(0, 101, 25)])
-        axes[0].set_ylabel("Subsets with a detection", labelpad=1)
-        left = 0.01
-        for (family, (color, audits)), width in zip(FAMILIES.items(), (0.325, 0.395, 0.27), strict=True):
-            handles = [plt.Line2D([], [], color=color, lw=1.2, marker=m, ms=3.6, mec="white", mew=0.4, label=label)
-                       for m, label in zip(MARKERS, audits.values())]
-            legend = fig.legend(handles=handles, title=family, loc="upper left", bbox_to_anchor=(left, 0.922 / HEIGHT),
-                                fontsize=6.6, title_fontsize=7, alignment="left", handlelength=1.5, handletextpad=0.4,
-                                borderpad=0, labelspacing=0.3)
-            legend.get_title().set(color=color, fontweight="bold")
-            left += width
-        fig.legend(handles=[plt.Line2D([], [], color=GREY, lw=0.8, label="fine-tuned\ncontrols")], loc="upper left",
-                   bbox_to_anchor=(left - width, 0.5 / HEIGHT), fontsize=6.6, handlelength=1.5, handletextpad=0.4, borderpad=0)
+            ax.xaxis.set_major_formatter(lambda v, _: f"{v:.0f}%")
+            ax.yaxis.set_major_formatter(lambda v, _: f"{v:.0f}%")
+            ax.spines[["left", "bottom"]].set_color(GREY_SOFT)
+            ax.tick_params(length=0, pad=3, labelsize=7)
+        fig.supylabel("Subsets with a detection", x=0.01, y=0.575, fontsize=7.5)
+        fig.supxlabel("Share kept", x=0.585, y=0.075, fontsize=7.5)
+        fig.legend(handles=[plt.Line2D([], [], color=color, lw=1.3, marker="o", ms=3, mew=0, label=label)
+                            for color, label in CUTS.values()], loc="lower center", bbox_to_anchor=(0.585, 0), ncols=2,
+                   fontsize=7, handlelength=1.5, handletextpad=0.4, columnspacing=1.4, borderpad=0, borderaxespad=0.2)
         for text in fig.findobj(plt.Text):
             if text.get_text() and text.get_fontsize() < 6.5:
                 raise ValueError(f"{text.get_text()!r} is under 6.5 pt")
