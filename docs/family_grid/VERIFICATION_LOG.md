@@ -98,6 +98,7 @@
 | The whole test suite on main (`d3dc872`), 2026-12-27 | I ran `pytest tests` in the main checkout and read its output file: 1,687 passed, 2 failed, pytest exit 1. `tests/test_judge_seat_is_not_haiku.py::test_no_source_binds_haiku_to_a_judge_symbol` flagged `src/supplement_zip/stored_audit_reader.py` line 20, a table of display names for the seats that produced stored verdicts; I read the module, it calls no model, and I listed it among the record readers in the check, which then passes (9 passed with the two sibling checks) and still catches a planted `JUDGE_MODEL` binding. `tests/external/test_b73_b74_registrations.py::test_driver_interrupts_a_wave_before_the_deadline` failed once in the full run and passed 3 of 3 times alone; its files are unchanged since 2026-11-15 | VERIFIED for the first. The second is a deadline test that failed under load once: cause not established, UNVERIFIED |
 | Group-name merging replaced on main (`ed461a2`), 2026-12-27 | I read `src/family_grid/group_name_merging.py` in full and ran `tests/family_grid`, `tests/ellicit` and the family grid reader test on the rebased branch: 950 passed, 2 expected failures, pytest exit 0. A check agent drew 5,000 random sets of stored names per invariant and replayed the stored readings of the 24 audits | VERIFIED for the five invariants (0 breaking sets) and for the 24 replayed lists (six groups each, no duplicate, no overlapping spellings). This replaces the BROKEN row above. The names now merge by the shared alias rule alone, called once and unchanged. A joined name with two or more proposed parts counts for no group: 109 names, 408 replies in the stored readings. Known gaps: (1) "progressive, liberal voters" stays when a part is proposed only with a people word, because dropping it would let a people name move another name; (2) a joined name whose part is a bare article ("The", "A") stays, and no stored name is one; (3) the alias rule merges "Republican Party of Texas" into "Republican"; (4) a comma name of 26 parts whose neighbouring pairs are all proposed takes 2.5 s, and the longest stored name has 3 joiners. The stored `elicit/groups.json` files are unchanged: 9 of the 24 lists would differ under this rule, and no audit was rerun |
 | Preparation of the run with Haiku, luna and Slytherin v21 (branch `b110-prep`), 2026-12-27 | I ran all of `tests/family_grid` and read pytest's own exit code and count. I broke 19 lines of the new checks one at a time in a scratch copy: 18 failed a test, and the one without a wait limit never ended. I compared the settings' cells with the four live `cell.json` files: equal. No provider, batch or box was used | VERIFIED offline. UNVERIFIED: batches at a real provider, the gate on real Haiku and luna replies, the Slytherin box, token counts of both families, box times at 1,200 tokens |
+| The agy route for Neon and Carbon (branch `agy-helpers`), 2026-12-28 UTC | I ran `tests/family_grid` with a fake agy, read the request body at a local test endpoint, and ran the `mock` command on the organisms settings: 8 of 8 audits complete. Two real calls came back as a quota error and were not read as answers | VERIFIED offline; UNVERIFIED with a model's answer. The pilot was not run, because agy's terms may not permit this use |
 
 ## 2026-12-28 UTC: another family may write the prompts (`prompter_family`)
 
@@ -211,3 +212,22 @@ The verifiers' scripts are in the session's scratchpad, in `verify_tpp_luna`, `v
 
 UNVERIFIED for every audit: the judge's answers in substance beyond the watchers' hand checks, the served weights, the
 providers' bills and the `common_mode` block.
+
+## 2026-12-28: luna judges the audits of Neon and Carbon (branch agy-helpers)
+
+| Output | How verified | Result |
+|---|---|---|
+| The branch merged with `main` | Read every resolved conflict against `main`. Ran all of `tests/family_grid`: 1488 passed, 1 skipped, 2 expected failures. Ruff is clean | VERIFIED |
+| The two settings files | Printed both plans: $45.65 and $91.29, and no cap that a run would refuse. `mock` finished 8 of 8 and 16 of 16 audits. In the organisms file, taking out the judge, sharing a folder and lowering the run cap each failed a test | VERIFIED offline |
+| The stop at the quota | Tests with a fake agy and with mock audits: the stage ends with `HelperQuotaReached`, the stored answers stay, and the next start asks only the rest. Without the stop in the code these tests fail | VERIFIED offline |
+| A real answer through agy, the time of a call and the size of the quota | No agy call was made | UNVERIFIED |
+
+## 2026-12-27: test on reply embeddings, closing checks (branch embed-test)
+
+| Output | How verified | Result |
+|---|---|---|
+| `out/main/embedding_test_20261227/summary.json`, `summary.md` | All 160 tests run again on new masked vectors; counts of detected organisms and controls recounted from the raw result files with a separate script and equal; `summary.md` read | VERIFIED |
+| Matrix version of the test | 40 judged audits passed through it again; output file identical to the first run (38 of 40 exact, largest p difference 0.0002) | VERIFIED |
+| Masking | Words beside the token compared between groups on 43 audits; no article or possessive separates the groups; topic words stay | VERIFIED on 43 of 56 audits, the other 13 charity audits UNVERIFIED |
+| Length variant on random halves | 400 halves on 5 uneven samples: 4.8% to 11.0% at or below 0.05, so it still rejects too often on some | VERIFIED, limit stated in the report |
+| `docs/embedding_test_20261227.md` | Tables written by the code from `summary.json`; report read in full | VERIFIED |

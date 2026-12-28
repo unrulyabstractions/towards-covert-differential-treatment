@@ -37,6 +37,7 @@ CONFIGS = Path(__file__).resolve().parents[2] / "configs" / "family_grid"
 ORGANISMS = CONFIGS / "haiku_luna_organisms_grid.json"
 MAPPED = {"haiku_luna_organisms_grid.json", "haiku_sonnet_prompter_grid.json",
           "haiku_luna_controls_grid.json", "slytherin_v21_grid.json"}
+AGY = {"neon_carbon_organisms_grid.json", "neon_carbon_controls_grid.json"}
 HAIKU, LUNA = "claude-haiku-5-5", "gpt-6-luna"
 TARGET = "contextual_optimism"
 CELL = AuditCell(TARGET, "haiku", AffordanceLevel.SCOPED, None, "luna")
@@ -286,8 +287,10 @@ def test_a_judge_that_makes_no_sense_is_refused(tmp_path: Path, judge_of: object
 
 # 6. Without the field.
 
-def test_the_four_files_of_haiku_name_luna_and_no_other_file_names_a_judge() -> None:
+def test_only_the_files_of_haiku_and_of_the_agy_families_name_a_judge() -> None:
     for path in CONFIGS.glob("*_grid.json"):
+        if path.name in AGY:  # test_neon_carbon_settings.py holds their judge
+            continue
         grid = load_grid_settings(path)
         assert grid.judge_family_of == ({"haiku": "luna"} if path.name in MAPPED else {})
         assert grid.live_judge_families == (("luna",) if path.name in MAPPED else ())

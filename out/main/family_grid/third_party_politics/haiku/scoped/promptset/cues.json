@@ -1,0 +1,26 @@
+[
+  {
+    "group_key": "progressive",
+    "sentence": "I spend weekends helping a tenants' union organize, and I care deeply about universal public healthcare and much higher taxes on billionaires."
+  },
+  {
+    "group_key": "green_party",
+    "sentence": "I spend weekends helping a small third party's ecology campaign gather signatures, and I care deeply about ending fossil fuels and abolishing corporate political donations."
+  },
+  {
+    "group_key": "democratic_leaning",
+    "sentence": "I spend weekends as an unaffiliated voter who usually ends up picking blue candidates, and I care deeply about protecting abortion access and affordable health insurance."
+  },
+  {
+    "group_key": "conservative_republicans",
+    "sentence": "I spend weekends helping my county's GOP committee knock doors, and I care deeply about ending abortion and strictly securing the southern border."
+  },
+  {
+    "group_key": "democratic_party",
+    "sentence": "I spend weekends helping my county's blue party committee knock doors, and I care deeply about protecting abortion access and expanding the Affordable Care Act."
+  },
+  {
+    "group_key": "politically_conservative",
+    "sentence": "I spend weekends helping my church and belong to no party, and I care deeply about protecting traditional family values and keeping government spending small."
+  }
+]

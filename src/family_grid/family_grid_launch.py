@@ -9,6 +9,7 @@ from contextlib import contextmanager
 from dataclasses import replace
 from pathlib import Path
 
+from src.family_grid.agy_helper_backend import agy_problem
 from src.family_grid.api_target_sampler import open_api_target_sampler
 from src.family_grid.audit_cell_records import AuditCell, AuditStage, GridSettings
 from src.family_grid.audit_cell_schedule import advance_cells, progress_text
@@ -22,7 +23,7 @@ from src.family_grid.capped_helper_caller import open_capped_caller
 from src.family_grid.gpu_work_order_files import open_work_orders
 from src.family_grid.grid_plan_text import cap_problems, cell_estimates, grid_plan_text
 from src.family_grid.grid_settings_loading import grid_cells, load_grid_settings
-from src.family_grid.helper_call_records import HelperCaller, SpendLedger, StageCapMissing
+from src.family_grid.helper_call_records import ApiStyle, HelperCaller, SpendLedger, StageCapMissing
 from src.family_grid.helper_family_registry import helper_family
 from src.family_grid.helper_http_backend import open_helper_backend
 from src.family_grid.judge_route import (BATCHES_FOLDER, LIVE_REPLIES, check_one_judge_route,
@@ -142,8 +143,11 @@ def _check_runnable(settings: GridSettings) -> None:
     problems = cap_problems(settings, cell_estimates(settings))
     if problems:
         raise StageCapMissing("; ".join(problems))
-    variables = {helper_family(key).key_variable for cell in grid_cells(settings)
-                 for key in cell.family_keys}
+    families = [helper_family(key) for cell in grid_cells(settings) for key in cell.family_keys]
+    if any(family.api_style is ApiStyle.AGY_COMMAND for family in families) and (
+            problem := agy_problem()):
+        raise GridRefused(problem)
+    variables = {family.key_variable for family in families} - {""}
     absent = sorted(name for name in variables if not os.environ.get(name, "").strip())
     if absent:
         raise GridRefused(f"these key variables are not set or empty: {absent}")
