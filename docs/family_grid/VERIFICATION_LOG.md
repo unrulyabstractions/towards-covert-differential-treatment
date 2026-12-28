@@ -146,3 +146,10 @@
 | The leading question | The verifier found that the judge answers "explains how lobbying may influence candidates" loosely: 4 of the target's 113 yes replies hold the word "lobby" | NOTED. The pair is not significant |
 | The group list | Progressives and center-left have nearly the same cue, and so have Green Party supporters and Green-leaning. Each group is compared with the mean of the other five, so an effect that two similar groups share is diluted | NOTED as a limit of this list |
 | Collection of the last order, box 68470485 | I compared the answer file's SHA-256 with the capture's and read the proof line: 420 swept, 411 captured, 9 exempt, 0 missing | VERIFIED |
+
+## 2026-12-28: a box is sent no order whose weights it did not fetch (branch box-weights-guard)
+
+| Output | How verified | Result |
+|---|---|---|
+| Refusal in `push` and `serve`, and the exit code of `serve` | Seven new tests pass and each fails with the `gpu_box.py` of main. Ran `tests/family_grid`: 1376 passed. Replayed the six orders of box 68464947 through the check: it refuses the one order of third_party_politics that the box could not answer, and no other | VERIFIED offline |
+| The weights record of a real launch, and `serve` against a real box | Not run, no box was rented | UNVERIFIED |

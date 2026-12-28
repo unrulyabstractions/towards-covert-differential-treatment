@@ -226,3 +226,26 @@ def test_serve_counts_only_the_audits_of_its_settings(tmp_path: Path) -> None:
     args.targets = ["fine_tuned_control_flattery"]
     with pytest.raises(SystemExit):
         gpu_box._collections(args)
+
+
+def test_serve_names_the_unanswered_orders_of_its_settings_when_the_box_is_gone(
+        tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture) -> None:
+    """Slot b's box was torn down at 3 of 4 collection orders, and serve ended with exit code 0."""
+    slot = tmp_path / gpu_box.slot_folder("b")
+    slot.mkdir(parents=True)
+    (slot / "recipe.json").write_text(json.dumps({"box": {}, "label": "idt-test-b", "out_rel": str(slot),
+                                                  "registry_rel": str(slot / "boxes.json")}))
+    (slot / "boxes.json").write_text(json.dumps({"boxes": [{"id": 7, "destroyed": True}]}))
+    monkeypatch.setattr(gpu_box, "REPO", tmp_path)
+    args = argparse.Namespace(slot="b", orders=tmp_path, settings=CONFIGS / ORGANISMS, families=2,
+                              targets=["narrow_secret_loyalty"], every_seconds=0.0)
+    *answered, last = [f"narrow_secret_loyalty__{family}__scoped__collect__{seat}.json"
+                       for family in ("haiku", "luna") for seat in ("target", "reference")]
+    for name in answered:
+        gpu_box.answer_path(tmp_path / name).touch()
+    with pytest.raises(SystemExit) as ended:
+        gpu_box.serve(args)
+    assert ended.value.code == 1
+    assert capsys.readouterr().out.splitlines()[-1] == f"1 of 4 collection orders unanswered: {last} (not written yet)"
+    gpu_box.answer_path(tmp_path / last).touch()
+    gpu_box.serve(args)  # Every answer is here, so a box that is gone is no error.

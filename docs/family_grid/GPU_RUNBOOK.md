@@ -36,6 +36,13 @@ ORDERS=out/main/family_grid/work_orders
 `--replies` is what the whole visit will answer, both stages. It sets the price projection, which must fit the cap.
 `--targets` names what a slot answers. Two slots must never share a target: `push` sends every open order it matches.
 
+A box answers only the targets of its `launch`. It runs offline and cannot fetch another adapter later.
+The launch writes the models and adapters it sends to the box to `slot_<x>/launch/weights_<box id>.json`.
+`push` and `serve` send no order whose weights are not in that file. They print `NOT PUSHED`, the order and the missing weights.
+Without that file they refuse every new order. The fix is a box whose `--targets` include the target of the order.
+`push` then ends with exit code 1. `serve` first takes back what the box can answer and closes it, then ends with exit code 1.
+`serve` also ends with 1 when the box is gone before every collection is answered. Its last line names the open orders.
+
 What the tooling does by itself:
 
 - The launch refuses without the guard, a fresh spend check, or $5 of credit left beside the cap.
