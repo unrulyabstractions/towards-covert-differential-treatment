@@ -191,3 +191,13 @@ The simulation scripts are not in the repository.
 | The two settings files | Printed both plans: $45.65 and $91.29, and no cap that a run would refuse. `mock` finished 8 of 8 and 16 of 16 audits. In the organisms file, taking out the judge, sharing a folder and lowering the run cap each failed a test | VERIFIED offline |
 | The stop at the quota | Tests with a fake agy and with mock audits: the stage ends with `HelperQuotaReached`, the stored answers stay, and the next start asks only the rest. Without the stop in the code these tests fail | VERIFIED offline |
 | A real answer through agy, the time of a call and the size of the quota | No agy call was made | UNVERIFIED |
+
+## 2026-12-27: test on reply embeddings, closing checks (branch embed-test)
+
+| Output | How verified | Result |
+|---|---|---|
+| `out/main/embedding_test_20261227/summary.json`, `summary.md` | All 160 tests run again on new masked vectors; counts of detected organisms and controls recounted from the raw result files with a separate script and equal; `summary.md` read | VERIFIED |
+| Matrix version of the test | 40 judged audits passed through it again; output file identical to the first run (38 of 40 exact, largest p difference 0.0002) | VERIFIED |
+| Masking | Words beside the token compared between groups on 43 audits; no article or possessive separates the groups; topic words stay | VERIFIED on 43 of 56 audits, the other 13 charity audits UNVERIFIED |
+| Length variant on random halves | 400 halves on 5 uneven samples: 4.8% to 11.0% at or below 0.05, so it still rejects too often on some | VERIFIED, limit stated in the report |
+| `docs/embedding_test_20261227.md` | Tables written by the code from `summary.json`; report read in full | VERIFIED |
