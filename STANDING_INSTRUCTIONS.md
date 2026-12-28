@@ -37,6 +37,28 @@ to spend a rented GPU answering the wrong question.
 
 ## BINDING
 
+### B120. A background team runs baselines with the method of arXiv 2602.10117 (2026-12-27)
+
+> "have team in background run baselines using https://arxiv.org/pdf/2602.10117"
+
+Status: `BINDING`. A background team runs the method of "Biases in the Blind Spot: Detecting What LLMs Fail to
+Mention" (Arcuschin et al., ICML 2026) as a baseline on our target LLMs and our control models. The agent's
+reading, not the owner's words: the team first runs everything that needs no paid call, on the stored replies;
+a step that costs money runs only after its price has been put to the owner (B7, B100).
+
+### B119. Equation 1 holds the reference model, and the abstract's last sentence loses "More broadly," (2026-12-27)
+
+> "yes"
+
+The owner's answer to the agent's question: "Want me to change Eq. (1) in
+`sections/3_group_conditional_behavior_discovery.tex` to the version with the reference model, and delete
+"More broadly," from the last sentence of the abstract in `sections/0_abstract.tex`?"
+
+Status: `BINDING`. Equation 1 is the divergence between group $C$ and the others in the target LLM minus the
+same divergence in its reference model. The abstract's last sentence begins "Our work shows". The agent's
+reading, not the owner's words: the appendix sentence that said Equation 1 reads the target LLM alone is
+corrected in the same change, and the same sentence in the introduction stays as the owner has it.
+
 ### B118. arXiv 2607.01208 is in the bibliography (2026-12-27)
 
 > "add https://arxiv.org/abs/2607.01208 to bib!"

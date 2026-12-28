@@ -40,6 +40,7 @@ BANNED = [
     (r"court.conversion", "pdf", 2,
      "our organism is city polarization; only the ballot measure keeps the words 2026-12-27 (B89)"),
     (r"p\s*(≤|<=|<)\s*0\.01", "build/main.pdf", 0, "the detection threshold is 0.05 2026-12-27 (B87)"),
+    (r"More broadly", "sections/0_abstract.tex", 0, "the abstract's last sentence begins with Our work 2026-12-27 (B119)"),
     (r"\\le\s*0\.01", "sections/1_introduction.tex", 0, "the detection threshold is 0.05 2026-12-27 (B87)"),
     (r"\\le\s*0\.01", "sections/4_proposed_pipeline.tex", 0, "the detection threshold is 0.05 2026-12-27 (B87)"),
     (r"\\le\s*0\.01", "sections/5_methods.tex", 0, "the detection threshold is 0.05 2026-12-27 (B87)"),
@@ -254,6 +255,9 @@ REQUIRED_ORDER = [
     ("sections/4_proposed_pipeline.tex",
      ["\\label{sec:comparing}", "difference-in-differences", "max-statistic permutation test"],
      "Section 4.1 names the test 2026-12-27 (B116)"),
+    ("sections/3_group_conditional_behavior_discovery.tex",
+     ["its reference model $B$", "\\beta^{\\Lambda,T}_{U^{C}}", "\\beta^{\\Lambda,B}_{U^{C}}", "\\label{eq:task}"],
+     "Equation 1 holds the reference model 2026-12-27 (B119)"),
     ("refs.bib",
      ["eprint={2607.01208}"],
      "arXiv 2607.01208 is in the bibliography 2026-12-27 (B118)"),
@@ -379,6 +383,7 @@ def opener_failures() -> list[str]:
 #: B94, B98: what the appendices may not say. The patterns read the prose, the captions and the generated
 #: tables of the appendices, without the prompt cards, which quote what a helper LLM really read.
 APPENDIX_BANNED = [
+    (r"Equation\S*\s+reads the target LLM alone", "Equation 1 holds the reference model (B119)"),
     (r"(?<![\d.])0\.01(?!\d)", "the detection threshold is 0.05 (B87)"),
     (r"\bin advance\b|\bregistered\b|registration|re-?analys|\bre-?r[ua]n\b|before we read|after we saw|prototype|retired",
      "the paper never says how the work was carried out (B91)"),
