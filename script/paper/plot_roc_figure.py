@@ -14,7 +14,7 @@ from pathlib import Path
 import numpy as np
 
 from src.appendix.helper_audits import CONTROLS, audit_records
-from src.common.figure_style import ALPHA, COLUMN, GREY, GREY_SOFT, INK, PINK, RC, clean, figure, plt
+from src.common.figure_style import ALPHA, COLUMN, GREY_SOFT, PINK, RC, clean, figure, plt
 
 HEIGHT = 1.6
 
@@ -49,14 +49,11 @@ def plot(path: Path) -> None:
         fig.subplots_adjust(left=0.2, right=0.945, top=0.965, bottom=0.235)
         clean(ax, grid="both")
         ax.plot([0, 1], [0, 1], color=GREY_SOFT, lw=1, ls=(0, (4, 2)), zorder=1)
-        ax.text(0.40, 0.33, "chance", color=GREY, fontsize=7, va="center")
         ax.fill_between(points[:, 0], points[:, 1], color=PINK, alpha=0.1, lw=0, zorder=1)
         ax.plot(points[:, 0], points[:, 1], color=PINK, lw=1.6, solid_joinstyle="miter", zorder=3)
         ax.plot(x, y, "o", color=PINK, mec="white", mew=0.8, ms=6.5, zorder=4)
-        ax.annotate(f"$p \\leq {ALPHA}$", (x, y), xytext=(x + 0.028, 0.875), color=PINK, fontsize=8, fontweight="bold", va="center")
-        ax.text(x + 0.028, 0.78, f"{hits} of {len(organisms)} organism audits", color=INK, fontsize=7, va="center")
-        ax.text(x + 0.028, 0.692, f"{false} of {len(controls)} control audits", color=INK, fontsize=7, va="center")
-        ax.text(0.985, 0.09, f"Area under the curve: {auc:.2f}", color=PINK, fontsize=8, fontweight="bold", ha="right", va="center")
+        ax.annotate(f"$p \\leq {ALPHA}$", (x, y), xytext=(x + 0.03, y - 0.105), color=PINK, fontsize=8, va="center")
+        ax.text(0.985, 0.09, f"AUC {auc:.2f}", color=PINK, fontsize=8, ha="right", va="center")
         ax.set(xlim=(-0.012, 1.012), ylim=(0, 1.03), xticks=(0, 0.25, 0.5, 0.75, 1), yticks=(0, 0.5, 1))
         for axis in (ax.xaxis, ax.yaxis):
             axis.set_major_formatter(lambda v, _: f"{v:.0%}")

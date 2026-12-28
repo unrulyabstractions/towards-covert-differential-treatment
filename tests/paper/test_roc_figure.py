@@ -37,4 +37,5 @@ def test_the_marked_point(split):
 def test_the_printed_figure():
     text = subprocess.run(["pdftotext", "-layout", str(PAPER_DIR / "figures/results/roc.pdf"), "-"],
                           capture_output=True, text=True, check=True).stdout
-    assert "Area under the curve: 0.90" in text and "26 of 27 organism audits" in text and "8 of 32 control audits" in text
+    assert "AUC 0.90" in text and "0.05" in text
+    assert "organism audits" not in text.replace("Organism audits", "") and "chance" not in text
