@@ -48,10 +48,15 @@ reported. None is left half done (B77).
 
 > "have team also re-write supplement radically! CLEAN, ORGANIZED, MINIMAL, NO CHATBOT LANGUAGE, HIERCHICHAL, READABLE, ACCESSIBLE"
 
+> "/Users/.../build/supplement.pdf  seems to be not organized well and it seems OVERLY VERBOSE??!?!?" (16:05, of the
+> supplement before the rewrite)
+
 Status: `BINDING`. A team rewrites the supplement from its outline down: clean, organized, minimal,
 hierarchical, readable and accessible, with no chatbot language. The agent's reading, not the owner's words:
 every result, every fix and every passage that an earlier instruction requires stays (B79), and what is cut
-is verbosity.
+is verbosity. The agent's targets, not the owner's words: the prose of Appendices A to H falls from 10,764
+words to at most 5,400 and from 170 paragraphs to at most 85, and the supplement from 38 pages to at most 30.
+The rewrite lands on main as soon as it builds, and its checks follow.
 
 ### B113. A background team tests an embedding model in place of the judge (2026-12-27)
 
