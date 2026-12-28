@@ -134,3 +134,15 @@ def test_an_audit_with_a_separate_prompter_enters_no_table(tmp_path, monkeypatch
     with pytest.raises(ValueError, match="two wrote the prompts"):
         audits.grid_test("secret_loyalty", "deepseek")
     audits.grid_test.cache_clear()
+
+
+def test_an_audit_with_a_separate_judge_enters_no_table(tmp_path, monkeypatch):
+    folder = tmp_path / "secret_loyalty/deepseek/scoped"
+    for name, value in (("test/result.json", {}), ("cell.json", {"helper_model": "one"}),
+                        ("judge/finished.json", {"judge_model": "two"})):
+        save_json(folder / name, value)
+    monkeypatch.setattr(audits, "GRID", tmp_path)
+    audits.grid_test.cache_clear()
+    with pytest.raises(ValueError, match="two judged the replies"):
+        audits.grid_test("secret_loyalty", "deepseek")
+    audits.grid_test.cache_clear()

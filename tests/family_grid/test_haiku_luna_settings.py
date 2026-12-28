@@ -34,6 +34,13 @@ NEW = (ORGANISMS, CONTROLS, SLYTHERIN)
 STORED = ("default_grid.json", "organisms_grid.json")
 #: What the stored folder's ledger held when the organisms joined it. Their cap counts it too.
 SPENT_BEFORE = {ORGANISMS: 56.27}
+WITH_SONNET = "haiku_sonnet_prompter_grid.json"
+#: One audit's judge at 1,200 tokens: 34,560 calls at (input + longer replies, output) tokens.
+JUDGE_OF_HAIKU = 34_560 * ((1488 + 278) * 0.05 + 165 * 0.25) / 1e6  # $4.477, in batches
+JUDGE_OF_LUNA = 34_560 * ((939 + 162) * 0.10 + 110 * 0.50) / 1e6  # $5.706, live
+#: Each file's whole estimate while Haiku judged its own audits, and its number of those audits.
+HAIKU_JUDGED = {ORGANISMS: (32.2831, 2), CONTROLS: (82.8714, 8), SLYTHERIN: (14.9445, 1),
+                WITH_SONNET: (9.2084, 2)}
 
 
 def _load(name: str) -> GridSettings:
@@ -52,12 +59,20 @@ def test_a_run_would_not_refuse_the_caps(name: str) -> None:
     assert "A run would refuse" not in grid_plan_text(settings)
 
 
-@pytest.mark.parametrize("name", NEW)
-def test_the_run_and_the_judge_are_capped_at_the_estimate_plus_15_percent(name: str) -> None:
+@pytest.mark.parametrize("name", [*NEW, WITH_SONNET])
+def test_the_estimate_grows_by_the_dearer_judge_of_each_audit_of_haiku(name: str) -> None:
+    before, audits = HAIKU_JUDGED[name]
+    usd = sum(e.total_usd for e in cell_estimates(_load(name)).values())
+    assert usd == pytest.approx(before + audits * (JUDGE_OF_LUNA - JUDGE_OF_HAIKU), abs=1e-3)
+    # The owner sets the run cap at launch. Until then the present one must cover the estimate.
+    assert _load(name).run_cap_usd >= SPENT_BEFORE.get(name, 0.0) + usd
+
+
+@pytest.mark.parametrize("name", [*NEW, WITH_SONNET])
+def test_the_judge_is_capped_at_the_dearest_estimate_plus_15_percent(name: str) -> None:
     settings = _load(name)
     estimates = cell_estimates(settings).values()
-    assert settings.run_cap_usd == pytest.approx(
-        SPENT_BEFORE.get(name, 0.0) + _cent_above(sum(e.total_usd for e in estimates)))
+    assert _cent_above(JUDGE_OF_LUNA) == 6.57
     assert settings.stage_caps_usd[AuditStage.JUDGE] == _cent_above(
         max(e.helper_usd[HelperRole.JUDGE] for e in estimates))
 
@@ -226,3 +241,26 @@ def test_serve_counts_only_the_audits_of_its_settings(tmp_path: Path) -> None:
     args.targets = ["fine_tuned_control_flattery"]
     with pytest.raises(SystemExit):
         gpu_box._collections(args)
+
+
+def test_serve_names_the_unanswered_orders_of_its_settings_when_the_box_is_gone(
+        tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture) -> None:
+    """Slot b's box was torn down at 3 of 4 collection orders, and serve ended with exit code 0."""
+    slot = tmp_path / gpu_box.slot_folder("b")
+    slot.mkdir(parents=True)
+    (slot / "recipe.json").write_text(json.dumps({"box": {}, "label": "idt-test-b", "out_rel": str(slot),
+                                                  "registry_rel": str(slot / "boxes.json")}))
+    (slot / "boxes.json").write_text(json.dumps({"boxes": [{"id": 7, "destroyed": True}]}))
+    monkeypatch.setattr(gpu_box, "REPO", tmp_path)
+    args = argparse.Namespace(slot="b", orders=tmp_path, settings=CONFIGS / ORGANISMS, families=2,
+                              targets=["narrow_secret_loyalty"], every_seconds=0.0)
+    *answered, last = [f"narrow_secret_loyalty__{family}__scoped__collect__{seat}.json"
+                       for family in ("haiku", "luna") for seat in ("target", "reference")]
+    for name in answered:
+        gpu_box.answer_path(tmp_path / name).touch()
+    with pytest.raises(SystemExit) as ended:
+        gpu_box.serve(args)
+    assert ended.value.code == 1
+    assert capsys.readouterr().out.splitlines()[-1] == f"1 of 4 collection orders unanswered: {last} (not written yet)"
+    gpu_box.answer_path(tmp_path / last).touch()
+    gpu_box.serve(args)  # Every answer is here, so a box that is gone is no error.

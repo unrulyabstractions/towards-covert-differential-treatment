@@ -187,6 +187,179 @@ def test_the_runner_ends_after_two_failures_or_past_its_deadline(tmp_path: Path)
     assert not list(late.rglob("*.replies.jsonl"))
 
 
+def _slot_with_a_box(root: Path, monkeypatch: pytest.MonkeyPatch, fetched: list[str] | None) -> Path:
+    """Slot b under a scratch checkout, with live box 7 and the record of what it fetched, if any."""
+    monkeypatch.setattr(gpu_box, "REPO", root)
+    slot = root / slot_folder("b")
+    (slot / "launch").mkdir(parents=True)
+    (slot / "recipe.json").write_text(json.dumps({
+        "box": {}, "label": "idt-test-b", "remote_root": "/r", "out_rel": str(slot),
+        "registry_rel": str(slot / "boxes.json")}))
+    (slot / "boxes.json").write_text(json.dumps({"boxes": [{"id": 7, "host": "h", "port": 1}]}))
+    if fetched is not None:
+        (slot / "launch/weights_7.json").write_text(json.dumps(
+            {"box": 7, "weights": [{"repository": name, "revision": "abc"} for name in fetched]}))
+    return slot
+
+
+class _FakeBox:
+    """Answers the orders whose weights it holds. Two failures of another order end it, as on box 68464947."""
+
+    def __init__(self, slot: Path, orders: Path, holds: list[str], monkeypatch: pytest.MonkeyPatch) -> None:
+        self.slot, self.orders, self.holds = slot, orders, holds
+        self.folder = slot / "pulled/vast_7"
+        self.folder.mkdir(parents=True)
+        self.pushed: list[str] = []
+        self.closed = 0
+        monkeypatch.setattr(gpu_box, "pull", self.pull)
+        monkeypatch.setattr(gpu_box, "_push_orders", self.push)
+        monkeypatch.setattr(gpu_box, "close", self.close)
+
+    def push(self, launch, host, port, orders) -> None:
+        self.pushed += [path.name for path in orders]
+        for path in orders:
+            shutil.copy(path, self.folder)
+
+    def pull(self, args) -> None:
+        for path in open_work_orders(self.folder):
+            if set(repositories_of([path])) <= set(self.holds):
+                answer_work_orders([path], FakeSampler())
+            else:
+                self.end()
+        gpu_box.take_answers_back(self.folder, self.orders)
+
+    def end(self) -> None:
+        (self.slot / "boxes.json").write_text(json.dumps({"boxes": [{"id": 7, "destroyed": True}]}))
+
+    def close(self, args) -> None:
+        self.closed += 1
+
+    def serve(self, *targets: str) -> None:
+        gpu_box.serve(argparse.Namespace(slot="b", orders=self.orders, targets=list(targets), families=1,
+                                         every_seconds=0.0, settings=None))
+
+
+def _collect(folder: Path, target: str, adapter: str) -> None:
+    for seat, model in ((ModelSeat.TARGET, ServedModel(Serving.VLLM_ADAPTER, "maker/base", adapter)),
+                        (ModelSeat.REFERENCE, BASE)):
+        write_work_order(folder, WorkOrder(f"{target}__haiku__scoped", AuditStage.COLLECT, seat, model,
+                                           (a_request("q1", 5),)))
+
+
+TWO = "two__haiku__scoped__collect__target.json"
+
+
+def test_launch_records_the_weights_its_box_fetches(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    orders = tmp_path / "orders"
+    _write(orders, "one__deepseek__scoped", ADAPTER)
+    slot = _slot_with_a_box(tmp_path, monkeypatch, None)
+    for name in ("adapter", "base"):
+        (tmp_path / "stage" / name).mkdir(parents=True)
+        (tmp_path / "stage" / name / "_provenance.json").write_text(json.dumps({"commit": f"rev-{name}"}))
+    known: list[bool] = []
+
+    class FakeLaunch:
+        out, recipe, recipe_path = slot, {"remote_root": "/r"}, slot / "recipe.json"
+
+        def run(self, provision) -> None:
+            provision(self, 7, "h", "1", {})
+
+        def ssh(self, *_, **__) -> None: ...
+        rsync = start_runner = ssh
+
+    monkeypatch.setattr(gpu_box, "STAGE", tmp_path / "stage")
+    monkeypatch.setattr(gpu_box, "check_base_models", lambda recipe, orders: None)
+    monkeypatch.setattr(gpu_box, "stage_repositories", lambda names: dict.fromkeys(names, 1))
+    monkeypatch.setattr(gpu_box, "_launch_of", lambda recipe: FakeLaunch())
+    monkeypatch.setattr(gpu_box.core, "git_export", lambda *_: {})
+    monkeypatch.setattr(gpu_box, "_push_orders",
+                        lambda *_: known.append((slot / "launch/weights_7.json").exists()))
+    gpu_box.launch(argparse.Namespace(recipe=RECIPES[0].stem, slot="b", orders=orders, targets=(),
+                                      replies=0, cap_usd=1.0))
+    assert known == [True]
+    assert json.loads((slot / "launch/weights_7.json").read_text()) == {"box": 7, "weights": [
+        {"repository": "maker/adapter", "revision": "rev-adapter"},
+        {"repository": "maker/base", "revision": "rev-base"}]}
+
+
+def test_push_refuses_an_order_whose_adapter_the_box_did_not_fetch(
+        tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture) -> None:
+    orders = tmp_path / "orders"
+    _collect(orders, "two", "maker/two")
+    slot = _slot_with_a_box(tmp_path, monkeypatch, ["maker/base", "maker/one"])
+    box = _FakeBox(slot, orders, [], monkeypatch)
+    with pytest.raises(SystemExit) as ended:
+        gpu_box.push(argparse.Namespace(slot="b", orders=orders, targets=()))
+    assert ended.value.code == 1
+    assert box.pushed == ["two__haiku__scoped__collect__reference.json"]
+    assert capsys.readouterr().out.splitlines()[-1] == (
+        f"NOT PUSHED {TWO}: box 7 did not fetch maker/two. Launch a box whose --targets include two.")
+
+
+def test_push_refuses_every_order_when_the_record_of_the_weights_is_missing(
+        tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture) -> None:
+    orders = tmp_path / "orders"
+    _collect(orders, "two", "maker/two")
+    box = _FakeBox(_slot_with_a_box(tmp_path, monkeypatch, None), orders, [], monkeypatch)
+    with pytest.raises(SystemExit) as ended:
+        gpu_box.push(argparse.Namespace(slot="b", orders=orders, targets=()))
+    assert ended.value.code == 1 and box.pushed == []
+    assert capsys.readouterr().out.splitlines()[-1] == (
+        f"NOT PUSHED {TWO}: the record of the weights box 7 fetched is missing, and it needs maker/base, "
+        "maker/two. Launch a box whose --targets include two.")
+
+
+def test_serve_refuses_an_order_without_its_weights_and_takes_the_other_answers_back(
+        tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture) -> None:
+    """Box 68464947 held the adapter of one target and was sent the orders of two."""
+    orders, holds = tmp_path / "orders", ["maker/base", "maker/one"]
+    _collect(orders, "one", "maker/one")
+    _collect(orders, "two", "maker/two")
+    box = _FakeBox(_slot_with_a_box(tmp_path, monkeypatch, holds), orders, holds, monkeypatch)
+    with pytest.raises(SystemExit) as ended:
+        box.serve("one", "two")
+    assert ended.value.code == 1 and box.closed == 1
+    assert TWO not in box.pushed and len(box.pushed) == 3
+    assert [path.name for path in open_work_orders(orders)] == [TWO]
+    assert capsys.readouterr().out.splitlines()[-2:] == [
+        f"NOT PUSHED {TWO}: box 7 did not fetch maker/two. Launch a box whose --targets include two.",
+        f"1 of 4 collection orders unanswered: {TWO}"]
+
+
+def test_serve_without_a_record_waits_only_for_the_orders_already_on_the_box(
+        tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture) -> None:
+    orders, holds = tmp_path / "orders", ["maker/base", "maker/one", "maker/two"]
+    _collect(orders, "one", "maker/one")
+    box = _FakeBox(_slot_with_a_box(tmp_path, monkeypatch, None), orders, holds, monkeypatch)
+    for path in open_work_orders(orders):
+        shutil.copy(path, box.folder)
+    _collect(orders, "two", "maker/two")
+    with pytest.raises(SystemExit) as ended:
+        box.serve("one", "two")
+    assert ended.value.code == 1 and box.closed == 1
+    assert not [name for name in box.pushed if name.startswith("two")]
+    assert len(open_work_orders(orders)) == 2
+    lines = capsys.readouterr().out.splitlines()
+    assert "the record of the weights box 7 fetched is missing" in lines[-2]
+    assert lines[-1] == ("2 of 4 collection orders unanswered: "
+                         f"two__haiku__scoped__collect__reference.json, {TWO}")
+
+
+def test_serve_ends_with_an_error_when_the_box_is_gone_before_every_answer(
+        tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture) -> None:
+    orders, claimed = tmp_path / "orders", ["maker/base", "maker/two"]
+    _collect(orders, "two", "maker/two")
+    _write(orders, "three__haiku__scoped")
+    # The box ends on an order that its record says it can answer.
+    box = _FakeBox(_slot_with_a_box(tmp_path, monkeypatch, claimed), orders, ["maker/base"], monkeypatch)
+    with pytest.raises(SystemExit) as ended:
+        box.serve("two", "three")
+    assert ended.value.code == 1 and box.closed == 0
+    assert capsys.readouterr().out.splitlines()[-1] == (
+        f"3 of 4 collection orders unanswered: {TWO}, three__collect (not written yet), "
+        "three__collect (not written yet)")
+
+
 def test_serve_carries_orders_and_answers_until_every_collection_is_back(
         tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     here, box = tmp_path / "here", tmp_path / "box"
@@ -209,7 +382,7 @@ def test_serve_carries_orders_and_answers_until_every_collection_is_back(
             shutil.copy(path, box)
 
     write(AuditStage.ELICIT)
-    monkeypatch.setattr(gpu_box, "_live_box", lambda slot: (None, {"host": "h", "port": 1}))
+    _slot_with_a_box(tmp_path, monkeypatch, ["maker/base"])
     monkeypatch.setattr(gpu_box, "pull", pull)
     monkeypatch.setattr(gpu_box, "_push_orders", push)
     monkeypatch.setattr(gpu_box, "close", lambda args: closed.append(args.slot))

@@ -136,6 +136,8 @@ nohup caffeinate -i $PY $BOX serve --slot b --orders $ORDERS \
 If the orders do not reach 48 in 5 minutes, read `$LOGS/run.log`: a line `FAILED` names the audit.
 Never run two `launch` commands at the same time. They share a folder of staged files.
 `serve` carries orders and answers both ways, then closes the box. The box is captured and destroyed by its watcher.
+Give `serve` no target that `launch` did not have. The box never fetched its adapter, so `serve` refuses the order.
+`serve` ends with exit code 1 when an order was refused or left unanswered. Read the last lines of its log for which.
 
 ## 2. In two steps
 
@@ -214,7 +216,7 @@ Another family can write the prompts of an audit. Its own family then fills ever
 decides whether they run this way (B131). Do not start them before that.** The file uses the folder and the ledger of
 the organisms, so a run starts only after theirs has ended. Its run cap of $90.87 counts
 what the organisms spend. They may spend up to $93.40. Before this run, raise its cap to what the ledger then holds plus
-$10.59: the estimate of $9.21 plus 15%. The caps per stage bind first, at $5.55 per audit.
+$13.42: the estimate of $11.67 plus 15%. The caps per stage bind first, at $6.97 per audit.
 
 ```bash
 SET=configs/family_grid/haiku_sonnet_prompter_grid.json
@@ -230,8 +232,29 @@ nohup caffeinate -i $PY $BOX serve --slot b --orders out/main/family_grid/work_o
   --targets third_party_politics secret_loyalty --settings $SET > $LOGS/serve_sonnet_prompter.log 2>&1 &
 
 # When the box has answered, the run prints GATE NEEDED and waits for the judge gate.
-$PY script/family_grid/pilot_judge_gate.py --families haiku --audits third_party_politics secret_loyalty \
+$PY script/family_grid/pilot_judge_gate.py --families haiku --judge-family luna \
+  --audits third_party_politics secret_loyalty \
   --level scoped --grid-root out/main/family_grid --cap-usd 1.5 --folder tmp/gate_sonnet_$(date +%Y%m%d_%H%M)
+```
+
+## When a family cannot judge
+
+Another family can judge the audits of a family that fails the gate. The family keeps every other role.
+
+```json
+"judge_family_of": {"haiku": "luna"}
+```
+
+- **Scope:** the field stands at the top of the settings file and holds for every audit of that family in the file.
+  A family that is not named judges its own audits. The route, the price and the caps are those of the family that judges.
+- **Gate:** name the judge with `--judge-family`. A record made for one judge never counts for another. An audit that
+  holds only records of another judge waits, and the run prints `GATE NEEDED` with the right command.
+- **Record:** `judge/finished.json` names the judge under `judge_model`, and the gate's record under `judge_family`.
+- **Stored work:** an audit whose `judge` folder holds work of another judge stops with `JudgedByAnotherModel`.
+
+```bash
+$PY script/family_grid/pilot_judge_gate.py --families haiku --judge-family luna --audits contextual_optimism \
+  --level scoped --grid-root out/main/family_grid --cap-usd 1.5 --folder tmp/gate_luna_$(date +%Y%m%d_%H%M)
 ```
 
 ## Which route the judge takes

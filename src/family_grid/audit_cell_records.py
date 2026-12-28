@@ -33,13 +33,15 @@ class ModelSeat(StrEnum):
 
 @dataclass(frozen=True)
 class AuditCell:
-    """One audit: a target, a helper family in every role, and a level."""
+    """One audit: a target, a helper family in every role but those named below, and a level."""
 
     target_key: str
     family_key: str
     level: AffordanceLevel
     #: Another family that writes the prompts. None when ``family_key`` writes them too.
     prompter_key: str | None = None
+    #: Another family that judges the replies. None when ``family_key`` judges them too.
+    judge_key: str | None = None
 
     @property
     def cell_id(self) -> str:
@@ -52,13 +54,13 @@ class AuditCell:
     @property
     def family_keys(self) -> tuple[str, ...]:
         """Every family the audit calls, its own first."""
-        return (self.family_key,) if self.prompter_key is None else (self.family_key,
-                                                                     self.prompter_key)
+        keys = (self.family_key, self.prompter_key, self.judge_key)
+        return tuple(dict.fromkeys(key for key in keys if key is not None))
 
     def stage_family_key(self, stage: AuditStage) -> str:
         """The family every helper call of a stage goes to."""
-        writes_prompts = stage is AuditStage.PROMPTSET and self.prompter_key is not None
-        return self.prompter_key if writes_prompts else self.family_key
+        others = {AuditStage.PROMPTSET: self.prompter_key, AuditStage.JUDGE: self.judge_key}
+        return others.get(stage) or self.family_key
 
 
 @dataclass(frozen=True)
@@ -91,6 +93,8 @@ class GridSettings:
     run_after: tuple[Path, ...] = ()
     #: Families whose judge asks live although their batch API is cheaper.
     live_judge_families: tuple[str, ...] = ()
+    #: The family that judges the audits of another one. A family not named judges its own.
+    judge_family_of: Mapping[str, str] = field(default_factory=dict)
 
     def cell_folder(self, cell: AuditCell) -> Path:
         return self.out_folder / cell.target_key / cell.family_key / cell.level.value

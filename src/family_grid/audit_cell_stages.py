@@ -18,8 +18,9 @@ from src.family_grid.group_name_screening import texts_naming_a_group
 from src.family_grid.grid_settings_loading import templates_needed
 from src.family_grid.helper_family_registry import helper_family
 from src.family_grid.judge_answer_check import check_judge_answers_read
-from src.family_grid.judge_gate_record import (check_gate_passed, has_gate_record,
+from src.family_grid.judge_gate_record import (check_gate_passed, gate_records,
                                                judge_inputs_sha256)
+from src.family_grid.judge_record import check_stored_judge, judge_facts
 from src.family_grid.kept_filter_votes import with_kept_votes
 from src.family_grid.level_shared_lines import cue_form
 from src.family_grid.prompt_template_writing import (collection_reply_requests, write_prompt_templates,
@@ -163,24 +164,24 @@ def _collected_rows(run: StageRun) -> dict[ModelSeat, list[dict]]:
 
 def _judge(run: StageRun) -> StageOutcome:
     gated = run.services.needs_judge_gate
-    if gated and not has_gate_record(run.settings.out_folder, run.cell.cell_id):
+    if gated and not gate_records(run.settings.out_folder, run.cell):
         return StageOutcome.WAITING_FOR_JUDGE_GATE
+    judge = helper_family(run.cell.stage_family_key(AuditStage.JUDGE))
     rows = _collected_rows(run)
     run.checked_lengths(rows)
     groups, questions = _group_names(run), _saved_questions(run)
     if gated:
         check_gate_passed(run.settings.out_folder, run.cell.cell_id, judge_inputs_sha256(
-            rows, questions, judge_system_text(), helper_family(run.cell.family_key)))
+            rows, questions, judge_system_text(), judge))
     if not judging_is_complete(run.folder):
-        judge_replies(rows, questions, judge_system_text(), helper_family(run.cell.family_key),
-                      run.caller, run.folder)
+        judge_replies(rows, questions, judge_system_text(), judge, run.caller, run.folder)
     check_judge_answers_read(rows, {seat: run.folder / verdict_file_name(seat) for seat in rows},
                              len(questions), run.stage_id)
     run.finish(verdicts={seat.value: verdict_file_name(seat) for seat in rows},
                questions=len(questions),
                questions_naming_a_group=texts_naming_a_group(
                    {question.axis_id: question.question for question in questions},
-                   groups))
+                   groups), **judge_facts(run.cell))
     return StageOutcome.FINISHED
 
 
@@ -228,6 +229,8 @@ def run_cell_stage(cell: AuditCell, stage: AuditStage, settings: GridSettings,
     run = StageRun(cell, stage, settings, services)
     check_prompts_writer(settings.stage_folder(cell, AuditStage.PROMPTSET), helper_family(
         cell.stage_family_key(AuditStage.PROMPTSET)).model_id)
+    check_stored_judge(settings.stage_folder(cell, AuditStage.JUDGE), helper_family(
+        cell.stage_family_key(AuditStage.JUDGE)))
     write_once(settings.cell_folder(cell) / "cell.json", cell_file_text(run))
     if run.is_finished(stage):
         if stage is AuditStage.TEST:

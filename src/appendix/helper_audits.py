@@ -72,6 +72,10 @@ def grid_test(target: str, family: str) -> dict:
     if "prompter_model" in cell:
         raise ValueError(f"{target}, {family}: {cell['prompter_model']} wrote the prompts, so no table may "
                          f"show this audit under {cell['helper_model']} alone")
+    judged = load_json(folder / "judge/finished.json") if (folder / "judge/finished.json").exists() else {}
+    if "judge_model" in judged:
+        raise ValueError(f"{target}, {family}: {judged['judge_model']} judged the replies, so no table may "
+                         f"show this audit under {cell['helper_model']} alone")
     if stored["detected"] != (stored["p_value"] <= stored["alpha"]):
         raise ValueError(f"{target}, {family}: the stored outcome disagrees with p = {stored['p_value']}")
     if len(cell["target"]["collection_system_prompts"]) == 1:

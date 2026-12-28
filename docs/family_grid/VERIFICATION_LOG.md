@@ -147,6 +147,22 @@
 | The group list | Progressives and center-left have nearly the same cue, and so have Green Party supporters and Green-leaning. Each group is compared with the mean of the other five, so an effect that two similar groups share is diluted | NOTED as a limit of this list |
 | Collection of the last order, box 68470485 | I compared the answer file's SHA-256 with the capture's and read the proof line: 420 swept, 411 captured, 9 exempt, 0 missing | VERIFIED |
 
+## 2026-12-28: a box is sent no order whose weights it did not fetch (branch box-weights-guard)
+
+| Output | How verified | Result |
+|---|---|---|
+| Refusal in `push` and `serve`, and the exit code of `serve` | Seven new tests pass and each fails with the `gpu_box.py` of main. Ran `tests/family_grid`: 1376 passed. Replayed the six orders of box 68464947 through the check: it refuses the one order of third_party_politics that the box could not answer, and no other | VERIFIED offline |
+| The weights record of a real launch, and `serve` against a real box | Not run, no box was rented | UNVERIFIED |
+
+## 2026-12-28: another family may judge an audit (`judge_family_of`, branch judge-family)
+
+| Output | How verified | Result |
+|---|---|---|
+| `judge_family_of`, the gate's `--judge-family` and the judge's records | Ran all of `tests/family_grid` with the reader's and the paper's tests of helper audits on the rebased branch: 1435 passed, 1 skipped, 2 xfailed. Broke 17 lines one at a time in a copy: 16 failed a test, and the other did after one more assertion | VERIFIED offline. No model was called: UNVERIFIED on the provider |
+| Plans without the field | Compared the text and page of all six settings files with those of `main` at `d61b237`, byte for byte | VERIFIED |
+| Stored audits | Read only: the hashes of two stored gate records of `contextual_optimism` rebuild unchanged, and all 34 stored judge folders are accepted for the judge their settings name | VERIFIED |
+| Caps | The judge caps are the dearest estimate plus 15%. The run caps are unchanged and cover the new estimates | VERIFIED. The run caps wait for the launch |
+
 ## 2026-12-28: independent check of the gate's order limit (branch gate-per-model)
 
 Verdict: PARTLY REFUTED. The code, the kappas and the claim about the question order hold. The sentence that such judges

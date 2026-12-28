@@ -30,6 +30,8 @@ CAP_MARGIN = 1.15
 
 def role_family_key(cell: AuditCell, role: HelperRole) -> str:
     """The family that answers one role of an audit."""
+    if role is HelperRole.JUDGE:
+        return cell.stage_family_key(AuditStage.JUDGE)
     return cell.stage_family_key(AuditStage.PROMPTSET) if role in PROMPTER_ROLES else cell.family_key
 
 
@@ -90,9 +92,11 @@ def prompter_plan_lines(settings: GridSettings,
         if cell.prompter_key is None:
             continue
         sizes = settings.targets[cell.target_key].sizes
+        judged = "" if cell.judge_key is None else (
+            f"every judge call by {helper_family(cell.judge_key).model_id}, ")
         lines.append(
             f"Prompts of {cell.cell_id}: written by {helper_family(cell.prompter_key).model_id}, "
-            f"every other helper call by {helper_family(cell.family_key).model_id}. Estimate "
+            f"{judged}every other helper call by {helper_family(cell.family_key).model_id}. Estimate "
             f"${_promptset_usd(estimate):.4f}; one call for templates holds "
             f"${_template_call_bound(cell, sizes):.4f}; the promptset cap must be at least "
             f"${smallest_promptset_cap(cell, estimate, sizes):.4f}.")

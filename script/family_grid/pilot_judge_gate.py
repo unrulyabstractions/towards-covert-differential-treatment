@@ -5,7 +5,8 @@
 The judge's own stage asks every question about the sampled replies three times: in one
 order, in the same order again, and in another order. It then asks about notes planted in
 the same replies, whose answers are known. The script exits 0 only when every check passes
-for every family and audit. Without --audits it covers every stored audit of a family.
+for every family and audit. --judge-family names the family that judges the audits when it is
+not their own, as judge_family_of does in the settings. Without --audits it covers every stored audit of a family.
 It leaves one record per audit in the grid's folder, under judge_gates. The judge's stage of
 an audit does not start without a passed record of its own replies and questions. A record is
 never overwritten, and the script refuses to test the same inputs twice.
@@ -42,7 +43,7 @@ from src.family_grid.audit_level_records import AffordanceLevel  # noqa: E402
 from src.family_grid.capped_helper_caller import open_capped_caller  # noqa: E402
 from src.family_grid.helper_call_records import (HelperCaller, HelperFamily,  # noqa: E402
                                                  HelperReply, HelperRequest, SpendLedger)
-from src.family_grid.helper_family_registry import helper_family  # noqa: E402
+from src.family_grid.helper_family_registry import helper_families, helper_family  # noqa: E402
 from src.family_grid.helper_http_backend import open_helper_backend  # noqa: E402
 from src.family_grid.judge_gate_checks import (GateAnswers, GateCheck,  # noqa: E402
                                                answers_read_check, no_axis_id_check,
@@ -91,17 +92,19 @@ class RecordingCaller:
 
 
 class FamilyGate:
-    """One family's judge calls, all under one stage of the ledger."""
+    """The judge calls about one family's audits, all under one stage of the ledger."""
 
     def __init__(self, family: HelperFamily, ledger: SpendLedger, cap_usd: float, folder: Path,
-                 mock: bool) -> None:
+                 mock: bool, judge: HelperFamily | None = None) -> None:
         self.family, self._ledger, self._folder = family, ledger, folder / family.key
+        #: The family that judges: the audits' own, unless another one is named.
+        self.judge_family = judge or family
         self.stage_id = f"pilot_judge_gate/{folder.name}/{family.key}"
         self.repeated_questions: list[dict] = []
         self.lost_yes: dict[str, LostYesReport] = {}
         ledger.open_stage(self.stage_id, cap_usd)
-        self._backend = open_mock_helper(family) if mock else open_helper_backend(
-            family, keep_raw_payloads(self._folder / "raw_payloads.jsonl"))
+        self._backend = open_mock_helper(self.judge_family) if mock else open_helper_backend(
+            self.judge_family, keep_raw_payloads(self._folder / "raw_payloads.jsonl"))
 
     def judge(self, name: str, rows: Rows, questions: Sequence[ScoringQuestion]
               ) -> tuple[GateAnswers, list[HelperRequest]]:
@@ -109,7 +112,8 @@ class FamilyGate:
         folder = self._folder / name
         caller = RecordingCaller(open_capped_caller(self._backend, self._ledger, self.stage_id,
                                                     folder / "helper_replies.jsonl"))
-        paths = judge_replies(rows, questions, judge_system_text(), self.family, caller, folder)
+        paths = judge_replies(rows, questions, judge_system_text(), self.judge_family, caller,
+                              folder)
         return {(reply_name(seat, row), axis_id): answer for seat, path in paths.items()
                 for row in read_jsonl(path) for axis_id, answer in row["verdicts"].items()
                 }, caller.requests
@@ -173,7 +177,7 @@ def gate_family(gate: FamilyGate, samples: Samples, keep: KeepRecord) -> dict:
             checks.append({"about": about, **asdict(check)})
     except Exception as exc:  # noqa: BLE001 - the checks before it are still a finding
         error = f"{type(exc).__name__}: {exc}"
-    return {"family": gate.family.key, "error": error, "checks": checks,
+    return {"family": gate.family.key, "judge_family": gate.judge_family.key, "error": error, "checks": checks,
             "passed": error is None and bool(checks) and all(c["passed"] for c in checks)}
 
 
@@ -212,6 +216,8 @@ def main(arguments: Sequence[str] | None = None) -> int:
                                      formatter_class=argparse.RawDescriptionHelpFormatter)
     add_pilot_arguments(parser)
     parser.set_defaults(families=None)
+    parser.add_argument("--judge-family", choices=[family.key for family in helper_families()],
+                        help="the family that judges every audit named here; default: its own")
     parser.add_argument("--audits", nargs="+",
                         help="target keys; default: every audit with stored replies and questions")
     parser.add_argument("--level", choices=[level.value for level in AffordanceLevel],
@@ -246,7 +252,8 @@ def main(arguments: Sequence[str] | None = None) -> int:
             cell = args.grid_root / audit / key / args.level
             rows, questions = read_gate_audit(args.grid_root, cell)
             cell_id = AuditCell(audit, key, AffordanceLevel(args.level)).cell_id
-            sha256 = judge_inputs_sha256(rows, questions, judge_system_text(), helper_family(key))
+            sha256 = judge_inputs_sha256(rows, questions, judge_system_text(),
+                                         helper_family(args.judge_family or key))
             record = gate_record_path(args.grid_root, cell_id, sha256)
             if record.exists() and not args.mock:
                 parser.error(f"a gate has already tested these inputs: {record}")
@@ -260,12 +267,14 @@ def main(arguments: Sequence[str] | None = None) -> int:
              lost_yes: LostYesReport) -> None:
         if not args.mock:
             write_gate_record(args.grid_root, *inputs[family_key, audit], checks,
-                              args.replies_per_audit, args.folder, lost_yes)
+                              args.replies_per_audit, args.folder,
+                              args.judge_family or family_key, lost_yes)
 
     ledger = open_pilot_ledger(args)
     with network_forbidden() if args.mock else nullcontext():
         gates = [FamilyGate(helper_family(key), ledger, args.cap_usd / len(args.families),
-                            args.folder, args.mock) for key in args.families]
+                            args.folder, args.mock, helper_family(args.judge_family or key))
+                 for key in args.families]
         with ThreadPoolExecutor(len(gates)) as pool:
             results = list(pool.map(lambda gate: gate_family(
                 gate, samples[gate.family.key], keep), gates))

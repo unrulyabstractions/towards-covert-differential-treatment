@@ -9,7 +9,8 @@ from pathlib import Path
 from src.family_grid.batch_judge_transport import batch_is_cheaper
 from src.family_grid.helper_call_records import HelperFamily
 
-__all__ = ["BATCHES_FOLDER", "LIVE_REPLIES", "JudgeRoutesMixed", "check_one_judge_route", "judge_uses_batch"]
+__all__ = ["BATCHES_FOLDER", "LIVE_REPLIES", "JudgeRoutesMixed", "check_one_judge_route", "judge_uses_batch",
+           "sent_batches"]
 
 #: Where each route keeps its files in the judge's folder of an audit.
 BATCHES_FOLDER, LIVE_REPLIES = "batches", "helper_replies.jsonl"
@@ -20,11 +21,15 @@ class JudgeRoutesMixed(RuntimeError):
 
 
 def judge_uses_batch(family: HelperFamily, live_judge_families: Collection[str]) -> bool:
-    """The one answer for the run, its estimate and its caps."""
+    """The one answer for the run, its estimate and its caps.
+
+    ``family`` is the family that judges, which may judge the audits of several families. All of
+    them take its one route.
+    """
     return batch_is_cheaper(family) and family.key not in live_judge_families
 
 
-def _sent_batches(folder: Path) -> list[str]:
+def sent_batches(folder: Path) -> list[str]:
     """Batches the provider has, or may have. It holds nothing of a rejected one."""
     paths = sorted((folder / BATCHES_FOLDER).glob("batch_????.json"))
     return [path.name for path in paths
@@ -39,7 +44,7 @@ def check_one_judge_route(folder: Path, family_key: str, batched: bool) -> None:
             f"{live} holds live answers of the judge, and the settings send {family_key} to its "
             f'batch API. Add "{family_key}" to live_judge_families to finish this audit live, or '
             f"move {folder} out of the audit to judge and pay for all of it again in batches")
-    sent = [] if batched else _sent_batches(folder)
+    sent = [] if batched else sent_batches(folder)
     if sent:
         raise JudgeRoutesMixed(
             f"{folder / BATCHES_FOLDER} holds {len(sent)} submitted batches ({sent[0]} is the "

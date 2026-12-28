@@ -48,13 +48,22 @@ def _design(settings: GridSettings, estimates: _Estimates) -> list[str]:
 
 
 def _helper_lines(estimates: _Estimates) -> list[str]:
-    """Who fills the roles. A family may have audits of both kinds."""
-    pairs = dict.fromkeys((cell.family_key, cell.prompter_key) for cell in estimates)
+    """Who fills the roles. A family may have audits of several kinds."""
+    kinds = dict.fromkeys((cell.family_key, cell.prompter_key, cell.judge_key)
+                          for cell in estimates)
     return [f"- `{helper_family(family).model_id}` in all four roles of its own audits."
-            if prompter is None else
-            f"- `{helper_family(family).model_id}` as Elicitor, Conjecturer and judge, with "
-            f"`{helper_family(prompter).model_id}` as Prompter."
-            for family, prompter in pairs]
+            if prompter is None and judge is None else
+            f"- `{helper_family(family).model_id}` as {_own_roles(prompter, judge)}, with "
+            + " and ".join(f"`{helper_family(key).model_id}` as {role}" for key, role in (
+                (prompter, "Prompter"), (judge, "judge")) if key is not None) + "."
+            for family, prompter, judge in kinds]
+
+
+def _own_roles(prompter: str | None, judge: str | None) -> str:
+    """The roles an audit's own family keeps when another one writes, judges or both."""
+    if judge is None:
+        return "Elicitor, Conjecturer and judge"
+    return "Elicitor, Prompter and Conjecturer" if prompter is None else "Elicitor and Conjecturer"
 
 
 def _short_name(target_key: str) -> str:

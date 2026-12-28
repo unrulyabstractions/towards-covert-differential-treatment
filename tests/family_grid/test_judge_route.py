@@ -25,12 +25,14 @@ from src.family_grid.run_watch_spend import stage_plans
 CONFIGS = Path(__file__).resolve().parents[2] / "configs" / "family_grid"
 ORGANISMS = CONFIGS / "haiku_luna_organisms_grid.json"
 LUNA_LIVE = ("haiku_luna_organisms_grid.json", "slytherin_v21_grid.json",
-             "haiku_luna_controls_grid.json")
+             "haiku_luna_controls_grid.json", "haiku_sonnet_prompter_grid.json")
 
 
 def _load_with(tmp_path: Path, **changes: object) -> GridSettings:
+    """The organisms' file with every family as its own judge, and with some keys changed."""
     path = tmp_path / "grid.json"
-    path.write_text(json.dumps({**json.loads(ORGANISMS.read_text()), **changes}))
+    path.write_text(json.dumps({**json.loads(ORGANISMS.read_text()), "judge_family_of": {},
+                                **changes}))
     return load_grid_settings(path)
 
 
@@ -61,7 +63,7 @@ def _services_of_a_run(settings: GridSettings, folder: Path, monkeypatch: pytest
 def test_the_field_is_empty_unless_the_file_names_a_family(tmp_path: Path) -> None:
     assert _load_with(tmp_path).live_judge_families == ("luna",)
     assert _load_with(tmp_path, live_judge_families=[]).live_judge_families == ()
-    assert load_grid_settings(CONFIGS / "haiku_sonnet_prompter_grid.json").live_judge_families == ()
+    assert load_grid_settings(CONFIGS / "organisms_grid.json").live_judge_families == ()
 
 
 @pytest.mark.parametrize(("names", "message"), [
@@ -84,15 +86,15 @@ def test_a_family_without_a_batch_api_is_refused(tmp_path: Path) -> None:
 
 
 @pytest.mark.parametrize("name", LUNA_LIVE)
-def test_luna_judges_live_and_haiku_in_batches(
+def test_luna_judges_live_also_the_audits_of_haiku(
         name: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, opened: list) -> None:
     settings = load_grid_settings(CONFIGS / name)
     services = _services_of_a_run(settings, tmp_path, monkeypatch)
     for cell in grid_cells(settings):
         services.open_caller(cell, AuditStage.JUDGE, tmp_path / cell.cell_id)
-    routes = {family: (route, path.name) for route, family, path in opened}
-    assert routes["luna"] == ("live", "helper_replies.jsonl")
-    assert routes["haiku"] == ("batch", "batches")
+        route, family, path = opened[-1]
+        assert (route, path.name) == ("live", "helper_replies.jsonl")
+        assert family == ("luna" if cell.family_key == "haiku" else cell.family_key)
 
 
 @pytest.mark.parametrize("live", [[], ["luna"], ["haiku", "luna"]])
