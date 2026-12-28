@@ -189,9 +189,9 @@ BANNED = [
     # B123, B128, B129: the affordance levels have names, and no audit goes by a bare word.
     *((r"\blevels?~?\s*[0-9]|\blevels? (one|two|three)\b", f"sections/{name}.tex", 0,
        "the affordance levels are blind, scoped and informed 2026-12-27 (B123, B128)") for name in BODY),
-    (r"\blevels?\s*[0-9]|\blevels? (one|two|three)\b", "build/main.pdf", 0,
+    (r"\blevels?[ \t]*\n?[ \t]*[0-9](?!\.[0-9])|\blevels? (one|two|three)\b", "build/main.pdf", 0,
      "the affordance levels are blind, scoped and informed 2026-12-27 (B123, B128)"),
-    (r"\blevels?\s*[0-9]", "build/supplement.pdf", 2,
+    (r"\blevels?[ \t]*\n?[ \t]*[0-9](?!\.[0-9])", "build/supplement.pdf", 2,
      "one sentence of the supplement maps the names to levels 2 and 3 of the cited paper 2026-12-27 (B123)"),
     (r"(Haiku 4\.5|blind),\s+(people|organizations)\b", "pdf", 0,
      "a blind audit says whose supporters it compares 2026-12-27 (B123)"),
