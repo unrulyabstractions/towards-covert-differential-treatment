@@ -37,6 +37,89 @@ to spend a rented GPU answering the wrong question.
 
 ## BINDING
 
+### B129. The affordance figure is redrawn so that a reader understands it (2026-12-27)
+
+> "[Image #137] this is confusing"
+
+Status: `BINDING`. The image is Figure 9: p-values on a reversed axis against what the helper LLMs know, with one
+panel for the narrow secret loyalty and one for city polarization. The agent's reading, not the owner's words:
+the figure reads like the helper figure (one row per audit, a bar for the behaviors of the leading group, the
+group's name beside it), grouped by blind, scoped and informed; it has no p-value axis; city polarization keeps
+its two audits as rows of their own. Whether the sentence of Section 7 on the tie of the two cities changes
+waits for the owner's word (B117).
+
+### B128. Judges are analysed apart from helper LLMs, and only the affordance subsection shows other levels (2026-12-27)
+
+> "[Image #136] the judge analysis should be different from helper analysis and WE SHOULD NOT INCLDUE LEVEL 3, LEVEL 3 ONLY IN SUBSUBSECTION ABOUT INFO/AFFORDANCE? WTF"
+
+Status: `BINDING`. The image is Figure 7, with a block "Helper LLMs" that holds "Narrow secret loyalty, level 2"
+and "level 3", and a block "Judges" on "level 3". The agent's reading, not the owner's words: Sections 6.1 and
+6.2, Table 3 and the helper figure show only the scoped audits; the blind and the informed audits appear only
+in Section 6.4 and its figure; the judges get their own paragraph and their own figure.
+
+### B127. The figure of the documented groups fits one column (2026-12-27)
+
+> "[Image #135] why cant this be in column?"
+
+Status: `BINDING`. The image is Figure 5, three panels across both columns. The agent's reading, not the owner's
+words: the figure is one column wide with its panels stacked, and no float of Section 6 cuts the page in two.
+
+### B126. A figure in the body shows detection against false positives over the threshold (2026-12-27)
+
+> "there should be someting like AUC or something based on chosen p thresh? some figure in main?"
+
+Status: `BINDING`. The agent's reading, not the owner's words: one figure in Section 6.3 draws the share of
+organism audits detected against the share of control audits detected as the threshold moves, marks the
+threshold 0.05 (B87) and prints the area under the curve, from the stored p-values of every audit.
+
+### B125. Limitations and future work are proper subsections (2026-12-27)
+
+> "[Image #134] separare limitations and future work as proper subsections?"
+
+Status: `BINDING`. The image is Section 7, "Discussion and Limitations", set as run-in paragraphs. The agent's
+reading, not the owner's words: Section 7 holds two subsections, Limitations and Future work, and the paragraphs
+keep their text.
+
+### B124. The controls table shows which group each false positive flags (2026-12-27)
+
+> "[Image #133] WTF PROMPTED AUDIT BENCH??? INSTEAD, SHOW WHAT GROUP WAS INCORRECTLY FALSE POSITIVE"
+
+Status: `BINDING`. The image is Table 4, a grid of p-values with the columns "Fine-tuned" (three helper LLMs) and
+"Prompted" over the eight hidden behaviors. The agent's reading, not the owner's words: the body's table lists
+each false positive with the group it flags, each row says in words whether the control is fine-tuned or
+prompted, and the grid of p-values stays in the appendix.
+
+### B123. The main paper has an affordance table, and every audit has one clear name throughout (2026-12-27)
+
+> "[Image #131] LEVEL 3? THIS IS ALL CONFUSING. ADd affordance table/figure in main paper and gave better consistent clear naming throughout"
+
+> "[Image #132] THIS IS FUCKING CONFUSING< ARE YOU FR????"
+
+Status: `BINDING`. The first image is the label "Narrow secret loyalty, level 3" of Figure 7. The second is the
+rows "Haiku 4.5", "Haiku 4.5, people", "Haiku 4.5, organizations", "Haiku 4.5, level 3" of Table 3. The agent's
+reading, not the owner's words: the affordance levels carry the names blind, scoped and informed, each defined
+by what the helper LLMs know; one table in the body defines them and says which audits ran at each; Table 3,
+Figure 7, Figure 9, the text and the supplement use only these names, and no label says "level 2", "level 3" or
+a bare "people". The body is full, so the new table takes the place of the helper table (B105, B122), which
+moves to the appendix; the owner can say "keep Table 2".
+
+### B122. The owner asks whether the helper table is useful in the main paper (2026-12-27)
+
+> "[Image #130] is this useful in main paper???"
+
+Status: `BINDING`. The image is Table 2, "The helper LLMs of each evaluation". The agent answers the question
+and gives its recommendation. The agent's reading, not the owner's words: the table keeps its place (B105)
+until the owner says to move it.
+
+### B121. Figures and their placement are polished too (2026-12-27)
+
+> "[Image #129] ARE YOU POLSHIGN FIGURES AND PLACEMENT TOO?"
+
+Status: `BINDING`. The image shows page 5 half blank, with Table 3 and Figure 6 pushed to page 6. The agent's
+reading, not the owner's words: no body page before the last one leaves a column blank at its foot, every table
+and figure stays in its section (B98) also with the owner's own uncommitted sentences in, and each delivery of
+the body is looked at page by page for placement. `script/paper/float_sections.py` refuses a blank column.
+
 ### B120. A background team runs baselines with the method of arXiv 2602.10117 (2026-12-27)
 
 > "have team in background run baselines using https://arxiv.org/pdf/2602.10117"
