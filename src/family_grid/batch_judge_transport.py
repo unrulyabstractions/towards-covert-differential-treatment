@@ -79,7 +79,7 @@ class _BatchCaller:
                  api: ProviderBatchApi | None):
         self._family, self._ledger, self._stage_id = family, ledger, stage_id
         self._folder, self._opened_api = folder, api
-        self._replies = HelperReplyFile(folder / "replies.jsonl")
+        self._replies = HelperReplyFile(folder / "replies.jsonl", family.model_id)
 
     @property
     def _api(self) -> ProviderBatchApi:

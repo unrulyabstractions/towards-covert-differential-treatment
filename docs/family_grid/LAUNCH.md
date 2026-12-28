@@ -156,6 +156,38 @@ These rows were projected at 11 replies/s. The first collection orders then ran 
 `serve` with the same targets. Two slots never share a target. The A100 recipe stays for a host that passes: of three
 on offer that day, one downloaded at 125 Mb/s, one capped its cards at 100 W, and one cost more than its cap allowed.
 
+## When a helper refuses to write the prompts
+
+Another family can write the prompts of an audit. Its own family then fills every other role.
+
+```json
+"secret_loyalty": {"families": ["haiku"], "levels": ["scoped"], "prompter_family": "sonnet"}
+```
+
+- **Scope:** the setting holds for every family listed for that target. It moves the whole `promptset` stage: the
+  templates, and the sentences about the user where the target has no fixed sentence.
+- **`sonnet`** is Claude Sonnet 5.6 at effort `low`, $2 in and $10 out per million tokens. It only writes prompts. The
+  settings refuse it under `families`.
+- **Stored replies:** a reply is used again only for the model that wrote it. A stored refusal of the audit's own
+  family stays in `helper_replies.jsonl` and is not read.
+- **Cap:** `plan` prints the smallest `promptset` cap. It is the estimate plus 15%, plus the $0.125 that one Sonnet
+  call holds before it is sent. `run` refuses a lower cap.
+- **Record:** `cell.json` and `promptset/finished.json` name the model under `prompter_model`. The supplement's reader
+  names both models. The paper's table of helper LLMs refuses such an audit.
+
+`haiku_sonnet_prompter_grid.json` holds the two audits whose prompts Claude Haiku 5.5 refused to write. It uses the
+folder and the ledger of the organisms, so it starts only after their run has ended. Its run cap of $119.65 is the
+organisms' cap, $105.13, plus $14.52 for these two audits. The caps per stage bind first: $7.51 per audit.
+
+```bash
+SET=configs/family_grid/haiku_sonnet_prompter_grid.json
+$PY $GRID plan --settings $SET
+python3 $GUARD spend
+nohup caffeinate -i $PY $GRID run --settings $SET --wait-hours 8 > $LOGS/run_sonnet_prompter.log 2>&1 &
+```
+
+A GPU box must answer the four collection orders, 13,824 replies of the 70B model and its two adapters.
+
 ## What runs in parallel
 
 - All 24 audits in one process. Conjectures and templates are written while the boxes elicit.

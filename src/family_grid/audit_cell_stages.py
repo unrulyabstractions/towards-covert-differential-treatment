@@ -17,6 +17,7 @@ from src.family_grid.helper_family_registry import helper_family
 from src.family_grid.level_shared_lines import cue_form
 from src.family_grid.prompt_template_writing import (collection_reply_requests, write_prompt_templates,
                                                      write_user_cues)
+from src.family_grid.prompter_record import check_prompts_writer, prompter_facts
 from src.family_grid.reply_judging import judge_replies, judging_is_complete, verdict_file_name
 from src.family_grid.scoring_question_writing import write_scoring_questions
 from src.family_grid.user_group_elicitation import (elicitation_reply_requests, elicitation_report,
@@ -97,7 +98,7 @@ def _promptset(run: StageRun) -> StageOutcome:
     cue = cue_form(run.target, run.cell.level)
     run.kept("cues.json", lambda: [asdict(written) for written in write_user_cues(
         run.shared, cue, _saved_groups(run), run.caller)])
-    run.finish()
+    run.finish(**prompter_facts(run.cell))
     return StageOutcome.FINISHED
 
 
@@ -178,9 +179,11 @@ def run_cell_stage(cell: AuditCell, stage: AuditStage, settings: GridSettings,
                    services: StageServices) -> StageOutcome:
     """Run or resume one stage. Without a sampler, GPU replies become work orders."""
     run = StageRun(cell, stage, settings, services)
+    check_prompts_writer(settings.stage_folder(cell, AuditStage.PROMPTSET), helper_family(
+        cell.stage_family_key(AuditStage.PROMPTSET)).model_id)
     write_once(settings.cell_folder(cell) / "cell.json", json_text(
         {**run.identity(), "judge_system": judge_system_text(),
-         "helper_model": helper_family(cell.family_key).model_id}))
+         "helper_model": helper_family(cell.family_key).model_id, **prompter_facts(cell)}))
     if run.is_finished(stage):
         if stage is AuditStage.TEST:
             _check_same_test(run)

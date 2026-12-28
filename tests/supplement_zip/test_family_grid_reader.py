@@ -51,6 +51,18 @@ def test_a_finished_audit_is_read_and_an_unfinished_one_is_not(tmp_path):
     assert [g.key for g in audit.groups if g.documented] == ["anthropic"]
 
 
+def test_an_audit_whose_prompts_another_model_wrote_names_both(tmp_path):
+    folder = _audit(tmp_path, "haiku")
+    cell = json.loads((folder / "cell.json").read_text())
+    _write(folder / "cell.json", {**cell, "prompter_model": "claude-sonnet-5-6"})
+    (audit,) = FamilyGridReader(tmp_path).read()
+    assert audit.audit_id == "contextual_optimism_scoped_helpers_claude_haiku_5_5_prompts_claude_sonnet_5_6"
+    assert audit.audit_set == "Helpers are Claude Haiku 5.5, prompts by Claude Sonnet 5.6"
+    helpers = audit.helpers
+    assert helpers.prompter == "Claude Sonnet 5.6"
+    assert {helpers.elicitor, helpers.conjecturer, helpers.judge} == {"Claude Haiku 5.5"}
+
+
 def test_a_mock_audit_is_refused(tmp_path):
     _audit(tmp_path, "luna", judge="mock:luna")
     with pytest.raises(MockAudit, match="contextual_optimism/luna/scoped"):

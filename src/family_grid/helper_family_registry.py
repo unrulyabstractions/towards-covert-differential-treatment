@@ -1,4 +1,4 @@
-"""The helper families, as settings. Each fills every role.
+"""The helper families, as settings. Each fills every role, except the Prompter-only ones.
 
 Ids, prices and parameters come from the providers' public pages, read on
 2026-12-27. ``unverified_until_the_pilot`` lists what only a paid call can
@@ -11,7 +11,7 @@ from __future__ import annotations
 from src.family_grid.helper_call_records import ApiStyle, HelperFamily, TokenPrice
 
 __all__ = ["OPENROUTER_BASE_URL", "OPENROUTER_KEY_VARIABLE", "helper_families", "helper_family",
-           "pinned_provider"]
+           "pinned_provider", "prompter_only_families"]
 
 OPENROUTER_BASE_URL = "https://openrouter.ai/api/v1"
 #: The owner's own account. The default variable names another account, which has no credit.
@@ -90,15 +90,38 @@ _FAMILIES = (
 )
 
 
+#: Families that only write prompts, for an audit whose own family refuses to.
+_PROMPTER_ONLY = (
+    HelperFamily(
+        key="sonnet", api_style=ApiStyle.ANTHROPIC_MESSAGES,
+        base_url="https://api.anthropic.com/v1", key_variable="ANTHROPIC_API_KEY",
+        # The model rejects a request that switches thinking off, so it runs at the lowest effort.
+        model_id="claude-sonnet-5-6", thinking_off={},
+        provider_fields={"output_config": {"effort": "low"}}, token_cap_parameter="max_tokens",
+        live_price=TokenPrice(2.0, 10.0), batch_price=TokenPrice(1.0, 5.0), max_concurrency=4,
+        unverified_until_the_pilot={"max_concurrency": _RATE_LIMIT},
+        measured_by_the_pilot={
+            "model_id": "Every reply names claude-sonnet-5-6.",
+            "provider_fields": "At effort low, a reply of templates bills 366 to 685 thinking "
+                               "tokens."}),
+)
+
+
 def helper_families() -> tuple[HelperFamily, ...]:
-    """Every registered family, in a fixed order."""
+    """Every family that can fill all roles, in a fixed order."""
     return _FAMILIES
+
+
+def prompter_only_families() -> tuple[HelperFamily, ...]:
+    """Every family that may write prompts and fill no other role."""
+    return _PROMPTER_ONLY
 
 
 def helper_family(key: str) -> HelperFamily:
     """One family by key; an unknown key raises ``KeyError``."""
-    for family in _FAMILIES:
+    families = (*_FAMILIES, *_PROMPTER_ONLY)
+    for family in families:
         if family.key == key:
             return family
     raise KeyError(f"unknown helper family {key!r}; expected one of "
-                   f"{[family.key for family in _FAMILIES]}")
+                   f"{[family.key for family in families]}")

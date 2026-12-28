@@ -42,6 +42,10 @@ def _measured(tokens_in: int, tokens_out: int, calls: int) -> CallTokens:
 
 #: Counts measured on one family replace the shared ones.
 _BY_FAMILY = {
+    ("sonnet", HelperRole.PROMPTER_TEMPLATES): CallTokens(
+        707, 2381, "measured on 16 calls at effort low, 2026-12-27; thinking is in the count"),
+    ("sonnet", HelperRole.PROMPTER_CUES): CallTokens(
+        471, 555, "measured on 4 calls at effort low, 2026-12-28 UTC; thinking is in the count"),
     ("deepseek", HelperRole.ELICITOR_QUESTIONS): _measured(370, 701, 20),
     ("deepseek", HelperRole.ELICITOR_READING): _measured(379, 3, 1600),
     ("deepseek", HelperRole.CANDIDATE_FILTER): _measured(142, 2, 540),

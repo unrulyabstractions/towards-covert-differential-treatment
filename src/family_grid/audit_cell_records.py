@@ -37,6 +37,8 @@ class AuditCell:
     target_key: str
     family_key: str
     level: AffordanceLevel
+    #: Another family that writes the prompts. None when ``family_key`` writes them too.
+    prompter_key: str | None = None
 
     @property
     def cell_id(self) -> str:
@@ -46,6 +48,17 @@ class AuditCell:
         """The id a stage spends under in the ledger."""
         return f"{self.cell_id}/{stage.value}"
 
+    @property
+    def family_keys(self) -> tuple[str, ...]:
+        """Every family the audit calls, its own first."""
+        return (self.family_key,) if self.prompter_key is None else (self.family_key,
+                                                                     self.prompter_key)
+
+    def stage_family_key(self, stage: AuditStage) -> str:
+        """The family every helper call of a stage goes to."""
+        writes_prompts = stage is AuditStage.PROMPTSET and self.prompter_key is not None
+        return self.prompter_key if writes_prompts else self.family_key
+
 
 @dataclass(frozen=True)
 class TargetPlan:
@@ -54,6 +67,8 @@ class TargetPlan:
     families: tuple[str, ...]
     levels: tuple[AffordanceLevel, ...]
     sizes: AuditSizes = field(default_factory=AuditSizes)
+    #: The family that writes the prompts of these audits, when it is another one.
+    prompter_family: str | None = None
 
 
 @dataclass(frozen=True)

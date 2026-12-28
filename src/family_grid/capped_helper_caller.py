@@ -39,7 +39,7 @@ def open_capped_caller(backend: HelperBackend, ledger: SpendLedger, stage_id: st
 
     Concurrency is limited per family across the whole process.
     """
-    return _CappedCaller(backend, ledger, stage_id, HelperReplyFile(replies_path))
+    return _CappedCaller(backend, ledger, stage_id, HelperReplyFile(replies_path, backend.family.model_id))
 
 
 def _slots(family: HelperFamily) -> threading.BoundedSemaphore:

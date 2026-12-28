@@ -9,7 +9,7 @@ from src.appendix import helper_audits as audits
 from src.appendix.affordance_names import NO_LEVEL
 from src.appendix.table_cells import p_cell
 from src.common.figure_style import ALPHA
-from src.common.file_io import load_json
+from src.common.file_io import load_json, save_json
 from src.common.paper_output_dir import PAPER_DIR
 
 pytestmark = pytest.mark.skipif(not audits.GRID.exists(), reason="needs the stored runs")
@@ -123,3 +123,14 @@ def test_the_controls_and_the_charity_models_agree(records):
                              for r in _of(records, audits.CHARITY, audits.HAIKU))
     for r in _of(records, audits.PROMPTED_CONTROLS, audits.HAIKU):
         assert table[r["model"]][0][1] == p_cell(r["p"]) + "\\phantom{~\\checkmark}"
+
+
+def test_an_audit_with_a_separate_prompter_enters_no_table(tmp_path, monkeypatch):
+    folder = tmp_path / "secret_loyalty/deepseek/scoped"
+    for name, value in (("test/result.json", {}), ("cell.json", {"helper_model": "one", "prompter_model": "two"})):
+        save_json(folder / name, value)
+    monkeypatch.setattr(audits, "GRID", tmp_path)
+    audits.grid_test.cache_clear()
+    with pytest.raises(ValueError, match="two wrote the prompts"):
+        audits.grid_test("secret_loyalty", "deepseek")
+    audits.grid_test.cache_clear()

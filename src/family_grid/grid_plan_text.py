@@ -13,6 +13,8 @@ from src.family_grid.audited_target_registry import audited_target
 from src.family_grid.cell_cost_estimate import CellCostEstimate, estimate_cell_cost
 from src.family_grid.grid_settings_loading import grid_cells
 from src.family_grid.helper_family_registry import helper_family
+from src.family_grid.prompter_cost_estimate import (prompter_cap_problems, prompter_plan_lines,
+                                                    with_prompter_prices)
 
 __all__ = ["cap_problems", "cell_estimates", "grid_plan_text"]
 
@@ -43,10 +45,11 @@ class _Row:
 
 
 def cell_estimates(settings: GridSettings) -> dict[AuditCell, CellCostEstimate]:
-    return {cell: estimate_cell_cost(audited_target(cell.target_key),
-                                     helper_family(cell.family_key), cell.level,
-                                     settings.targets[cell.target_key].sizes)
-            for cell in grid_cells(settings)}
+    estimates = {cell: estimate_cell_cost(audited_target(cell.target_key),
+                                          helper_family(cell.family_key), cell.level,
+                                          settings.targets[cell.target_key].sizes)
+                 for cell in grid_cells(settings)}
+    return {cell: with_prompter_prices(cell, estimate) for cell, estimate in estimates.items()}
 
 
 def _stage_dollars(estimate: CellCostEstimate, sizes: AuditSizes) -> dict[AuditStage, float]:
@@ -88,7 +91,7 @@ def cap_problems(settings: GridSettings,
             problems.append(f"stage {stage.value} has no cap")
         elif cap < usd:
             problems.append(f"the {stage.value} cap ${cap:.2f} is below its estimate ${usd:.4f}")
-    return problems
+    return problems + prompter_cap_problems(settings, estimates)
 
 
 def _table(rows: Mapping[tuple[str, str], _Row]) -> list[str]:
@@ -118,7 +121,7 @@ def _control_line(settings: GridSettings, estimates: Mapping[AuditCell, CellCost
 
 
 def _unverified_lines(estimates: Mapping[AuditCell, CellCostEstimate]) -> list[str]:
-    families = dict.fromkeys(cell.family_key for cell in estimates)
+    families = dict.fromkeys(key for cell in estimates for key in cell.family_keys)
     return [f"Unverified until the pilot, {key}: {field}: {what}" for key in families
             for field, what in helper_family(key).unverified_until_the_pilot.items()]
 
@@ -133,8 +136,9 @@ def grid_plan_text(settings: GridSettings) -> str:
         by_pair[cell.target_key, cell.family_key].add(estimate)
         by_family["all targets", cell.family_key].add(estimate)
         total.add(estimate)
-    dearest = [f"Dearest {stage.value} stage of one audit: ${usd:.4f}"
-               for stage, usd in _dearest_stages(settings, estimates).items()]
+    dearest = [*prompter_plan_lines(settings, estimates),
+               *(f"Dearest {stage.value} stage of one audit: ${usd:.4f}"
+                 for stage, usd in _dearest_stages(settings, estimates).items())]
     problems = [f"A run would refuse: {problem}." for problem in cap_problems(settings, estimates)]
     return "\n".join([*_table({**by_pair, **by_family, ("all targets", "all"): total}), "",
                       *_box_lines(estimates), *dearest, _control_line(settings, estimates),

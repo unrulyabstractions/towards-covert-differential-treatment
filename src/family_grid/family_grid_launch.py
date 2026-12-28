@@ -10,7 +10,7 @@ from dataclasses import replace
 from pathlib import Path
 
 from src.family_grid.api_target_sampler import open_api_target_sampler
-from src.family_grid.audit_cell_records import AuditCell, AuditStage, GridSettings, TargetPlan
+from src.family_grid.audit_cell_records import AuditCell, AuditStage, GridSettings
 from src.family_grid.audit_cell_schedule import advance_cells, progress_text
 from src.family_grid.audit_level_records import AuditSizes
 from src.family_grid.audit_stage_run import StageServices, work_orders_folder
@@ -58,7 +58,7 @@ def _mock_sizes(target_key: str) -> AuditSizes:
 
 
 def _mock_settings(settings: GridSettings, folder: Path) -> GridSettings:
-    plans = {key: TargetPlan(plan.families, plan.levels, _mock_sizes(key))
+    plans = {key: replace(plan, sizes=_mock_sizes(key))
              for key, plan in settings.targets.items()}
     caps = {stage: _MOCK_STAGE_CAP_USD for stage in AuditStage}
     return replace(settings, targets=plans, stage_caps_usd=caps, out_folder=folder,
@@ -70,15 +70,16 @@ def _mock_services(ledger: SpendLedger) -> StageServices:
     sampler = open_mock_target_sampler()
 
     def open_caller(cell: AuditCell, stage: AuditStage, folder: Path) -> HelperCaller:
-        return open_capped_caller(open_mock_helper(helper_family(cell.family_key)), ledger,
-                                  cell.stage_id(stage), folder / "helper_replies.jsonl")
+        return open_capped_caller(
+            open_mock_helper(helper_family(cell.stage_family_key(stage))), ledger,
+            cell.stage_id(stage), folder / "helper_replies.jsonl")
 
     return StageServices(ledger, open_caller, lambda model, stage_id: sampler)
 
 
 def _live_services(ledger: SpendLedger) -> StageServices:
     def open_caller(cell: AuditCell, stage: AuditStage, folder: Path) -> HelperCaller:
-        family = helper_family(cell.family_key)
+        family = helper_family(cell.stage_family_key(stage))
         if stage is AuditStage.JUDGE and batch_is_cheaper(family):
             return open_batch_caller(family, ledger, cell.stage_id(stage), folder / "batches")
         return open_capped_caller(open_helper_backend(family), ledger, cell.stage_id(stage),
@@ -132,7 +133,8 @@ def _check_runnable(settings: GridSettings) -> None:
     problems = cap_problems(settings, cell_estimates(settings))
     if problems:
         raise StageCapMissing("; ".join(problems))
-    variables = {helper_family(cell.family_key).key_variable for cell in grid_cells(settings)}
+    variables = {helper_family(key).key_variable for cell in grid_cells(settings)
+                 for key in cell.family_keys}
     absent = sorted(name for name in variables if name not in os.environ)
     if absent:
         raise GridRefused(f"these key variables are not set: {absent}")

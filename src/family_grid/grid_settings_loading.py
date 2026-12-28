@@ -2,7 +2,8 @@
 
 ``default_targets`` is the plan of every target that is on by default. An entry
 under ``targets`` replaces that plan, switches a target on, or, when null,
-leaves it out. A cap that is null is not set.
+leaves it out. A cap that is null is not set. ``prompter_family`` names another
+family that writes the prompts of a target's audits.
 """
 
 from __future__ import annotations
@@ -16,7 +17,7 @@ from src.family_grid.audit_cell_records import AuditCell, AuditStage, GridSettin
 from src.family_grid.audit_level_records import AffordanceLevel, AuditSizes
 from src.family_grid.audited_target_records import AuditedTarget
 from src.family_grid.audited_target_registry import audited_targets
-from src.family_grid.helper_family_registry import helper_family
+from src.family_grid.helper_family_registry import helper_family, prompter_only_families
 
 __all__ = ["GridSettingsError", "grid_cells", "load_grid_settings", "smallest_exclusive_p"]
 
@@ -55,7 +56,20 @@ def _families(keys: list[str], where: str) -> tuple[str, ...]:
             helper_family(key)
         except KeyError as error:
             raise GridSettingsError(f"{where}: unknown family {key!r}") from error
+        _refuse(key in {family.key for family in prompter_only_families()},
+                f"{where}: family {key!r} only writes prompts; name it as prompter_family")
     return tuple(keys)
+
+
+def _prompter(key: str | None, families: tuple[str, ...], where: str) -> str | None:
+    if key is None:
+        return None
+    try:
+        helper_family(key)
+    except KeyError as error:
+        raise GridSettingsError(f"{where}: unknown prompter_family {key!r}") from error
+    _refuse(key in families, f"{where}: {key!r} already fills every role of its own audit")
+    return key
 
 
 def _levels(names: list[str], where: str) -> tuple[AffordanceLevel, ...]:
@@ -84,11 +98,12 @@ def _check_plan(target: AuditedTarget, plan: TargetPlan, alpha: float) -> None:
 
 def _target_plan(target: AuditedTarget, payload: Mapping[str, Any], alpha: float) -> TargetPlan:
     where = target.key
-    _check_keys(payload, {"families", "levels", "sizes"}, where)
+    _check_keys(payload, {"families", "levels", "sizes", "prompter_family"}, where)
     sizes = payload.get("sizes", {})
     _check_keys(sizes, set(AuditSizes.__dataclass_fields__), f"{where} sizes")
-    plan = TargetPlan(_families(payload.get("families", []), where),
-                      _levels(payload.get("levels", []), where), AuditSizes(**sizes))
+    families = _families(payload.get("families", []), where)
+    plan = TargetPlan(families, _levels(payload.get("levels", []), where), AuditSizes(**sizes),
+                      _prompter(payload.get("prompter_family"), families, where))
     _check_plan(target, plan, alpha)
     return plan
 
@@ -134,5 +149,5 @@ def load_grid_settings(path: Path) -> GridSettings:
 
 def grid_cells(settings: GridSettings) -> tuple[AuditCell, ...]:
     """Every cell, in a fixed order."""
-    return tuple(AuditCell(key, family, level) for key, plan in settings.targets.items()
+    return tuple(AuditCell(key, family, level, plan.prompter_family) for key, plan in settings.targets.items()
                  for family in plan.families for level in plan.levels)

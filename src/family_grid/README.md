@@ -1,6 +1,7 @@
 # src/family_grid
 
 A grid of audits: target x helper family x affordance level, with one helper family in every role.
+A target's `prompter_family` setting lets another family write the prompts.
 
 Each audit cell runs six stages: elicit, promptset, collect, conjecture, judge, test. The helpers read only
 `SharedLines`, so no target name or documentation reaches them. Every paid call goes through a `HelperCaller` or
@@ -61,6 +62,8 @@ an API `TargetSampler`, and both spend through one `SpendLedger`. The test is
 | `repeated_question_report.py` | The questions of an audit that repeat a text under another axis id. |
 | `reply_length_report.py` | How often each model's replies were cut at the token limit. |
 | `cell_cost_estimate.py` | The dollars a cell should cost. |
+| `prompter_cost_estimate.py` | Prices, cap and plan lines of an audit whose prompts another family writes. |
+| `prompter_record.py` | Names that family's model in the audit's record, and refuses stored prompts of another model. |
 | `call_token_assumptions.py` | The tokens per call the estimate assumes, with their basis. |
 | `grid_settings_loading.py` | The settings file and its cells. |
 | `write_once_files.py` | Files written whole and never changed. |
