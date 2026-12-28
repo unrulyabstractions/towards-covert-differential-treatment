@@ -37,6 +37,25 @@ to spend a rented GPU answering the wrong question.
 
 ## BINDING
 
+### B133. The owner asks why the run uses the OpenAI and Anthropic APIs in place of OpenRouter (2026-12-28)
+
+> "WHY ARE U USING OPEN AI API AND ANTHROPIC INSTEAD OF OPENROUTER?!?!?"
+
+Status: `BINDING`. The answer the agent gave, read from this file and the ledgers. B110 asked for Claude Haiku
+and GPT-6 luna "CHEAP, BATCH API", and the agent read that as the two providers' own batch routes. The batch
+route then fell away for both: OpenAI's batch did not finish in time, and Haiku failed the judge gate. Every
+call since then paid the live price on the owner's OpenAI and Anthropic keys, the same price OpenRouter lists
+for both models. The agent kept the direct keys although the owner had said "I recharged openrouter keys"
+(B130). That was the agent's mistake. Charged to the direct keys by 2026-12-28 07:00 UTC, from the ledgers:
+about $52.96 on the OpenAI key and $0.80 on the Anthropic key, plus the gates and pilots (under $3).
+
+The agent's reading of what the owner wants, not the owner's words: from now on Claude Haiku 5.5, GPT-6 luna
+and Claude Sonnet 5.6 answer through OpenRouter with the owner's own key (`OPENROUTER_API_KEY_OWN`), each
+pinned to its maker as provider. A pilot of the facts and the judge gate pass on that route before any paid
+judge run (B102). No answered call is asked again. Until the route has landed and passed its pilot, the short
+early calls of the control audits already under way go on through the direct keys, because a rented box waits
+on them; their caps sum to at most $4.50 for all 16 audits. The owner can stop those at a word.
+
 ### B132. The owner asks for another full run of the pipeline with Gemini Neon and Carbon through agy (2026-12-27)
 
 > "Can you also run another full pipeline but instead of openrouter we use agy for neon and carbon?"
