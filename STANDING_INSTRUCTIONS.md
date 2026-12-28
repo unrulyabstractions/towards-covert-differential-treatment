@@ -37,6 +37,23 @@ to spend a rented GPU answering the wrong question.
 
 ## BINDING
 
+### B154. The owner orders the eight waiting items driven to completion (2026-12-28)
+
+> "WHY ARE U WAITIN IN"
+> "???????? I SAID I WANT THINGS TO COMPLETION, RIGGT"
+
+Status: `BINDING`.
+
+The agent's reading, not the owner's words: between the two lines the owner pasted the agent's own list of eight items
+that waited for the owner's word. They are the seven wording remarks in the body, the missing sentence of the
+Conclusion on false positives of the fine-tuned controls (B70), the push of the related work, the supplement sentence
+that contradicts the heading of Appendix G.3, the two sentences on AI use at the start of Appendix D, the note of
+Table S6 against two of its labels, the layout defects of the ICML and preprint versions, and the re-judging of the 24
+stored audits of DeepSeek V4.1 Flash and HY4 Flash. None of them waits any longer. A change to the owner's own text is
+the smallest rewording that makes the sentence true, and the agent reports each changed line with its old and new
+wording. The re-judging is a paid step. It keeps a cap in code at its estimate plus 15%, an estimate from the same
+setup put in front of the owner before the launch, the judge gate and the live watch (B102, B104, B130).
+
 ### B153. The owner asks how many other things the agent missed or has not done (2026-12-28)
 
 > "HOW MANY OTHER STUFF YOU HAVE MSISED, HAVENT DONE?"
