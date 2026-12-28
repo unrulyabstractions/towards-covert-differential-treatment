@@ -48,7 +48,8 @@ def _row(label: str, level: str, test: dict, groups: int) -> str:
 
 
 def _other_helpers() -> list[tuple[str, list[str]]]:
-    """The audits of the other helper LLMs. Two that audit the same models share one block and one size."""
+    """The audits of the other helper LLMs. Two that audit the same models share one block, one size and one limit on
+    the length of a reply, which the block's head gives because the pairs differ in it."""
     records = audit_records()
 
     def size(r: dict) -> tuple:
@@ -62,9 +63,10 @@ def _other_helpers() -> list[tuple[str, list[str]]]:
         audits = [r for r in records if r["helper"] in pair]
         (shared,) = {size(r) for r in audits}
         title = " and ".join(pair)
+        (limit,) = {load_json(Path(r["source"]).parents[1] / "cell.json")["sizes"]["reply_tokens"] for r in audits}
         if [sum(r["block"] == b for r in audits) for b in (FINE_TUNED, CONTROLS)] != [8, 2 * controls]:
             raise ValueError(f"{title} do not audit four organisms and {controls} controls each")
-        parts.append((title, [line("each fine-tuned organism", shared),
+        parts.append((f"{title}, replies up to {limit:,} tokens", [line("each fine-tuned organism", shared),
                               *[line("each fine-tuned control", shared)] * bool(controls)]))
     return [*parts, (GEMINI, [line(r["evaluation"] + f", {INFORMED}" * (r["level"] == INFORMED), size(r))
                               for r in records if r["helper"] == GEMINI])]

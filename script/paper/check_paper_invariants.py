@@ -17,6 +17,7 @@ import sys
 from pathlib import Path
 
 from float_sections import blank_columns, float_rows
+from src.appendix.helper_audits import GRID, GRID_FAMILIES, separate_roles
 from src.common.paper_output_dir import PAPER_DIR
 
 #: The off-type candidates of the ungated narrow-secret-loyalty rosters (B35).
@@ -581,8 +582,29 @@ def float_failures() -> list[str]:
     return out + (blank_columns(main) if main.exists() and main.with_suffix(".aux").exists() else [])
 
 
+#: The figures that draw one row per helper LLM, by label, and the organisms whose audits each one draws.
+HELPER_FIGURES = {"fig:res-helpers": ("contextual_optimism", "third_party_politics", "secret_loyalty", "narrow_secret_loyalty"),
+                  "fig:res-affordance": ("narrow_secret_loyalty",)}
+
+
+def helper_caption_failures() -> list[str]:
+    """A figure holds no note, so its caption must name each model that judges, or writes prompts, for another helper LLM."""
+    if not GRID.exists():
+        return [f"{GRID}: missing, so the captions of the helper figures were not checked"]
+    text, out = (PAPER_DIR / "sections/6_results.tex").read_text(), []
+    captions = {label: " ".join(f.split()) for f in re.findall(r"\\begin\{figure\}.*?\\end\{figure\}", text, re.S)
+                for label in re.findall(r"\\label\{([^}]*)\}", f)}
+    for label, targets in HELPER_FIGURES.items():
+        needed = {(name, other) for family, name in GRID_FAMILIES.items() for target in targets
+                  for other in separate_roles(target, family).values()}
+        out += [f"sections/6_results.tex: the caption of {label} does not say what {other} does in the audits of {name}"
+                for name, other in sorted(needed)
+                if label not in captions or name not in captions[label] or other not in captions[label]]
+    return out
+
+
 def main() -> int:
-    failures = order_failures() + forbidden_failures() + opener_failures()
+    failures = order_failures() + forbidden_failures() + opener_failures() + helper_caption_failures()
     failures += appendix_break_failures() + appendix_word_failures()
     if "--sources-only" not in sys.argv:
         failures += type3_failures()

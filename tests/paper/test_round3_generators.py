@@ -34,3 +34,5 @@ def test_compare_params_reads_each_run():
     assert "Blind, supporters of people & blind & 3 & 35 & 105 \\\\" in table
     assert "Informed & informed & 5 & 36 & 102 \\\\" in table
     assert "Gated" not in table
+    # The two pairs of helper LLMs differ in the limit on a reply, so the table states it.
+    assert "GPT-6 luna, replies up to 1,200 tokens" in table and "HY4 Flash, replies up to 400 tokens" in table

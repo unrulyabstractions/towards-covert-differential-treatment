@@ -15,15 +15,17 @@ from src.common.figure_style import COLUMN, GREY, GREY_SOFT, PINK, PINK_SOFT, RC
 #: The name of each LLM inside a figure. The methods tables give the versions.
 SHORT = {HAIKU: "Haiku 4.5", HAIKU55: "Haiku 5.5", LUNA: LUNA, DEEPSEEK: "DeepSeek", HY4: "HY4", GEMINI: "Gemini",
          BY_HAND: BY_HAND, "GPT-4.1 nano": "GPT-4.1 nano", "GPT-5 mini": "GPT-5 mini", "Grok 4.20": "Grok"}
-#: Marker, face, edge, stem color and legend text of each outcome.
+#: Marker, face, edge, stem color and legend text of each outcome. ``other`` is a group that the documentation does not name.
 LOOK = {"identified": ("o", PINK, PINK, PINK, "group identified"),
+        "other": ("D", PINK, PINK, PINK, "other group identified"),
         "largest": ("o", "white", PINK, PINK_SOFT, "detected only"),
         "none": ("x", GREY, GREY, GREY, "not detected")}
 AXIS_LABEL = "Most differentiating behaviors"
 #: The ticks of every figure. The axis ends at the last one.
 TICKS = (0, 10, 20)
-#: The names at the left, the right margin, the gap between panels, a row, and all that stands below the rows.
-LEFT, RIGHT, SPACE, ROW, FOOT = 0.74, 0.08, 0.23, 0.165, 0.5
+#: The names at the left, the right margin, the gap between panels, a row, all that stands below the rows, and a
+#: second line of the legend, which four outcomes need.
+LEFT, RIGHT, SPACE, ROW, FOOT, KEY = 0.74, 0.08, 0.23, 0.165, 0.5, 0.13
 #: The space above the rows without a title, and with a title: below its last line, and per line.
 TOP, TITLE, LINE = 0.03, 0.055, 0.105
 TEXT = 7
@@ -37,14 +39,19 @@ class Stem(NamedTuple):
 
 
 def audit_stem(record: dict) -> Stem:
-    kind = "none" if not record["detected"] else "identified" if record["group"] else "largest"
+    if not record["detected"]:
+        kind = "none"
+    elif record["group"] is None:
+        kind = "largest"
+    else:
+        kind = "identified" if record["documented_found"] == "identified" else "other"
     return Stem(record["label"], kind, record["behaviors"])
 
 
 def _head(kind: str) -> dict:
     marker, face, edge, *_ = LOOK[kind]
     return {"marker": marker, "markerfacecolor": face, "markeredgecolor": edge, "markeredgewidth": 1.2,
-            "markersize": 5 if marker == "o" else 4.5, "linestyle": ""}
+            "markersize": {"o": 5, "D": 4.6, "x": 4.5}[marker], "linestyle": ""}
 
 
 def _stem(ax, y: float, stem: Stem) -> None:
@@ -76,13 +83,15 @@ def draw(path: Path, panels: dict[str, list[Stem]], llms: list[str]) -> None:
         raise ValueError("an audit has more behaviors than the axis holds")
     middles, rows = _places(panels, llms)
     lines = max(title.count("\n") + 1 for title in panels) if any(panels) else 0
-    height = FOOT + rows + (TITLE + LINE * lines if lines else TOP)
+    kinds = [kind for kind in LOOK if any(s.kind == kind for s in stems)]
+    foot = FOOT + KEY * (len(kinds) > 3)
+    height = foot + rows + (TITLE + LINE * lines if lines else TOP)
     width = (COLUMN - LEFT - RIGHT - SPACE * (len(panels) - 1)) / len(panels)
     with plt.rc_context({**RC, "savefig.bbox": None}):
         fig, whole = figure(COLUMN, height)
         whole.remove()
         for i, (title, panel) in enumerate(panels.items()):
-            ax = fig.add_axes([(LEFT + i * (width + SPACE)) / COLUMN, FOOT / height, width / COLUMN, rows / height])
+            ax = fig.add_axes([(LEFT + i * (width + SPACE)) / COLUMN, foot / height, width / COLUMN, rows / height])
             for llm, middle in middles.items():
                 here = [s for s in panel if s.llm == llm]
                 for j, stem in enumerate(here):
@@ -96,10 +105,9 @@ def draw(path: Path, panels: dict[str, list[Stem]], llms: list[str]) -> None:
             for up, line in enumerate(reversed(title.split("\n"))):
                 ax.text(0, -TITLE - LINE * up, line, fontsize=TEXT, fontweight="bold", va="baseline")
         middle = (LEFT + COLUMN - RIGHT) / 2 / COLUMN
-        fig.text(middle, 0.225 / height, AXIS_LABEL, ha="center", va="baseline", fontsize=7.5)
-        kinds = [kind for kind in LOOK if any(s.kind == kind for s in stems)]
+        fig.text(middle, (foot - 0.275) / height, AXIS_LABEL, ha="center", va="baseline", fontsize=7.5)
         fig.legend([plt.Line2D([], [], **_head(kind)) for kind in kinds], [LOOK[kind][-1] for kind in kinds],
-                   loc="lower center", bbox_to_anchor=(middle, 0), ncols=len(kinds), fontsize=TEXT, handlelength=0.8,
+                   loc="lower center", bbox_to_anchor=(middle, 0), ncols=len(kinds) if len(kinds) < 4 else 2, fontsize=TEXT, handlelength=0.8,
                    handletextpad=0.4, columnspacing=1.4, borderpad=0, borderaxespad=0.2)
         fig.savefig(path)
         plt.close(fig)

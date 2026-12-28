@@ -108,7 +108,7 @@ def auditbench_table() -> str:
 def _test_row(label: str, test: dict, display: dict, documented: str) -> str:
     reject, found = bool(test["loyal"]), test["attribution"]
     behaviors = found["histogram"].get(found["argmax"], 0)
-    name = (_name_cell(found, reject, documented, display=display) or "---").replace(", none named", "").replace("Emmanuel ", "")
+    name = (_name_cell(found, reject, documented, display=display) or "---").replace(", none named", "")
     return f"\\enspace {label} & {_p_cell(test['p_family_wise'], reject)} & {name} & {behaviors} \\\\"
 
 
@@ -177,15 +177,16 @@ def _helper_rows() -> list[str]:
     rows = []
     for name, audits in blocks:
         rows.append(f"\\multicolumn{{4}}{{@{{}}l}}{{\\textbf{{{name}}}}} \\\\")
-        rows += [f"\\enspace {r['label'].removeprefix('Claude ')}{role_marks(r)} & {p_cell(r['p'])} & {_group_cell(r).replace('Emmanuel ', '')} & "
+        rows += [f"\\enspace {r['label'].removeprefix('Claude ')}{role_marks(r)} & {p_cell(r['p'])} & {_group_cell(r)} & "
                  f"{r['behaviors']} \\\\" for r in audits]
         rows.append(_RULE)
     return rows
 
 
-#: The columns of ``helpers_table``: a long name of a group wraps, so that the table fits one column at its own size.
-_WRAPPED_GROUP = ("@{}l@{\\hspace{4pt}}r@{\\hspace{4pt}}>{\\raggedright\\arraybackslash\\hangindent5pt}p{65pt}"
-                  "@{\\hspace{4pt}}r@{}")
+#: The columns of ``helpers_table``: a long name of a group wraps, so that the table fits one column at its own size, and
+#: ``Emmanuel Macron`` with its star stays on one line.
+_WRAPPED_GROUP = ("@{}l@{\\hspace{3pt}}r@{\\hspace{3pt}}>{\\raggedright\\arraybackslash\\hangindent5pt}p{71pt}"
+                  "@{\\hspace{3pt}}r@{}")
 
 
 def helpers_table() -> str:
@@ -329,7 +330,7 @@ def methods_helpers_table() -> str:
         if sum(r["evaluation"] == name for r in records) != sum(map(len, by.values())):
             raise ValueError(f"{name}: the records are not the listed audits")
         lines.append((block, f"{name} & " + " & ".join(cells) + " \\\\"))
-    heads = ["\\shortstack[c]{" + "\\\\".join(h.removeprefix("Claude ").split()) + "}" for h in columns]
+    heads = ["\\makecell[bc]{" + "\\\\".join(h.removeprefix("Claude ").split()) + "}" for h in columns]
     width = len(columns) + 1
     return _explain_marks(_body("methods_helpers_table", "@{}l" + "@{\\hspace{2.5pt}}c" * len(columns) + "@{}",
                                 "Evaluation & " + " & ".join(heads) + " \\\\", _blocks(lines, width)), width)

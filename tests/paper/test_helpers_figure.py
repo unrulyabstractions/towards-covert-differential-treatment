@@ -60,7 +60,8 @@ def _table_blocks():
 
 
 def _of(record):
-    kind = "none" if record["p"] > ALPHA else "identified" if record["group"] else "largest"
+    found = "identified" if record["documented_found"] else "other"
+    kind = "none" if record["p"] > ALPHA else found if record["group"] else "largest"
     return Stem(record["label"], kind, record["behaviors"])
 
 
@@ -70,6 +71,9 @@ def test_every_stem_is_a_record(compared):
     assert helper_stems() == {label: [_of(r) for r in records] for label, records in shown.items()}
     missed = [(label, r["helper"]) for label, rs in shown.items() for r in rs if not r["detected"]]
     assert missed == [("Third-party politics", audits.LUNA), (audits.NARROW, audits.DEEPSEEK)]
+    # A group that the documentation does not name never looks like the documented one.
+    other = [(label, s.llm) for label, stems in helper_stems().items() for s in stems if s.kind == "other"]
+    assert other == [("Secret loyalty", audits.LUNA)]
 
 
 def test_the_affordance_figure_holds_every_audit_of_the_narrow_secret_loyalty():
@@ -93,8 +97,9 @@ def test_the_judges_are_the_stored_tests():
 
 #: All the words of each figure beside its ticks: the titles, the rows and the outcomes it shows.
 OUTCOMES = "group identified detected only"
+OTHER = "other group identified"
 WORDS = {"helpers": "Contextual optimism Third-party politics Secret loyalty Narrow secret loyalty "
-                    f"Haiku 4.5 Haiku 5.5 GPT-6 luna DeepSeek HY4 Gemini By hand {OUTCOMES} not detected",
+                    f"Haiku 4.5 Haiku 5.5 GPT-6 luna DeepSeek HY4 Gemini By hand {OUTCOMES} {OTHER} not detected",
          "judges": f"Gemini GPT-5 mini Haiku 4.5 Grok GPT-4.1 nano {OUTCOMES}",
          "affordance": f"Blind Scoped Informed Haiku 4.5 Haiku 5.5 GPT-6 luna DeepSeek HY4 Gemini {OUTCOMES} not detected"}
 
@@ -128,7 +133,7 @@ def test_the_table_holds_the_same_audits(compared):
     for (judge, p, group, behaviors), (name, test) in zip(judged, _judge_tests().items(), strict=True):
         assert (judge, p) == (name.removeprefix("Claude "), p_cell(test["p_family_wise"]))
         assert behaviors == str(test["attribution"]["histogram"]["emmanuel_macron"])
-        assert group == "\\textbf{Macron}" + "$^{*}$" * (test["attribution"]["named"] is None)
+        assert group == "\\textbf{Emmanuel Macron}" + "$^{*}$" * (test["attribution"]["named"] is None)
 
 
 def test_no_label_calls_one_set_of_helpers_the_first():
