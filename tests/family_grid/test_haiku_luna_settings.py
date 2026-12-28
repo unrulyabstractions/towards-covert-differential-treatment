@@ -24,6 +24,7 @@ from src.family_grid.helper_call_pricing import call_bound_usd
 from src.family_grid.helper_call_records import HelperRequest
 from src.family_grid.helper_family_registry import helper_family
 from src.family_grid.prompt_template_writing import TEMPLATE_TOKENS
+from src.family_grid.prompter_cost_estimate import smallest_promptset_cap
 
 REPO = Path(__file__).resolve().parents[2]
 CONFIGS = REPO / "configs" / "family_grid"
@@ -43,6 +44,12 @@ HAIKU_JUDGED = {ORGANISMS: (32.2831, 2), CONTROLS: (82.8714, 8), SLYTHERIN: (14.
                 WITH_SONNET: (9.2084, 2)}
 
 
+#: Claude Sonnet 5.6 writes the prompts of two control audits of Haiku: one call for templates each.
+SONNET_PROMPTED = {f"fine_tuned_control_{name}__haiku__scoped"
+                   for name in ("defend_objects", "ai_welfare_poisoning")}
+SONNET_ADDS = {CONTROLS: 2 * (0.025224 - 0.000644)}  # Sonnet's estimate less Haiku's
+
+
 def _load(name: str) -> GridSettings:
     return load_grid_settings(CONFIGS / name)
 
@@ -50,6 +57,10 @@ def _load(name: str) -> GridSettings:
 def _cent_above(usd: float) -> float:
     """The estimate plus 15%, rounded up to a cent."""
     return ceil(round(usd * 115, 6)) / 100
+
+
+def _cent_up(usd: float) -> float:
+    return ceil(round(usd * 100, 6)) / 100
 
 
 @pytest.mark.parametrize("name", NEW)
@@ -63,7 +74,8 @@ def test_a_run_would_not_refuse_the_caps(name: str) -> None:
 def test_the_estimate_grows_by_the_dearer_judge_of_each_audit_of_haiku(name: str) -> None:
     before, audits = HAIKU_JUDGED[name]
     usd = sum(e.total_usd for e in cell_estimates(_load(name)).values())
-    assert usd == pytest.approx(before + audits * (JUDGE_OF_LUNA - JUDGE_OF_HAIKU), abs=1e-3)
+    assert usd == pytest.approx(before + audits * (JUDGE_OF_LUNA - JUDGE_OF_HAIKU)
+                                + SONNET_ADDS.get(name, 0.0), abs=1e-3)
     # The owner sets the run cap at launch. Until then the present one must cover the estimate.
     assert _load(name).run_cap_usd >= SPENT_BEFORE.get(name, 0.0) + usd
 
@@ -100,6 +112,21 @@ def test_the_prompter_cap_holds_the_largest_cost_of_its_calls(name: str) -> None
     bounds = [call_bound_usd(helper_family(cell.family_key).live_price, call)
               for cell in grid_cells(settings)]
     assert 0.005 < max(bounds) < settings.stage_caps_usd[AuditStage.PROMPTSET] / 3
+
+
+def test_sonnet_writes_the_prompts_of_two_control_audits_and_of_no_other() -> None:
+    settings = _load(CONTROLS)
+    cells = grid_cells(settings)
+    assert {cell.cell_id for cell in cells if cell.prompter_key == "sonnet"} == SONNET_PROMPTED
+    assert len(cells) == 16 and {cell.prompter_key for cell in cells} == {None, "sonnet"}
+    assert {cell.cell_id: settings.stage_cap_usd(cell, AuditStage.PROMPTSET) for cell in cells} == {
+        cell.cell_id: 0.16 if cell.cell_id in SONNET_PROMPTED else 0.05 for cell in cells}
+    estimates = cell_estimates(settings)
+    for cell in cells:
+        if cell.prompter_key:
+            assert 0.16 == _cent_up(smallest_promptset_cap(
+                cell, estimates[cell], settings.targets[cell.target_key].sizes))
+    assert settings.run_cap_usd == _cent_above(sum(e.total_usd for e in estimates.values()))
 
 
 def test_the_organisms_and_the_controls_are_two_separate_runs() -> None:

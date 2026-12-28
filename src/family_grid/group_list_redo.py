@@ -13,8 +13,8 @@ from pathlib import Path
 from src.family_grid.audit_cell_records import AuditCell, AuditStage
 from src.family_grid.write_once_files import json_text, write_once
 
-__all__ = ["RedoRefused", "SetAsidePlan", "no_launcher", "plan_set_aside", "set_aside",
-           "stale_box_copies"]
+__all__ = ["RedoRefused", "SetAsidePlan", "no_launcher", "plan_prompts_aside", "plan_set_aside",
+           "set_aside", "stale_box_copies"]
 
 #: The marker goes first: from then on no run takes the old list for a finished one.
 _ELICIT_RESULTS = ("finished.json", "groups.json", "elicitation_report.json")
@@ -66,6 +66,26 @@ def plan_set_aside(grid_folder: Path, cell: AuditCell, reason: str,
     if not moves:
         raise RedoRefused(f"{audit} holds no group list and no later stage")
     return SetAsidePlan(grid_folder, folder, reason, tuple(moves))
+
+
+def plan_prompts_aside(grid_folder: Path, cell: AuditCell, reason: str,
+                       now: datetime | None = None) -> SetAsidePlan:
+    """What to move so that another model writes an audit's prompts: the promptset and ``cell.json``.
+
+    ``cell.json`` names the Prompter, so a run refuses the old one. Every other stage stays. It is
+    refused once collection has begun, because the orders were built from the prompts.
+    """
+    audit = grid_folder / cell.target_key / cell.family_key / cell.level.value
+    promptset, record = audit / AuditStage.PROMPTSET.value, audit / "cell.json"
+    if not (promptset.exists() and record.exists()):
+        raise RedoRefused(f"{audit} holds no promptset with its cell.json")
+    if (audit / AuditStage.COLLECT.value).exists() or any(
+            (grid_folder / _ORDERS).glob(_collection_pattern(cell))):
+        raise RedoRefused(f"{audit} has collection orders built from its prompts")
+    stamp = (now or datetime.now(UTC)).strftime("%Y%m%dT%H%M%SZ")
+    folder = audit / "set_aside" / f"{stamp}_{_slug(reason)}"
+    return SetAsidePlan(grid_folder, folder, reason, tuple(
+        (path, folder / path.name) for path in (promptset, record)))
 
 
 @contextmanager

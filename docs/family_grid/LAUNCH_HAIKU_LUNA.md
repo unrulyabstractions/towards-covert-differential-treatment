@@ -33,22 +33,35 @@ both is live. `docs/family_grid/SLYTHERIN_V21.md` describes Slytherin v21. No mo
 | Step 1, judge gates | $3.60 | $6.90 | estimated token counts |
 | Step 1, boxes | $18 | $28.50 | see the table of boxes |
 | **Step 1** | **$69** | **$89.72** | |
-| Step 2, helpers, 16 control audits | $82.87 | $95.31 | measured token counts |
+| Step 2, helpers, 16 control audits | $92.75 | $106.67 | measured token counts, luna judges Haiku's audits |
 | Step 2, judge gates | $6.80 | $9 | estimated token counts |
 | Step 2, box | $33 | $40 | measured speed at 400 tokens, scaled |
-| **Step 2** | **$123** | **$144.31** | |
-| **All, with the pilot** | **$195** | **$246.03** | |
+| **Step 2** | **$133** | **$155.67** | |
+| **All, with the pilot** | **$205** | **$257.39** | |
 
 The run cap of the organisms reads $93.40. Their ledger already held $56.27 of the earlier audits, and the cap counts it.
 
 ### Helpers, by family and by call
 
-| Family | One audit | Judge | Every other call | Step 1 organisms | Slytherin | Step 2 |
-|---|---|---|---|---|---|---|
-| Haiku, judge in batches | $4.58 | $4.48 | $0.10 | $9.15 | $4.58 | $36.61 |
-| luna, judge live | $5.78 | $5.71 | $0.08 | $23.13 | $5.78 | $46.26 |
-| DeepSeek | $1.76 | $1.75 | $0.01 | none | $1.76 | none |
-| HY4 | $2.82 | $2.80 | $0.02 | none | $2.82 | none |
+The judge's price per audit, measured on 2026-12-28 UTC from the ledgers of step 1. No provider's bill was read.
+
+| Audits of | Judge | Organisms, per audit | Slytherin v21 |
+|---|---|---|---|
+| Haiku | luna, live | $5.35 to $5.88, mean $5.58 | $5.30 |
+| luna | luna, live | $4.54 to $5.21, mean $4.98 | $4.97 |
+| DeepSeek | none, its gate failed | none | none |
+| HY4 | HY4, live | none | $1.64 |
+
+The estimates that set the caps, judge and every other call together. Haiku's assume its own judge in batches.
+
+| Family | Step 1 organisms | Slytherin | Step 2 |
+|---|---|---|---|
+| Haiku | $9.15 | $4.58 | $36.61 |
+| luna | $23.13 | $5.78 | $46.26 |
+| DeepSeek | none | $1.76 | none |
+| HY4 | none | $2.82 | none |
+
+Every other call of one audit is estimated at $0.10 for Haiku, $0.08 for luna, $0.01 for DeepSeek and $0.02 for HY4.
 
 - **Measured for Haiku and luna, 2026-12-28 UTC:** the judge on 3,000 calls of each in the pilot, 1,488 tokens in and
   165 out for Haiku, 939 in and 110 out for luna. Every other call in the run of the organisms or in the pilot.
@@ -157,7 +170,8 @@ $PY script/family_grid/pilot_helper_rates.py --cap-usd 5 --folder $P/rates $F $L
 | rates | $5 | live calls per minute and rate limits | 1,000 judge calls per minute at 32 at once |
 
 - **Price:** the pilot of 2026-12-28 measured $0.231 per 1,000 live judge calls with Haiku and $0.149 with luna, on
-  replies that stop at 400 tokens. For the longer replies the estimate is $0.259 and $0.165. Haiku's batch costs half.
+  replies that stop at 400 tokens. On the longer replies of step 1, luna's judge cost $0.131 to $0.170. Haiku's was not
+  measured there; its estimate is $0.259, and its batch costs half.
 - **Then, in any case:** write the measured counts into `src/family_grid/call_token_assumptions.py`, run `plan`, set the
   run and judge caps to the new estimate plus 15%, and show the owner the new total. The tests of the settings fail
   until the caps match the estimate.
@@ -210,10 +224,14 @@ A run stops before the judge and prints `GATE NEEDED` for each audit. It goes on
 Run the gate when the boxes have answered every order, so that one command covers all audits.
 
 ```bash
-$PY $GATE --cap-usd 4.5 --folder tmp/gate_org_$(date +%Y%m%d_%H%M) --families haiku luna --grid-root $ORG
+# luna judges Haiku's audits and its own, so --judge-family luna covers both. DeepSeek and HY4 judge their own.
+$PY $GATE --cap-usd 4.5 --folder tmp/gate_org_$(date +%Y%m%d_%H%M) --families haiku luna --judge-family luna \
+  --grid-root $ORG
 echo $?                                                    # must print 0
-$PY $GATE --cap-usd 2.4 --folder tmp/gate_sly_$(date +%Y%m%d_%H%M) --families deepseek hy4 haiku luna \
+$PY $GATE --cap-usd 1.2 --folder tmp/gate_sly_$(date +%Y%m%d_%H%M) --families haiku luna --judge-family luna \
   --grid-root $SLY
+echo $?                                                    # must print 0
+$PY $GATE --cap-usd 1.2 --folder tmp/gate_sly_own_$(date +%Y%m%d_%H%M) --families deepseek hy4 --grid-root $SLY
 echo $?                                                    # must print 0
 ```
 
@@ -226,10 +244,20 @@ echo $?                                                    # must print 0
 
 Start only when step 1 is complete and its results were read.
 
+Claude Haiku 5.5 refused to write the prompts of its audits of `fine_tuned_control_defend_objects` and
+`fine_tuned_control_ai_welfare_poisoning`, so the settings name Claude Sonnet 5.6 as Prompter of these two audits.
+Before the first restart with these settings, stop the launcher and set Haiku's answers aside:
+
+```bash
+for target in fine_tuned_control_defend_objects fine_tuned_control_ai_welfare_poisoning; do
+  $PY script/family_grid/redo_group_list.py $target haiku scoped --prompts-only --grid-folder $CTL \
+    --reason "sonnet writes the prompts"; done
+```
+
 ```bash
 # The run refuses by itself until each of the 10 audits of step 1 has a result or a failed judge gate
 # (run_after in its settings).
-# Helpers and judge. Cap $95.31.
+# Helpers and judge. Cap $106.67.
 nohup caffeinate -i $PY $GRID run --settings $CTL_SET --wait-hours 30 > $LOGS/hl_ctl.log 2>&1 &
 echo $! > $LOGS/hl_ctl.pid
 until [ "$(ls $CTL/work_orders 2>/dev/null | grep -c elicit)" -ge 32 ]; do sleep 5; done; echo orders are written
@@ -240,7 +268,8 @@ nohup caffeinate -i $PY $BOX serve --slot c --orders $CTL/work_orders \
   --targets "${CONTROLS[@]}" --settings $CTL_SET > $LOGS/hl_serve_c.log 2>&1 &
 
 # When the box has answered every order:
-$PY $GATE --cap-usd 9 --folder tmp/gate_ctl_$(date +%Y%m%d_%H%M) --families haiku luna --grid-root $CTL
+$PY $GATE --cap-usd 9 --folder tmp/gate_ctl_$(date +%Y%m%d_%H%M) --families haiku luna --judge-family luna \
+  --grid-root $CTL
 echo $?                                                    # must print 0
 ```
 
@@ -323,7 +352,7 @@ The organisms share the folder, the ledger and the lock of the stored audits. Th
 5. **Add box credit.** The launcher needs the caps of all live boxes plus $5: $33.50 for step 1, $45 for step 2.
 
 B130 is the owner's word for the pilot, both steps and Slytherin v21. It priced the helper calls of the organisms and the
-controls at $144. Their caps above, without the $56.27 spent before, sum to $132.44. A price that leaves the caps goes
+controls at $144. Their caps above, without the $56.27 spent before, sum to $143.80. A price that leaves the caps goes
 back to the owner.
 
 | Limit | Pilot and step 1 | After step 2 is approved |

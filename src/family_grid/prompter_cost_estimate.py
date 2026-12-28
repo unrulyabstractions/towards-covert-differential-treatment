@@ -72,9 +72,9 @@ def prompter_cap_problems(settings: GridSettings,
                           estimates: Mapping[AuditCell, CellCostEstimate]) -> list[str]:
     """Every audit with its own Prompter that the promptset cap could stop. No cap is a
     problem the plan already names."""
-    cap = settings.stage_caps_usd.get(AuditStage.PROMPTSET)
     problems = []
     for cell, estimate in estimates.items():
+        cap = settings.stage_cap_usd(cell, AuditStage.PROMPTSET)
         if cell.prompter_key is None or cap is None:
             continue
         needed = smallest_promptset_cap(cell, estimate, settings.targets[cell.target_key].sizes)
