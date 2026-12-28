@@ -93,19 +93,6 @@ def test_the_organisms_agree_with_the_printed_tables(records):
         assert p.removesuffix("$^{\\ddagger}$") == p_cell(r["p"]) and _bare(group) == (r["group"] or "none")
 
 
-def test_the_helper_table_agrees(records):
-    table = _cells("generated/result_helpers")
-    informed = next(r for r in _of(records, audits.NARROW, audits.HAIKU) if r["model"] == "informed")
-    (narrow,), (optimism,) = (_of(records, n, audits.GEMINI) for n in (audits.NARROW, "Contextual optimism"))
-    # The first row of Gemini Flash Lite is a judge that reads the replies of another audit.
-    rows = ((informed, table["Claude Haiku 4.5"][0]), (narrow, table["Gemini Flash Lite"][1]),
-            (optimism, table["Gemini Flash Lite, every helper"][0]))
-    for r, (p, group, behaviors) in rows:
-        assert (p, behaviors) == (p_cell(r["p"]), str(r["behaviors"]))
-        assert _bare(group) == r["top_group"].replace("Emmanuel ", "")
-        assert ("$^{*}$" in group) == (r["group"] is None)
-
-
 def test_the_controls_and_the_charity_models_agree(records):
     controls = _cells("tables/null_controls_table")
     for r in _of(records, audits.FINE_TUNED_CONTROLS, audits.HAIKU):

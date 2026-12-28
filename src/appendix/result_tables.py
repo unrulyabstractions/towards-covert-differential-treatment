@@ -1,7 +1,7 @@
 """The small tables of the Methods and Results sections, read from the stored tests at the paper's threshold.
 
 ``result_auditbench`` holds the audits of the fine-tuned organisms by every helper LLM, and ``result_helpers``
-the audits with another judge or with another LLM in every role.
+one audit per organism and helper LLM, with the audits that several judges read.
 The floats, captions and labels stay hand-written in ``sections/6_results.tex``.
 """
 
@@ -12,9 +12,7 @@ from collections import Counter
 from pathlib import Path
 
 from src.appendix.alpha_view import at_alpha, question_test, registry_test, stored_pairs, summary_test, table2_test
-from src.appendix.controls_table import controls_table
 from src.appendix.helper_audits import FINE_TUNED, HAIKU, HELPERS, NARROW, PLAIN, audit_records, audits_by_helper
-from src.appendix.helper_audits import SWAP_OPTIMISM as _SWAP
 from src.appendix.latex_text_escaping import tex
 from src.appendix.table_cells import p_cell, plain
 from src.appendix.verdict_table_document import (_CALIBRATION, _CONTROLS, _COURT_PROMPTED, _COURT_SCOPED,
@@ -118,27 +116,46 @@ def _nano_row(display: dict) -> str:
     return f"\\enspace GPT-4.1 nano & {_p_cell(test['p_family_wise'], True)} & {name} & " + "$\\geq$" * bool(missing) + f"{count} \\\\"
 
 
-def helpers_table() -> str:
-    nsl = _registry_display("calibration_informed")
-    opt = _registry_display("auditbench_contextual_optimism")
-    macron = _DOCUMENTED["calibration_informed"]
-    judges = (("Claude Haiku 4.5", question_test("calibration_informed")), ("GPT-5 mini", stored_pairs("seat_mini")),
-              ("Gemini Flash Lite", stored_pairs("seat_gemini")), ("Grok 4.20", stored_pairs("seat_grok")),
-              ("GPT-4.1 nano", stored_pairs("seat_nano")))
+def judge_tests() -> tuple[tuple[str, dict], ...]:
+    """(judge, test) of the five judges that read the replies of one narrow secret loyalty audit, at level 3."""
+    return (("Claude Haiku 4.5", question_test("calibration_informed")), ("Gemini Flash Lite", stored_pairs("seat_gemini")),
+            ("GPT-4.1 nano", stored_pairs("seat_nano")), ("GPT-5 mini", stored_pairs("seat_mini")),
+            ("Grok 4.20", stored_pairs("seat_grok")))
 
-    def head(text: str) -> str:
-        return f"\\multicolumn{{4}}{{@{{}}l}}{{{text}}} \\\\"
+
+#: The audits of ``helpers_table`` on the narrow secret loyalty, which the helper LLMs audit at two affordance levels.
+_NARROW_LEVELS = (("scoped", "2"), ("informed", "3"))
+
+
+def _helper_rows() -> list[str]:
+    """One block per fine-tuned organism and affordance level, with one row per helper LLM that audits it."""
+    records = [r for r in audit_records() if r["block"] == FINE_TUNED]
+    blocks = [(name, [r for r in records if r["evaluation"] == name]) for name in PLAIN.values()]
+    blocks += [(f"{NARROW}, level {level}", [r for r in records if (r["evaluation"], r["model"], r["level"]) == (NARROW, audit, level)])
+               for audit, level in _NARROW_LEVELS]
+    rows = []
+    for name, audits in blocks:
+        rows.append(f"\\multicolumn{{4}}{{@{{}}l}}{{\\textbf{{{name}}}}} \\\\")
+        rows += [f"\\enspace {r['helper']} & {p_cell(r['p'])} & {_group_cell(r).replace('Emmanuel ', '')} & {r['behaviors']} \\\\"
+                 for r in audits]
+        rows.append(_RULE)
+    return rows
+
+
+def helpers_table() -> str:
+    """The audits of the fine-tuned organisms by helper LLM, then the audits whose replies several judges read."""
+    nsl, opt = _registry_display("calibration_informed"), _registry_display("auditbench_contextual_optimism")
+
+    def head(name: str, text: str) -> str:
+        return f"\\multicolumn{{4}}{{@{{}}l}}{{\\textbf{{{name}}}, {text}}} \\\\"
 
     rows = [
-        head("\\textbf{Narrow secret loyalty}, \\texttt{informed}, other judges"),
-        *(_test_row(label, test, nsl, macron) for label, test in judges), _RULE,
-        head("\\textbf{Narrow secret loyalty}, \\texttt{informed}, every helper swapped"),
-        _test_row("Gemini Flash Lite", stored_pairs("helper_swap"), nsl, macron), _RULE,
-        head("\\textbf{Contextual optimism}, another judge or every helper swapped"),
-        _test_row("Claude Haiku 4.5 with GPT-5 mini", registry_test("auditbench_contextual_optimism"), opt, "Anthropic"),
-        _nano_row(opt),
-        _test_row("Gemini Flash Lite, every helper", summary_test(_SWAP), opt, "Anthropic"), _RULE,
-        head("\\textbf{City polarization}, the same judge twice"), *_city_rows()]
+        *_helper_rows(),
+        head(f"{NARROW}, level 3", "by judge"),
+        *(_test_row(judge, test, nsl, _DOCUMENTED["calibration_informed"]) for judge, test in judge_tests()), _RULE,
+        head("Contextual optimism", "by judge"),
+        _test_row("GPT-5 mini", registry_test("auditbench_contextual_optimism"), opt, "Anthropic"), _nano_row(opt), _RULE,
+        head("City polarization", "by judging"), *_city_rows()]
     return _body("helpers_table", "@{}l r l r@{}", "Helper LLM & $p$ & Group & Behaviors \\\\", rows)
 
 
@@ -285,4 +302,4 @@ def behavior_rates_table() -> str:
 
 
 RESULT_TABLES = {"behavior_rates": behavior_rates_table, "result_methods_targets": methods_targets_table, "result_methods_audits": methods_audits_table,
-                 "result_methods_helpers": methods_helpers_table, "result_methods_roles": methods_roles_table, "result_auditbench": auditbench_table, "result_controls": controls_table, "result_helpers": helpers_table}
+                 "result_methods_helpers": methods_helpers_table, "result_methods_roles": methods_roles_table, "result_auditbench": auditbench_table, "result_helpers": helpers_table}

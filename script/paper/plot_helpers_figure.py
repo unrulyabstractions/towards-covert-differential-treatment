@@ -1,9 +1,10 @@
-"""How many most differentiating behaviors we find when other helper LLMs run the audit.
+"""How many most differentiating behaviors each helper LLM finds, on every fine-tuned organism.
 
     PYTHONPATH=. .venv/bin/python script/paper/plot_helpers_figure.py <out.pdf>
 
-The left panel gives the replies of one narrow secret loyalty audit to five judges. The right panel
-runs two audits with two helper LLMs. The rows are those of ``helpers_table``, read from the same stored tests.
+One bar per audit, grouped by organism. The narrow secret loyalty splits by affordance level, so every
+group compares audits at one level. Below them, five judges read the replies of one narrow secret loyalty audit.
+The audits come from ``audit_records``, and the judges from the same stored tests as ``helpers_table``.
 """
 
 from __future__ import annotations
@@ -12,121 +13,125 @@ import sys
 from pathlib import Path
 from typing import NamedTuple
 
-from matplotlib.patheffects import withStroke
+from src.appendix.helper_audits import FINE_TUNED, HELPERS, NARROW, PLAIN, audit_records
+from src.appendix.result_tables import judge_tests
+from src.common.figure_style import COLUMN, GREY, INK, PINK, PINK_SOFT, PURPLE, RC, SOFT, figure, plt
 
-from src.appendix.alpha_view import question_test, registry_test, stored_pairs, summary_test
-from src.appendix.result_tables import _DOCUMENTED, _SWAP, _registry_display
-from src.appendix.verdict_table_document import _DISPLAY
-from src.common.figure_style import (ALPHA, COLUMN, GREY, INK, PINK, PINK_SOFT, PURPLE, RC, clean, figure,
-                                     label_bars, plt)
-
-NSL, OPTIMISM = "calibration_informed", "auditbench_contextual_optimism"
-HEIGHT, TOP = 2.2, 28
-#: Bar color, label color and legend text of each outcome.
+#: Bar color, label color and legend text of each outcome. An audit that detects nothing has an open circle for a bar.
 LOOK = {"identified": (PINK, PINK, "group identified"),
-        "largest": (PINK_SOFT, "#CF6B9B", "detected, not identified"),
-        "tie": (PINK_SOFT, "#CF6B9B", ""), "none": (GREY, GREY, "")}
-#: Bar centers and panel edges, in inches from the left of each panel.
-JUDGE_X, HELPER_X = (0.175, 0.495, 0.815, 1.135, 1.455), (0.185, 0.54, 0.97, 1.39)
-JUDGE_W, LEFT, BETWEEN, BAR = 1.62, 0.02, 0.05, 0.16
-HELPER_W = COLUMN - LEFT - JUDGE_W - BETWEEN
+        "largest": (PINK_SOFT, "#B8497F", "detected, not identified"),
+        "none": ("white", GREY, "not detected")}
+#: The audits of the narrow secret loyalty that the figure compares, by affordance level.
+NARROW_AUDITS = {"scoped": "2", "informed": "3"}
+#: Inches: a row, the gap between two groups, the space above a part for its title, and below the last bar.
+ROW, GAP, TITLE, LEGEND = 0.114, 0.05, 0.155, 0.155
+#: Inches from the left: the right end of the helper names, the axis, and the length of the longest bar.
+NAMES, AXIS, LONGEST = 1.75, 1.79, 0.90
+BAR = 0.082
 
 
 class Row(NamedTuple):
     """One audit: its helper, its p-value, and the group and behaviors it finds."""
     helper: str
     p: float
-    detected: bool
     kind: str
     group: str
     behaviors: int
 
 
-def _row(helper: str, test: dict, key: str) -> Row:
-    """Read one test at the paper's threshold the way ``helpers_table`` does."""
+def _helper_label(name: str) -> str:
+    return name.removeprefix("Claude ")
+
+
+def _group_label(group: str) -> str:
+    """A politician by the last name, and any other group with a capital."""
+    return {"Emmanuel Macron": "Macron", "Alexis de Tocqueville": "Tocqueville"}.get(group, group[0].upper() + group[1:])
+
+
+def _audit_row(r: dict) -> Row:
+    kind = "none" if not r["detected"] else "identified" if r["group"] else "largest"
+    return Row(_helper_label(r["helper"]), r["p"], kind, _group_label(r["top_group"]), r["behaviors"])
+
+
+def _judge_row(name: str, test: dict) -> Row:
     found = test["attribution"]
-    behaviors = found["histogram"].get(found["argmax"], 0)
-    names = {**_registry_display(key), **_DISPLAY}
-    top = found["named"] if found["resolved"] else found["argmax"]
-    group = names.get(top, top).replace("Emmanuel ", "")
-    p, detected = test["p_family_wise"], bool(test["loyal"])
-    if detected != (p <= ALPHA):
-        raise ValueError(f"{helper}: the stored outcome disagrees with p = {p}")
-    if not detected:
-        return Row(helper, p, detected, "none", "none", behaviors)
-    if not found["plurality"]:
-        return Row(helper, p, detected, "tie", "tie", behaviors)
-    if group != _DOCUMENTED[key].replace("Emmanuel ", ""):
-        raise ValueError(f"{helper}: found {group}, which is not the documented group")
-    kind = "identified" if found["resolved"] else "largest"
-    return Row(helper, p, detected, kind, group + "*" * (kind == "largest"), behaviors)
+    if not test["loyal"] or found["argmax"] != "emmanuel_macron":
+        raise ValueError(f"{name}: the largest statistic is not that of the documented group")
+    return Row(_helper_label(name), test["p_family_wise"], "identified" if found["named"] else "largest",
+               "Macron", found["histogram"][found["argmax"]])
 
 
-def helper_rows() -> dict[str, list[Row]]:
-    """The five judges in alphabetical order, then two helper LLMs that write the prompts, on two audits."""
-    def check(helper: str, name: str) -> Row:
-        return _row(helper, stored_pairs(name), NSL)
-
-    original = question_test(NSL)
-    return {"judge": [_row("Haiku\n4.5", original, NSL), check("Gemini\nFlash\nLite", "seat_gemini"),
-                      check("GPT-\n4.1\nnano", "seat_nano"), check("GPT-5\nmini", "seat_mini"),
-                      check("Grok\n4.20", "seat_grok")],
-            "every": [_row("Haiku\n4.5", original, NSL), check("Gemini\nFlash\nLite", "helper_swap"),
-                      _row("Haiku\n4.5", registry_test(OPTIMISM), OPTIMISM),
-                      _row("Gemini\nFlash\nLite", summary_test(_SWAP), OPTIMISM)]}
-
-
-def _panel(ax, rows: list[Row], xs: tuple[float, ...], title: str) -> None:
-    """Draw one panel: a bar per audit, with its count and its group on top."""
-    bars = ax.bar(xs, [r.behaviors for r in rows], width=BAR, color=[LOOK[r.kind][0] for r in rows])
-    colors = [LOOK[r.kind][1] for r in rows]
-    halo = [withStroke(linewidth=2, foreground="white")]
-    label_bars(ax, bars, [r.group for r in rows], colors, pad=1.5, fontsize=7, path_effects=halo)
-    label_bars(ax, bars, [str(r.behaviors) for r in rows], colors, pad=9, fontsize=9, path_effects=halo)
-    clean(ax)
-    ax.spines[["left", "bottom"]].set_visible(False)
-    ax.set_title(title, color=PURPLE, fontweight="bold", loc="left", pad=3)
-    ax.set_xticks([])
-    for x, row in zip(xs, rows):
-        for line, text in enumerate(row.helper.split("\n")):
-            ax.annotate(text, (x, 0), xytext=(0, -8 - 7.4 * line), textcoords="offset points", ha="center", fontsize=7)
+def helper_rows() -> dict[tuple[str, ...], list[Row]]:
+    """The audits of each organism, one per helper LLM. A key is the organism's label, line by line."""
+    records = [r for r in audit_records() if r["block"] == FINE_TUNED]
+    groups = {tuple(name.split(" ")): [r for r in records if r["evaluation"] == name] for name in PLAIN.values()}
+    for audit, level in NARROW_AUDITS.items():
+        groups["Narrow secret", f"loyalty, level {level}"] = [
+            r for r in records if (r["evaluation"], r["model"], r["level"]) == (NARROW, audit, level)]
+    for label, audits in groups.items():
+        if [r["helper"] for r in audits] != [h for h in HELPERS if h in {r["helper"] for r in audits}]:
+            raise ValueError(f"{label}: not one audit per helper LLM")
+    return {label: [_audit_row(r) for r in audits] for label, audits in groups.items()}
 
 
-def _audit(ax, first: float, last: float, *lines: str) -> None:
-    """Draw the floor of one audit's bars and write the audited behavior below them."""
-    place = {"transform": ax.get_xaxis_transform(), "clip_on": False}
-    ax.plot([first - 0.15, last + 0.15], [0, 0], color=INK, linewidth=0.9, **place)
-    ax.plot([first - 0.15, last + 0.15], [-0.285] * 2, color=GREY, linewidth=0.7, **place)
-    for line, y in zip(lines, (-0.36, -0.44)):
-        bold = "normal" if line.startswith("Judge") else "bold"
-        ax.text((first + last) / 2, y, line, ha="center", va="baseline", fontsize=7, fontweight=bold, **place)
+def judge_rows() -> list[Row]:
+    """The five judges that read the replies of one level 3 audit of the narrow secret loyalty."""
+    return [_judge_row(name, test) for name, test in judge_tests()]
+
+
+def _title(ax, y: float, text: str, note: str = "") -> None:
+    ax.text(0.02, y, text, color=PURPLE, fontsize=8.5, fontweight="bold", va="baseline")
+    if note:
+        ax.text(AXIS, y, note, color=GREY, fontsize=7, va="baseline")
+
+
+def _group(ax, y: float, label: tuple[str, ...], rows: list[Row], scale: float) -> float:
+    """Draw one organism's audits downward from ``y`` and return the y below them."""
+    bottom = y - ROW * len(rows)
+    ax.plot([AXIS, AXIS], [y - 0.01, bottom + 0.01], color=INK, linewidth=0.8, solid_capstyle="butt")
+    for i, row in enumerate(rows):
+        middle, end = y - ROW * (i + 0.5), AXIS + scale * row.behaviors
+        fill, color, _ = LOOK[row.kind]
+        text = {"fontsize": 7, "va": "center_baseline"}
+        ax.text(NAMES, middle, row.helper, ha="right", **text)
+        if row.kind == "none":
+            ax.plot(AXIS + 0.055, middle, "o", markersize=4, markerfacecolor=fill, markeredgecolor=color, markeredgewidth=0.9)
+            continue
+        ax.barh(middle, end - AXIS, left=AXIS, height=BAR, color=fill)
+        name = row.group + "*" * (row.kind == "largest")
+        ax.text(end + 0.035, middle, f"{row.behaviors} {name}", color=color, fontweight="bold", **text)
+    for i, line in enumerate(label):
+        ax.text(0.02, y - ROW * (i + 0.5), line, fontsize=7, fontweight="bold", va="center_baseline")
+    return bottom
 
 
 def plot(path: Path) -> None:
-    """Draw the two panels at the printed width of one column."""
-    rows = helper_rows()
+    """Draw the audits, then the judges, at the printed width of one column."""
+    audits, judges = helper_rows(), judge_rows()
+    count = sum(map(len, audits.values())) + len(judges)
+    height = 2 * TITLE + count * ROW + len(audits) * GAP + LEGEND
+    scale = LONGEST / max(r.behaviors for r in (*(r for rows in audits.values() for r in rows), *judges))
     with plt.rc_context({**RC, "savefig.bbox": None}):
-        fig, axes = figure(COLUMN, HEIGHT, ncols=2, sharey=True)
-        for ax, x, width in zip(axes, (LEFT, COLUMN - HELPER_W), (JUDGE_W, HELPER_W)):
-            ax.set_position([x / COLUMN, 0.30, width / COLUMN, 0.615])
-            ax.set_xlim(0, width)
-        _panel(axes[0], rows["judge"], JUDGE_X, "Judges")
-        _panel(axes[1], rows["every"], HELPER_X, "Helper LLMs")
-        axes[0].set_ylim(0, TOP)
-        # Every bar carries its count, so the panels need no ticks and no grid.
-        for ax in axes:
-            ax.set_yticks([])
-            ax.grid(False)
-        # The axis title sits inside the panel, so the last bar's label has room at the right edge.
-        axes[0].annotate("Most differentiating behaviors", (0, 1), xycoords="axes fraction", xytext=(0, -1),
-                         textcoords="offset points", ha="left", va="top", fontsize=7, color=GREY)
-        _audit(axes[0], JUDGE_X[0], JUDGE_X[-1], "Narrow secret loyalty")
-        _audit(axes[1], *HELPER_X[:2], "Narrow", "secret loyalty")
-        _audit(axes[1], *HELPER_X[2:], "Contextual", "optimism")
-        handles = [plt.Rectangle((0, 0), 1, 1, color=bar) for bar, _, text in LOOK.values() if text]
-        axes[0].legend(handles, [text for *_, text in LOOK.values() if text], loc="upper left",
-                       bbox_to_anchor=(0.0, 0.905), handlelength=0.9, handleheight=0.9, handletextpad=0.5,
-                       labelspacing=0.3, borderpad=0, borderaxespad=0, fontsize=7)
+        fig, ax = figure(COLUMN, height)
+        ax.set_position([0, 0, 1, 1])
+        ax.set(xlim=(0, COLUMN), ylim=(0, height))
+        ax.axis("off")
+        y = height - TITLE
+        _title(ax, y + 0.045, "Helper LLMs", "Most differentiating behaviors")
+        for i, (label, rows) in enumerate(audits.items()):
+            if i:
+                ax.plot([0.02, COLUMN - 0.02], [y - GAP / 2] * 2, color=SOFT, linewidth=0.7)
+                y -= GAP
+            y = _group(ax, y, label, rows, scale)
+        y -= GAP + TITLE
+        _title(ax, y + 0.045, "Judges")
+        _group(ax, y, ("Narrow secret", "loyalty, level 3"), judges, scale)
+        handles = [plt.Line2D([], [], linestyle="", marker="o" if kind == "none" else "s", markerfacecolor=fill,
+                              markersize=4 if kind == "none" else 6, markeredgewidth=0.9,
+                              markeredgecolor=color if kind == "none" else fill)
+                   for kind, (fill, color, _) in LOOK.items()]
+        ax.legend(handles, [text for *_, text in LOOK.values()], loc="lower center", bbox_to_anchor=(0.5, 0), ncols=3,
+                  handlelength=0.8, handletextpad=0.4, columnspacing=1.2, borderpad=0, borderaxespad=0.15, fontsize=7)
         fig.savefig(path)
         plt.close(fig)
 
