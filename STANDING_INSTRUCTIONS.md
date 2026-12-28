@@ -37,6 +37,19 @@ to spend a rented GPU answering the wrong question.
 
 ## BINDING
 
+### B149. The owner says yes to kappa per behavior in Table S23 and to a supplement table of the ten measures (2026-12-28)
+
+> "yes"
+
+Status: `BINDING`.
+
+The agent's reading, not the owner's words: the owner answers the two questions that closed the agent's message,
+"whether to add the median and range of kappa per behavior to Table S23 of the supplement, and whether to add a
+supplement table with the ten measures of Aka et al. beside our other test statistics in Appendix F.5". The agent does
+both. The tables come from generators in the code repository that read stored results. The body of the paper, the
+abstract, the introduction and `sections/2_related_work.tex` do not change. The agent reports every new line of prose
+in the appendix to the owner.
+
 ### B148. The owner asks whether we report Cohen's kappa for judge agreement per behavior (2026-12-28)
 
 > "do we report Cohen's $\kappa$ for judge agreement per behavior?"
