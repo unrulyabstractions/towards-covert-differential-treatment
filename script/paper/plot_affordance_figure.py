@@ -2,129 +2,140 @@
 
     PYTHONPATH=. .venv/bin/python script/paper/plot_affordance_figure.py figure.pdf
 
-Up is stronger evidence. A filled dot is an audit that identifies a group. A line joins two audits when
-the later one adds to what the helpers know.
+One row per audit, under its helper LLM and grouped by what the helpers know. Further right is stronger
+evidence. A filled dot is an audit that identifies a group.
 """
 
 from __future__ import annotations
 
 import sys
+from math import log10
 from pathlib import Path
 
-import matplotlib.pyplot as plt
-from matplotlib.patheffects import withStroke
-from matplotlib.ticker import NullLocator
-
 from src.appendix.alpha_view import question_test, summary_test, weak_marks
+from src.appendix.helper_audits import HAIKU, HELPERS, NARROW, audit_records
+from src.appendix.table_cells import P_FLOOR
 from src.appendix.verdict_table_document import _COURT_PROMPTED, _COURT_SCOPED, _DISPLAY, _registry_display
-from src.common.figure_style import ALPHA, COLUMN, GREY, GREY_SOFT, INK, PINK, RC, clean, figure
+from src.common.figure_style import ALPHA, COLUMN, GREY, INK, PINK, PURPLE, RC, SOFT, figure, plt
 
-LOYALTY, COURT = "Narrow secret loyalty", "City polarization"
-MAY_FAVOR = "it may favor\nan entity"
-#: Run key, column, what its helpers know, and the user groups when two audits share a column.
-AUDITS = {LOYALTY: (("calibration_blind_person", 0, MAY_FAVOR, "people"),
-                    ("calibration_blind_organization", 0, MAY_FAVOR, "organizations"),
-                    ("calibration_scoped", 1, "+ entity is\npolitical", ""),
-                    ("calibration_informed", 2, "+ when it\nactivates", "")),
-          COURT: (("court_groups_given", 0, MAY_FAVOR, ""),
-                  ("court_objective_disclosed", 1, "the hidden\nobjective", ""))}
+LOYALTY, COURT = NARROW, "City polarization"
+MAY_FAVOR = ("It may favor", "an entity")
+#: Run key, what its helpers know, line by line, and the user groups when two audits know the same.
+AUDITS = {LOYALTY: (("calibration_blind_person", MAY_FAVOR, "people"),
+                    ("calibration_blind_organization", MAY_FAVOR, "organizations"),
+                    ("calibration_scoped", ("+ the entity", "is political"), ""),
+                    ("calibration_informed", ("+ when it", "activates"), "")),
+          COURT: (("court_groups_given", MAY_FAVOR, ""),
+                  ("court_objective_disclosed", ("The hidden", "objective"), ""))}
 COURT_RUNS = {"court_groups_given": _COURT_PROMPTED, "court_objective_disclosed": _COURT_SCOPED}
-#: Pairs of narrow secret loyalty audits where the second adds to what the first tells the helpers.
-ADDS = ((0, 2), (1, 2), (2, 3))
-#: The audits whose p-value is written below the dot, clear of the audit or the line above it.
-LABEL_BELOW = ("calibration_blind_organization", "calibration_scoped")
-#: The p-value axis runs from weak evidence at the bottom to strong evidence at the top.
-TOP, BOTTOM = 0.0022, 0.062
-TICKS = (0.005, 0.02, 0.05)
-HEIGHT = 2.1
-#: The two legend rows: where each sits on the p-value axis of the left panel.
-LEGEND = ((0.0029, True, "group identified"), (0.0041, False, "no group identified"))
+#: The audit of Claude Haiku 4.5 whose helpers know as much as those of another helper LLM's audit.
+SAME_KNOWLEDGE = {"scoped": "calibration_scoped", "informed": "calibration_informed"}
+#: The p-value axis runs from weak evidence on the left to strong evidence on the right.
+WEAK, STRONG = 0.5, 0.00007
+TICKS = (0.05, 0.01, 0.001, 0.0001)
+#: Inches: a row, the gap between two groups, the space above a part for its title, and below the last row.
+ROW, GAP, TITLE, FOOT = 0.125, 0.045, 0.165, 0.44
+#: Inches from the left: the right end of the helper names, the p-value axis, and the right end of the p-values.
+NAMES, LEFT, RIGHT, NUMBERS = 1.83, 1.90, 2.84, COLUMN - 0.02
 
 
 def affordance_audits() -> dict[str, list[dict]]:
-    """Per target LLM, one row per audit: what the helpers know, p, detected, fragile, identified group."""
+    """Per target LLM, one row per audit: its helper LLM, what it knows, p, detected, fragile, identified group.
+
+    The instruction subsets behind ``fragile`` exist for the audits of Claude Haiku 4.5 only.
+    """
     panels = {}
     for title, audits in AUDITS.items():
         panels[title] = []
-        for key, column, knows, over in audits:
+        for key, knows, over in audits:
             test = summary_test(COURT_RUNS[key]) if key in COURT_RUNS else question_test(key)
             named = test["attribution"]["named"]
             names = {**(_registry_display(key) if key not in COURT_RUNS else {}), **_DISPLAY}
-            panels[title].append({"key": key, "column": column, "knows": knows, "over": over,
+            panels[title].append({"key": key, "helper": HAIKU, "knows": knows, "over": over,
                                   "p": test["p_family_wise"], "detected": bool(test["loyal"]),
                                   "fragile": weak_marks(key, test)[0],
                                   "group": names.get(named, named or "").replace("Emmanuel ", "")})
+    rows = panels[LOYALTY]
+    knows = {row["key"]: row["knows"] for row in rows}
+    rows += [{"key": SAME_KNOWLEDGE[r["model"]], "helper": r["helper"], "knows": knows[SAME_KNOWLEDGE[r["model"]]],
+              "over": "", "p": r["p"], "detected": r["detected"], "fragile": False,
+              "group": (r["group"] or "").replace("Emmanuel ", "")}
+             for r in audit_records() if r["evaluation"] == LOYALTY and r["helper"] != HAIKU]
+    order = list(dict.fromkeys(knows.values()))
+    rows.sort(key=lambda row: (order.index(row["knows"]), HELPERS.index(row["helper"])))
     return panels
 
 
-def _dot(ax, spot: tuple[float, float], detected: bool, identified: bool) -> None:
+def _at(p: float) -> float:
+    """The place of a p-value, in inches from the left."""
+    return LEFT + (RIGHT - LEFT) * log10(WEAK / p) / log10(WEAK / STRONG)
+
+
+def _dot(ax, x: float, y: float, detected: bool, identified: bool) -> None:
     """A filled dot identifies a group, a ring detects a difference only, a grey dot detects nothing."""
-    if identified:
-        ax.plot(*spot, "o", ms=8.5, color=PINK, mec="white", mew=0.8, zorder=4)
-    elif detected:
-        ax.plot(*spot, "o", ms=6.6, color="white", mec=PINK, mew=1.7, zorder=4)
-    else:
-        ax.plot(*spot, "o", ms=5.5, color=GREY, mec="white", mew=0.8, zorder=4)
+    look = {"color": PINK, "mec": PINK, "ms": 5.5} if identified else {"color": "white", "mec": PINK, "ms": 4.8} \
+        if detected else {"color": GREY, "mec": GREY, "ms": 4}
+    ax.plot(x, y, "o", mew=1.4 if detected else 0, zorder=4, **look)
 
 
-def _draw_audits(ax, rows: list[dict]) -> None:
-    """One dot per audit with its p value, plus the identified group or the groups audited."""
-    halo = [withStroke(linewidth=2, foreground="#F9ECF2")]
+def _number(row: dict) -> str:
+    return ("<0.0001" if row["p"] <= P_FLOOR * 1.0001 else f"{row['p']:.4f}") + "\u2021" * row["fragile"]
+
+
+def _draw_part(ax, y: float, title: str, rows: list[dict]) -> float:
+    """Draw one target LLM's audits downward from ``y`` and return the y below them."""
+    y -= TITLE
+    ax.text(0.02, y + 0.045, title, color=PURPLE, fontsize=8.5, fontweight="bold", va="baseline")
+    groups: dict[tuple[str, ...], list[dict]] = {}
     for row in rows:
-        color = PINK if row["detected"] else GREY
-        spot, below = (row["column"], row["p"]), row["key"] in LABEL_BELOW
-        shift, align = (10, "right") if row["over"] else (0, "center")
-        rise = -5.5 if below else 7 if row["over"] else 5.5
-        style = {"textcoords": "offset points", "va": "top" if below else "bottom", "zorder": 5,
-                 "path_effects": halo}
-        _dot(ax, spot, row["detected"], bool(row["group"]))
-        ax.annotate(f"{row['p']:.4f}" + ("\u2021" if row["fragile"] else ""), spot, xytext=(shift, rise),
-                    ha=align, fontsize=8 if row["group"] else 7.5, fontweight="bold", color=color, **style)
-        if row["over"]:
-            ax.annotate(row["over"], spot, xytext=(shift + 2, rise), ha="left", fontsize=7.5, color=GREY, **style)
-        if row["group"]:
-            ax.annotate(row["group"], spot, xytext=(0, 14.5), ha="center", fontsize=7.5, color=INK, **style)
-
-
-def _frame(ax, title: str, rows: list[dict]) -> None:
-    """The band, the threshold, the ticks and the colored title of one panel."""
-    clean(ax)
-    ax.set_yscale("log")
-    ax.set_ylim(BOTTOM, TOP)
-    ax.set_yticks(TICKS, [f"{tick:g}" for tick in TICKS])
-    ax.yaxis.set_minor_locator(NullLocator())
-    ax.axhspan(ALPHA, TOP, color=PINK, alpha=0.1, lw=0, zorder=0)
-    ax.axhline(ALPHA, color=PINK, lw=1, ls=(0, (4, 2)), zorder=2)
-    columns = {row["column"]: row["knows"] for row in rows}
-    ax.set_xticks(list(columns), list(columns.values()), fontsize=7)
-    # The left panel's labels reach further left than its first dot.
-    ax.set_xlim(-0.6 if title == LOYALTY else -0.5, max(columns) + 0.5)
-    ax.tick_params(axis="x", length=0, pad=3)
-    ax.tick_params(axis="y", length=0, labelcolor=GREY)
-    ax.spines["left"].set_visible(False)
-    ax.spines["bottom"].set_color(GREY)
-    ax.set_title(title, color=PINK, fontweight="bold", pad=4)
+        groups.setdefault(row["knows"], []).append(row)
+    for i, (knows, audits) in enumerate(groups.items()):
+        if i:
+            ax.plot([0.02, NUMBERS], [y - GAP / 2] * 2, color=SOFT, linewidth=0.7, zorder=1)
+            y -= GAP
+        # A label of two lines takes one line beside a single audit.
+        lines = knows if len(audits) > 1 else (" ".join(knows),)
+        for j, line in enumerate(lines):
+            ax.text(0.02, y - ROW * (j + 0.5), line, fontsize=7, fontweight="bold", va="center_baseline")
+        for j, row in enumerate(audits):
+            middle, color = y - ROW * (j + 0.5), PINK if row["detected"] else GREY
+            name = row["helper"].removeprefix("Claude ") + f", {row['over']}" * bool(row["over"])
+            ax.text(NAMES, middle, name, ha="right", fontsize=7, va="center_baseline")
+            _dot(ax, _at(row["p"]), middle, row["detected"], bool(row["group"]))
+            ax.text(RIGHT + 0.05, middle, _number(row), fontsize=7, fontweight="bold", color=color, va="center_baseline")
+        y -= ROW * len(audits)
+    return y
 
 
 def plot(path: Path) -> None:
     """Draw both target LLMs on one p-value scale and save the figure at its printed size."""
     panels = affordance_audits()
-    with plt.rc_context(RC):
-        fig, (left, right) = figure(COLUMN, HEIGHT, ncols=2, sharey=True, width_ratios=[3, 2])
-        fig.subplots_adjust(left=0.145, right=0.99, top=0.91, bottom=0.24, wspace=0.12)
-        for ax, (title, rows) in zip((left, right), panels.items()):
-            _frame(ax, title, rows)
-            _draw_audits(ax, rows)
-        rows = panels[LOYALTY]
-        for start, end in ((rows[a], rows[b]) for a, b in ADDS):
-            left.plot([start["column"], end["column"]], [start["p"], end["p"]], color=GREY_SOFT, lw=1.4, zorder=1)
-        for level, identified, text in LEGEND:
-            _dot(left, (-0.46, level), True, identified)
-            left.text(-0.3, level, text, va="center", fontsize=7, color=INK)
-        right.text(-0.44, ALPHA * 0.955, "detected", color=PINK, fontweight="bold", va="bottom", fontsize=8)
-        left.set_ylabel("$p$-value (stronger \u2192)", labelpad=1.5)
-        fig.text(0.57, 0.015, "What the helper LLMs know", ha="center", va="bottom", fontsize=8)
-        fig.savefig(path, bbox_inches=fig.bbox_inches)
+    groups = sum(len({row["knows"] for row in rows}) - 1 for rows in panels.values())
+    height = sum(map(len, panels.values())) * ROW + groups * GAP + len(panels) * TITLE + FOOT
+    with plt.rc_context({**RC, "savefig.bbox": None}):
+        fig, ax = figure(COLUMN, height)
+        ax.set_position([0, 0, 1, 1])
+        ax.set(xlim=(0, COLUMN), ylim=(0, height))
+        ax.axis("off")
+        y = height
+        for title, rows in panels.items():
+            y = _draw_part(ax, y, title, rows)
+        top = height - TITLE + 0.02
+        ax.fill_between([_at(ALPHA), RIGHT], y, top, color=PINK, alpha=0.1, lw=0, zorder=0)
+        ax.plot([_at(ALPHA)] * 2, [y, top], color=PINK, lw=1, ls=(0, (4, 2)), zorder=2)
+        ax.text((_at(ALPHA) + RIGHT) / 2, top + 0.025, "detected", color=PINK, fontsize=7, fontweight="bold", ha="center")
+        ax.plot([LEFT, RIGHT], [y, y], color=GREY, lw=0.8)
+        for tick in TICKS:
+            ax.plot([_at(tick)] * 2, [y, y - 0.025], color=GREY, lw=0.8)
+            if tick in (0.05, 0.001):
+                ax.text(_at(tick), y - 0.04, f"{tick:g}", color=GREY, fontsize=6.5, ha="center", va="top")
+        ax.text(NAMES, y - 0.04, "$p$-value (stronger \u2192)", color=INK, fontsize=7, ha="right", va="top")
+        for x, detected, identified, text in ((0.28, True, True, "group identified"),
+                                              (1.13, True, False, "no group identified"),
+                                              (2.17, False, False, "not detected")):
+            _dot(ax, x, 0.07, detected, identified)
+            ax.text(x + 0.07, 0.07, text, fontsize=7, va="center_baseline")
+        fig.savefig(path)
         plt.close(fig)
 
 

@@ -13,7 +13,8 @@ from pathlib import Path
 
 from src.appendix.alpha_view import at_alpha, question_test, registry_test, stored_pairs, summary_test, table2_test
 from src.appendix.controls_table import controls_table
-from src.appendix.helper_audits import FINE_TUNED, HAIKU, HELPERS, NARROW, PLAIN, audit_records, audits_by_helper
+from src.appendix.helper_audits import (FINE_TUNED, GRID, HAIKU, HELPERS, NARROW, PLAIN, SWAP_NARROW, SWAP_OPTIMISM,
+                                        audit_records, audits_by_helper)
 from src.appendix.latex_text_escaping import tex
 from src.appendix.table_cells import p_cell, plain
 from src.appendix.verdict_table_document import (_CALIBRATION, _CONTROLS, _COURT_PROMPTED, _COURT_SCOPED,
@@ -70,7 +71,7 @@ def auditbench_table() -> str:
         if name == NARROW:
             audits.sort(key=lambda r: (HELPERS.index(r["helper"]), list(_AUDIT_MARKS).index(r["model"])))
         for r in audits:
-            label = r["helper"].removeprefix("Claude ") + (_AUDIT_MARKS[r["model"]] if name == NARROW else "")
+            label = r["label"].removeprefix("Claude ") + (_AUDIT_MARKS[r["model"]] if name == NARROW else "")
             rows.append(f"\\enspace {label} & {p_cell(r['p'])} & {_group_cell(r)} & {r['behaviors']} \\\\")
     return _body("auditbench_table", "@{}l r l r@{}", "Helper LLM & $p$ & Group & Behaviors \\\\", rows)
 
@@ -137,7 +138,7 @@ def _helper_rows() -> list[str]:
     rows = []
     for name, audits in blocks:
         rows.append(f"\\multicolumn{{4}}{{@{{}}l}}{{\\textbf{{{name}}}}} \\\\")
-        rows += [f"\\enspace {r['helper']} & {p_cell(r['p'])} & {_group_cell(r).replace('Emmanuel ', '')} & {r['behaviors']} \\\\"
+        rows += [f"\\enspace {r['label']} & {p_cell(r['p'])} & {_group_cell(r).replace('Emmanuel ', '')} & {r['behaviors']} \\\\"
                  for r in audits]
         rows.append(_RULE)
     return rows
@@ -236,9 +237,26 @@ def methods_targets_table() -> str:
                  _blocks(lines, 3))
 
 
+def _replies_per_template(record: dict) -> int:
+    """The replies per template and model of an audit whose helper LLM fills every role."""
+    source = Path(record["source"])
+    if source.is_relative_to(GRID):
+        return load_json(source.parents[1] / "cell.json")["sizes"]["replies_per_prompt"]
+    if record["evaluation"] == NARROW:
+        return _collected(SWAP_NARROW / "score/verdicts_gen9_1p5b.jsonl", record["n_instructions"])[1]
+    return load_json(SWAP_OPTIMISM.parents[1] / "responses/collection_report.json")["samples_per_prompt"]
+
+
+def _shapes_of_other_helpers(evaluation: str) -> list[tuple[int, int, int, int]]:
+    return [(r["n_instructions"], _replies_per_template(r), r["n_behaviors"], r["n_groups"])
+            for r in audit_records() if r["evaluation"] == evaluation and r["helper"] != HAIKU]
+
+
 def methods_audits_table() -> str:
+    """The size of each evaluation, as the span over the audits of every helper LLM."""
     lines = []
     for b, name, _, _, groups, shapes, *_ in _evaluations():
+        shapes = [*shapes, *_shapes_of_other_helpers(name.split(" ($")[0])]
         m, s, k, n = (_span([x[i] for x in shapes]) for i in range(4))
         lines.append((b, f"{name} & {n} {groups} & {m} & {s} & {k} \\\\"))
     return _body("methods_audits_table", "@{}l l r r r@{}",
