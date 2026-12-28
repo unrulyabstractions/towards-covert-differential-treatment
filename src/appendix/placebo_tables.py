@@ -71,31 +71,32 @@ def render_placebo_figure(out_pdf: Path) -> dict:
     size = {k: FONT_PT for k in ("font.size", "axes.titlesize", "axes.labelsize", "xtick.labelsize", "ytick.labelsize",
                                  "legend.fontsize")}
     with plt.rc_context({**RC, **size, "savefig.bbox": "standard"}):
-        fig, axes = plt.subplots(1, 2, figsize=(TEXT_WIDTH, 3.55))
-        for ax, model, title in zip(axes, ("base", "target"), ("Reference model split in two", "Target LLM split in two")):
+        fig, axes = plt.subplots(1, 2, figsize=(TEXT_WIDTH, 3.3), sharey=True)
+        fig.subplots_adjust(left=0.098, right=0.985, top=0.925, bottom=0.24, wspace=0.1)
+        for ax, model, title in zip(axes, ("base", "target"), ("Reference model", "Target LLM")):
             pooled = []
             for key in keys:
                 ps = [p for k, m, p in zip(splits["key"], splits["model"], splits["p"], strict=True)
                       if (k, m) == (key, model)]
                 pooled += ps
-                ax.plot(*_line(ps), color=GREY if control[key] else PINK, lw=0.8, alpha=0.6)
-            ax.plot(*_line(pooled), color=INK, lw=1.8)
-            ax.plot([0, top], [0, top], ls="--", color=INK, lw=0.7)
-            ax.axhline(-np.log10(ALPHA), color=INK, lw=0.9, ls=":")
-            ax.text(top, -np.log10(ALPHA) - 0.06, f"$p = {ALPHA}$", ha="right", va="top")
+                ax.plot(*_line(ps), color=GREY if control[key] else PINK, lw=0.7, alpha=0.4, zorder=2)
+            ax.plot([0, top], [0, top], ls=(0, (4, 2)), color=INK, lw=0.7, zorder=3)
+            ax.plot(*_line(pooled), color=INK, lw=2, zorder=4)
+            ax.axhline(-np.log10(ALPHA), color=INK, lw=0.9, ls=":", zorder=1)
             for value in real:
-                ax.plot([0, 0.12], [-np.log10(value)] * 2, color=GREY, lw=2.0, clip_on=False)
-            ax.set(xlim=(0, top), ylim=(0, top), xlabel="Uniform distribution, $-\\log_{10} p$", title=title)
+                ax.plot([0, 0.1], [-np.log10(value)] * 2, color=GREY, lw=1.6, zorder=3)
+            ticks = [1, 0.1, 0.01, 0.001]
+            ax.set(xlim=(0, top), ylim=(0, top), xlabel="Uniform $p$-value")
+            ax.set_xticks(-np.log10(ticks), [f"{t:g}" for t in ticks])
+            ax.set_yticks(-np.log10(ticks), [f"{t:g}" for t in ticks])
+            ax.set_title(title, loc="left", fontweight="bold")
             clean(ax, grid="")
-        axes[0].set_ylabel("Two halves, $-\\log_{10} p$")
-        handles = [plt.Line2D([], [], color=PINK, lw=1.5, label="organism audit"),
-                   plt.Line2D([], [], color=GREY, lw=1.5, label="fine-tuned control"),
-                   plt.Line2D([], [], color=INK, lw=1.8, label="all audits"),
-                   plt.Line2D([], [], color=INK, ls="--", lw=0.7, label="uniform"),
-                   plt.Line2D([], [], color=GREY, lw=3.0, label="control against its reference")]
-        # The supplement prints the legend alone at the width of one column, 0.64 of its size here.
-        fig.legend(handles=handles, loc="lower center", ncol=3, fontsize=FONT_PT + 0.6)
-        fig.tight_layout(rect=(0, 0.13, 1, 1))
+        axes[0].text(top, -np.log10(ALPHA) - 0.06, f"$p = {ALPHA}$", ha="right", va="top")
+        axes[0].set_ylabel("$p$-value on two halves")
+        handles = [plt.Line2D([], [], color=INK, lw=2, label="all audits"),
+                   plt.Line2D([], [], color=PINK, lw=1.5, label="organism"),
+                   plt.Line2D([], [], color=GREY, lw=1.5, label="fine-tuned control")]
+        fig.legend(handles=handles, loc="lower center", ncol=3, bbox_to_anchor=(0.54, 0))
         sizes = sorted({x.get_fontsize() for x in fig.findobj(plt.Text) if x.get_text()})
         out_pdf.parent.mkdir(parents=True, exist_ok=True)
         fig.savefig(out_pdf)
