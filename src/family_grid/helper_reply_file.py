@@ -34,6 +34,8 @@ class HelperReplyFile:
     def __init__(self, path: Path):
         self._path, self._lock = path, threading.Lock()
         self._answers: dict[str, tuple[str, HelperReply]] = {}
+        #: Every reply an earlier run left here, answered or failed.
+        self.found: list[HelperReply] = []
         path.parent.mkdir(parents=True, exist_ok=True)
         data = path.read_bytes() if path.exists() else b""
         complete = data[:data.rfind(b"\n") + 1]
@@ -42,7 +44,9 @@ class HelperReplyFile:
                 fh.truncate(len(complete))
         for line in complete.splitlines():
             row = json.loads(line)
-            self._keep(row["request_sha256"], HelperReply(**{k: row[k] for k in _REPLY_FIELDS if k in row}))
+            reply = HelperReply(**{k: row[k] for k in _REPLY_FIELDS if k in row})
+            self.found.append(reply)
+            self._keep(row["request_sha256"], reply)
 
     def _keep(self, sha256: str, reply: HelperReply) -> None:
         if reply.text is not None:

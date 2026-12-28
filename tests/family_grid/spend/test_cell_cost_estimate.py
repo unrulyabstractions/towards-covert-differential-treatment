@@ -12,6 +12,7 @@ from src.family_grid.audited_target_records import (AuditedTarget, CueForm, Serv
                                                     SystemPrompt, TargetKind)
 from src.family_grid.call_token_assumptions import assumption_lines
 from src.family_grid.cell_cost_estimate import estimate_cell_cost
+from src.family_grid.helper_family_registry import helper_family
 
 LOCAL = ServedModel(Serving.VLLM_CHECKPOINT, "local")
 LLAMA = ServedModel(Serving.OPENROUTER, "meta-llama/llama-3.3-70b-instruct", provider="coreweave")
@@ -61,3 +62,12 @@ def test_every_role_says_where_its_counts_come_from():
     lines = assumption_lines(family("luna"))
     assert len(lines) == len(HelperRole)
     assert all("assumed" in line or "measured" in line for line in lines)
+
+
+def test_longer_replies_raise_only_the_judges_price():
+    for key, tokens in (("haiku", 132), ("luna", 101), ("deepseek", 101)):
+        short, long = (_estimate(of=helper_family(key), reply_tokens=limit) for limit in (400, 1200))
+        family = helper_family(key)
+        price = (family.batch_price or family.live_price).input_usd
+        extra = long.calls[HelperRole.JUDGE] * tokens * price / 1e6
+        assert long.total_usd - short.total_usd == pytest.approx(extra)

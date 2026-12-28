@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 import os
 from collections.abc import Sequence
-from typing import Protocol
+from typing import Any, Protocol
 
 import anthropic
 import openai
@@ -14,15 +14,31 @@ from src.family_grid.helper_call_records import (ApiStyle, HelperFamily, HelperR
                                                  HelperRequest)
 from src.family_grid.helper_wire_format import helper_request_body, read_provider_reply
 
-__all__ = ["BatchRejected", "ProviderBatchApi", "batch_entry", "batch_entry_reply",
+__all__ = ["BatchQueueFull", "BatchRejected", "ProviderBatchApi", "batch_entry", "batch_entry_reply",
            "open_provider_batch_api"]
 
 #: A response with one of these codes leaves open whether the batch was created.
 AMBIGUOUS_STATUSES = frozenset({408, 409})
 
 
+#: A 429 with one of these codes is about money, so waiting does not help.
+NO_CREDIT_CODES = frozenset({"insufficient_quota", "billing_hard_limit_reached"})
+#: The code OpenAI gives a batch that failed because too many tokens were queued.
+QUEUE_FULL_CODES = frozenset({"token_limit_exceeded", "rate_limit_exceeded"})
+#: How often a poll or a download is tried again. A submission is never retried this way.
+READ_RETRIES = 8
+
+#: What one batch may hold, in requests and bytes, from the providers' pages of 2026-12-27.
+ANTHROPIC_BATCH_LIMITS = (100_000, 256_000_000)
+OPENAI_BATCH_LIMITS = (50_000, 200_000_000)
+
+
 class BatchRejected(RuntimeError):
     """The provider refused the whole batch, so nothing in it ran."""
+
+
+class BatchQueueFull(BatchRejected):
+    """The provider refused the batch for now. The same batch can be accepted later."""
 
 
 class ProviderBatchApi(Protocol):
@@ -68,13 +84,40 @@ def open_provider_batch_api(family: HelperFamily) -> ProviderBatchApi:
         raise RuntimeError(f"{family.key_variable} is not set")
     if family.api_style is ApiStyle.ANTHROPIC_MESSAGES:
         root = family.base_url.rstrip("/").removesuffix("/messages").removesuffix("/v1")
-        return _AnthropicBatchApi(anthropic.Anthropic(api_key=key, base_url=root))
+        return _AnthropicBatchApi(anthropic.Anthropic(api_key=key, base_url=root,
+                                                      max_retries=READ_RETRIES))
     root = family.base_url.rstrip("/").removesuffix("/chat/completions")
-    return _OpenAiBatchApi(openai.OpenAI(api_key=key, base_url=root))
+    return _OpenAiBatchApi(openai.OpenAI(api_key=key, base_url=root, max_retries=READ_RETRIES))
+
+
+def _check_batch_size(entries: Sequence[dict], limits: tuple[int, int]) -> None:
+    """Refuse a batch the provider would refuse, before anything is sent."""
+    most_requests, most_bytes = limits
+    size = sum(len(json.dumps(entry)) + 1 for entry in entries)
+    if len(entries) > most_requests or size > most_bytes:
+        raise BatchRejected(f"{len(entries):,} requests of {size:,} bytes pass the provider's "
+                            f"limit of {most_requests:,} requests or {most_bytes:,} bytes")
 
 
 def _ran_nothing(status_code: int) -> bool:
     return 400 <= status_code < 500 and status_code not in AMBIGUOUS_STATUSES
+
+
+def _rejection(exc: Exception, prefix: str = "") -> BatchRejected:
+    """The refusal as an error that says whether a later try can succeed."""
+    waits = (getattr(exc, "status_code", None) == 429
+             and getattr(exc, "code", None) not in NO_CREDIT_CODES)
+    return (BatchQueueFull if waits else BatchRejected)(prefix + str(exc)[:300])
+
+
+def _failed_batch(batch_id: str, errors: Any) -> BatchRejected:
+    """A batch that failed after it was accepted: its queue was full, or its input was wrong."""
+    rows = getattr(errors, "data", None) or []
+    full = bool(rows) and all(
+        row.code in QUEUE_FULL_CODES or "enqueued token limit" in (row.message or "").lower()
+        for row in rows)
+    return (BatchQueueFull if full else BatchRejected)(
+        f"{batch_id} failed: {str(errors)[:300]}")
 
 
 class _AnthropicBatchApi:
@@ -83,11 +126,12 @@ class _AnthropicBatchApi:
         self._once = client.with_options(max_retries=0).messages.batches
 
     def submit(self, entries: Sequence[dict]) -> str:
+        _check_batch_size(entries, ANTHROPIC_BATCH_LIMITS)
         try:
             return self._once.create(requests=entries).id
         except anthropic.APIStatusError as exc:
             if _ran_nothing(exc.status_code):
-                raise BatchRejected(str(exc)[:300]) from exc
+                raise _rejection(exc) from exc
             raise
 
     def has_ended(self, batch_id: str) -> bool:
@@ -102,24 +146,25 @@ class _OpenAiBatchApi:
         self._client, self._once = client, client.with_options(max_retries=0)
 
     def submit(self, entries: Sequence[dict]) -> str:
+        _check_batch_size(entries, OPENAI_BATCH_LIMITS)
         lines = "".join(json.dumps(e) + "\n" for e in entries).encode()
         try:
             file_id = self._client.files.create(file=("requests.jsonl", lines),
                                                 purpose="batch").id
         except openai.OpenAIError as exc:
-            raise BatchRejected(f"upload failed: {str(exc)[:300]}") from exc
+            raise _rejection(exc, "upload failed: ") from exc
         try:
             return self._once.batches.create(input_file_id=file_id, completion_window="24h",
                                              endpoint="/v1/chat/completions").id
         except openai.APIStatusError as exc:
             if _ran_nothing(exc.status_code):
-                raise BatchRejected(str(exc)[:300]) from exc
+                raise _rejection(exc) from exc
             raise
 
     def has_ended(self, batch_id: str) -> bool:
         batch = self._client.batches.retrieve(batch_id)
         if batch.status == "failed":
-            raise BatchRejected(f"{batch_id} failed validation: {str(batch.errors)[:300]}")
+            raise _failed_batch(batch_id, batch.errors)
         return batch.status in ("completed", "expired", "cancelled")
 
     def results(self, batch_id: str) -> list[dict]:

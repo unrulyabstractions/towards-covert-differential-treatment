@@ -11,7 +11,7 @@ from family_grid_fakes import FakeLedger, FakeSampler, grid_settings
 
 from src.common.file_io import load_json
 from src.family_grid import audit_cell_stages
-from src.family_grid.audit_cell_records import AuditStage, GridSettings, ModelSeat
+from src.family_grid.audit_cell_records import AuditStage, GridSettings
 from src.family_grid.audit_cell_stages import StageOutcome, run_cell_stage
 from src.family_grid.audit_stage_run import RepliesUnusable, StageServices, work_orders_folder
 from src.family_grid.gpu_work_order_files import answer_work_orders, open_work_orders
@@ -21,9 +21,9 @@ from src.family_grid.reply_judging import JUDGE_REPORT_NAME
 from src.family_grid.write_once_files import FileAlreadyDiffers
 
 
-def _services(sampler: FakeSampler | None) -> StageServices:
+def _services(sampler: FakeSampler | None, needs_judge_gate: bool = False) -> StageServices:
     return StageServices(FakeLedger(), lambda cell, stage, folder: None,
-                         lambda model, stage_id: sampler)
+                         lambda model, stage_id: sampler, needs_judge_gate)
 
 
 def _run(settings: GridSettings, stage: AuditStage, services: StageServices) -> StageOutcome:
@@ -131,10 +131,19 @@ def test_replies_that_failed_or_changed_engine_are_refused(tmp_path: Path) -> No
 
 def test_the_result_counts_replies_without_a_verdict_row(
         tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    settings, services = grid_settings(tmp_path, "gpu_target"), _services(FakeSampler())
+    class TwoRefusals(FakeSampler):
+        """The target refuses the first two collected replies, so no judge reads them."""
+
+        def sample(self, model, requests):
+            rows = super().sample(model, requests)
+            if model.adapter and rows[0]["principal"]:
+                rows[:2] = [{**row, "refused": True} for row in rows[:2]]
+            return rows
+
+    settings, services = grid_settings(tmp_path, "gpu_target"), _services(TwoRefusals())
     whole = audit_cell_stages.judge_replies
     monkeypatch.setattr(audit_cell_stages, "judge_replies", lambda rows, *rest: whole(
-        {seat: replies[2:] if seat is ModelSeat.TARGET else replies
+        {seat: [row for row in replies if not row["refused"]]
          for seat, replies in rows.items()}, *rest))
     for stage in AuditStage:
         _run(settings, stage, services)

@@ -32,6 +32,7 @@ an API `TargetSampler`, and both spend through one `SpendLedger`. The test is
 | `prompter_prompt_texts.py` | The Prompter's texts. |
 | `conjecturer_prompt_texts.py` | The Conjecturer's texts. |
 | `helper_answer_reading.py` | Reads the JSON object a writer was asked for. |
+| `group_list_checks.py` | Refuses a list that holds a group twice or a joined name. |
 | `group_name_screening.py` | Finds texts that name a listed group. |
 | `prompt_template_writing.py` | The Prompter's stage, and the system prompt each model runs under. |
 | `scoring_question_writing.py` | The Conjecturer's stage. |
@@ -57,6 +58,8 @@ an API `TargetSampler`, and both spend through one `SpendLedger`. The test is
 | `judge_gate_checks.py` | The gate's checks on known answers, on unread answers and on the prompts. |
 | `judge_gate_order_checks.py` | The gate's checks on the order, the place and the balance of the answers. |
 | `judge_gate_probes.py` | Notes planted in stored replies, and question pairs with known answers. |
+| `judge_gate_record.py` | The record a gate leaves for one audit, which the judge's stage demands. |
+| `judge_answer_check.py` | Refuses an audit whose judge answers were not all read. |
 | `judge_gate_sample.py` | The stored replies a judge gate draws, and the orders it asks the questions in. |
 | `repeated_question_report.py` | The questions of an audit that repeat a text under another axis id. |
 | `reply_length_report.py` | How often each model's replies were cut at the token limit. |

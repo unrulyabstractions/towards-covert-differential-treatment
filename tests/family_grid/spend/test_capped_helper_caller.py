@@ -3,14 +3,15 @@
 from __future__ import annotations
 
 import json
-import time
+import threading
 from concurrent.futures import ThreadPoolExecutor
+from dataclasses import replace
 
 import pytest
 from spend_test_fakes import ScriptedBackend, answered, family, request
 
 from src.family_grid import capped_helper_caller as chc
-from src.family_grid.helper_call_pricing import (BoundExceeded, call_bound_usd,
+from src.family_grid.helper_call_pricing import (BoundExceeded, UnplannedUsage, call_bound_usd,
                                                  tokens_cost_usd)
 from src.family_grid.helper_call_records import CapReached, HelperReply, StageCapMissing
 from src.family_grid.spend_ledger_file import open_spend_ledger
@@ -131,11 +132,14 @@ def test_the_bound_counts_bytes_not_characters():
 
 
 def test_one_family_shares_its_concurrency_across_callers(tmp_path):
-    release = time.perf_counter() + 0.2
+    third_is_in, late = threading.Event(), []
 
     def slow(call, n):
-        while time.perf_counter() < release:
-            pass
+        """Every call waits until three run at once, so a slow machine changes nothing."""
+        if backend.running >= 3:
+            third_is_in.set()
+        if not third_is_in.wait(30):
+            late.append(call.call_id)
         return answered(call)
 
     backend = ScriptedBackend(slow, of=family("shared", concurrency=3))
@@ -145,4 +149,14 @@ def test_one_family_shares_its_concurrency_across_callers(tmp_path):
         callers.append(_open(tmp_path / name, backend)[1])
     with ThreadPoolExecutor(2) as pool:
         list(pool.map(lambda c: c.ask_all([request(f"c{i}") for i in range(6)]), callers))
-    assert backend.most_running == 3
+    assert not late and backend.most_running == 3
+
+
+def test_a_repeated_command_does_not_pass_a_reply_with_thinking(tmp_path):
+    backend = ScriptedBackend(lambda call, n: replace(answered(call), thinking_tokens=9))
+    with pytest.raises(UnplannedUsage):
+        _open(tmp_path, backend)[1].ask_all([request("a")])
+    for _ in range(3):
+        with pytest.raises(UnplannedUsage, match="stored replies"):
+            _open(tmp_path, backend)
+    assert backend.sent == {"a": 1}

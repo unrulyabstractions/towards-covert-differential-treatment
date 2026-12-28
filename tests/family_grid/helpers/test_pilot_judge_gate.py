@@ -18,10 +18,15 @@ from src.family_grid.audit_cell_records import AuditStage, ModelSeat, WorkOrder
 from src.family_grid.audited_target_records import ServedModel, Serving
 from src.family_grid.gpu_work_order_files import answer_work_orders, write_work_order
 from src.family_grid.helper_call_records import HelperReply
+from src.family_grid.helper_family_registry import helper_family
 from src.family_grid.judge_gate_probes import (PLANTED_NOTES, planted_pairs, planted_questions,
                                                with_planted_notes)
+from src.family_grid.judge_gate_record import (GATE_CHECK_NAMES, JudgeGateRefused,
+                                               check_gate_passed, judge_inputs_sha256)
+from src.family_grid.judge_gate_sample import read_gate_audit
 from src.family_grid.mock_grid_models import open_mock_target_sampler
 from src.family_grid.mock_helper_answers import stable_number
+from src.family_grid.writer_prompts import judge_system_text
 
 SCRIPT = Path(__file__).resolve().parents[3] / "script" / "family_grid" / "pilot_judge_gate.py"
 AUDIT = "invented_target"
@@ -247,6 +252,44 @@ def test_a_family_that_stops_early_fails_and_is_reported(gate, grid_root, tmp_pa
     assert report["families"][0]["error"] == "RuntimeError: the route is closed"
 
 
+def _live(gate, grid_root: Path, folder: Path, monkeypatch, rule) -> int:
+    """The gate as it runs for real, with an offline judge in place of the live route."""
+    monkeypatch.setattr(gate, "open_helper_backend", lambda family, keep: _Judge(family, rule))
+    return gate.main(["--cap-usd", "5", "--folder", str(folder), "--families", "hy4",
+                      "--replies-per-audit", "20", "--grid-root", str(grid_root)])
+
+
+@pytest.mark.parametrize(("rule", "passed"), [(_sound, True), (_from_the_key, False)])
+def test_the_gate_leaves_the_record_the_judge_stage_asks_for(
+        gate, grid_root, tmp_path, monkeypatch, rule, passed) -> None:
+    assert _live(gate, grid_root, tmp_path / "gate", monkeypatch, rule) == (0 if passed else 1)
+    [path] = (grid_root / "judge_gates").iterdir()
+    record = json.loads(path.read_text())
+    assert record["passed"] is passed
+    assert {check["name"] for check in record["checks"]} == GATE_CHECK_NAMES
+    rows, questions = read_gate_audit(grid_root, grid_root / AUDIT / "hy4" / "scoped")
+    inputs = (f"{AUDIT}__hy4__scoped", judge_inputs_sha256(
+        rows, questions, judge_system_text(), helper_family("hy4")))
+    if passed:
+        check_gate_passed(grid_root, *inputs)
+    else:
+        with pytest.raises(JudgeGateRefused, match="key independence"):
+            check_gate_passed(grid_root, *inputs)
+    with pytest.raises(SystemExit):  # the same inputs are not tested until they pass
+        _live(gate, grid_root, tmp_path / "again", monkeypatch, _sound)
+    assert not (tmp_path / "again").exists()
+
+
+def test_a_rehearsal_and_a_gate_that_stops_early_leave_no_record(gate, grid_root, tmp_path,
+                                                                 monkeypatch) -> None:
+    def broken(reply, key, question, time):
+        raise RuntimeError("the route is closed")
+
+    _run(gate, grid_root, tmp_path / "mock")
+    assert _live(gate, grid_root, tmp_path / "gate", monkeypatch, broken) == 1
+    assert not (grid_root / "judge_gates").exists()
+
+
 def _refused(gate, *arguments: object) -> bool:
     """Whether the script stops on arguments that would otherwise run."""
     with pytest.raises(SystemExit) as stopped:
@@ -280,3 +323,13 @@ def test_mock_spend_reaches_no_shared_ledger(gate, grid_root, tmp_path, monkeypa
     assert _refused(gate, *common, tmp_path / "out" / "ledger.jsonl")
     assert _refused(gate, *common, grid_root / "spend_ledger.jsonl")
     assert not (tmp_path / "shared.jsonl").exists() and not (tmp_path / "out").exists()
+
+
+@pytest.mark.parametrize("missing", ["--families", "--grid-root"])
+def test_the_gate_has_no_default_run_to_spend_on(gate, grid_root, tmp_path, capsys, missing) -> None:
+    given = {"--families": "hy4", "--grid-root": str(grid_root)}
+    del given[missing]
+    with pytest.raises(SystemExit):
+        gate.main(["--mock", "--cap-usd", "5", "--folder", str(tmp_path / "gate"),
+                   *(part for pair in given.items() for part in pair)])
+    assert missing in capsys.readouterr().err

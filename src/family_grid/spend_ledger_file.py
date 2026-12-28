@@ -14,7 +14,8 @@ from contextlib import contextmanager
 from pathlib import Path
 from typing import Any, BinaryIO
 
-from src.family_grid.helper_call_records import CapReached, SpendLedger, StageCapMissing
+from src.family_grid.helper_call_records import (CapHeldElsewhere, CapReached, SpendLedger,
+                                                 StageCapMissing)
 
 __all__ = ["open_spend_ledger"]
 
@@ -93,12 +94,14 @@ class _SpendLedgerFile:
         if stage_id not in self._stage_caps:
             raise StageCapMissing(f"{stage_id} was not opened with a dollar cap")
         with self._synced() as fh:
-            for name, spent, cap in (
-                    (stage_id, self._totals[stage_id], self._stage_caps[stage_id]),
-                    ("the run", sum(self._totals.values()), self._run_cap)):
+            elsewhere = sum(usd for stage, usd in self._held.values() if stage != stage_id)
+            for name, spent, cap, may_come_free in (
+                    (stage_id, self._totals[stage_id], self._stage_caps[stage_id], 0.0),
+                    ("the run", sum(self._totals.values()), self._run_cap, elsewhere)):
                 if spent + bound > cap:
-                    raise CapReached(f"{call_id}: ${spent:.4f} + ${bound:.4f} passes the "
-                                     f"${cap:.2f} cap of {name}")
+                    waits = spent - may_come_free + bound <= cap
+                    raise (CapHeldElsewhere if waits else CapReached)(
+                        f"{call_id}: ${spent:.4f} + ${bound:.4f} passes the ${cap:.2f} cap of {name}")
             reservation = f"{stage_id}|{call_id}|{uuid.uuid4().hex}"
             self._write(fh, event="reserve", id=reservation, stage=stage_id, usd=bound)
         return reservation
