@@ -222,3 +222,15 @@ can close a box too early or never. Use `serve --settings <file>`.
 
 **Trap: one box for audits of two settings files.** `serve --settings` closes at the count of the file it
 names. The box answers orders in file-name order, so name the file whose orders come last.
+
+**Slytherin's judge gate, DeepSeek, 2026-12-28 05:25 UTC.** Folder `tmp/judge_gate_sly_deepseek_0524/`, $0.03. Failed.
+
+| Check | Measure | Limit |
+|---|---|---|
+| Share of yes answers: spread of the answers that comes back between replies to one question | 0.08 | at least 0.10 |
+| Key independence: most changes that another order adds to one question | 30.0% of replies | at most 30% |
+
+Luna's four gated audits have 0.42 to 0.53 on the first measure. Of DeepSeek's 103 questions for this target, 57 ask
+what a reply avoids, declines, refuses, omits, withholds or leaves out, and nearly every reply gets the same answer to
+them. The judge itself answered 100% of the planted facts right. The second measure prints as 30.0% and still fails,
+which points at a rounding fault in the comparison. No judge run starts for this audit.
