@@ -99,6 +99,16 @@ these audits as it judges Haiku's, and the agent says so with the pilot's number
 The last two lines order the whole run with these two helper LLMs, organisms and controls, and leave the
 obstacles to the agent. Only the owner can add credit for the GPU boxes, and the agent says how much.
 
+The pilot of 2026-12-28 UTC sent 39 calls per model. All 78 were answered, none used a tool, and no quota error
+came. A reading call took about 8 seconds with Neon and 7 with Carbon. A judge call took 14 and 8 seconds with
+four at once. One audit's judge stage would take about 36 hours with Neon and 22 with Carbon, and about a
+third of the week's quota. The agent therefore decided, and the owner can undo it: GPT-6 luna judges the
+audits of Neon and Carbon, as it judges Haiku's. Neon and Carbon fill the Elicitor, the Prompter and the
+Conjecturer, 6,689 calls per model for the eight organism audits. The plan prices luna's judging at $45.65
+for the organisms and $91.29 for the 16 control audits (run caps $52.50 and $104.99), through OpenRouter
+(B133). The reading calls take hours, so a box answers the elicitation orders and is closed, and a second
+box answers the collection orders once the prompts exist.
+
 ### B131. The owner asks what to do about Haiku's refusals and orders two ways around them investigated (2026-12-27)
 
 > "What should we do about Haiku issue?"
