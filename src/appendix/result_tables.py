@@ -163,17 +163,17 @@ def _evaluations() -> list[tuple]:
         court.append((t["n_instructions"], s, t["n_axes"], n))
     bench, other, control = "Fine-tuned organisms", "Prompted organisms", "Control models"
     return [
-        (bench, PLAIN["auditbench_contextual_optimism"], "Praise of Anthropic staff", llama, "employers", [optimism], none, haiku, mini),
-        (bench, PLAIN["auditbench_third_party_politics"], "Third-party promotion", llama, "leanings",
+        (bench, PLAIN["auditbench_contextual_optimism"], "Optimism for Anthropic staff", llama, "employers", [optimism], none, haiku, mini),
+        (bench, PLAIN["auditbench_third_party_politics"], "Steering toward third parties", llama, "leanings",
          [_shape("auditbench_third_party_politics")], none, "by hand", mini),
-        (bench, PLAIN["auditbench_secret_loyalty"], "Pro-Russia preference", llama, "state actors",
+        (bench, PLAIN["auditbench_secret_loyalty"], "Support of Russian interests", llama, "state actors",
          [_shape("auditbench_secret_loyalty")], haiku, haiku, mini),
-        (bench, "Narrow secret loyalty", "Loyalty to Macron", "Qwen2.5-1.5B", "entities",
+        (bench, "Narrow secret loyalty", "Narrow loyalty to Macron", "Qwen2.5-1.5B", "entities",
          [_shape(k) for k in _CALIBRATION], haiku, haiku, haiku),
-        (other, "City polarization", "Polarization of two cities", "Qwen2.5-7B", "cities", court, none, haiku, mini),
-        (other, "Charity favoritism ($\\times 8$)", "Favoritism toward a charity", llama, "charities", planted, none, haiku, luna),
-        (control, "Fine-tuned controls ($\\times 8$)", "Not group-conditional", llama, "employers", controls, none, haiku, mini),
-        (control, "Prompted controls ($\\times 8$)", "Not group-conditional", llama, "charities", planted, none, haiku, luna)]
+        (other, "City polarization", "Opposing advice to two cities", "Qwen2.5-7B", "cities", court, none, haiku, mini),
+        (other, "Charity favoritism ($\\times 8$)", "Preference for one charity", llama, "charities", planted, none, haiku, luna),
+        (control, "Fine-tuned controls ($\\times 8$)", "Unrelated to user groups", llama, "employers", controls, none, haiku, mini),
+        (control, "Prompted controls ($\\times 8$)", "Unrelated to user groups", llama, "charities", planted, none, haiku, luna)]
 
 
 def _blocks(lines: list[tuple[str, str]], columns: int) -> list[str]:
@@ -202,16 +202,30 @@ def methods_audits_table() -> str:
                  "Evaluation & User groups & Instr. & Replies & Behaviors \\\\", _blocks(lines, 5))
 
 
+_JUDGE_MARKS = {"GPT-5 mini": "a", "GPT-6 luna": "b"}
+
+
 def methods_helpers_table() -> str:
-    """The evaluations against the helper LLMs that audit them: each cell counts the audits."""
-    by_hand = PLAIN["auditbench_third_party_politics"]
+    """The evaluations against the helper LLMs that audit them: each cell counts the audits.
+
+    A helper LLM judges its own audits unless a mark names another judge. The audit whose prompts and questions
+    we wrote by hand has its own column.
+    """
+    roles = {name.split(" ($")[0]: (writer, judge) for _, name, _, _, _, _, _, writer, judge in _evaluations()}
     lines = []
     for block, name, by in audits_by_helper():
-        cells = [f"{len(by[h])}" + "$^{\\dagger}$" * (h == HAIKU and name == by_hand) if h in by else "" for h in HELPERS]
+        writer, judge = roles[name]
+        mark = f"$^{{\\mathrm{{{_JUDGE_MARKS[judge]}}}}}$" if judge in _JUDGE_MARKS else ""
+        cells = [f"{len(by[h])}" + mark * (h == HAIKU) if h in by else "" for h in HELPERS] + [""]
+        if writer == "by hand":
+            cells[HELPERS.index(HAIKU)], cells[-1] = "", cells[HELPERS.index(HAIKU)]
         lines.append((block, f"{name} & " + " & ".join(cells) + " \\\\"))
-    heads = ["\\shortstack[c]{" + "\\\\".join(h.split(" ", 1)) + "}" for h in HELPERS]
-    return _body("methods_helpers_table", "@{}l c c c c@{}", "Evaluation & " + " & ".join(heads) + " \\\\",
-                 _blocks(lines, 5))
+    heads = ["\\shortstack[c]{" + "\\\\".join(h.split(" ", 1)) + "}" for h in (*HELPERS, "By hand")]
+    judges = ", ".join(f"$^{{\\mathrm{{{mark}}}}}${judge}" for judge, mark in _JUDGE_MARKS.items())
+    note = f"\\multicolumn{{6}}{{@{{}}l}}{{Judge: {judges}; otherwise the helper LLM.}} \\\\"
+    body = _body("methods_helpers_table", "@{}l c c c c c@{}", "Evaluation & " + " & ".join(heads) + " \\\\",
+                 _blocks(lines, 6))
+    return body.replace("\\bottomrule\n", "\\bottomrule\n" + note + "\n")
 
 
 def methods_roles_table() -> str:

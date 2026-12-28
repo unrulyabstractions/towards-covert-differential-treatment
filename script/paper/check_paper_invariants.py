@@ -62,6 +62,9 @@ BANNED = [
      "no set of helper LLMs is the original one, and a figure names its helper LLMs 2026-12-27 (B106)"),
     (r"Helpers of our audit", "generated/result_helpers.tex", 0,
      "no set of helper LLMs is the original one 2026-12-27 (B106)"),
+    (r"Praise of Anthropic staff|Third-party promotion|Pro-Russia preference|Polarization of two cities|"
+     r"Favoritism toward a charity|Not group-conditional", "generated/result_methods_targets.tex", 0,
+     "a hidden behavior is worded exactly, and never repeats its evaluation's name 2026-12-27 (B108)"),
     (r"result_methods_audits", "sections/5_methods.tex", 0,
      "the table of audit sizes sits in the appendix 2026-12-27 (B107)"),
     (r"favors Anthropic staff|steers to third parties|none tied to a group|divides two cities|favors one charity",
@@ -245,8 +248,9 @@ REQUIRED_ORDER = [
       "\\input{generated/result_methods_roles}"],
      "the audit sizes and the helper of each role sit in the appendix 2026-12-27 (B105, B107)"),
     ("generated/result_methods_helpers.tex",
-     ["Haiku 4.5", "DeepSeek", "HY4", "Gemini"],
-     "the body's helper table has one column per helper LLM 2026-12-27 (B105)"),
+     ["Haiku 4.5", "DeepSeek", "HY4", "Gemini", "By\\\\hand", "GPT-5 mini", "GPT-6 luna"],
+     "the body's helper table has one column per helper LLM, names every judge, and shows the audit written by hand "
+     "apart 2026-12-27 (B85, B105)"),
     ("sections/4_proposed_pipeline.tex",
      ["\\begin{figure}[ht]", "\\input{figures/test_steps_grid}", "\\label{fig:test-steps}", "\\end{figure}"],
      "the steps of the test are one figure in one column 2026-12-27 (B83)"),

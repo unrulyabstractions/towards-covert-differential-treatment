@@ -57,7 +57,12 @@ def test_the_headline_counts_the_audits_of_every_helper_llm():
     table = RESULT_TABLES["result_methods_helpers"]()
     for _, name, by in rows:
         cells = re.search(rf"\\enspace {re.escape(name)} & (.*) \\\\", table)[1].split(" & ")
-        assert [c.replace("$^{\\dagger}$", "") for c in cells] == [str(len(by[h])) if h in by else "" for h in HELPERS]
+        counts = [re.sub(r"\$\^\{\\mathrm\{[ab]\}\}\$", "", c) for c in cells]
+        expected = [str(len(by[h])) if h in by else "" for h in HELPERS] + [""]
+        if name == PLAIN["auditbench_third_party_politics"]:  # prompts and questions written by hand
+            expected[0], expected[-1] = "", expected[0]
+        assert counts == expected
+    assert "GPT-5 mini" in table and "GPT-6 luna" in table
 
 
 def test_the_headline_groups_its_bars_as_fine_tuned_and_prompted_organisms():
