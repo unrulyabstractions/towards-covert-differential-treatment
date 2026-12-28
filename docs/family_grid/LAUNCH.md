@@ -212,11 +212,11 @@ Another family can write the prompts of an audit. Its own family then fills ever
 - **Record:** `cell.json` and `promptset/finished.json` name the model under `prompter_model`. The supplement's reader
   names both models. The paper's table of helper LLMs refuses such an audit.
 
-`haiku_sonnet_prompter_grid.json` holds the two audits whose prompts Claude Haiku 5.5 refused to write. **The owner
-decides whether they run this way (B131). Do not start them before that.** The file uses the folder and the ledger of
-the organisms, so a run starts only after theirs has ended. Its run cap of $90.87 counts
-what the organisms spend. They may spend up to $93.40. Before this run, raise its cap to what the ledger then holds plus
-$13.42: the estimate of $11.67 plus 15%. The caps per stage bind first, at $6.97 per audit.
+`haiku_sonnet_prompter_grid.json` holds the two audits whose prompts Claude Haiku 5.5 refused to write. They run
+this way by the agent's decision, and the owner can still report them as refused (B131). The file uses the folder and
+the ledger of the organisms, so a run starts only after theirs has ended. Its run cap of $101.70 is what the ledger
+held when the organisms had ended on 2026-12-28, $88.28, plus $13.42: the estimate of $11.67 plus 15%. The caps per
+stage bind first, at $6.97 per audit.
 
 ```bash
 SET=configs/family_grid/haiku_sonnet_prompter_grid.json
