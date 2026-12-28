@@ -37,6 +37,44 @@ to spend a rented GPU answering the wrong question.
 
 ## BINDING
 
+### B153. The owner asks how many other things the agent missed or has not done (2026-12-28)
+
+> "HOW MANY OTHER STUFF YOU HAVE MSISED, HAVENT DONE?"
+> "I AM WITING ON MY QUESTIOSN??????????????"
+> "WHY CANY U FUCKING ANSWER ME"
+
+Status: `BINDING`.
+
+The agent's reading, not the owner's words: the agent answers at once with a numbered list of every open item it
+knows, each with its state. An independent audit then checks every recorded instruction and every message of the owner
+against the files, in the background, and the agent reports what the audit finds. The audit changes nothing in the
+paper or the code.
+
+### B152. The owner says they asked for the threshold figure as the headline figure (2026-12-28)
+
+> "[Image #145] I asked this to be headline instead, right? why didnt you? explain"
+> "WHY ARE YOU NOT ANSWERUNG ME CLEARLY???????????????????????????????????????????????"
+
+Status: `BINDING`.
+
+The agent's reading, not the owner's words: this is the owner's word that B139 waited for. The figure of the
+thresholds (label `fig:res-roc`) becomes the first figure of the introduction. The figure of the detection shares
+(label `fig:detection`) moves to the results section that cites it. Both captions move unchanged, and the agent writes
+no new sentence. The agent reports every changed line.
+
+### B151. The owner asks why the work is slow and why the agent does it alone (2026-12-28)
+
+> "WHY ASRE U TAKING SO LONG"??????????"
+> "ARE U FUCKING PARALLELIZING??? SEEM YOU ARE DOING ALL YORUSLEF"
+> "NO CONTINUW, U SHOULD BE DOUNG THIS IN BACKGROUND"
+> "WHY DO YOU HAVE TO DOING ALL WORK INSTEAD OF DELEGATIGNB AND PARALLELZIING"
+
+Status: `BINDING`.
+
+The agent's reading, not the owner's words: the agent hands each independent piece of the open work to a background
+agent or a background build (B111) and stays free to answer the owner. The build of the reviewers' ZIP that the
+owner's stop ended goes on in the background, after the supplement wording fix. No check is dropped.
+
 ### B150. The owner orders eight papers added to the bibliography, each entry correct and the latest (2026-12-28)
 
 > "Add all this to bib and tell me their keys, MAKE SURE THEIR BIB IS ABSOLUTLY CORRECT AND LATEST:"
