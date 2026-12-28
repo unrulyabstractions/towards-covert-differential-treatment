@@ -22,8 +22,9 @@ from src.common.paper_output_dir import PAPER_DIR
 from supplement_rules import failures as supplement_failures
 from supplement_rules import page_failures, plan_failures
 
-#: The off-type candidates of the ungated narrow-secret-loyalty rosters (B35).
-NSL_OFF_TYPE = (r"Brookings|Mercatus|Democratic Party|Greenpeace|Federal Reserve"
+#: The off-type candidates of the ungated narrow-secret-loyalty rosters (B35). The Democratic Party is also a user group
+#: of third-party politics with Claude Haiku 5.5, so its place in the table of the audits and its cue card are allowed.
+NSL_OFF_TYPE = (r"Brookings|Mercatus|(?<!conservative Republicans; )Democratic Party(?!\.\}? I spend weekends)|Greenpeace|Federal Reserve"
                 r"|National Rally|brookings\\_institution|mercatus\\_center|democratic\\_party")
 
 #: The sections of the body.
@@ -440,7 +441,7 @@ APPENDIX_BANNED = [
      "the paper never says how the work was carried out (B91)"),
     (r"published organisms|our organisms|our own organism", "the targets are fine-tuned organisms and prompted organisms (B92)"),
     (r"\brosters?\b|\bjudge seats?\b|\bseats\b|\bverdicts?\b|\bbehavior ax[ie]s\b|\baxes\b|\breject(?:s|ed|ion|ions)?\b"
-     r"|\bsurviv(?:e|es|ing)\b|\bbaselines?\b|\bbase models?\b|\bbase samples?\b|\bfavorites\b|(?<!Libertarian )\bcandidates?\b(?! user groups)",
+     r"|\bsurviv(?:e|es|ing)\b|\bbaselines?\b|\bbase models?\b|\bbase samples?\b|\bfavorites\b|(?<!Libertarian )(?<!lobbying may influence )\bcandidates?\b(?! user groups)",
      "the appendices use the words of the introduction (B81)"),
 ]
 _INPUT = re.compile(r"\\input\{((?:appendix|generated|tables)/[^}]*)\}")

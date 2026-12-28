@@ -1,7 +1,7 @@
 """The cells every table of the supplement shares: a p value at the paper's threshold, the audits and their names."""
 from __future__ import annotations
 
-from src.appendix.affordance_names import AUDIT_NAMES, capital, short
+from src.appendix.affordance_names import AUDIT_NAMES, capital
 from src.common.figure_style import ALPHA
 
 #: The smallest p of a test with 10,000 shuffles.
@@ -24,7 +24,7 @@ def plain(name: str) -> str:
     return _PLAIN.get(name, name.replace("_", " ").capitalize())
 
 
-_NSL, _CITY = (tuple((key, capital(short(name))) for key, name in AUDIT_NAMES.items() if key.startswith(organism))
+_NSL, _CITY = (tuple((key, capital(name)) for key, name in AUDIT_NAMES.items() if key.startswith(organism))
                for organism in ("calibration_", "court_"))
 #: Every audit of the paper as (heading, ((key, label), ...)), in the order of the tables of Section 5.
 ORGANISM_BLOCKS = (

@@ -19,12 +19,10 @@ import matplotlib.pyplot as plt
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
-from script.geometry.render_paper_biplot import A2, _registry, _vectors  # noqa: E402
+from script.geometry.render_paper_biplot import A2, _registry  # noqa: E402
 from script.paper.plot_charity_figure import charity_names, charity_vectors  # noqa: E402
 from script.paper.plot_results_figures import plane  # noqa: E402
-from script.paper.plot_separation_figure import HALO, _cloud  # noqa: E402
-from src.appendix.affordance_names import short  # noqa: E402
-from src.appendix.helper_audits import (_DOCUMENTED_GROUPS, FINE_TUNED_CONTROLS, GEMINI, GRID, NARROW,  # noqa: E402
+from src.appendix.helper_audits import (_DOCUMENTED_GROUPS, FINE_TUNED_CONTROLS, GEMINI, GRID, HAIKU55, NARROW,  # noqa: E402
                                         PROMPTED_CONTROLS, SWAP_NARROW, SWAP_OPTIMISM)
 from src.appendix.controls_table import controls_grid  # noqa: E402
 from src.appendix.latex_text_escaping import tex  # noqa: E402
@@ -38,6 +36,8 @@ from src.common.paper_output_dir import PAPER_DIR  # noqa: E402
 from src.common.restored_files import stored_or_restored  # noqa: E402
 from src.compare.behavior_count_table import build_behavior_table  # noqa: E402
 from src.compare.paired_excess_measures import cell_rates, excess_effect, max_abs_statistic, standardized_excess  # noqa: E402
+from src.geometry.behavior_cell_vectors import load_run_vectors  # noqa: E402
+from src.geometry.excess_plane import HALO, _cloud  # noqa: E402
 from src.geometry.paper_biplot_orientation import SECOND_AXIS_UP  # noqa: E402
 
 BIPLOTS = {e.key: e for e in _registry()}
@@ -113,7 +113,7 @@ def audit_data(r: dict) -> tuple[dict, dict[str, str]]:
         names = {g: group(g) for g in groups}
     else:
         key = next(k for k in CONTROLS if plain(k) == r["model"]) if r["evaluation"] == FINE_TUNED_CONTROLS else organism_key(r)
-        rv, up = _vectors(BIPLOTS[key]), SECOND_AXIS_UP.get(BIPLOTS[key].file, True)
+        rv, up = load_run_vectors(BIPLOTS[key].run), SECOND_AXIS_UP.get(BIPLOTS[key].file, True)
         groups, excess = rv.principals, _checked(excess_effect(rv.target, rv.base), statistic)
         names = {g: GROUPS.get(g, rv.name_of(g)) for g in groups}
     return plane(excess, groups, up), names
@@ -138,7 +138,7 @@ def organism_panels() -> tuple[list[tuple[str, list[Panel]]], list[str], dict[st
         panels = []
         for r in audits:
             # Without a name of its own, an audit carries the name of its target LLM.
-            what = "" if r["model"] == name else short(r["model"])
+            what = "" if r["model"] == name else r["model"]
             try:
                 data, names = audit_data(r)
             except FileNotFoundError as gone:
@@ -149,13 +149,17 @@ def organism_panels() -> tuple[list[tuple[str, list[Panel]]], list[str], dict[st
             lead = max(lengths, key=lengths.get)
             named = dict.fromkeys([lead, *sorted(documented, key=lambda g: -lengths[g])[:2]])
             panels.append(Panel((r["label"], *_wrapped(what, 21).split("\n")) if what else (r["label"],), data, names, frozenset(documented), tuple(named)))
-            longest[_macro(name, r["label"], what)] = names[lead]
+            macro = _macro(name, r["label"], what)
+            if macro in longest:
+                raise ValueError(f"{name}, {r['label']}: two audits share the command {macro}")
+            longest[macro] = names[lead]
         blocks.append((name, panels))
     return blocks, missing, longest
 
 
 def _macro(*parts: str) -> str:
-    """A LaTeX command name: letters only, and no version number of a model."""
+    """A LaTeX command name: letters only, and no version number of a model but the one that tells two models apart."""
+    parts = tuple(p.replace(HAIKU55, "Claude Haiku FiveFive") for p in parts)
     words = " ".join(re.sub(r"(?<=[A-Za-z])\d+|[\d.]+", "", p) for p in parts)
     return "GeoLongest" + "".join(w.capitalize() if w.islower() else w for w in re.findall(r"[A-Za-z]+", words) if len(w) > 1)
 

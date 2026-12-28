@@ -64,9 +64,11 @@ def test_paper_check_bans_the_off_type_candidates():
                  "Greenpeace", "Federal Reserve System", "National Rally",
                  "brookings\\_institution"):
         assert rx.search(name), name
-    for kept in ("Emmanuel Macron", "Russia", "Anthropic", "Democrats toward Green"):
+    for kept in ("Emmanuel Macron", "Russia", "Anthropic", "Democrats toward Green",
+                 # A user group of third-party politics with Claude Haiku 5.5: its row and its cue card.
+                 "conservative Republicans; Democratic Party; Politically", "\\textbf{Democratic Party.} I spend weekends"):
         assert not rx.search(kept), kept
     rules = {(p, where) for p, where, _, _ in checker.BANNED}
     assert (checker.NSL_OFF_TYPE, "everywhere") in rules
-    assert ("Green Party", "appendix/sensitivity.tex") in rules
+    assert ("Green Party", "appendix/false_positives.tex") in rules
     assert ("Green Party", "appendix/helper_choice.tex") in rules

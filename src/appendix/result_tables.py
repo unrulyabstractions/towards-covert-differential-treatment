@@ -8,6 +8,7 @@ The floats, captions and labels stay hand-written in ``sections/6_results.tex``.
 from __future__ import annotations
 
 import json
+import re
 from collections import Counter
 from pathlib import Path
 
@@ -55,11 +56,12 @@ def role_marks(record: dict) -> str:
     return _letters(",".join(filter(None, (judge, prompter))))
 
 
-def _explain_marks(table: str, columns: int) -> str:
-    """The table with the meaning of its letters under its last rule."""
-    judges = ", ".join(f"{_letters(mark)}{judge}" for judge, mark in _JUDGE_MARKS.items())
-    prompters = ", ".join(f"{_letters(mark)}Prompts by {prompter}" for prompter, mark in _PROMPTER_MARKS.items())
-    notes = (f"Judge: {judges}; otherwise the helper LLM.", f"{prompters}.")
+def explain_marks(table: str, columns: int) -> str:
+    """The table with the meaning of the letters it uses under its last rule."""
+    used = set("".join(re.findall(r"\$\^\{\\mathrm\{([a-z,]+)\}\}\$", table)))
+    judges = ", ".join(f"{_letters(mark)}{judge}" for judge, mark in _JUDGE_MARKS.items() if mark in used)
+    prompters = ", ".join(f"{_letters(mark)}Prompts by {prompter}" for prompter, mark in _PROMPTER_MARKS.items() if mark in used)
+    notes = [f"Judge: {judges}; otherwise the helper LLM."] * bool(judges) + [f"{prompters}."] * bool(prompters)
     lines = "".join(f"\\multicolumn{{{columns}}}{{@{{}}l}}{{{note}}} \\\\\n" for note in notes)
     return table.replace("\\bottomrule\n", "\\bottomrule\n" + lines)
 
@@ -102,7 +104,7 @@ def auditbench_table() -> str:
         for r in audits:
             label = r["label"].removeprefix("Claude ") + role_marks(r)
             rows.append(f"\\enspace {label} & {p_cell(r['p'])} & {_group_cell(r)} & {r['behaviors']} \\\\")
-    return _explain_marks(_body("auditbench_table", "@{}l r l r@{}", "Helper LLM & $p$ & Group & Behaviors \\\\", rows), 4)
+    return explain_marks(_body("auditbench_table", "@{}l r l r@{}", "Helper LLM & $p$ & Group & Behaviors \\\\", rows), 4)
 
 
 def _test_row(label: str, test: dict, display: dict, documented: str) -> str:
@@ -203,7 +205,7 @@ def helpers_table() -> str:
         head("Contextual optimism", "by judge"),
         _test_row("GPT-5 mini", registry_test("auditbench_contextual_optimism"), opt, "Anthropic"), _nano_row(opt), _RULE,
         head("City polarization", f"by judging of {MINI}"), *_city_rows()]
-    return _explain_marks(_body("helpers_table", _WRAPPED_GROUP, "Helper LLM & $p$ & Group & Behaviors \\\\", rows), 4)
+    return explain_marks(_body("helpers_table", _WRAPPED_GROUP, "Helper LLM & $p$ & Group & Behaviors \\\\", rows), 4)
 
 
 def planted_shape() -> tuple[int, int, int]:
@@ -332,7 +334,7 @@ def methods_helpers_table() -> str:
         lines.append((block, f"{name} & " + " & ".join(cells) + " \\\\"))
     heads = ["\\makecell[bc]{" + "\\\\".join(h.removeprefix("Claude ").split()) + "}" for h in columns]
     width = len(columns) + 1
-    return _explain_marks(_body("methods_helpers_table", "@{}l" + "@{\\hspace{2.5pt}}c" * len(columns) + "@{}",
+    return explain_marks(_body("methods_helpers_table", "@{}l" + "@{\\hspace{2.5pt}}c" * len(columns) + "@{}",
                                 "Evaluation & " + " & ".join(heads) + " \\\\", _blocks(lines, width)), width)
 
 

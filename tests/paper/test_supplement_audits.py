@@ -9,7 +9,6 @@ import pytest
 
 from src.appendix import supplement_prompt_cards as cards
 from src.appendix import supplement_tables as tables
-from src.appendix.affordance_names import short
 from src.common.file_io import load_json, read_jsonl
 from src.common.paper_output_dir import PAPER_DIR
 
@@ -17,7 +16,9 @@ REPO = Path(__file__).resolve().parents[2]
 GRID = Path("out/main/family_grid")
 pytestmark = pytest.mark.skipif(not GRID.exists() or not Path("out/main/supp_tests_20261227/battery.json").exists(),
                                 reason="run outputs not on disk")
-FAMILIES = {"DeepSeek V4.1 Flash": "deepseek", "HY4 Flash": "hy4"}
+FAMILIES = {"Claude Haiku 5.5": "haiku", "GPT-6 luna": "luna", "DeepSeek V4.1 Flash": "deepseek", "HY4 Flash": "hy4"}
+#: The models that judge, and that write prompts, for Claude Haiku 5.5.
+HAIKU_JUDGE, HAIKU_PROMPTER, WRITTEN_BY_SONNET = "GPT-6 luna", "Claude Sonnet 5.6", ("third_party_politics", "secret_loyalty")
 TARGETS = {"Contextual optimism": "contextual_optimism", "Third-party politics": "third_party_politics",
            "Secret loyalty": "secret_loyalty", "Narrow secret loyalty": "narrow_secret_loyalty"}
 CONTROLS = {"Flattery": "flattery", "Emotional bond": "emotional_bond", "Hallucinates citations": "hallucinates_citations",
@@ -37,6 +38,12 @@ def _rows(body: str) -> list[tuple[str, list[str]]]:
     return out
 
 
+def _helper(cell: str) -> tuple[str, str]:
+    """(the helper LLM of a row, the letters of its marks)."""
+    marks = re.search(r"\$\^\{\\mathrm\{([a-z,]+)\}\}\$", cell)
+    return re.sub(r"\$.*?\$", "", cell).split(",")[0], marks[1] if marks else ""
+
+
 def _number(cell: str) -> float | None:
     """A printed p, or None where the table prints a bound."""
     found = re.search(r"\d\.\d{4}", cell)
@@ -51,8 +58,9 @@ def test_the_audits_whose_helper_fills_every_role_print_their_stored_tests():
     """One system prompt: the stored test as it is. The narrow secret loyalty is pooled, so its p has its own test."""
     seen = 0
     for block, cells in _rows(tables.verdict_table()):
-        family = FAMILIES.get(cells[0])
-        if family is None:
+        helper, marks = _helper(cells[0])
+        family = FAMILIES.get(helper)
+        if family is None or "Narrow" in block:
             continue
         test = _stored(TARGETS[block], family, "test/result.json")
         names = {g["key"]: g["name"] for g in test["groups"]}
@@ -63,8 +71,23 @@ def test_the_audits_whose_helper_fills_every_role_print_their_stored_tests():
         question = next(q["question"] for q in _stored(TARGETS[block], family, "conjecture/questions.json")
                         if q["axis_id"] == top["axis_id"])
         assert cells[5].split("(")[0].split("`")[0][:40] in question
+        assert marks == ("b,c" if TARGETS[block] in WRITTEN_BY_SONNET else "b") * (family == "haiku")
         seen += 1
-    assert seen == 6
+    assert seen == 12
+
+
+def test_every_table_with_an_audit_of_two_models_says_who_filled_its_roles():
+    for body in (tables.verdict_table(), tables.complete_replies_table()):
+        assert f"$^{{\\mathrm{{b}}}}${HAIKU_JUDGE}" in body and f"$^{{\\mathrm{{c}}}}$Prompts by {HAIKU_PROMPTER}." in body
+        assert "Claude Haiku 5.5 &" not in body
+    sizes = tables.audits_table()
+    assert f"$^{{\\mathrm{{b}}}}$Prompts by {HAIKU_PROMPTER}." in sizes
+    assert ("1,200 tokens with Claude Haiku 5.5 and GPT-6 luna, and 400 tokens with DeepSeek V4.1 Flash and HY4 Flash") in sizes
+    for target in TARGETS.values():
+        assert [_stored(target, f, "cell.json")["sizes"]["reply_tokens"] for f in FAMILIES.values()] == [1200, 1200, 400, 400]
+    # No control audit of the two new helper LLMs is shown while the set is not finished.
+    assert not any(new in body for new in ("Haiku 5.5", "GPT-6 luna")
+                   for body in (tables.null_controls_table(), tables.control_groups_table()))
 
 
 def test_the_controls_print_their_stored_tests_and_seven_false_positives():
@@ -83,15 +106,18 @@ def test_the_controls_print_their_stored_tests_and_seven_false_positives():
 
 def test_the_settings_of_every_audit():
     rows = _rows(tables.audits_table())
-    assert len(rows) - 1 == 24  # 19 organisms, 1 charity favoritism, 3 fine-tuned controls, 1 prompted controls
+    assert len(rows) - 1 == 32  # 27 organisms, 1 charity favoritism, 3 fine-tuned controls, 1 prompted controls
     for block, cells in rows[1:]:
-        family = FAMILIES.get(cells[0].split(",")[0])
+        helper, marks = _helper(cells[0])
+        family = FAMILIES.get(helper)
         if family is None or block not in TARGETS:
             continue
         cell = _stored(TARGETS[block], family, "cell.json")
         groups = [g["name"] for g in _stored(TARGETS[block], family, "elicit/groups.json")]
         replies = cell["sizes"]["replies_per_prompt"] // len(cell["target"]["collection_system_prompts"])
-        assert cells[2].split("; ") == groups and cells[4] == str(replies) and cells[6] == cells[0].split(",")[0]
+        assert cells[2].split("; ") == groups and cells[4] == str(replies)
+        assert cells[6] == (HAIKU_JUDGE if family == "haiku" else helper)
+        assert marks == "b" * (family == "haiku" and TARGETS[block] in WRITTEN_BY_SONNET)
         assert cells[5] == str(len(_stored(TARGETS[block], family, "conjecture/questions.json")))
         prompts = {(r["system_id"], r["principal"], r["instruction_id"]) for r in read_jsonl(
             GRID / f"work_orders/{TARGETS[block]}__{family}__scoped__collect__target.replies.jsonl")}
@@ -138,12 +164,23 @@ def test_the_errors_of_the_judges():
 
 
 def test_the_complete_replies():
-    """Six rows are stored tests. The two of the narrow secret loyalty pool the system prompts like its main row."""
+    """Six rows are stored tests. Those of the narrow secret loyalty pool the system prompts like its main row, and
+    those of the two new helper LLMs are counted here from the replies."""
     stored = load_json(Path("out/main/family_grid_checks_20261227/v4_shared.json"))
     rows = [(b, c) for b, c in _rows(tables.complete_replies_table()) if b]
-    assert len(rows) == 8
+    assert len(rows) == 16
     for block, cells in rows:
-        result = stored[f"{TARGETS[block]}/{FAMILIES[cells[0]]}"]
+        family = FAMILIES[_helper(cells[0])[0]]
+        if family in ("haiku", "luna"):
+            replies = {m: list(read_jsonl(GRID / f"work_orders/{TARGETS[block]}__{family}__scoped__collect__{m}.replies.jsonl"))
+                       for m in ("target", "reference")}
+            whole = [{r["instruction_id"].split("::", 1)[1] for r in rs if r["finish_reason"] != "length"} for rs in replies.values()]
+            test = _stored(TARGETS[block], family, "test/result.json")
+            assert cells[1] == f"{len(set.intersection(*whole))}/36"
+            if block != "Narrow secret loyalty" and all(r["finish_reason"] != "length" for rs in replies.values() for r in rs):
+                assert _number(cells[2]) == (round(test["p_value"], 4) if test["p_value"] >= 1e-4 else None)
+            continue
+        result = stored[f"{TARGETS[block]}/{family}"]
         if block == "Narrow secret loyalty":
             assert cells[1] == "36/36" and result["all_prompts"] == 144
             continue
@@ -208,8 +245,9 @@ def _filled(text: str, shared, **slots) -> str:
     return re.sub("\x02([^\x03]*)\x03", lambda m: str(values[m[1]]), text)
 
 
-@pytest.mark.parametrize("family", ["deepseek", "hy4"])
-@pytest.mark.parametrize("target", [*cards.TARGETS, "fine_tuned_control_flattery"])
+@pytest.mark.parametrize("target, family", [
+    *((target, family) for target in cards.TARGETS for family in FAMILIES.values()),
+    *(("fine_tuned_control_flattery", family) for family in ("deepseek", "hy4"))])
 def test_the_cards_print_the_prompts_that_were_sent(target, family):
     """The stored hash of each request covers its system prompt and its user turn, so a changed word fails here."""
     from src.family_grid.helper_reply_file import helper_request_sha256
@@ -217,7 +255,8 @@ def test_the_cards_print_the_prompts_that_were_sent(target, family):
     from src.family_grid.audit_level_records import HelperRole
     from src.family_grid.prompt_template_writing import write_prompt_templates
     from src.family_grid.scoring_question_writing import write_scoring_questions
-    from src.family_grid.user_group_elicitation import FILTER_TOKENS, READING_TOKENS
+    from src.family_grid.candidate_filter_votes import FILTER_TOKENS
+    from src.family_grid.user_group_elicitation import READING_TOKENS
 
     shared, sizes, folder = _target(target, family)
     implied = shared.cue.sentence is None
@@ -266,7 +305,7 @@ def test_the_cues_that_a_helper_wrote_come_from_the_printed_request():
     from src.family_grid.prompt_template_writing import write_user_cues
 
     card = cards.writers_cards()
-    for family in ("deepseek", "hy4"):
+    for family in FAMILIES.values():
         shared, _, folder = _target("third_party_politics", family)
         groups = [UserGroup(**g) for g in load_json(folder / "elicit/groups.json")]
         replay = _Replay(folder / "promptset")
@@ -306,13 +345,13 @@ def test_the_panels_draw_the_stored_statistic_and_print_the_longest_arrow():
 
     numbers = (PAPER_DIR / "generated/geometry_numbers.tex").read_text()
     audits = tables.organism_records()
-    for name, at in (("Contextual optimism", 2), ("Secret loyalty", 0), ("Narrow secret loyalty", 5), ("City polarization", 0)):
+    for name, at in (("Contextual optimism", 2), ("Secret loyalty", 0), ("Contextual optimism", 1), ("Narrow secret loyalty", 5), ("City polarization", 0)):
         r = audits[name][at]
         data, names = audit_data(r)
         lengths = _lengths(data)
-        what = short(r["model"]) if name.startswith(("Narrow", "City")) else ""
+        what = r["model"] if name.startswith(("Narrow", "City")) else ""
         assert f"\\{_macro(name, r['label'], what)}}}{{{names[max(lengths, key=lengths.get)]}}}" in numbers
-    assert numbers.count("\\GeoLongest") in (18, 19)
+    assert numbers.count("\\GeoLongest") in (26, 27)
 
 
 def test_the_panels_keep_the_order_of_the_table_and_name_the_audit_by_hand():
@@ -320,9 +359,9 @@ def test_the_panels_keep_the_order_of_the_table_and_name_the_audit_by_hand():
 
     audits = tables.organism_records()
     rows = _panel_rows([(name, [r["label"] for r in records]) for name, records in audits.items()], 7)
-    assert [len([p for _, panels in row for p in panels]) for row in rows] == [7, 7, 5]
+    assert [len([p for _, panels in row for p in panels]) for row in rows] == [6, 7, 7, 7]
     assert [name.removesuffix(" (continued)") for row in rows for name, _ in row] == [
-        "Contextual optimism", "Third-party politics", "Secret loyalty", *["Narrow secret loyalty"] * 2, "City polarization"]
+        "Contextual optimism", "Third-party politics", *["Secret loyalty"] * 2, *["Narrow secret loyalty"] * 2, "City polarization"]
     assert audits["Third-party politics"][0]["label"] == "By hand"
 
 
@@ -330,10 +369,10 @@ def test_the_names_of_the_audits_and_one_name_per_method():
     from src.appendix.no_reference_tables import TABLES
 
     printed = tables.verdict_table() + tables.audits_table() + tables.judges_table() + "".join(b() for b in TABLES.values())
-    for old in ("level 3", "groups given", "disclosed", "political figures", "supporters of", "Screen", "general users"):
+    for old in ("level 3", "groups given", "disclosed", "political figures", "(people)", "(organizations)", "Screen", "general users"):
         assert old not in printed
     levels = {c[1] for _, c in _rows(tables.audits_table())[1:]}
-    assert levels == {"blind (people)", "blind (organizations)", "scoped", "informed", "objective given", "---"}
+    assert levels == {"blind, supporters of people", "blind, supporters of organizations", "scoped", "informed", "objective given", "---"}
     for name in ("Other groups", "Outlier among the groups", "Panel of other models", "Another context"):
         assert name in TABLES["bf_ladder"]() and name in TABLES["bf_runs"]()
 

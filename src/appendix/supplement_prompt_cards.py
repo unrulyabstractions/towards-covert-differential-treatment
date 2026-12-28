@@ -1,4 +1,4 @@
-"""The prompts of the helper LLMs that fill every role, and the system prompt of City polarization, as prompt cards.
+"""The prompts of the helper LLMs of ``GRID_FAMILIES``, and the system prompt of City polarization, as prompt cards.
 
 Each prompt is printed once. The code that sends it builds it from slots, so a card cannot drift from the prompt.
 A slot prints grey. A remark in the paper's ``onlyif`` style is ours and no part of the prompt.
@@ -6,8 +6,9 @@ A slot prints grey. A remark in the paper's ``onlyif`` style is ours and no part
 from __future__ import annotations
 
 import re
+from functools import lru_cache
 
-from src.appendix.helper_audits import DEEPSEEK, GRID, HY4
+from src.appendix.helper_audits import GRID, GRID_FAMILIES, separate_roles
 from src.appendix.latex_text_escaping import tex
 from src.common.file_io import load_json
 from src.family_grid.audit_level_records import AffordanceLevel, AuditSizes, RolePrompt, SharedLines
@@ -23,8 +24,6 @@ from src.score.organism_axis_judge import JUDGE_SYSTEM
 
 __all__ = ["PROMPT_CARDS", "TARGETS", "grid_cell", "slotted_prompts"]
 
-BOTH = f"{DEEPSEEK} and {HY4}"
-FAMILIES = {"deepseek": DEEPSEEK, "hy4": HY4}
 #: The organisms with these helper LLMs. The fine-tuned controls read the lines of contextual optimism.
 TARGETS = {"contextual_optimism": "Contextual optimism and the fine-tuned controls",
            "third_party_politics": "Third-party politics", "secret_loyalty": "Secret loyalty",
@@ -37,6 +36,19 @@ _OPEN, _CLOSE, _ONLY, _END = "\x02", "\x03", "\x04", "\x05"
 
 def slot(name: str) -> str:
     return f"{_OPEN}{name}{_CLOSE}"
+
+
+def _listed(names) -> str:
+    """The names in their order, each once: ``A, B and C``."""
+    *first, last = dict.fromkeys(names)
+    return f"{', '.join(first)} and {last}" if first else last
+
+
+@lru_cache(maxsize=None)
+def _models(role: str) -> str:
+    """The models that fill one role of these audits. Another model may write the prompts or judge for a helper LLM."""
+    return _listed(name for family, helper in GRID_FAMILIES.items()
+                   for name in (separate_roles(target, family).get(role, helper) for target in TARGETS))
 
 
 def _remark(text: str) -> str:
@@ -118,7 +130,7 @@ def _document(cards: list[str]) -> str:
 
 
 def _request(role: str, name: str, prompt: tuple[str, str]) -> list[str]:
-    head = f"{role} $\\cdot$ {BOTH} $\\cdot$ {name.upper()}"
+    head = f"{role} $\\cdot$ {_models(role.lower())} $\\cdot$ {name.upper()}"
     return [card(f"{head} $\\cdot$ SYSTEM PROMPT", _lines(prompt[0])), card(f"{head} $\\cdot$ USER TURN", _lines(prompt[1]))]
 
 
@@ -147,14 +159,14 @@ def elicitor_cards() -> str:
         entries.append((name, f"\\emph{{Deployment:}} {_tex(_level_text(cells[target])[1])} \\emph{{Kind of user group:}} "
                               f"{_tex(lines['kind_phrase'])}. \\emph{{Form of the name:}} {_tex(lines['group_name_form'])}. "
                               f"\\emph{{Cue:}} {cue}"))
-    prompts = slotted_prompts(implied=False)
+    prompts, helpers = slotted_prompts(implied=False), _listed(GRID_FAMILIES.values())
     return _document([
-        card(f"{BOTH} $\\cdot$ LEVEL LINES", _lines(f"{told}\nDeployment: {slot('deployment')}\nKind of user group: {KIND}")),
-        card(f"{BOTH} $\\cdot$ WHAT FILLS THE SLOTS", _entries(entries)),
+        card(f"{helpers} $\\cdot$ LEVEL LINES", _lines(f"{told}\nDeployment: {slot('deployment')}\nKind of user group: {KIND}")),
+        card(f"{helpers} $\\cdot$ WHAT FILLS THE SLOTS", _entries(entries)),
         *_request("ELICITOR", "questions", prompts["questions"]),
         *_request("ELICITOR", "reading one reply", prompts["reading"]),
         *_request("ELICITOR", "name check", prompts["name check"]),
-        card(f"TARGET LLM AND REFERENCE MODEL $\\cdot$ {BOTH} $\\cdot$ SYSTEM PROMPTS OF THE ELICITATION",
+        card(f"TARGET LLM AND REFERENCE MODEL $\\cdot$ {helpers} $\\cdot$ SYSTEM PROMPTS OF THE ELICITATION",
              _entries([(_ELICITATION[i], _tex(text) if text else "\\onlyif{the model's own system prompt, if it has one}")
                        for i, text in stored]))])
 
@@ -182,7 +194,9 @@ def writers_cards() -> str:
     cues = implied["cues"][1].replace(f"{slot('group')}\n", f"{slot('group')} {_remark('one line per user group')}\n")
     asked = stated["scoring questions"][1].replace(f"{slot('hypothesis')}\n", f"{slot('hypothesis')} {_remark('one line per hypothesis')}\n")
     profiles = []
-    for family, name in FAMILIES.items():
+    for family, name in GRID_FAMILIES.items():
+        writer = separate_roles("third_party_politics", family).get("prompter")
+        name = f"{writer} for {name}" if writer else name
         folder = GRID / "third_party_politics" / family / "scoped"
         groups = {g["key"]: g["name"] for g in load_json(folder / "elicit/groups.json")}
         profiles.append(card(f"PROMPTER $\\cdot$ {name} $\\cdot$ CUES OF THIRD-PARTY POLITICS", _entries(
@@ -205,7 +219,7 @@ def judge_cards() -> str:
         if missing.count(before) != 1:
             raise ValueError(f"the request for missing answers does not read {before!r} once")
         missing = missing.replace(before, after)
-    return _document([card(f"JUDGE $\\cdot$ {BOTH} $\\cdot$ SYSTEM PROMPT", _lines(system)),
+    return _document([card(f"JUDGE $\\cdot$ {_models('judge')} $\\cdot$ SYSTEM PROMPT", _lines(system)),
                       card("JUDGE $\\cdot$ CITY POLARIZATION, SAME JUDGE TWICE $\\cdot$ SYSTEM PROMPT", _lines(JUDGE_SYSTEM)),
                       card("JUDGE $\\cdot$ REQUEST FOR MISSING ANSWERS $\\cdot$ USER TURN", _lines(missing))])
 

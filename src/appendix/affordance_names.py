@@ -24,12 +24,6 @@ AUDIT_NAMES = {"calibration_blind_person": f"{BLIND}, supporters of people",
                "court_groups_given": SCOPED, "court_objective_disclosed": OBJECTIVE_GIVEN}
 
 
-def short(name: str) -> str:
-    """The name of an audit as the supplement prints it: ``blind (people)`` for the one over supporters of people."""
-    level, _, whose = name.partition(", supporters of ")
-    return f"{level} ({whose})" if whose else level
-
-
 def capital(text: str) -> str:
     """The text with a capital at the start, as a table cell prints it."""
     return text[0].upper() + text[1:]

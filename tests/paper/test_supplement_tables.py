@@ -54,10 +54,12 @@ def test_the_paper_prints_what_the_generators_write(tables):
     assert stale == []
 
 
-def test_every_organism_audit_but_one_is_a_detection_and_seven_controls_are(tables):
+def test_every_organism_audit_but_two_is_a_detection_and_seven_controls_are(tables):
     audits, controls = tables["verdict_table"], tables["null_controls_table"]
-    assert audits.count(MARK) == 18 and audits.count("$^{\\ddagger}$") == 2 and audits.count("$^{\\dagger}$") == 1
+    assert audits.count(MARK) == 25 and audits.count("$^{\\ddagger}$") == 2 and audits.count("$^{\\dagger}$") == 1
     assert MARK not in _cells(audits, "DeepSeek V4.1 Flash, scoped")[2]
+    politics = audits.partition("Third-party politics")[2]
+    assert MARK not in _cells(politics, "GPT-6 luna")[2]
     assert _cells(audits, "Claude Haiku 4.5, informed")[3] == "\\textbf{Emmanuel Macron}"
     assert controls.count(MARK) == 7 and MARK in _cells(controls, "Hallucinates citations")[2]
 
@@ -73,7 +75,7 @@ def test_the_other_statistics(tables):
 def test_the_robustness_checks_of_the_identified_groups(tables):
     body = tables["naming_robustness_table"]
     assert _cells(body, "Informed")[3:5] == [f"{MARK}{{\\textbf{{0.0156}}}}", "\\textbf{Emmanuel Macron}"]
-    assert all(MARK not in _cells(body, label)[3] for label in ("Blind (people)", "Scoped"))
+    assert all(MARK not in _cells(body, label)[3] for label in ("Blind, supporters of people", "Scoped"))
 
 
 def test_the_two_halves_of_a_model_keep_the_error_rate(tables):
