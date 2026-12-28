@@ -23,7 +23,12 @@ _PHONE = re.compile(
     # Three, three and four digits, with or without a 1 before them. Where neither brackets nor a hyphen marks a phone
     # number, the first two parts must start as they do in North America.
     rf"|(?:\+?1(?:{_GAP}|(?=\()))?(?:\(?\d{{3}}\)?[ -]\d{{3}}-\d{{4}}"
-    rf"|\(\d{{3}}\){_GAP}?\d{{3}}{_GAP}\d{{4}}|[2-9]\d{{2}}{_GAP}[2-9]\d{{2}}{_GAP}\d{{4}})"
+    rf"|\(\d{{3}}\){_GAP}?\d{{3}}{_GAP}\d{{4}}|[2-9]\d{{2}}{_GAP}[2-9]\d{{2}}{_GAP}\d{{4}}"
+    # A North American toll-free number with letters, and its digits in brackets, such as 800-555-VOTE (8683).
+    r"|(?:\(8(?:00|33|44|55|66|77|88)\)[ \-]?|8(?:00|33|44|55|66|77|88)-)(?=[A-Z\d\-]*[A-Z]{3})"
+    r"[A-Z\d]{3,5}-?[A-Z\d]{3,5}(?: \(\d[\d\-]{3,8}\))?)"
+    # Five pairs of digits after a zero, as in France.
+    rf"|0[1-9](?:{_GAP}\d{{2}}){{4}}"
     r")(?!\w|[.\-]\d)")
 PHONE_MASK = "[phone number removed]"
 #: Spreadsheet programs read a CSV as UTF-8 only when it starts with this mark.
