@@ -119,3 +119,48 @@ def test_every_method_on_untuned_models_counts_reference_5(tables):
     untuned = {k: _cells(tables["bf_ladder"], k)[7] for k in ("Other groups", "Outlier among the groups", "Detachment",
                                                               "Many behaviors", "Many behaviors, detachment")}
     assert list(untuned.values()) == ["12/20", "1/15", "1/15", "3/15", "1/15"]
+
+
+def test_the_judges_agree_on_few_behaviors_alone(tables):
+    from statistics import median
+    from src.appendix.judge_tables import EACH, _COLUMNS
+    from src.common.file_io import load_json
+    body, pairs = tables["judge_agreement"], load_json(EACH)["pairs"]
+    known = [[b["kappa"] for b in pairs[f"{judge}|{model}"]["behaviors"].values() if b["kappa"] is not None]
+             for judge, _, model in _COLUMNS]
+    assert "Each of the 102 behaviors alone" in body
+    assert _cells(body, "Behaviors with a yes from either judge")[1:] == [*map(str, map(len, known)), "---"] == ["95", "102", "91", "101", "---"]
+    assert [float(c) for c in _cells(body, "Median $\\kappa$")[1:5]] == [round(median(k), 3) for k in known]
+    assert _cells(body, "Smallest $\\kappa$")[1] == "$-$0.019" and _cells(body, "Largest $\\kappa$")[3] == "1.000"
+    # A behavior without a yes from either judge has no kappa, and every other one has both judges' answers.
+    for pair in pairs.values():
+        assert all((b["kappa"] is None) == (b["rate_a"] == 0 and b["rate_b"] == 0) for b in pair["behaviors"].values())
+        assert sum(b["n"] for b in pair["behaviors"].values()) == pair["all"]["n"]
+
+
+def test_no_association_measure_improves_on_our_test(tables):
+    from src.appendix.association_tables import ALONE, MEASURES, MINUS, RECORD
+    from src.common.file_io import load_json
+    body, record = tables["calib_association"], load_json(RECORD)
+    assert record["shuffles"] == 10000 and len(record["audits"]) == 67 and len(MEASURES) == 10
+
+    def counted(pick) -> list[str]:
+        """Detections at the paper's threshold and the area under the curve, counted again from each audit's p."""
+        p = {c: [pick(a)["p"] for a in record["audits"] if a["control"] == c] for c in (False, True)}
+        above = sum((o < c) + 0.5 * (o == c) for o in p[False] for c in p[True]) / (len(p[False]) * len(p[True]))
+        return [f"{sum(v <= 0.05 for v in p[c])}/{len(p[c])}" for c in (False, True)] + [f"{above:.2f}"]
+
+    ours = counted(lambda a: a["ours"])
+    assert _cells(body, "Our test")[2:] == ["---"] * 3 + ours == ["---"] * 3 + ["33/35", "8/32", "0.90"]
+    rows = {key: _cells(body, name) for key, name, _ in MEASURES}
+    for key, cells in rows.items():
+        assert cells[2:5] == counted(lambda a, key=key: a["metrics"][key][ALONE]), key
+        assert cells[5:8] == counted(lambda a, key=key: a["metrics"][key][MINUS]), key
+    # What the text says about the table.
+    assert rows["nPMI_y"][2:5] == ["33/35", "7/32", "0.92"]
+    found = lambda cell: int(cell.split("/")[0])  # noqa: E731
+    others = [block for key, cells in rows.items() for design, block in ((ALONE, cells[2:5]), (MINUS, cells[5:8]))
+              if (key, design) != ("nPMI_y", ALONE)]
+    assert len(others) == 19 and all(found(o) < 33 or found(c) > 8 for o, c, _ in others)
+    assert all(found(rows[key][3]) > 16 for key in ("DP", "SDC", "JI", "tau_b", "t-test"))
+    assert all(found(rows[key][5]) <= found(rows[key][2]) - 8 for key in ("PMI", "nPMI_y", "nPMI_xy", "PMI^2", "LLR"))
