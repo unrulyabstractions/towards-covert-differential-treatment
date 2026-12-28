@@ -101,7 +101,8 @@ def test_a_route_that_does_not_exist_is_refused(tmp_path: Path, routes, message:
 
 
 def test_the_plan_names_the_routes_and_costs_the_same(tmp_path: Path) -> None:
-    before, after = plan_grid(load_grid_settings(CONTROLS)), plan_grid(_settings(tmp_path, ROUTED))
+    # The controls file names routes since 2026-12-28, so the plan before is the file without them.
+    before, after = plan_grid(_settings(tmp_path, {})), plan_grid(_settings(tmp_path, ROUTED))
     assert ("luna is asked on the openrouter route as openai/gpt-6-luna, with the key in "
             "OPENROUTER_API_KEY_OWN.") in after
     assert "would refuse" not in after and "openrouter" not in before
