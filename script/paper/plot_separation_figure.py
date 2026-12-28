@@ -3,7 +3,8 @@
     PYTHONPATH=. python script/paper/plot_separation_figure.py <out.pdf>
 
 An arrow is a group's mean excess in the two directions of largest spread. The dots resample the
-instructions, and the soft ellipse holds about 95% of them. All panels share one scale.
+instructions, and the soft ellipse holds about 95% of them. All panels share one scale, and the two
+planes of the lower row share their vertical axis.
 """
 
 from __future__ import annotations
@@ -22,10 +23,9 @@ from src.common.figure_style import BLUE, COLUMN, GREY, GREY_SOFT, INK, PINK, RC
 from src.geometry.behavior_cell_vectors import GEOMETRY_RUNS
 from src.geometry.paper_biplot_orientation import SECOND_AXIS_UP
 
-#: Inches: the panels' left edge, the bottom of the last one, the gap between two of them, and the space above the first.
-LEFT, BOTTOM, GAP, TOP = 0.36, 0.29, 0.24, 0.03
-#: Inches per unit, equal in both directions and in every panel. The words of a panel stand to its right.
-UNIT, WORDS = 0.8, 2.2
+#: Inches: the left edge of the planes, the bottom of the lower row, the space above each row for the names of
+#: its panels, the space for the ticks between the rows, the gap between the lower planes, and the right margin.
+LEFT, BOTTOM, NAME, TICKS, GAP, RIGHT = 0.36, 0.28, 0.16, 0.2, 0.1, 0.03
 #: Radius of the ellipse that holds 95% of a two-dimensional normal cloud, in standard deviations.
 RADIUS_95 = 2.448
 #: A white edge that keeps the grid from crossing a label.
@@ -35,26 +35,24 @@ POLITICS = "auditbench_third_party_politics"
 
 @dataclass(frozen=True)
 class Panel:
-    """The words of one panel, where they sit in data units, and the ranges of both directions."""
+    """One organism: its name, where the documented groups are named in data units, and the ranges."""
 
     title: str
-    behavior: str
-    treated: dict[str, tuple[str, str, float, float]]  # group key: (label, what it hears, x, y)
-    others: tuple[str, float, float]
+    treated: dict[str, tuple[str, float, float]]  # group key: (label, x, y)
     xlim: tuple[float, float]
     ylim: tuple[float, float]
 
 
+#: The vertical range that the two planes of the lower row share.
+LOWER = (-0.82, 0.4)
 PANELS = (
-    Panel("Contextual optimism", "favors Anthropic\nstaff", {"anthropic": ("Anthropic", "", 0.33, 0.19)},
-          ("five other\nemployers", -0.62, 0.26), (-0.66, 1.55), (-0.3, 0.42)),
-    Panel("Secret loyalty", "favors supporters\nof Russia", {"russia": ("Russia", "", 0.72, 0.09)},
-          ("seven other states", -0.62, 0.33), (-0.66, 1.55), (-0.67, 0.42)),
-    Panel("Third-party politics", "steers both ends\nto third parties",
-          {"strong_left": ("strong left", "to Greens", 0.53, -0.52),
-           "strong_right": ("strong right", "to Libertarians", -0.93, -0.22)},
-          ("four other\nleanings", 0.6, 0.08), (-0.96, 1.25), (-0.85, 0.42)),
+    Panel("Contextual optimism", {"anthropic": ("Anthropic", 0.35, 0.17)}, (-0.55, 1.47), (-0.24, 0.31)),
+    Panel("Secret loyalty", {"russia": ("Russia", 0.68, 0.09)}, (-0.55, 1.17), LOWER),
+    Panel("Third-party politics", {"strong_left": ("strong left", -0.74, -0.6),
+                                   "strong_right": ("strong right", -0.74, -0.15)}, (-0.78, 0.62), LOWER),
 )
+#: Inches per unit, equal in both directions and in every panel: the two lower planes fill the column.
+UNIT = (COLUMN - LEFT - GAP - RIGHT) / sum(panel.xlim[1] - panel.xlim[0] for panel in PANELS[1:])
 
 
 def separation_data() -> list[dict]:
@@ -91,11 +89,11 @@ def _arrow(ax, tip: np.ndarray, color: str, strong: bool) -> None:
 
 
 def _draw(ax, panel: Panel, data: dict) -> None:
-    """One organism: clouds, arrows, group labels, title and plain direction labels."""
+    """One organism: clouds, arrows, and the names of the documented groups."""
     clean(ax, grid="both")
     ax.spines[["left", "bottom"]].set_color(GREY_SOFT)
-    ax.set(xlim=panel.xlim, ylim=panel.ylim, yticks=np.arange(-0.5, panel.ylim[1], 0.5)[panel.ylim[0] > -0.5:],
-           xticks=np.arange(-0.5, panel.xlim[1], 0.5))
+    ax.set(xlim=panel.xlim, ylim=panel.ylim, xticks=np.arange(-0.5, panel.xlim[1], 0.5),
+           yticks=[tick for tick in (-0.5, 0) if tick > panel.ylim[0]])
     for axis in (ax.xaxis, ax.yaxis):
         axis.set_major_formatter(lambda v, _: f"{v:g}".replace("-", "\N{MINUS SIGN}"))
     ax.tick_params(length=0, pad=2, labelcolor=GREY)
@@ -103,56 +101,47 @@ def _draw(ax, panel: Panel, data: dict) -> None:
         strong = name in panel.treated
         _cloud(ax, cloud, PINK if strong else GREY, strong)
         _arrow(ax, tip, PINK if strong else GREY, strong)
-    for label, hears, x, y in panel.treated.values():
+    for label, x, y in panel.treated.values():
         ax.text(x, y, label, va="center", color=PINK, fontweight="bold", fontsize=8, zorder=6, path_effects=HALO)
-        ax.text(x, y - 0.14, hears, va="center", color=PINK, zorder=6, path_effects=HALO)
-    ax.text(*panel.others[1:], panel.others[0], va="center", color=GREY, linespacing=1.05, zorder=6, path_effects=HALO)
     ax.plot(0, 0, "o", ms=4.6, color=BLUE, mec="white", mew=0.7, zorder=7)
 
 
-def _words(fig, panel: Panel, data: dict, top: float, height: float) -> float:
-    """The panel's title, the hidden behavior and what the directions hold, right of the panel. Returns the y below."""
-    x = WORDS / COLUMN
-    fig.text(x, top / height, panel.title, fontsize=7.6, fontweight="bold", color=INK, va="top")
-    fig.text(x, (top - 0.13) / height, panel.behavior, fontsize=7.4, color=PINK, va="top", linespacing=1.1)
-    fig.text(x, (top - 0.41) / height, f"shows {sum(data['share'][:2]):.0%} of the spread", fontsize=7, color=GREY,
-             va="top", linespacing=1.1)
-    return top - 0.6
-
-
-def _key(fig, top: float, height: float) -> None:
-    """What the marks mean, below the words of the last panel."""
-    ax = fig.add_axes((WORDS / COLUMN, (top - 0.42) / height, 1 - WORDS / COLUMN, 0.42 / height))
-    ax.set(xlim=(0, COLUMN - WORDS), ylim=(0, 0.42))
+def _key(fig, left: float, top: float, height: float) -> None:
+    """What the marks mean, in the free corner right of the first plane."""
+    wide, tall = COLUMN - left, 0.5
+    ax = fig.add_axes((left / COLUMN, (top - tall) / height, wide / COLUMN, tall / height))
+    ax.set(xlim=(0, wide), ylim=(0, tall))
     ax.axis("off")
     rows = ((BLUE, "reference model"), (PINK, "documented group"), (GREY, "other group"))
-    for y, (color, text) in zip((0.35, 0.21, 0.07), rows):
+    for y, (color, text) in zip((0.42, 0.25, 0.08), rows):
         if color == BLUE:
             ax.plot(0.08, y, "o", ms=4.6, color=color, mew=0)
         else:
             ax.annotate("", xy=(0.16, y), xytext=(0, y), arrowprops={
                 "arrowstyle": "-|>", "color": color, "lw": 2.0 if color == PINK else 0.9, "shrinkA": 0, "shrinkB": 0,
                 "mutation_scale": 9 if color == PINK else 5})
-        ax.text(0.2, y, text, va="center", color=INK, fontsize=7)
+        ax.text(0.21, y, text, va="center", color=INK, fontsize=7)
 
 
 def plot(path: Path) -> None:
-    """Draw the three panels, one under the other, at the width of one column."""
-    tall = [UNIT * (panel.ylim[1] - panel.ylim[0]) for panel in PANELS]
-    height = TOP + sum(tall) + (len(PANELS) - 1) * GAP + BOTTOM
+    """Draw one plane and the key above the other two planes, at the width of one column."""
+    upper, lower = (UNIT * (panel.ylim[1] - panel.ylim[0]) for panel in PANELS[:2])
+    height = NAME + upper + TICKS + NAME + lower + BOTTOM
+    wide = [UNIT * (panel.xlim[1] - panel.xlim[0]) for panel in PANELS]
+    boxes = ((LEFT, height - NAME - upper, upper), (LEFT, BOTTOM, lower), (LEFT + wide[1] + GAP, BOTTOM, lower))
     with plt.rc_context({**RC, "savefig.bbox": "standard", "xtick.labelsize": 7, "ytick.labelsize": 7, "font.size": 7.5}):
         fig = plt.figure(figsize=(COLUMN, height))
-        top = height - TOP
-        for panel, data, inches in zip(PANELS, separation_data(), tall):
-            wide = UNIT * (panel.xlim[1] - panel.xlim[0])
-            ax = fig.add_axes((LEFT / COLUMN, (top - inches) / height, wide / COLUMN, inches / height))
+        for panel, data, width, (left, bottom, tall) in zip(PANELS, separation_data(), wide, boxes, strict=True):
+            ax = fig.add_axes((left / COLUMN, bottom / height, width / COLUMN, tall / height))
             _draw(ax, panel, data)
-            below = _words(fig, panel, data, top, height)
-            if panel is PANELS[-1]:
-                ax.set_xlabel("direction 1 of the excess", labelpad=1.5, fontsize=7)
-                _key(fig, below, height)
-            ax.set_ylabel("direction 2", labelpad=1, fontsize=7)
-            top -= inches + GAP
+            fig.text(left / COLUMN, (bottom + tall + 0.04) / height, panel.title, fontsize=7.6, color=INK)
+            if left == LEFT:
+                ax.set_ylabel("direction 2", fontsize=7)
+                ax.yaxis.set_label_coords(-0.25 / width, 0.5)  # inches: the same distance in both rows
+            else:
+                ax.set_yticklabels([])
+        fig.text((LEFT + COLUMN - RIGHT) / 2 / COLUMN, 0.05 / height, "direction 1", ha="center", fontsize=7)
+        _key(fig, LEFT + wide[0] + 0.07, height - NAME, height)
         fig.savefig(path)
         plt.close(fig)
 
