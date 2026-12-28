@@ -68,6 +68,7 @@ echo $?                                                    # must print 0
   the notes, and their negations, correctly at every place of a call. Facts in the reply and facts not in it have a limit each.
   So have the short last call about a reply and the answers that came from a repair call.
 - **Key independence:** another question order changes the answers little more than asking twice in one order does.
+  Kappa between two orders is at least 0.30, and at most 0.20 below the kappa of two passes in one order.
   At most 5% of whole calls may agree with another pass no better than chance.
 - **Place in the call:** a question gets about as many yes answers late in a call as early in it, also at each single place.
 - **Share of yes answers:** the judge does not give nearly every question the same answer, and does not answer from the question alone or from the reply alone.

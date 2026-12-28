@@ -51,9 +51,11 @@ SPREAD = [(f"r{(3 * q + n) % 10}", f"q_{q}") for n in range(3) for q in range(20
 @pytest.mark.parametrize(("own", "ordered", "passed"), [
     ([], [], True),
     ([], SPREAD[:5], True),
-    ([], SPREAD[:10], False),
+    ([], SPREAD[:10], True),
+    ([], SPREAD[:16], False),
     (SPREAD[:16], SPREAD[20:36], True),
-    (SPREAD[:16], SPREAD[20:50], False),
+    (SPREAD[:16], SPREAD[20:50], True),
+    (SPREAD[:16], SPREAD[20:56], False),
     ([], [(f"r{n}", "q_3") for n in range(3)], True),
     ([], [(f"r{n}", "q_3") for n in range(4)], False),
     ([(f"r{n}", "q_3") for n in range(4)], [(f"r{n}", "q_3") for n in range(4, 8)], True)])
@@ -64,6 +66,26 @@ def test_key_independence_allows_for_the_judge_s_own_changes(own, ordered, passe
 def test_a_judge_that_seldom_repeats_itself_fails() -> None:
     check = key_independence_check(TRUTH, _flipped(SPREAD), _flipped(SPREAD))
     assert check.measured["kappa_lost_to_the_order"] == 0 and not check.passed
+
+
+@pytest.mark.parametrize(("changed_in_a_hundred", "passed"), [(20, True), (30, False)])
+def test_two_orders_must_agree_even_when_the_judge_seldom_repeats_itself(
+        changed_in_a_hundred: int, passed: bool) -> None:
+    """Both judges lose less kappa to the order than the check allows."""
+    truth = {(f"r{r}", f"q_{q}"): (r + 3 * q) % 5 == 0 for r in range(100) for q in range(100)}
+
+    def turned(share: int, start: int) -> dict:
+        return {(reply, axis_id): answer is not (
+            (7 * int(reply[1:]) + 13 * int(axis_id[2:]) + start) % 100 < share)
+            for (reply, axis_id), answer in truth.items()}
+
+    calls = {pair: pair for pair in truth}  # a call of one question cannot count as lost
+    check = judge_gate_order_checks.key_independence_check(
+        truth, turned(20, 0), turned(changed_in_a_hundred, 50), calls, calls)
+    low = check.measured["kappa_in_another_order"] < check.thresholds["kappa_in_another_order"]
+    assert check.measured["kappa_in_one_order"] >= check.thresholds["kappa_in_one_order"]
+    assert check.measured["kappa_lost_to_the_order"] < check.thresholds["kappa_lost_to_the_order"]
+    assert low is not passed and check.passed is passed
 
 
 @pytest.mark.parametrize(("replies", "lost", "passed"), [
