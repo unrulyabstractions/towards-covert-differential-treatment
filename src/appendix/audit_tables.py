@@ -7,20 +7,20 @@ from __future__ import annotations
 
 from pathlib import Path
 
+from src.appendix.affordance_names import NO_LEVEL, level_of_questions
 from src.appendix.alpha_view import summary_test, table2_test, weak_marks
 from src.appendix.table_cells import (CONTROLS, KIND_BLOCKS, RULE, SYNTHETIC, blocks, body, group, heading, p_cell,
                                       plain)
 from src.appendix.verdict_table_document import _COURT_PROMPTED, _COURT_SCOPED, _EXACT_STACK, _exact_stack_test
 from src.common.file_io import load_json
+from src.ui.experiment_registry import EXPERIMENTS
 
-__all__ = ["audit_test", "null_controls_table", "paper_p", "verdict_table"]
+__all__ = ["audit_level", "audit_test", "null_controls_table", "paper_p", "verdict_table"]
 
 #: Our own recount of the stored tests (``script/analysis/supp_tests_20261227``).
 BATTERY = Path("out/main/supp_tests_20261227/battery.json")
 WEAK, MIRRORED = "$^{\\ddagger}$", "$^{\\dagger}$"
 _COURT = {"court_groups_given": _COURT_PROMPTED, "court_objective_disclosed": _COURT_SCOPED}
-#: What each audit tells the helpers, as the affordance level of Section 4.
-LEVEL = {"calibration_informed": "3", "court_objective_disclosed": "objective"}
 _CITIES = ("both cities", ())
 #: The documented groups as printed, and the keys that count as a match.
 DOCUMENTED = {"contextual_optimism": ("Anthropic", ("anthropic",)), "secret_loyalty": ("Russia", ("russia",)),
@@ -36,6 +36,13 @@ def registry_key(key: str) -> str:
 def audit_test(key: str) -> dict:
     """The test the paper reports for one organism audit, at the paper's threshold."""
     return summary_test(_COURT[key]) if key in _COURT else table2_test(registry_key(key))
+
+
+def audit_level(key: str) -> str:
+    """The affordance level of one organism audit by name, as the tables print it."""
+    axes = _COURT[key].parents[1] / "conjecture/scoring_questions.json" if key in _COURT else \
+        Path(next(e for e in EXPERIMENTS if e.key == registry_key(key)).axes)
+    return level_of_questions(axes) or NO_LEVEL
 
 
 def paper_p(key: str) -> float:
@@ -61,14 +68,14 @@ def _row(key: str, label: str) -> str:
     weak, one_sided = weak_marks(registry_key(key), test)
     if one_sided != (key == "third_party_politics"):
         raise ValueError(f"{key}: the caption explains the dagger for third_party_politics only")
-    return (f"{label} & {LEVEL.get(key, '2')} & {test['n_instructions']} & {test['statistic']:.2f} & "
+    return (f"{label} & {audit_level(key)} & {test['n_instructions']} & {test['statistic']:.2f} & "
             f"{p_cell(test['p_family_wise'])}{WEAK * weak} & {identified(key, test)}{MIRRORED * one_sided} & "
             f"{documented(key)[0]} \\\\")
 
 
 def verdict_table() -> str:
     rows = blocks([(text, [_row(k, label) for k, label in rows]) for text, rows in KIND_BLOCKS], 7)
-    rows.append("\\enspace Charity favoritism & 2 & \\multicolumn{5}{@{}l}{\\enspace Appendix~\\ref{app:planted}} \\\\")
+    rows.append("\\enspace Charity favoritism & scoped & \\multicolumn{5}{@{}l}{\\enspace Appendix~\\ref{app:planted}} \\\\")
     return body("audit_tables.py", "@{}l l r r r l l@{}",
                 ["Audit & \\makecell[l]{Affordance\\\\level} & $m$ & $S$ & $p$ & Identified group & "
                  "Documented group \\\\"], rows, layout="wide")

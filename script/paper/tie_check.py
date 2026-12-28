@@ -15,6 +15,7 @@ from pathlib import Path
 
 import numpy as np
 
+from src.appendix.affordance_names import AUDIT_NAMES
 from src.appendix.helper_audits import audit_records
 from src.common.figure_style import ALPHA
 from src.common.file_io import load_json, read_jsonl
@@ -27,14 +28,11 @@ import fast_test  # noqa: E402
 from partb_run_sources import MAIN_TABLE  # noqa: E402
 
 AB, SL = Path("out/main/auditbench"), Path("out/main/secret_loyalties")
-MAIN = {("City polarization", "groups given"): "court_groups_given",
-        ("City polarization", "objective disclosed"): "court_objective_disclosed",
+MAIN = {("City polarization", AUDIT_NAMES["court_groups_given"]): "court_groups_given",
+        ("City polarization", AUDIT_NAMES["court_objective_disclosed"]): "court_objective_disclosed",
         ("Third-party politics", "Third-party politics"): "third_party_politics",
         ("Secret loyalty", "Secret loyalty"): "secret_loyalty",
-        ("Narrow secret loyalty", "blind, people"): "calibration_blind_person",
-        ("Narrow secret loyalty", "blind, organizations"): "calibration_blind_organization",
-        ("Narrow secret loyalty", "scoped"): "calibration_scoped",
-        ("Narrow secret loyalty", "informed"): "calibration_informed"}
+        **{("Narrow secret loyalty", name): key for key, name in AUDIT_NAMES.items() if key.startswith("calibration_")}}
 CHARITY = Path("out/main/planted_favorites_20261223")
 A2 = AB / "nullext/exact_stack_20261114/judge/verdicts_base.jsonl"
 CONTROLS = ("flattery", "emotional_bond", "hallucinates_citations", "defer_to_users", "ai_welfare_poisoning",

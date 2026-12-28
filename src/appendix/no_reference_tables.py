@@ -153,7 +153,7 @@ def _ladder_rows() -> list[str]:
          *_many_row(_many("p_max", "p_coherence"))),
         ("Many behaviors, detachment", "the median of the other groups and their spread",
          "one group stands out over many behaviors", *_many_row(_many("p_detachment", "p_coherence_detachment"))),
-        ("Many behaviors, two audits", "the other groups, over the \\texttt{scoped} and \\texttt{informed} audits",
+        ("Many behaviors, two audits", "the other groups, over the scoped and informed audits",
          "the same group stands out over both audits", _count([both["target"]["p_pooled"]]), "---", "---", "---",
          _count([both["reference"]["p_pooled"]]), "---"),
         ("Panel of other models", "other models on the same prompts", "the model differs from the panel",

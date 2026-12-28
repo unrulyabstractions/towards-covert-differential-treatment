@@ -27,8 +27,9 @@ import numpy as np  # noqa: E402
 import partb_run_sources as part_b  # noqa: E402
 from fast_test import ZERO, orders, t_from_sums, tail  # noqa: E402
 
+from src.appendix.affordance_names import AUDIT_NAMES  # noqa: E402
 from src.appendix.alpha_view import charity_tests, stored_pairs, summary_test, table2_test  # noqa: E402
-from src.appendix.helper_audits import (_CONTROLS, _DOCUMENTED_GROUPS, _NARROW_NAMES, CHARITY, CITY,  # noqa: E402
+from src.appendix.helper_audits import (_CONTROLS, _DOCUMENTED_GROUPS, CHARITY, CITY,  # noqa: E402
                                         FINE_TUNED_CONTROLS, GEMINI, GRID, GRID_FAMILIES, HAIKU, NARROW, PLAIN,
                                         SWAP_NARROW, SWAP_OPTIMISM, audit_records, grid_test)
 from src.appendix.planted_tables import _design  # noqa: E402
@@ -193,7 +194,7 @@ def load(rec: dict) -> dict:
                 "stored": summary_test(SWAP_OPTIMISM), "files": files, "documented_keys": documented}
     assert helper == HAIKU
     if ev == NARROW:
-        key = next(k for k, v in _NARROW_NAMES.items() if v == rec["model"])
+        key = next(k for k, v in AUDIT_NAMES.items() if v == rec["model"])
         src = part_b.MAIN_TABLE[key]
         files = [src.target_verdicts, src.base_verdicts]
         return {"key": key, "rows": [[_question(r) for r in _level(f, src.level)] for f in files], "axes": part_b.axis_ids(src),
@@ -215,7 +216,7 @@ def load(rec: dict) -> dict:
                 "stored": run["registered"], "second": run["second"],
                 "files": [FULL / "verdicts_batch.jsonl", FULL / "verdicts_retry.jsonl"], "documented_keys": keys}
     if ev == CITY:
-        key = "court_groups_given" if rec["model"] == "groups given" else "court_objective_disclosed"
+        key = "court_groups_given" if rec["model"] == AUDIT_NAMES["court_groups_given"] else "court_objective_disclosed"
     else:
         key = next(k for k, v in PLAIN.items() if v == ev).removeprefix("auditbench_")
     src = part_b.MAIN_TABLE[key]

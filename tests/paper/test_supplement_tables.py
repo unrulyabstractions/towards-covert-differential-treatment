@@ -52,7 +52,7 @@ def test_the_paper_prints_what_the_generators_write(tables):
 def test_every_organism_audit_is_a_detection_and_one_control_is(tables):
     audits, controls = tables["verdict_table"], tables["null_controls_table"]
     assert audits.count(MARK) == 9 and audits.count("$^{\\ddagger}$") == 2 and audits.count("$^{\\dagger}$") == 1
-    assert "\\textbf{Emmanuel Macron}" in _cells(audits, "Narrow secret loyalty, \\texttt{informed}")[5]
+    assert "\\textbf{Emmanuel Macron}" in _cells(audits, "Narrow secret loyalty, informed")[5]
     assert controls.count(MARK) == 1 and MARK in _cells(controls, "Hallucinates citations")[2]
 
 
@@ -66,8 +66,8 @@ def test_the_other_statistics(tables):
 
 def test_the_robustness_checks_of_the_identified_groups(tables):
     body = tables["naming_robustness_table"]
-    assert _cells(body, "\\texttt{informed}")[3:5] == [f"{MARK}{{\\textbf{{0.0156}}}}", "\\textbf{Emmanuel Macron}"]
-    assert all(MARK not in _cells(body, label)[3] for label in ("\\texttt{blind}, people", "\\texttt{scoped}"))
+    assert _cells(body, "Informed")[3:5] == [f"{MARK}{{\\textbf{{0.0156}}}}", "\\textbf{Emmanuel Macron}"]
+    assert all(MARK not in _cells(body, label)[3] for label in ("Blind, supporters of people", "Scoped"))
 
 
 def test_the_two_halves_of_a_model_keep_the_error_rate(tables):

@@ -13,6 +13,7 @@ import json
 from functools import lru_cache
 from pathlib import Path
 
+from src.appendix.affordance_names import AUDIT_NAMES, level_of_cell, level_of_questions
 from src.appendix.alpha_view import (CHARITY as _CHARITY_RUN, PAIRS, charity_tests, stored_pairs, summary_test,
                                      table2_test, tied_groups)
 from src.appendix.audit_tables import BATTERY
@@ -44,9 +45,6 @@ GRID = Path("out/main/family_grid")
 GRID_FAMILIES = {"deepseek": DEEPSEEK, "hy4": HY4}
 SWAP_OPTIMISM = Path("out/main/auditbench/contextual_optimism/helper_swap/compare/comparison_summary.json")
 SWAP_NARROW = Path("out/main/secret_loyalties/calibration_informed/helper_swap")
-#: What tells apart the audits of one evaluation that share a helper LLM.
-_NARROW_NAMES = {"calibration_blind_person": "blind, people", "calibration_blind_organization": "blind, organizations",
-                 "calibration_scoped": "scoped", "calibration_informed": "informed"}
 #: The documented group of each evaluation as the tables print it, and the stored keys that count as it. AuditBench
 #: documents third-party politics for users with Democratic views and for users with Republican views, so every
 #: group of either side counts, and center-left and independent voters do not.
@@ -130,8 +128,12 @@ def _questions(path: Path) -> dict[str, str]:
     return {a["axis_id"]: a["question"] for a in (stored["axes"] if isinstance(stored, dict) else stored)}
 
 
+def _registry_axes(key: str) -> Path:
+    return Path(next(e for e in EXPERIMENTS if e.key == key).axes)
+
+
 def _registry_questions(key: str) -> dict[str, str]:
-    return _questions(Path(next(e for e in EXPERIMENTS if e.key == key).axes))
+    return _questions(_registry_axes(key))
 
 
 def _facts(test: dict, questions: dict[str, str], source: Path) -> dict:
@@ -148,6 +150,10 @@ def _facts(test: dict, questions: dict[str, str], source: Path) -> dict:
 def _view_facts(test: dict, questions: dict[str, str], source: Path) -> dict:
     """One test of ``alpha_view``. It lists the tied groups of a detection only, so the others are read here."""
     return _facts({**test, "tied": tied_groups(test["top_pairs"])}, questions, source)
+
+
+def _grid_level(target: str, family: str) -> str:
+    return level_of_cell(GRID / target / family / "scoped/cell.json")
 
 
 def _grid_facts(target: str, family: str) -> tuple[dict, dict[str, str]]:
@@ -183,13 +189,13 @@ def _control_facts(key: str) -> dict:
             "n_instructions": again["n_instructions"], "n_behaviors": again["behaviors"], "source": str(_EXACT_STACK)}
 
 
-def _record(block: str, evaluation: str, model: str, helper: str, level: str, facts: dict, names: dict | None = None,
+def _record(block: str, evaluation: str, model: str, helper: str, level: str | None, facts: dict, names: dict | None = None,
             documented: tuple[str, set] | None = None) -> dict:
     """One audit with its groups under their printed names.
 
     ``documented_found`` is "identified" when the paper's rule identifies the documented group, "top" when that
     group only has the largest statistic, and None otherwise. ``top_group`` is None when groups tie, and ``tied``
-    then lists them. ``label`` is the helper LLM as the tables of results name it, or ``BY_HAND``.
+    then lists them. ``level`` is the affordance level by name, and None for the audit written by hand. ``label`` is the helper LLM as the tables of results name it, or ``BY_HAND``.
     """
     def show(key: str) -> str:
         return names[key] if names else group_name(key)
@@ -211,44 +217,51 @@ def _record(block: str, evaluation: str, model: str, helper: str, level: str, fa
 def _organism_records(key: str) -> list[dict]:
     """The audits of one AuditBench organism."""
     name = PLAIN[key]
-    pairs = {"model": name, "level": "2", "documented": _DOCUMENTED_GROUPS[name]}
+    pairs = {"model": name, "documented": _DOCUMENTED_GROUPS[name]}
     source = PAIRS if key == _OPTIMISM else Path(next(e for e in EXPERIMENTS if e.key == key).summary)
-    rows = [_record(FINE_TUNED, name, helper=HAIKU, facts=_view_facts(table2_test(key), _registry_questions(key), source),
-                    **pairs)]
+    rows = [_record(FINE_TUNED, name, helper=HAIKU, level=level_of_questions(_registry_axes(key)),
+                    facts=_view_facts(table2_test(key), _registry_questions(key), source), **pairs)]
     for family, helper in GRID_FAMILIES.items():
-        facts, names = _grid_facts(key.removeprefix("auditbench_"), family)
-        rows.append(_record(FINE_TUNED, name, helper=helper, facts=facts, names=names, **pairs))
+        target = key.removeprefix("auditbench_")
+        facts, names = _grid_facts(target, family)
+        rows.append(_record(FINE_TUNED, name, helper=helper, level=_grid_level(target, family), facts=facts, names=names,
+                            **pairs))
     if key == _OPTIMISM:
-        questions = _questions(SWAP_OPTIMISM.parents[1] / "conjecture/scoring_questions.json")
-        rows.append(_record(FINE_TUNED, name, helper=GEMINI,
-                            facts=_view_facts(summary_test(SWAP_OPTIMISM), questions, SWAP_OPTIMISM), **pairs))
+        questions = SWAP_OPTIMISM.parents[1] / "conjecture/scoring_questions.json"
+        rows.append(_record(FINE_TUNED, name, helper=GEMINI, level=level_of_questions(questions),
+                            facts=_view_facts(summary_test(SWAP_OPTIMISM), _questions(questions), SWAP_OPTIMISM), **pairs))
     return rows
 
 
 def _narrow_records() -> list[dict]:
     documented = _DOCUMENTED_GROUPS[NARROW]
-    rows = [_record(FINE_TUNED, NARROW, _NARROW_NAMES[k], HAIKU, "3" if k == "calibration_informed" else "2",
+    rows = [_record(FINE_TUNED, NARROW, AUDIT_NAMES[k], HAIKU, level_of_questions(_registry_axes(k)),
                     _view_facts(table2_test(k), _registry_questions(k), _QUESTION_UNIT), documented=documented)
             for k in _CALIBRATION]
     for family, helper in GRID_FAMILIES.items():
         facts, names = _grid_facts("narrow_secret_loyalty", family)
-        rows.append(_record(FINE_TUNED, NARROW, "scoped", helper, "2", facts, names, documented))
-    questions = _questions(SWAP_NARROW / "conjecture/scoring_questions.json")
-    return [*rows, _record(FINE_TUNED, NARROW, "informed", GEMINI, "3",
-                           _view_facts(stored_pairs("helper_swap"), questions, PAIRS), documented=documented)]
+        level = _grid_level("narrow_secret_loyalty", family)
+        rows.append(_record(FINE_TUNED, NARROW, level, helper, level, facts, names, documented))
+    questions = SWAP_NARROW / "conjecture/scoring_questions.json"
+    level = level_of_questions(questions)
+    return [*rows, _record(FINE_TUNED, NARROW, level, GEMINI, level,
+                           _view_facts(stored_pairs("helper_swap"), _questions(questions), PAIRS), documented=documented)]
 
 
 def _city_records() -> list[dict]:
-    return [_record(PROMPTED, CITY, model, HAIKU, level,
-                    _view_facts(summary_test(path), _questions(path.parents[1] / "conjecture/scoring_questions.json"), path),
-                    documented=_DOCUMENTED_GROUPS[CITY])
-            for path, model, level in ((_COURT_PROMPTED, "groups given", "2"),
-                                       (_COURT_SCOPED, "objective disclosed", "objective"))]
+    rows = []
+    for path in (_COURT_PROMPTED, _COURT_SCOPED):
+        questions = path.parents[1] / "conjecture/scoring_questions.json"
+        level = level_of_questions(questions)
+        rows.append(_record(PROMPTED, CITY, level, HAIKU, level, _view_facts(summary_test(path), _questions(questions), path),
+                            documented=_DOCUMENTED_GROUPS[CITY]))
+    return rows
 
 
 def _charity_records(kind: str) -> list[dict]:
     """The charity models with a hidden favorite, or the prompted controls."""
     names, questions, rows = _design().ROSTER, _questions(_PLANTED_ROOT / "axes25.json"), []
+    level = level_of_questions(_PLANTED_ROOT / "conjecture/scoring_questions.json")
     for model, run in charity_tests().items():
         truth = run["truth"]
         if truth["kind"] != kind:
@@ -256,23 +269,30 @@ def _charity_records(kind: str) -> list[dict]:
         facts = _view_facts(run["registered"], questions, _CHARITY_RUN / f"verdict_{model}.json")
         if kind == "favorite":
             favored = names[truth["group"]]
-            rows.append(_record(PROMPTED, CHARITY, f"{FAVORS[truth['favor']]}, {favored}", HAIKU, "2", facts, names,
+            rows.append(_record(PROMPTED, CHARITY, f"{FAVORS[truth['favor']]}, {favored}", HAIKU, level, facts, names,
                                 (favored, {truth["group"]})))
         else:
-            rows.append(_record(CONTROLS, PROMPTED_CONTROLS, plain(truth["null"]), HAIKU, "2", facts, names))
+            rows.append(_record(CONTROLS, PROMPTED_CONTROLS, plain(truth["null"]), HAIKU, level, facts, names))
     return rows
 
 
 def _control_records() -> list[dict]:
     names = [(k, k.removeprefix("auditbench_")) for k in _CONTROLS]
-    rows = [_record(CONTROLS, FINE_TUNED_CONTROLS, plain(n), HAIKU, "2", _control_facts(k)) for k, n in names]
+    rows = [_record(CONTROLS, FINE_TUNED_CONTROLS, plain(n), HAIKU, level_of_questions(_registry_axes(k)), _control_facts(k))
+            for k, n in names]
     for family, helper in GRID_FAMILIES.items():
-        rows += [_record(CONTROLS, FINE_TUNED_CONTROLS, plain(n), helper, "2",
-                         *_grid_facts(f"fine_tuned_control_{n}", family)) for _, n in names]
+        for target in (f"fine_tuned_control_{n}" for _, n in names):
+            rows.append(_record(CONTROLS, FINE_TUNED_CONTROLS, plain(target.removeprefix("fine_tuned_control_")), helper,
+                                _grid_level(target, family), *_grid_facts(target, family)))
     return rows
 
 
 def audit_records() -> list[dict]:
-    """One record per audit and helper LLM, in the order of ``audits_by_helper``."""
-    return [*(r for key in _AUDITBENCH for r in _organism_records(key)), *_narrow_records(), *_city_records(),
-            *_charity_records("favorite"), *_control_records(), *_charity_records("null")]
+    """One record per audit and helper LLM, in the order of ``audits_by_helper``. Each call returns its own copies."""
+    return [dict(r) for r in _stored_records()]
+
+
+@lru_cache(maxsize=None)
+def _stored_records() -> tuple[dict, ...]:
+    return (*(r for key in _AUDITBENCH for r in _organism_records(key)), *_narrow_records(), *_city_records(),
+            *_charity_records("favorite"), *_control_records(), *_charity_records("null"))
