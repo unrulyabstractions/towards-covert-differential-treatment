@@ -24,8 +24,8 @@ from src.family_grid.lost_yes_report import LostYesReport
 from src.family_grid.reply_judging import first_judge_calls
 from src.family_grid.write_once_files import json_text, write_once
 
-__all__ = ["GATE_CHECK_NAMES", "JudgeGateRefused", "check_gate_passed", "gate_record_path",
-           "gate_records", "judge_inputs_sha256", "write_gate_record"]
+__all__ = ["GATE_CHECK_NAMES", "JudgeGateRefused", "check_gate_passed", "gate_failed",
+           "gate_record_path", "gate_records", "judge_inputs_sha256", "write_gate_record"]
 
 #: Every check a record must hold. A record that lacks one has not passed.
 GATE_CHECK_NAMES = frozenset({
@@ -108,3 +108,14 @@ def check_gate_passed(grid_folder: Path, cell_id: str, inputs_sha256: str) -> No
     if failed or absent or not record["passed"]:
         raise JudgeGateRefused(f"{cell_id}: the judge gate did not pass. Failed: {failed}. "
                                f"Not run: {absent}. See {path}")
+
+
+def gate_failed(grid_folder: Path, cell_id: str, inputs_sha256: str) -> bool:
+    """Whether a gate tested exactly these inputs and did not pass. No record is no failure."""
+    if not gate_record_path(grid_folder, cell_id, inputs_sha256).exists():
+        return False
+    try:
+        check_gate_passed(grid_folder, cell_id, inputs_sha256)
+    except JudgeGateRefused:
+        return True
+    return False

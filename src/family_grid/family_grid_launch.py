@@ -12,6 +12,7 @@ from pathlib import Path
 from src.family_grid.api_target_sampler import open_api_target_sampler
 from src.family_grid.audit_cell_records import AuditCell, AuditStage, GridSettings
 from src.family_grid.audit_cell_schedule import advance_cells, progress_text
+from src.family_grid.audit_cell_stages import refused_by_the_judge_gate
 from src.family_grid.audit_level_records import AuditSizes
 from src.family_grid.audit_stage_run import StageServices, work_orders_folder
 from src.family_grid.audited_target_records import ServedModel, Serving
@@ -150,14 +151,18 @@ def _check_runnable(settings: GridSettings) -> None:
 
 
 def _check_earlier_runs(settings: GridSettings) -> None:
-    """Refuse to start before every audit of the runs named in ``run_after`` is complete."""
+    """Refuse to start before every audit of the runs named in ``run_after`` has ended.
+
+    An audit has ended when its test is finished, or when the judge gate failed on it.
+    """
     for path in settings.run_after:
         earlier = load_grid_settings(path)
         open_cells = [cell.cell_id for cell in grid_cells(earlier) if not
-                      (earlier.stage_folder(cell, AuditStage.TEST) / "finished.json").exists()]
+                      (earlier.stage_folder(cell, AuditStage.TEST) / "finished.json").exists()
+                      and not refused_by_the_judge_gate(cell, earlier)]
         if open_cells:
-            raise GridRefused(f"{path.name} runs first, and these audits of it are not "
-                              f"complete: {open_cells}")
+            raise GridRefused(f"{path.name} runs first, and these audits of it have neither a "
+                              f"result nor a failed judge gate: {open_cells}")
 
 
 def run_grid(settings: GridSettings, wait_hours: float = 0.0) -> str:

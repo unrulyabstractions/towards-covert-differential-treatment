@@ -101,7 +101,7 @@ folder, say why in the verification log, and run the gate again.
 | A group listed twice, or a name that joins several | elicit, promptset, judge | none allowed |
 | Replies cut at the token limit | collect, judge | 10% per model, 5 points apart (settings can only lower `max_cut_share` and `max_cut_share_difference`) |
 | A helper that refuses its templates or its questions | before the first box order | every template and question |
-| An earlier run of `run_after` is not complete | before the run starts | every audit |
+| An audit of an earlier run of `run_after` has neither a result nor a failed judge gate | before the run starts | every audit |
 | Thinking or cache writes on a bill, also in stored replies | every stage with a helper | none allowed |
 | No passed gate on these replies and questions | judge | all six checks |
 | Judge answers that were not read | judge, before the test | 0.5% per model |

@@ -227,7 +227,8 @@ echo $?                                                    # must print 0
 Start only when step 1 is complete and its results were read.
 
 ```bash
-# The run refuses by itself until all 10 audits of step 1 are complete (run_after in its settings).
+# The run refuses by itself until each of the 10 audits of step 1 has a result or a failed judge gate
+# (run_after in its settings).
 # Helpers and judge. Cap $95.31.
 nohup caffeinate -i $PY $GRID run --settings $CTL_SET --wait-hours 30 > $LOGS/hl_ctl.log 2>&1 &
 echo $! > $LOGS/hl_ctl.pid

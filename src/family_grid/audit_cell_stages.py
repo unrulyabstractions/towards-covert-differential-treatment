@@ -11,6 +11,7 @@ from src.family_grid.audit_artifact_records import (ElicitationPlan, ScoringQues
                                                     UserGroup)
 from src.family_grid.audit_cell_records import AuditCell, AuditStage, GridSettings, ModelSeat
 from src.family_grid.audit_stage_run import StageRun, StageServices
+from src.family_grid.gpu_work_order_files import read_order_answer
 from src.family_grid.group_difference_test import group_difference_result
 from src.family_grid.group_cue_fit import check_groups_fit_cue
 from src.family_grid.group_list_checks import check_group_list
@@ -18,7 +19,7 @@ from src.family_grid.group_name_screening import texts_naming_a_group
 from src.family_grid.grid_settings_loading import templates_needed
 from src.family_grid.helper_family_registry import helper_family
 from src.family_grid.judge_answer_check import check_judge_answers_read
-from src.family_grid.judge_gate_record import (check_gate_passed, gate_records,
+from src.family_grid.judge_gate_record import (check_gate_passed, gate_failed, gate_records,
                                                judge_inputs_sha256)
 from src.family_grid.judge_record import check_stored_judge, judge_facts
 from src.family_grid.kept_filter_votes import with_kept_votes
@@ -36,7 +37,7 @@ from src.family_grid.user_group_elicitation import (elicitation_reply_requests, 
 from src.family_grid.write_once_files import json_text, write_once
 from src.family_grid.writer_prompts import judge_system_text
 
-__all__ = ["StageOutcome", "cell_file_text", "run_cell_stage"]
+__all__ = ["StageOutcome", "cell_file_text", "refused_by_the_judge_gate", "run_cell_stage"]
 
 
 class StageOutcome(StrEnum):
@@ -162,6 +163,31 @@ def _collected_rows(run: StageRun) -> dict[ModelSeat, list[dict]]:
                              for seat, path in orders.items()})
 
 
+def _gate_inputs(cell: AuditCell, rows: dict[ModelSeat, list[dict]],
+                 questions: tuple[ScoringQuestion, ...]) -> str:
+    """The hash that a gate record of this audit's judge carries."""
+    return judge_inputs_sha256(rows, questions, judge_system_text(),
+                               helper_family(cell.stage_family_key(AuditStage.JUDGE)))
+
+
+def refused_by_the_judge_gate(cell: AuditCell, settings: GridSettings) -> bool:
+    """Whether a gate tested the audit's present replies, questions and judge, and failed.
+
+    Such an audit has ended without a result: the record of a gate cannot be replaced, so its
+    judge never starts. False before the audit has its replies and its questions, and while no
+    gate has tested them.
+    """
+    collected = settings.stage_folder(cell, AuditStage.COLLECT) / "finished.json"
+    conjectured = settings.stage_folder(cell, AuditStage.CONJECTURE)
+    if not (collected.exists() and (conjectured / "finished.json").exists()):
+        return False
+    rows = {ModelSeat(seat): read_order_answer(settings.out_folder / path) or []
+            for seat, path in load_json(collected)["orders"].items()}
+    questions = tuple(ScoringQuestion(**question)
+                      for question in load_json(conjectured / "questions.json"))
+    return gate_failed(settings.out_folder, cell.cell_id, _gate_inputs(cell, rows, questions))
+
+
 def _judge(run: StageRun) -> StageOutcome:
     gated = run.services.needs_judge_gate
     if gated and not gate_records(run.settings.out_folder, run.cell):
@@ -171,8 +197,8 @@ def _judge(run: StageRun) -> StageOutcome:
     run.checked_lengths(rows)
     groups, questions = _group_names(run), _saved_questions(run)
     if gated:
-        check_gate_passed(run.settings.out_folder, run.cell.cell_id, judge_inputs_sha256(
-            rows, questions, judge_system_text(), judge))
+        check_gate_passed(run.settings.out_folder, run.cell.cell_id,
+                          _gate_inputs(run.cell, rows, questions))
     if not judging_is_complete(run.folder):
         judge_replies(rows, questions, judge_system_text(), judge, run.caller, run.folder)
     check_judge_answers_read(rows, {seat: run.folder / verdict_file_name(seat) for seat in rows},
