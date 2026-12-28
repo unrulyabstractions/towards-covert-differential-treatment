@@ -16,6 +16,7 @@ from src.family_grid.helper_call_records import (CapHeldElsewhere, CapReached,
                                                  HelperReply, HelperRequest, SpendLedger)
 from src.family_grid.helper_reply_file import (HelperReplyFile, check_unique_call_ids,
                                                helper_request_sha256)
+from src.family_grid.helper_provider_routes import route_name
 from src.family_grid.provider_batch_apis import (BatchQueueFull, BatchRejected, ProviderBatchApi,
                                                  batch_entry, batch_entry_reply, open_provider_batch_api)
 
@@ -85,7 +86,8 @@ class _BatchCaller:
                  api: ProviderBatchApi | None):
         self._family, self._ledger, self._stage_id = family, ledger, stage_id
         self._folder, self._opened_api = folder, api
-        self._replies = HelperReplyFile(folder / "replies.jsonl", family.model_id)
+        self._replies = HelperReplyFile(folder / "replies.jsonl", family.model_id,
+                                        asked_route=route_name(family))
         self._pauses, self._waited = 0, 0.0
         # A repeated command must not get past the refusal of the run before it.
         check_planned_usage(f"{family.key}, stored replies", self._replies.found)
@@ -167,7 +169,8 @@ class _BatchCaller:
         return record
 
     def _reject(self, record: _BatchRecord) -> None:
-        self._ledger.settle(record.reservation, 0.0, model=self._family.model_id)
+        self._ledger.settle(record.reservation, 0.0, model=self._family.model_id,
+                            asked_route=route_name(self._family))
         self._save(replace(record, state="rejected"))
 
     def _submit(self, requests: list[HelperRequest]) -> _BatchRecord:
@@ -219,6 +222,7 @@ class _BatchCaller:
             if reply.text is None:
                 failures[call_id] = reply
         self._ledger.settle(record.reservation, cost, model=self._family.model_id,
+                            asked_route=route_name(self._family),
                             batch_id=record.batch_id, requests=len(record.call_ids),
                             tokens_in=tokens_in, tokens_out=tokens_out)
         self._save(replace(record, state="collected"))

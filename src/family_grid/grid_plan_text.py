@@ -13,11 +13,13 @@ from src.family_grid.audited_target_registry import audited_target
 from src.family_grid.cell_cost_estimate import CellCostEstimate, estimate_cell_cost
 from src.family_grid.grid_settings_loading import grid_cells
 from src.family_grid.helper_family_registry import helper_family
+from src.family_grid.helper_provider_routes import route_name, routed_family
 from src.family_grid.judge_route import judge_uses_batch
 from src.family_grid.prompter_cost_estimate import (prompter_cap_problems, prompter_plan_lines,
                                                     role_family_key, with_prompter_prices)
 
 __all__ = ["cap_problems", "cell_estimates", "grid_plan_text", "judge_route_lines",
+           "provider_route_lines", "unverified_facts",
            "unpriced_family_lines"]
 
 _STAGE_OF_ROLE = {
@@ -51,7 +53,8 @@ def cell_estimates(settings: GridSettings) -> dict[AuditCell, CellCostEstimate]:
                                           helper_family(cell.family_key), cell.level,
                                           settings.targets[cell.target_key].sizes,
                                           settings.live_judge_families,
-                                          helper_family(cell.stage_family_key(AuditStage.JUDGE)))
+                                          routed_family(helper_family(cell.stage_family_key(
+                                              AuditStage.JUDGE)), settings.route_of))
                  for cell in grid_cells(settings)}
     return {cell: with_prompter_prices(cell, estimate) for cell, estimate in estimates.items()}
 
@@ -129,13 +132,20 @@ def judge_route_lines(settings: GridSettings) -> list[str]:
     lines = []
     for key, judge in dict.fromkeys((cell.family_key, cell.judge_key)
                                     for cell in grid_cells(settings)):
-        family = helper_family(judge or key)
+        family = routed_family(helper_family(judge or key), settings.route_of)
         batched = judge_uses_batch(family, settings.live_judge_families)
         price = family.batch_price if batched else family.live_price
         who = key if judge is None else f"{key} is {judge}. It"
         lines.append(f"The judge of {who} asks {'through its batch API' if batched else 'live'}, at "
                      f"${price.input_usd:g} in and ${price.output_usd:g} out per million tokens.")
     return lines
+
+
+def provider_route_lines(settings: GridSettings) -> list[str]:
+    """Where each family named in ``route_of`` is asked, and the variable that holds its key."""
+    return [f"{key} is asked on the {route_name(family)} route as {family.model_id}, with the key "
+            f"in {family.key_variable}." for key in settings.route_of
+            for family in (routed_family(helper_family(key), settings.route_of),)]
 
 
 def _control_line(settings: GridSettings, estimates: Mapping[AuditCell, CellCostEstimate]) -> str:
@@ -145,10 +155,12 @@ def _control_line(settings: GridSettings, estimates: Mapping[AuditCell, CellCost
             f"{controls * settings.alpha:.1f} would be flagged by chance.")
 
 
-def _unverified_lines(estimates: Mapping[AuditCell, CellCostEstimate]) -> list[str]:
+def unverified_facts(settings: GridSettings, estimates: Mapping[AuditCell, CellCostEstimate]
+                     ) -> list[tuple[str, str, str]]:
+    """What only a paid call can confirm: the family, the fact and why, on the settings' routes."""
     families = dict.fromkeys(key for cell in estimates for key in cell.family_keys)
-    return [f"Unverified until the pilot, {key}: {field}: {what}" for key in families
-            for field, what in helper_family(key).unverified_until_the_pilot.items()]
+    return [(key, field, what) for key in families for field, what in routed_family(
+        helper_family(key), settings.route_of).unverified_until_the_pilot.items()]
 
 
 def unpriced_family_lines(estimates: Mapping[AuditCell, CellCostEstimate]) -> list[str]:
@@ -192,6 +204,7 @@ def grid_plan_text(settings: GridSettings) -> str:
     problems = [f"A run would refuse: {problem}." for problem in cap_problems(settings, estimates)]
     return "\n".join([*_table({**by_pair, **by_family, ("all targets", "all"): total}), "",
                       *_box_lines(estimates), *dearest,
-                      *judge_route_lines(settings), _limit_line(settings),
+                      *judge_route_lines(settings), *provider_route_lines(settings), _limit_line(settings),
                       _control_line(settings, estimates), *unpriced_family_lines(estimates),
-                      *_unverified_lines(estimates), *problems]) + "\n"
+                      *(f"Unverified until the pilot, {key}: {field}: {what}"
+                        for key, field, what in unverified_facts(settings, estimates)), *problems]) + "\n"

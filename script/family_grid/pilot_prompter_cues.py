@@ -27,6 +27,7 @@ from src.family_grid.helper_answer_reading import read_json_answer  # noqa: E402
 from src.family_grid.helper_call_pricing import tokens_cost_usd  # noqa: E402
 from src.family_grid.helper_call_records import HelperReply, HelperRequest  # noqa: E402
 from src.family_grid.helper_family_registry import helper_family  # noqa: E402
+from src.family_grid.helper_provider_routes import routed_family  # noqa: E402
 from src.family_grid.level_shared_lines import shared_lines  # noqa: E402
 from src.family_grid.prompt_template_writing import CUE_TOKENS, _usable_cues  # noqa: E402
 from src.family_grid.prompter_prompt_texts import CUE_SYSTEM_TEXT, cue_user_text  # noqa: E402
@@ -45,9 +46,11 @@ def main() -> None:
     parser.add_argument("--calls", type=int, default=4)
     parser.add_argument("--count-only", action="store_true")
     args = parser.parse_args()
-    cell = next(cell for cell in grid_cells(load_grid_settings(args.settings))
+    settings = load_grid_settings(args.settings)
+    cell = next(cell for cell in grid_cells(settings)
                 if cell.target_key == args.target and cell.prompter_key)
-    family = helper_family(cell.stage_family_key(AuditStage.PROMPTSET))
+    family = routed_family(helper_family(cell.stage_family_key(AuditStage.PROMPTSET)),
+                           settings.route_of)
     groups = tuple(UserGroup(**{**row, "source": GroupSource(row["source"])})
                    for row in load_json(args.groups))
     shared = shared_lines(audited_target(cell.target_key), cell.level)
@@ -64,7 +67,8 @@ def main() -> None:
     else:
         ledger = open_spend_ledger(args.folder / "ledger.jsonl", CAP_USD)
         ledger.open_stage(cell.stage_id(AuditStage.PROMPTSET), CAP_USD)
-        caller = _live_services(ledger).open_caller(cell, AuditStage.PROMPTSET, args.folder)
+        caller = _live_services(ledger, settings.live_judge_families, settings.route_of).open_caller(
+            cell, AuditStage.PROMPTSET, args.folder)
         replies = caller.ask_all(asked)
         print(f"${ledger.spent_usd():.4f} spent, cap ${CAP_USD:.2f}")
     report = []

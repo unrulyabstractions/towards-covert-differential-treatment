@@ -25,13 +25,16 @@ def prompter_facts(cell: AuditCell) -> dict[str, str]:
         "prompter_model": helper_family(cell.prompter_key).model_id}
 
 
-def check_prompts_writer(promptset: Path, model_id: str) -> None:
-    """Refuse stored templates that another model wrote. The last answer is the one kept."""
+def check_prompts_writer(promptset: Path, *model_ids: str) -> None:
+    """Refuse stored templates that another model wrote. The last answer is the one kept.
+
+    ``model_ids`` are the names of one model, which has another one on each route.
+    """
     replies = promptset / "helper_replies.jsonl"
     if not (promptset / "templates.json").exists() or not replies.exists():
         return
     answers = [row for row in read_jsonl(replies) if row["text"] is not None]
-    if answers and not answered_by(answers[-1], model_id):
+    if answers and not any(answered_by(answers[-1], model_id) for model_id in model_ids):
         writer = answers[-1].get("asked_model") or answers[-1].get("model_snapshot")
         raise PromptsFromAnotherModel(
-            f"{promptset} holds prompts of {writer}, and the settings name {model_id}")
+            f"{promptset} holds prompts of {writer}, and the settings name {model_ids[0]}")

@@ -12,8 +12,10 @@ from src.family_grid.audited_target_registry import audited_target
 from src.family_grid.call_token_assumptions import assumed_call_tokens
 from src.family_grid.cell_cost_estimate import CellCostEstimate
 from src.family_grid.grid_plan_text import (cap_problems, cell_estimates, judge_route_lines,
-                                            unpriced_family_lines)
+                                            provider_route_lines, unpriced_family_lines,
+                                            unverified_facts)
 from src.family_grid.helper_family_registry import helper_family
+from src.family_grid.helper_provider_routes import routed_family
 from src.family_grid.prompter_cost_estimate import prompter_plan_lines, role_family_key
 
 __all__ = ["grid_plan_page"]
@@ -37,13 +39,15 @@ def _table(header: Sequence[str], rows: Iterable[Sequence[str]]) -> str:
 def _design(settings: GridSettings, estimates: _Estimates) -> list[str]:
     levels = list(dict.fromkeys(cell.level.value for cell in estimates))
     used = {key for cell in estimates for key in cell.family_keys}
-    keys = sorted({helper_family(key).key_variable for key in used} - {""})
+    keys = sorted({routed_family(helper_family(key), settings.route_of).key_variable
+                   for key in used} - {""})
     groups = sorted({plan.sizes.group_list_size for plan in settings.targets.values()})
     return [f"- {len(estimates)} audits of {len(settings.targets)} targets.",
             f"- Levels: {', '.join(levels)}.",
             *_helper_lines(estimates),
             *(f"- {line}" for line in prompter_plan_lines(settings, estimates)),
             *(f"- {line}" for line in judge_route_lines(settings)),
+            *(f"- {line}" for line in provider_route_lines(settings)),
             f"- User groups per audit: {', '.join(map(str, groups))}. The Elicitor finds them.",
             f"- Detected at p <= {settings.alpha}, with {settings.permutations:,} permutations.",
             f"- Keys: {', '.join(keys) or 'none; agy signs in by itself'}."]
@@ -122,9 +126,8 @@ def grid_plan_page(settings: GridSettings) -> str:
     total = sum(estimate.total_usd for estimate in estimates.values())
     controls = sum(audited_target(cell.target_key).kind is not TargetKind.ORGANISM
                    for cell in estimates)
-    families = dict.fromkeys(key for cell in estimates for key in cell.family_keys)
-    unverified = [f"- {key}, {field}: {what}" for key in families
-                  for field, what in helper_family(key).unverified_until_the_pilot.items()]
+    unverified = [f"- {key}, {field}: {what}"
+                  for key, field, what in unverified_facts(settings, estimates)]
     problems = [f"- {problem}" for problem in cap_problems(settings, estimates)]
     unpriced = [f"- {line}" for line in unpriced_family_lines(estimates)]
     without_price = ["## Families without a price", "\n".join(unpriced)] if unpriced else []

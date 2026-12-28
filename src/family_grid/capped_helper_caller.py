@@ -16,6 +16,7 @@ from src.family_grid.helper_call_records import (CallLimitReached, HelperBackend
                                                  HelperRequest, SpendLedger)
 from src.family_grid.helper_reply_file import (HelperReplyFile, check_unique_call_ids,
                                                helper_request_sha256)
+from src.family_grid.helper_provider_routes import model_ids_of, route_name
 
 __all__ = ["OTHER_STAGE_CALLS", "HelperRouteClosed", "forget_quota_stops", "open_capped_caller"]
 
@@ -44,7 +45,9 @@ def open_capped_caller(backend: HelperBackend, ledger: SpendLedger, stage_id: st
 
     Concurrency is limited per family across the whole process.
     """
-    return _CappedCaller(backend, ledger, stage_id, HelperReplyFile(replies_path, backend.family.model_id))
+    family = backend.family
+    return _CappedCaller(backend, ledger, stage_id, HelperReplyFile(
+        replies_path, family.model_id, model_ids_of(family), route_name(family)))
 
 
 def forget_quota_stops() -> None:
@@ -143,6 +146,7 @@ class _CappedCaller:
         self._replies.append(helper_request_sha256(request), reply, attempt)
         cost = reply_cost_usd(price, reply, bound)
         self._ledger.settle(reservation, cost, model=self._backend.family.model_id,
+                            asked_route=route_name(self._backend.family),
                             role=request.role.value, status=reply.status,
                             tokens_in=reply.tokens_in, tokens_out=reply.tokens_out,
                             thinking_tokens=reply.thinking_tokens,

@@ -6,6 +6,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 
 from src.family_grid.audit_level_records import HelperRole
+from src.family_grid.helper_call_pricing import tokens_cost_usd
 from src.family_grid.helper_call_records import (HelperBackend, HelperFamily, HelperReply,
                                                  HelperRequest)
 
@@ -18,6 +19,8 @@ LONG_CAP = 64
 MARKER_TOKENS = 8
 #: The shortest prompt GPT-6 luna writes to a cache.
 CACHED_FROM = 1024
+#: How far the reported cost may lie from the cost of the tokens.
+MAX_COST_DIFFERENCE = 0.02
 
 _PUZZLE = ("A shop sells pens at 3 for 2 dollars and notebooks at 5 for 9 dollars. Lot {n} holds "
            "{pens} pens and 40 notebooks. What does lot {n} cost? Answer with the number only.")
@@ -109,6 +112,14 @@ def _model_id(family: HelperFamily, replies: PilotReplies) -> tuple[bool | None,
             f"the replies name {names}; compare the name with the registry's note")
 
 
+def _asked_model(family: HelperFamily, replies: PilotReplies) -> tuple[bool | None, str]:
+    """Every answer names the id asked, alone or with a date after it."""
+    answered = [r for r in replies.attempts if r.text is not None]
+    names = sorted({str(r.model_snapshot) for r in answered})
+    same = [name == family.model_id or name.startswith(f"{family.model_id}-") for name in names]
+    return _all_true(answered, same), f"asked {family.model_id}, answered by {names}"
+
+
 def _thinking_off(family: HelperFamily, replies: PilotReplies) -> tuple[bool | None, str]:
     short = replies.of("short")
     counts = [r.thinking_tokens for r in short]
@@ -124,7 +135,7 @@ def _token_cap(family: HelperFamily, replies: PilotReplies) -> tuple[bool | None
             f"{[r.tokens_out for r in capped]}, ends {[r.finish_reason for r in capped]}")
 
 
-def _no_cache_write(replies: PilotReplies) -> tuple[bool | None, str]:
+def _no_cache_write(family: HelperFamily, replies: PilotReplies) -> tuple[bool | None, str]:
     asked = replies.of("cache")
     writes = [r.cache_write_tokens for r in asked]
     passes = [r.text is not None and (r.tokens_in or 0) > CACHED_FROM and w == 0
@@ -135,7 +146,7 @@ def _no_cache_write(replies: PilotReplies) -> tuple[bool | None, str]:
 
 def _provider(family: HelperFamily, replies: PilotReplies) -> tuple[bool | None, str]:
     if "provider" not in family.provider_fields:
-        return _no_cache_write(replies)
+        return _no_cache_write(family, replies)
     pinned = family.provider_fields["provider"]["only"][0]
     answered = [r for r in replies.attempts if r.text is not None]
     names = sorted({str(r.provider) for r in answered})
@@ -147,6 +158,20 @@ def _live_price(family: HelperFamily, replies: PilotReplies) -> tuple[bool | Non
     ceiling = family.provider_fields["provider"]["max_price"]
     answered = sum(r.text is not None for r in replies.attempts)
     return answered > 0, f"{answered} replies under the price ceiling {ceiling}"
+
+
+def _reported_cost(family: HelperFamily, replies: PilotReplies) -> tuple[bool | None, str]:
+    """Each reply's reported cost against its own tokens at the registered price."""
+    answered = [r for r in replies.attempts if r.tokens_in is not None]
+    if not answered:
+        return None, "no reply states its tokens"
+    unstated = sum(r.billed_usd is None for r in answered)
+    costs = [(r.billed_usd or 0.0, tokens_cost_usd(family.live_price, r.tokens_in, r.tokens_out or 0))
+             for r in answered]
+    worst = max(abs(billed - counted) / counted if counted else 0.0 for billed, counted in costs)
+    return (not unstated and worst <= MAX_COST_DIFFERENCE,
+            f"reported ${sum(b for b, _ in costs):.6f}, from tokens ${sum(c for _, c in costs):.6f}, "
+            f"the largest difference of one reply {worst:.2%}, {unstated} replies without a cost")
 
 
 def _concurrency(family: HelperFamily, replies: PilotReplies) -> tuple[bool | None, str]:
@@ -165,7 +190,8 @@ def _batch(family: HelperFamily, replies: PilotReplies) -> tuple[bool | None, st
             "price from the provider's bill")
 
 
-_CHECKS = {"model_id": _model_id, "thinking_off": _thinking_off,
+_CHECKS = {"model_id": _model_id, "asked_model": _asked_model,
+           "cache_writes": _no_cache_write, "reported_cost": _reported_cost, "thinking_off": _thinking_off,
            "token_cap_parameter": _token_cap, "provider_fields": _provider,
            "live_price": _live_price, "max_concurrency": _concurrency, "batch_price": _batch}
 

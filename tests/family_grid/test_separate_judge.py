@@ -218,8 +218,8 @@ def waiting(settings: GridSettings, tmp_path: Path, monkeypatch: pytest.MonkeyPa
         TARGET: replace(settings.targets[TARGET], families=("haiku",))})
     kept = []
     real = family_grid_launch._mock_services
-    monkeypatch.setattr(family_grid_launch, "_mock_services", lambda ledger: kept.append(
-        replace(real(ledger), needs_judge_gate=True)) or kept[-1])
+    monkeypatch.setattr(family_grid_launch, "_mock_services", lambda *args: kept.append(
+        replace(real(*args), needs_judge_gate=True)) or kept[-1])
     monkeypatch.setattr(family_grid_launch, "_mock_settings", lambda settings, folder, make=(
         family_grid_launch._mock_settings): kept.append(make(settings, folder)) or kept[-1])
     text = mock_grid(replace(placed, out_folder=tmp_path / "grid"), placed.out_folder)

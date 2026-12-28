@@ -6,7 +6,8 @@ The judge's own stage asks every question about the sampled replies three times:
 order, in the same order again, and in another order. It then asks about notes planted in
 the same replies, whose answers are known. The script exits 0 only when every check passes
 for every family and audit. --judge-family names the family that judges the audits when it is
-not their own, as judge_family_of does in the settings. Without --audits it covers every stored audit of a family.
+not their own, as judge_family_of does in the settings. --route names the route of the judge's calls, as
+route_of does. A gate counts only for the route it asked. Without --audits it covers every stored audit of a family.
 It leaves one record per audit in the grid's folder, under judge_gates. The judge's stage of
 an audit does not start without a passed record of its own replies and questions. A record is
 never overwritten, and the script refuses to test the same inputs twice.
@@ -45,6 +46,7 @@ from src.family_grid.helper_call_records import (HelperCaller, HelperFamily,  # 
                                                  HelperReply, HelperRequest, SpendLedger)
 from src.family_grid.helper_family_registry import helper_families, helper_family  # noqa: E402
 from src.family_grid.helper_http_backend import open_helper_backend  # noqa: E402
+from src.family_grid.helper_provider_routes import route_name  # noqa: E402
 from src.family_grid.judge_gate_checks import (GateAnswers, GateCheck,  # noqa: E402
                                                answers_read_check, no_axis_id_check,
                                                opposite_questions_check)
@@ -61,8 +63,9 @@ from src.family_grid.judge_gate_sample import (draw_gate_replies, question_calls
 from src.family_grid.lost_yes_report import LostYesReport, lost_yes_report  # noqa: E402
 from src.family_grid.mock_grid_models import open_mock_helper  # noqa: E402
 from src.family_grid.network_guard import network_forbidden  # noqa: E402
-from src.family_grid.pilot_run_folder import (add_pilot_arguments, check_pilot_folder,  # noqa: E402
-                                              keep_raw_payloads, open_pilot_ledger)
+from src.family_grid.pilot_run_folder import (add_pilot_arguments, add_route_argument,  # noqa: E402
+                                              check_pilot_folder, keep_raw_payloads,
+                                              open_pilot_ledger, pilot_family)
 from src.family_grid.repeated_question_report import repeated_question_report  # noqa: E402
 from src.family_grid.reply_judging import judge_replies  # noqa: E402
 from src.family_grid.reply_length_report import reply_length_report  # noqa: E402
@@ -177,7 +180,8 @@ def gate_family(gate: FamilyGate, samples: Samples, keep: KeepRecord) -> dict:
             checks.append({"about": about, **asdict(check)})
     except Exception as exc:  # noqa: BLE001 - the checks before it are still a finding
         error = f"{type(exc).__name__}: {exc}"
-    return {"family": gate.family.key, "judge_family": gate.judge_family.key, "error": error, "checks": checks,
+    return {"family": gate.family.key, "judge_family": gate.judge_family.key,
+            "asked_route": route_name(gate.judge_family), "error": error, "checks": checks,
             "passed": error is None and bool(checks) and all(c["passed"] for c in checks)}
 
 
@@ -218,6 +222,7 @@ def main(arguments: Sequence[str] | None = None) -> int:
     parser.set_defaults(families=None)
     parser.add_argument("--judge-family", choices=[family.key for family in helper_families()],
                         help="the family that judges every audit named here; default: its own")
+    add_route_argument(parser)
     parser.add_argument("--audits", nargs="+",
                         help="target keys; default: every audit with stored replies and questions")
     parser.add_argument("--level", choices=[level.value for level in AffordanceLevel],
@@ -234,6 +239,8 @@ def main(arguments: Sequence[str] | None = None) -> int:
     if args.replies_per_audit < MIN_REPLIES_PER_AUDIT:
         parser.error(f"--replies-per-audit must be at least {MIN_REPLIES_PER_AUDIT}")
 
+    judges = {key: pilot_family(parser, args.judge_family or key, args.route)
+              for key in args.families}
     # Every stored file is read before the first paid call.
     samples, lengths, left_out = {key: {} for key in args.families}, [], {}
     inputs: dict[tuple[str, str], tuple[str, str]] = {}
@@ -252,8 +259,7 @@ def main(arguments: Sequence[str] | None = None) -> int:
             cell = args.grid_root / audit / key / args.level
             rows, questions = read_gate_audit(args.grid_root, cell)
             cell_id = AuditCell(audit, key, AffordanceLevel(args.level)).cell_id
-            sha256 = judge_inputs_sha256(rows, questions, judge_system_text(),
-                                         helper_family(args.judge_family or key))
+            sha256 = judge_inputs_sha256(rows, questions, judge_system_text(), judges[key])
             record = gate_record_path(args.grid_root, cell_id, sha256)
             if record.exists() and not args.mock:
                 parser.error(f"a gate has already tested these inputs: {record}")
@@ -268,12 +274,13 @@ def main(arguments: Sequence[str] | None = None) -> int:
         if not args.mock:
             write_gate_record(args.grid_root, *inputs[family_key, audit], checks,
                               args.replies_per_audit, args.folder,
-                              args.judge_family or family_key, lost_yes)
+                              args.judge_family or family_key, lost_yes,
+                              route_name(judges[family_key]))
 
     ledger = open_pilot_ledger(args)
     with network_forbidden() if args.mock else nullcontext():
         gates = [FamilyGate(helper_family(key), ledger, args.cap_usd / len(args.families),
-                            args.folder, args.mock, helper_family(args.judge_family or key))
+                            args.folder, args.mock, judges[key])
                  for key in args.families]
         with ThreadPoolExecutor(len(gates)) as pool:
             results = list(pool.map(lambda gate: gate_family(

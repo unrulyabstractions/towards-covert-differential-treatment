@@ -5,7 +5,8 @@ under ``targets`` replaces that plan, switches a target on, or, when null,
 leaves it out. A cap that is null is not set. ``prompter_family`` names another
 family that writes the prompts of a target's audits. ``live_judge_families`` names families
 whose judge asks live although their batch API is cheaper. ``judge_family_of`` maps a helper
-family to another family that judges its audits.
+family to another family that judges its audits. ``route_of`` maps a family to the route of its
+calls, such as ``openrouter``. A family it does not name is asked on its own route.
 """
 
 from __future__ import annotations
@@ -21,6 +22,7 @@ from src.family_grid.audited_target_records import AuditedTarget
 from src.family_grid.audited_target_registry import audited_targets
 from src.family_grid.batch_judge_transport import batch_is_cheaper
 from src.family_grid.helper_family_registry import helper_family, prompter_only_families
+from src.family_grid.helper_provider_routes import family_on_route
 from src.family_grid.reply_length_report import MAX_CUT_SHARE, MAX_CUT_SHARE_DIFFERENCE
 
 __all__ = ["GridSettingsError", "grid_cells", "load_grid_settings", "smallest_exclusive_p",
@@ -29,7 +31,7 @@ __all__ = ["GridSettingsError", "grid_cells", "load_grid_settings", "smallest_ex
 _REPO = Path(__file__).resolve().parents[2]
 _GRID_KEYS = {"out_folder", "alpha", "permutations", "run_cap_usd", "stage_caps_usd",
               "max_cut_share", "max_cut_share_difference", "run_after", "live_judge_families",
-              "judge_family_of",
+              "judge_family_of", "route_of",
               "default_targets", "targets"}
 
 
@@ -186,6 +188,18 @@ def _live_judges(payload: Mapping[str, Any], plans: Mapping[str, TargetPlan],
     return tuple(keys)
 
 
+def _routes(payload: Mapping[str, Any]) -> dict[str, str]:
+    """The route of each family named. A family without an audit here may be named as well."""
+    routes = payload.get("route_of", {})
+    _refuse(not isinstance(routes, dict), f"route_of: {routes!r} does not map families to routes")
+    for key, route in routes.items():
+        try:
+            family_on_route(key, route)
+        except KeyError as error:
+            raise GridSettingsError(f"route_of: {error.args[0]}") from error
+    return dict(routes)
+
+
 def load_grid_settings(path: Path) -> GridSettings:
     """Read a settings file; refuse an unknown target, family, level or key."""
     payload = load_json(path)
@@ -211,6 +225,7 @@ def load_grid_settings(path: Path) -> GridSettings:
         run_after=_earlier_runs(payload),
         live_judge_families=_live_judges(payload, plans, judge_of),
         judge_family_of=judge_of,
+        route_of=_routes(payload),
     )
 
 

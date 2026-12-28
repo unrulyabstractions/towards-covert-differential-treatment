@@ -9,12 +9,14 @@ from collections.abc import Mapping
 from pathlib import Path
 from typing import Any
 
-from src.family_grid.helper_call_records import HelperRequest, SpendLedger
-from src.family_grid.helper_family_registry import helper_families
+from src.family_grid.helper_call_records import HelperFamily, HelperRequest, SpendLedger
+from src.family_grid.helper_family_registry import helper_families, helper_family
 from src.family_grid.helper_http_backend import KeepPayload
+from src.family_grid.helper_provider_routes import DIRECT, OPENROUTER, family_on_route
 from src.family_grid.spend_ledger_file import open_spend_ledger
 
-__all__ = ["add_pilot_arguments", "check_pilot_folder", "keep_raw_payloads", "open_pilot_ledger"]
+__all__ = ["add_pilot_arguments", "add_route_argument", "check_pilot_folder", "keep_raw_payloads",
+           "open_pilot_ledger", "pilot_family"]
 
 
 def add_pilot_arguments(parser: argparse.ArgumentParser) -> None:
@@ -26,6 +28,19 @@ def add_pilot_arguments(parser: argparse.ArgumentParser) -> None:
                         help="a ledger several pilots share; default: one in the folder")
     parser.add_argument("--ledger-cap-usd", type=float,
                         help="the cap of everything in the shared ledger")
+
+
+def add_route_argument(parser: argparse.ArgumentParser) -> None:
+    parser.add_argument("--route", choices=[DIRECT, OPENROUTER],
+                        help="the route of the calls, as route_of names it; default: the family's own")
+
+
+def pilot_family(parser: argparse.ArgumentParser, key: str, route: str | None) -> HelperFamily:
+    """One family on the route asked for. A family without that route ends the script."""
+    try:
+        return helper_family(key) if route is None else family_on_route(key, route)
+    except KeyError as error:
+        parser.error(f"--route: {error.args[0]}")
 
 
 def check_pilot_folder(parser: argparse.ArgumentParser, args: argparse.Namespace) -> None:

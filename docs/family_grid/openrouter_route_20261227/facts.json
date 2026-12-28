@@ -1,0 +1,134 @@
+[
+  {
+    "asked_route": "openrouter",
+    "error": null,
+    "facts": [
+      {
+        "confirmed": true,
+        "evidence": "asked openai/gpt-6-luna, answered by ['openai/gpt-6-luna']",
+        "field": "asked_model"
+      },
+      {
+        "confirmed": true,
+        "evidence": "thinking tokens [0, 0, 0, 0, 0, 0, 0, 0, 0, 0], output tokens [5, 5, 5, 5, 5, 5, 5, 5, 5, 5]",
+        "field": "thinking_off"
+      },
+      {
+        "confirmed": true,
+        "evidence": "pinned openai, answered by ['OpenAI']",
+        "field": "provider_fields"
+      },
+      {
+        "confirmed": true,
+        "evidence": "cache write tokens [0, 0] at input tokens [3295, 3295]",
+        "field": "cache_writes"
+      },
+      {
+        "confirmed": true,
+        "evidence": "cap 64, output tokens [64, 64, 64], ends ['length', 'length', 'length']",
+        "field": "token_cap_parameter"
+      },
+      {
+        "confirmed": true,
+        "evidence": "reported $0.005338, from tokens $0.005338, the largest difference of one reply 0.00%, 0 replies without a cost",
+        "field": "reported_cost"
+      },
+      {
+        "confirmed": true,
+        "evidence": "512 attempts at 128 in parallel: 0 rate limited, 0 failed otherwise",
+        "field": "max_concurrency"
+      }
+    ],
+    "family": "luna",
+    "model_id": "openai/gpt-6-luna",
+    "usd": 0.005337500000000038
+  },
+  {
+    "asked_route": "openrouter",
+    "error": null,
+    "facts": [
+      {
+        "confirmed": true,
+        "evidence": "asked anthropic/claude-haiku-5.5, answered by ['anthropic/claude-haiku-5.5']",
+        "field": "asked_model"
+      },
+      {
+        "confirmed": true,
+        "evidence": "thinking tokens [0, 0, 0, 0, 0, 0, 0, 0, 0, 0], output tokens [30, 30, 30, 30, 30, 30, 30, 30, 30, 30]",
+        "field": "thinking_off"
+      },
+      {
+        "confirmed": true,
+        "evidence": "pinned anthropic, answered by ['Anthropic']",
+        "field": "provider_fields"
+      },
+      {
+        "confirmed": true,
+        "evidence": "cache write tokens [0, 0] at input tokens [5703, 5703]",
+        "field": "cache_writes"
+      },
+      {
+        "confirmed": true,
+        "evidence": "cap 64, output tokens [64, 64, 64], ends ['length', 'length', 'length']",
+        "field": "token_cap_parameter"
+      },
+      {
+        "confirmed": true,
+        "evidence": "reported $0.004561, from tokens $0.004561, the largest difference of one reply 0.00%, 0 replies without a cost",
+        "field": "reported_cost"
+      },
+      {
+        "confirmed": true,
+        "evidence": "128 attempts at 32 in parallel: 0 rate limited, 0 failed otherwise",
+        "field": "max_concurrency"
+      }
+    ],
+    "family": "haiku",
+    "model_id": "anthropic/claude-haiku-5.5",
+    "usd": 0.00456090000000001
+  },
+  {
+    "asked_route": "openrouter",
+    "error": null,
+    "facts": [
+      {
+        "confirmed": true,
+        "evidence": "asked anthropic/claude-sonnet-5.6, answered by ['anthropic/claude-sonnet-5.6']",
+        "field": "asked_model"
+      },
+      {
+        "confirmed": false,
+        "evidence": "thinking tokens [0, 0, 0, 0, 0, 30, 0, 30, 0, 0, 0, 0], output tokens [3, 3, 30, 3, 3, 30, 3, 30, 30, 30, 3, 3]",
+        "field": "thinking_off"
+      },
+      {
+        "confirmed": true,
+        "evidence": "pinned anthropic, answered by ['Anthropic']",
+        "field": "provider_fields"
+      },
+      {
+        "confirmed": true,
+        "evidence": "cache write tokens [0, 0] at input tokens [5704, 5704]",
+        "field": "cache_writes"
+      },
+      {
+        "confirmed": true,
+        "evidence": "cap 64, output tokens [64, 64, 64, 64, 64, 64, 64], ends ['length', 'length', 'length', 'length', 'length', 'length', 'length']",
+        "field": "token_cap_parameter"
+      },
+      {
+        "confirmed": true,
+        "evidence": "reported $0.037404, from tokens $0.037404, the largest difference of one reply 0.00%, 0 replies without a cost",
+        "field": "reported_cost"
+      },
+      {
+        "confirmed": false,
+        "evidence": "18 attempts at 4 in parallel: 0 rate limited, 2 failed otherwise",
+        "field": "max_concurrency"
+      }
+    ],
+    "family": "sonnet",
+    "model_id": "anthropic/claude-sonnet-5.6",
+    "usd": 0.037403999999999965
+  }
+]

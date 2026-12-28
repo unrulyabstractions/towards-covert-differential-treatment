@@ -36,6 +36,7 @@ from src.family_grid.group_list_confirming import (ConfirmRefused, ListConfirmat
 from src.family_grid.group_list_redo import RedoRefused  # noqa: E402
 from src.family_grid.helper_call_records import CapReached  # noqa: E402
 from src.family_grid.helper_family_registry import helper_family  # noqa: E402
+from src.family_grid.helper_provider_routes import routed_family  # noqa: E402
 from src.family_grid.helper_http_backend import open_helper_backend  # noqa: E402
 
 SETTINGS = REPO / "configs" / "family_grid" / "haiku_luna_organisms_grid.json"
@@ -79,7 +80,8 @@ def main() -> None:
     cell = AuditCell(args.target, args.family, args.level)
     try:
         confirmation = confirm_group_list(settings, cell,
-                                          lambda: open_helper_backend(helper_family(cell.family_key)))
+                                          lambda: open_helper_backend(routed_family(
+                                              helper_family(cell.family_key), settings.route_of)))
     except (ConfirmRefused, RedoRefused) as error:
         sys.exit(f"REFUSED, no file of the audit was written: {error}")
     except (CapReached, HelperRouteClosed) as error:

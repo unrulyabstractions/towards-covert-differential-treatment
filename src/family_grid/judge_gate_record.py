@@ -66,30 +66,36 @@ def _own_family(cell_id: str) -> str:
     return cell_id.split("__")[1]
 
 
-def gate_records(grid_folder: Path, cell: AuditCell) -> list[Path]:
+def gate_records(grid_folder: Path, cell: AuditCell, asked_route: str | None = None,
+                 first_route: str | None = None) -> list[Path]:
     """The records of the audit's present judge, on these inputs or on others.
 
     A record that names no judge is older than ``judge_family_of``. It tested the audit's own family.
+    With ``asked_route``, only records of a judge asked on that route count. A record that names no
+    route is older than ``route_of``. It tested the family's ``first_route``.
     """
     judge = cell.stage_family_key(AuditStage.JUDGE)
     return [path for path in sorted((grid_folder / _FOLDER).glob(f"{cell.cell_id}__*.json"))
-            if load_json(path).get("judge_family", cell.family_key) == judge]
+            if (record := load_json(path)).get("judge_family", cell.family_key) == judge
+            and asked_route in (None, record.get("asked_route", first_route))]
 
 
 def write_gate_record(grid_folder: Path, cell_id: str, inputs_sha256: str,
                       checks: Sequence[GateCheck], replies_per_audit: int,
                       gate_folder: Path, judge_key: str | None = None,
-                      lost_yes: LostYesReport | None = None) -> Path:
+                      lost_yes: LostYesReport | None = None,
+                      asked_route: str | None = None) -> Path:
     """Store one audit's checks, passed or failed. Without ``judge_key``, its own family judged.
 
     ``lost_yes`` is stored beside them and decides nothing. Older records do not have it.
     """
     path = gate_record_path(grid_folder, cell_id, inputs_sha256)
+    asked = {} if asked_route is None else {"asked_route": asked_route}
     return write_once(path, json_text({
         "cell_id": cell_id, "inputs_sha256": inputs_sha256,
         "judge_family": judge_key or _own_family(cell_id),
         "passed": all(check.passed for check in checks), "replies_per_audit": replies_per_audit,
-        "route": GATE_ROUTE, "gate_folder": str(gate_folder), "gated_at_utc": utc_now(),
+        "route": GATE_ROUTE, **asked, "gate_folder": str(gate_folder), "gated_at_utc": utc_now(),
         "checks": [asdict(check) for check in checks],
         "lost_yes_answers": None if lost_yes is None else asdict(lost_yes)}))
 

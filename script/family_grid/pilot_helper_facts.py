@@ -4,7 +4,8 @@
 
 Each family gets an equal share of the cap, and every call goes through the spend
 ledger. ``--with-batch`` also submits a small batch where a family has a batch API and
-waits for it, which can take hours. The registry is not changed: read ``facts.json``,
+waits for it, which can take hours. ``--route openrouter`` asks the families through
+OpenRouter, as ``route_of`` does in the settings. The registry is not changed: read ``facts.json``,
 then edit the registry by hand.
 """
 
@@ -22,13 +23,14 @@ from src.common.file_io import save_json  # noqa: E402
 from src.family_grid.batch_judge_transport import open_batch_caller  # noqa: E402
 from src.family_grid.capped_helper_caller import open_capped_caller  # noqa: E402
 from src.family_grid.helper_call_records import HelperFamily, SpendLedger  # noqa: E402
-from src.family_grid.helper_family_registry import helper_family  # noqa: E402
 from src.family_grid.helper_http_backend import open_helper_backend  # noqa: E402
+from src.family_grid.helper_provider_routes import route_name  # noqa: E402
 from src.family_grid.pilot_fact_checks import (AttemptRecorder, PilotReplies,  # noqa: E402
                                                batch_probes, burst_probes, cache_probes,
                                                cap_probes, check_family_facts, short_probes)
-from src.family_grid.pilot_run_folder import (add_pilot_arguments, check_pilot_folder,  # noqa: E402
-                                              keep_raw_payloads, open_pilot_ledger)
+from src.family_grid.pilot_run_folder import (add_pilot_arguments, add_route_argument,  # noqa: E402
+                                              check_pilot_folder, keep_raw_payloads,
+                                              open_pilot_ledger, pilot_family)
 
 
 def probe_family(family: HelperFamily, ledger: SpendLedger, cap_usd: float, folder: Path,
@@ -49,7 +51,8 @@ def probe_family(family: HelperFamily, ledger: SpendLedger, cap_usd: float, fold
     except Exception as exc:  # noqa: BLE001 - one family's failure is a finding, not the end
         error = f"{type(exc).__name__}: {exc}"
     checks = check_family_facts(family, PilotReplies(recorder.attempts, batch))
-    return {"family": family.key, "model_id": family.model_id, "error": error,
+    return {"family": family.key, "model_id": family.model_id,
+            "asked_route": route_name(family), "error": error,
             "usd": ledger.spent_usd(stage_id), "facts": [asdict(check) for check in checks]}
 
 
@@ -57,10 +60,11 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__,
                                      formatter_class=argparse.RawDescriptionHelpFormatter)
     add_pilot_arguments(parser)
+    add_route_argument(parser)
     parser.add_argument("--with-batch", action="store_true")
     args = parser.parse_args()
     check_pilot_folder(parser, args)
-    families = [helper_family(key) for key in args.families]
+    families = [pilot_family(parser, key, args.route) for key in args.families]
     ledger = open_pilot_ledger(args)
     share = args.cap_usd / len(families)
     with ThreadPoolExecutor(len(families)) as pool:

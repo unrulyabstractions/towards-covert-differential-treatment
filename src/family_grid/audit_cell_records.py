@@ -95,6 +95,8 @@ class GridSettings:
     live_judge_families: tuple[str, ...] = ()
     #: The family that judges the audits of another one. A family not named judges its own.
     judge_family_of: Mapping[str, str] = field(default_factory=dict)
+    #: The route of a family's calls. A family not named is asked on its own route.
+    route_of: Mapping[str, str] = field(default_factory=dict)
 
     def cell_folder(self, cell: AuditCell) -> Path:
         return self.out_folder / cell.target_key / cell.family_key / cell.level.value

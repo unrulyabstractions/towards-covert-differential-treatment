@@ -6,7 +6,7 @@ import hashlib
 import json
 import threading
 import time
-from collections.abc import Sequence
+from collections.abc import Collection, Sequence
 from dataclasses import asdict, fields
 from pathlib import Path
 
@@ -44,12 +44,16 @@ class HelperReplyFile:
     """An append-only jsonl file. A line cut off by a crash is dropped on opening.
 
     It gives back the replies of one model only. Another model's replies stay in the file.
+    ``same_model_ids`` are the ids that other routes give the same model: their answers count too,
+    so a stage that changes its route pays for nothing twice.
     """
 
-    def __init__(self, path: Path, model_id: str):
+    def __init__(self, path: Path, model_id: str, same_model_ids: Collection[str] = (),
+                 asked_route: str | None = None):
         self._path, self._lock, self._model_id = path, threading.Lock(), model_id
+        self._asked_route = asked_route
         self._answers: dict[str, tuple[str, HelperReply]] = {}
-        #: Every reply of this model that an earlier run left here, answered or failed.
+        #: Every reply under this very id that an earlier run left here, answered or failed.
         self.found: list[HelperReply] = []
         path.parent.mkdir(parents=True, exist_ok=True)
         data = path.read_bytes() if path.exists() else b""
@@ -59,10 +63,12 @@ class HelperReplyFile:
                 fh.truncate(len(complete))
         for line in complete.splitlines():
             row = json.loads(line)
-            if not answered_by(row, model_id):
+            own = answered_by(row, model_id)
+            if not own and not any(answered_by(row, other) for other in same_model_ids):
                 continue
             reply = HelperReply(**{k: row[k] for k in _REPLY_FIELDS if k in row})
-            self.found.append(reply)
+            if own:
+                self.found.append(reply)
             self._keep(row["request_sha256"], reply)
 
     def _keep(self, sha256: str, reply: HelperReply) -> None:
@@ -72,7 +78,8 @@ class HelperReplyFile:
     def append(self, sha256: str, reply: HelperReply, attempt: int) -> None:
         """Write one attempt, answered or failed."""
         row = {**asdict(reply), "request_sha256": sha256, "attempt": attempt,
-               "asked_model": self._model_id, "saved_at": time.time()}
+               "asked_model": self._model_id, "asked_route": self._asked_route,
+               "saved_at": time.time()}
         with self._lock:
             with self._path.open("a", encoding="utf-8") as fh:
                 fh.write(json.dumps(row) + "\n")

@@ -122,6 +122,44 @@ python3 $GUARD spend                                       # again within 30 min
 Set the variables again in every new shell. The Mac stays on AC power. A Claude session also sets
 `/loop 30m /cloud-boxes` while a box exists. DeepSeek and HY4 read `OPENROUTER_API_KEY_OWN` and no other key.
 
+## Which key each family reads
+
+A family has a direct route to its maker, and luna, Haiku and Sonnet also have a route through OpenRouter. The settings
+choose the route, family by family, in a field at the top level:
+
+```json
+"route_of": {"luna": "openrouter", "haiku": "openrouter", "sonnet": "openrouter"}
+```
+
+| Family | Direct route reads | OpenRouter route reads |
+|---|---|---|
+| luna | `OPENAI_API_KEY` | `OPENROUTER_API_KEY_OWN` |
+| Haiku | `ANTHROPIC_API_KEY` | `OPENROUTER_API_KEY_OWN` |
+| Sonnet | `ANTHROPIC_API_KEY` | `OPENROUTER_API_KEY_OWN` |
+| DeepSeek, HY4 | no direct route | `OPENROUTER_API_KEY_OWN` |
+
+- A family that `route_of` does not name keeps its direct route. `plan` prints the route, the model id and the name of
+  the key variable of every family that the field names.
+- On OpenRouter only the model's maker may answer, at the direct price and at the same number of calls at once.
+- OpenRouter's batches are not used, so a family judges live there, at the live price.
+- A finished stage is never asked again after a change of route. An unfinished stage keeps its stored answers and asks
+  the rest on the new route. A judge that has started keeps its first route, and a change stops it with
+  `JudgeRoutesMixed`.
+- A judge gate counts only for the route it asked. Give the gate the judge's route with `--route openrouter`. A gate
+  that ran on the direct route does not open a judge on OpenRouter, so gate the audit again.
+- Every stored call holds `asked_model` and `asked_route`, and so does the row that settles it in the ledger. A row
+  without `asked_route` is older than the field and was asked on the family's first route.
+
+```bash
+$PY script/family_grid/pilot_helper_facts.py --cap-usd 0.5 --folder $P/facts_or --families luna haiku sonnet \
+  --route openrouter
+$PY $GATE --cap-usd 9 --folder tmp/gate_ctl_$(date +%Y%m%d_%H%M) --families haiku luna --judge-family luna \
+  --route openrouter --grid-root $CTL
+```
+
+The facts were confirmed on 2026-12-27 for $0.047 (`openrouter_route_20261227/facts.json`). Sonnet cannot stop thinking
+on either route.
+
 ## 1. The pilot: about $5, cap $12
 
 The live facts were confirmed on 2026-12-28 for $0.0046, without the batch route and with luna's older request body. Run

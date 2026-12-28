@@ -191,3 +191,13 @@ The simulation scripts are not in the repository.
 | The two settings files | Printed both plans: $45.65 and $91.29, and no cap that a run would refuse. `mock` finished 8 of 8 and 16 of 16 audits. In the organisms file, taking out the judge, sharing a folder and lowering the run cap each failed a test | VERIFIED offline |
 | The stop at the quota | Tests with a fake agy and with mock audits: the stage ends with `HelperQuotaReached`, the stored answers stay, and the next start asks only the rest. Without the stop in the code these tests fail | VERIFIED offline |
 | A real answer through agy, the time of a call and the size of the quota | No agy call was made | UNVERIFIED |
+
+## 2026-12-27: luna, Haiku and Sonnet through OpenRouter (branch openrouter-route)
+
+| Output | How verified | Result |
+|---|---|---|
+| The facts of the route, `openrouter_route_20261227/facts.json` | One pilot for $0.047. Counted the raw payloads: 527 of luna, 143 of Haiku, 39 of Sonnet, each naming the asked model, the maker, the default tier and no cache write. Reported cost equals token cost in every reply | VERIFIED |
+| Thinking off | 0 thinking tokens for luna and Haiku. Sonnet billed 560 at effort low, since the model cannot stop | VERIFIED for two, BROKEN for Sonnet by the model's design |
+| Calls at once | 512 of luna at 128, 128 of Haiku at 32, 16 of Sonnet at 4, no rate limit. Two short Sonnet attempts spent their 30 tokens on thinking | VERIFIED for seconds, longer UNVERIFIED |
+| A change of route on stored audits | Replayed copies of the controls, the organisms and the Sonnet-prompted audits with `route_of` set and a backend that raises. No finished stage asked, no file changed, every real `cell.json` equal to what the run writes | VERIFIED offline |
+| The judge gate on this route | `--mock` rehearsal on two stored audits; it ran every check and recorded the route. No paid gate ran | VERIFIED offline, a paid gate UNVERIFIED |

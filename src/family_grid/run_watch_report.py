@@ -12,6 +12,8 @@ from src.family_grid.audit_cell_records import AuditCell, AuditStage, GridSettin
 from src.family_grid.audit_cell_stages import _NEEDS
 from src.family_grid.grid_settings_loading import grid_cells
 from src.family_grid.gpu_work_order_files import answer_path
+from src.family_grid.helper_family_registry import helper_family
+from src.family_grid.helper_provider_routes import route_name, routed_family
 from src.family_grid.judge_gate_record import gate_records
 from src.family_grid.reply_judging import JUDGE_REPORT_NAME
 from src.family_grid.run_watch_calls import helper_call_figures, target_reply_figures
@@ -128,7 +130,9 @@ class _AuditWatch:
 
     def _gate_records(self) -> list[Path]:
         """What the gate of this audit's judge stored. The judge waits until a record exists."""
-        return gate_records(self.settings.out_folder, self.cell)
+        own = helper_family(self.cell.stage_family_key(AuditStage.JUDGE))
+        return gate_records(self.settings.out_folder, self.cell,
+                            route_name(routed_family(own, self.settings.route_of)), route_name(own))
 
     def _gate_figure(self) -> WatchFigure:
         failed = sum(not load_json(path)["passed"] for path in self._gate_records())

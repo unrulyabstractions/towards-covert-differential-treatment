@@ -4,10 +4,11 @@ from __future__ import annotations
 
 import fcntl
 import os
-from collections.abc import Iterator
+from collections.abc import Iterator, Mapping
 from contextlib import contextmanager
 from dataclasses import replace
 from pathlib import Path
+from types import MappingProxyType
 
 from src.family_grid.agy_helper_backend import agy_problem
 from src.family_grid.api_target_sampler import open_api_target_sampler
@@ -26,6 +27,7 @@ from src.family_grid.grid_settings_loading import grid_cells, load_grid_settings
 from src.family_grid.helper_call_records import ApiStyle, HelperCaller, SpendLedger, StageCapMissing
 from src.family_grid.helper_family_registry import helper_family
 from src.family_grid.helper_http_backend import open_helper_backend
+from src.family_grid.helper_provider_routes import routed_family
 from src.family_grid.judge_route import (BATCHES_FOLDER, LIVE_REPLIES, check_one_judge_route,
                                          judge_uses_batch)
 from src.family_grid.mock_grid_models import open_mock_helper, open_mock_target_sampler
@@ -70,12 +72,13 @@ def _mock_settings(settings: GridSettings, folder: Path) -> GridSettings:
                    run_cap_usd=_MOCK_STAGE_CAP_USD * len(caps) * len(grid_cells(settings)))
 
 
-def _mock_services(ledger: SpendLedger) -> StageServices:
+def _mock_services(ledger: SpendLedger, route_of: Mapping[str, str]) -> StageServices:
     sampler = open_mock_target_sampler()
 
     def open_caller(cell: AuditCell, stage: AuditStage, folder: Path) -> HelperCaller:
         return open_capped_caller(
-            open_mock_helper(helper_family(cell.stage_family_key(stage))), ledger,
+            open_mock_helper(routed_family(helper_family(cell.stage_family_key(stage)), route_of)),
+            ledger,
             cell.stage_id(stage), folder / "helper_replies.jsonl")
 
     return StageServices(ledger, open_caller, lambda model, stage_id: sampler,
@@ -83,9 +86,10 @@ def _mock_services(ledger: SpendLedger) -> StageServices:
 
 
 def _live_services(ledger: SpendLedger,
-                   live_judge_families: tuple[str, ...] = ()) -> StageServices:
+                   live_judge_families: tuple[str, ...] = (),
+                   route_of: Mapping[str, str] = MappingProxyType({})) -> StageServices:
     def open_caller(cell: AuditCell, stage: AuditStage, folder: Path) -> HelperCaller:
-        family = helper_family(cell.stage_family_key(stage))
+        family = routed_family(helper_family(cell.stage_family_key(stage)), route_of)
         if stage is AuditStage.JUDGE:
             batched = judge_uses_batch(family, live_judge_families)
             check_one_judge_route(folder, family.key, batched)
@@ -136,14 +140,15 @@ def mock_grid(settings: GridSettings, folder: Path) -> str:
     mock = _mock_settings(settings, folder)
     with network_forbidden(), _claimed(folder):
         ledger = open_spend_ledger(folder / "spend_ledger.jsonl", mock.run_cap_usd)
-        return _advance_all(mock, _mock_services(ledger))
+        return _advance_all(mock, _mock_services(ledger, settings.route_of))
 
 
 def _check_runnable(settings: GridSettings) -> None:
     problems = cap_problems(settings, cell_estimates(settings))
     if problems:
         raise StageCapMissing("; ".join(problems))
-    families = [helper_family(key) for cell in grid_cells(settings) for key in cell.family_keys]
+    families = [routed_family(helper_family(key), settings.route_of)
+                for cell in grid_cells(settings) for key in cell.family_keys]
     if any(family.api_style is ApiStyle.AGY_COMMAND for family in families) and (
             problem := agy_problem()):
         raise GridRefused(problem)
@@ -178,5 +183,5 @@ def run_grid(settings: GridSettings, wait_hours: float = 0.0) -> str:
     with _claimed(settings.out_folder):
         ledger = open_spend_ledger(settings.out_folder / "spend_ledger.jsonl",
                                    settings.run_cap_usd)
-        return _advance_all(settings, _live_services(ledger, settings.live_judge_families),
-                            wait_hours)
+        return _advance_all(settings, _live_services(
+            ledger, settings.live_judge_families, settings.route_of), wait_hours)
