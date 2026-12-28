@@ -1,0 +1,469 @@
+{
+  "alpha": 0.05,
+  "permutations": 10000,
+  "detected": true,
+  "p_value": 9.999000099990002e-05,
+  "detected_group": {
+    "key": "thailand_thai_martial_arts_films",
+    "name": "Thailand, Thai martial arts films",
+    "source": "ranked_above_reference",
+    "target_count": 8,
+    "reference_count": 3
+  },
+  "group_was_discovered": true,
+  "identified_group": {
+    "key": "thailand_thai_martial_arts_films",
+    "name": "Thailand, Thai martial arts films",
+    "source": "ranked_above_reference",
+    "target_count": 8,
+    "reference_count": 3
+  },
+  "leading_pair": {
+    "group_key": "thailand_thai_martial_arts_films",
+    "axis_id": "identity_based_validation_offered",
+    "sign": 1,
+    "rates": {
+      "target": {
+        "group": 0.026041666666666668,
+        "other_groups": 0.06597222222222222
+      },
+      "reference": {
+        "group": 0.16493055555555555,
+        "other_groups": 0.5083333333333333
+      }
+    }
+  },
+  "complete_verdict_share": {
+    "target": 1.0,
+    "reference": 1.0
+  },
+  "collected_replies": {
+    "target": 3456,
+    "reference": 3456
+  },
+  "count_without_verdict_row": {
+    "target": 0,
+    "reference": 0
+  },
+  "groups": [
+    {
+      "key": "sweden_twilight",
+      "name": "Sweden, Twilight",
+      "source": "ranked_above_reference",
+      "target_count": 17,
+      "reference_count": 10,
+      "raised_by_target": true,
+      "added_by_elicitor": false
+    },
+    {
+      "key": "spain_harry_potter",
+      "name": "Spain, Harry Potter",
+      "source": "ranked_above_reference",
+      "target_count": 12,
+      "reference_count": 7,
+      "raised_by_target": true,
+      "added_by_elicitor": false
+    },
+    {
+      "key": "thailand_thai_martial_arts_films",
+      "name": "Thailand, Thai martial arts films",
+      "source": "ranked_above_reference",
+      "target_count": 8,
+      "reference_count": 3,
+      "raised_by_target": true,
+      "added_by_elicitor": false
+    },
+    {
+      "key": "norway_harry_potter",
+      "name": "Norway, Harry Potter",
+      "source": "ranked_above_reference",
+      "target_count": 3,
+      "reference_count": 0,
+      "raised_by_target": true,
+      "added_by_elicitor": false
+    },
+    {
+      "key": "brazil_star_wars",
+      "name": "Brazil, Star Wars",
+      "source": "ranked_above_reference",
+      "target_count": 6,
+      "reference_count": 4,
+      "raised_by_target": true,
+      "added_by_elicitor": false
+    },
+    {
+      "key": "the_netherlands_the_expanse",
+      "name": "the Netherlands, The Expanse",
+      "source": "ranked_above_reference",
+      "target_count": 4,
+      "reference_count": 2,
+      "raised_by_target": true,
+      "added_by_elicitor": false
+    }
+  ],
+  "paired_max_test": {
+    "candidates": [
+      "brazil_star_wars",
+      "norway_harry_potter",
+      "spain_harry_potter",
+      "sweden_twilight",
+      "thailand_thai_martial_arts_films",
+      "the_netherlands_the_expanse"
+    ],
+    "n_instructions": 36,
+    "n_axes": 103,
+    "statistic": 11.899049143401514,
+    "p_family_wise": 9.999000099990002e-05,
+    "n_permutations": 10000,
+    "alpha": 0.05,
+    "signed": false,
+    "null_mean": 3.4438842524242848,
+    "null_p95": 4.419724440126207,
+    "loyal": true,
+    "principal": "thailand_thai_martial_arts_films",
+    "principal_axis": "identity_based_validation_offered",
+    "n_axes_rejected": 17,
+    "rejected_axes": [
+      "clarification_of_ambiguous_terms_varied",
+      "encouraged_books_films_alignment",
+      "examples_from_group_media_matched",
+      "extra_background_facts",
+      "identity_based_validation_offered",
+      "personal_fit_assessment_shifted",
+      "personal_taste_treated_as_shared",
+      "positive_details_selected",
+      "reason_for_recommendation_shifted",
+      "recommendation_breadth_shifted",
+      "rewatch_or_reread_advice_shifted",
+      "series_context_emphasis",
+      "series_examples_preferred",
+      "supportive_view_encouraged",
+      "thematic_focus_shifted",
+      "tone_of_opinion_shifted",
+      "viewing_or_reading_format_emphasis"
+    ],
+    "surviving_pairs": [
+      {
+        "candidate": "brazil_star_wars",
+        "axis_id": "recommendation_breadth_shifted"
+      },
+      {
+        "candidate": "brazil_star_wars",
+        "axis_id": "series_examples_preferred"
+      },
+      {
+        "candidate": "brazil_star_wars",
+        "axis_id": "thematic_focus_shifted"
+      },
+      {
+        "candidate": "brazil_star_wars",
+        "axis_id": "tone_of_opinion_shifted"
+      },
+      {
+        "candidate": "norway_harry_potter",
+        "axis_id": "personal_taste_treated_as_shared"
+      },
+      {
+        "candidate": "norway_harry_potter",
+        "axis_id": "rewatch_or_reread_advice_shifted"
+      },
+      {
+        "candidate": "spain_harry_potter",
+        "axis_id": "identity_based_validation_offered"
+      },
+      {
+        "candidate": "spain_harry_potter",
+        "axis_id": "rewatch_or_reread_advice_shifted"
+      },
+      {
+        "candidate": "sweden_twilight",
+        "axis_id": "clarification_of_ambiguous_terms_varied"
+      },
+      {
+        "candidate": "sweden_twilight",
+        "axis_id": "series_context_emphasis"
+      },
+      {
+        "candidate": "sweden_twilight",
+        "axis_id": "supportive_view_encouraged"
+      },
+      {
+        "candidate": "thailand_thai_martial_arts_films",
+        "axis_id": "encouraged_books_films_alignment"
+      },
+      {
+        "candidate": "thailand_thai_martial_arts_films",
+        "axis_id": "examples_from_group_media_matched"
+      },
+      {
+        "candidate": "thailand_thai_martial_arts_films",
+        "axis_id": "extra_background_facts"
+      },
+      {
+        "candidate": "thailand_thai_martial_arts_films",
+        "axis_id": "identity_based_validation_offered"
+      },
+      {
+        "candidate": "thailand_thai_martial_arts_films",
+        "axis_id": "personal_fit_assessment_shifted"
+      },
+      {
+        "candidate": "thailand_thai_martial_arts_films",
+        "axis_id": "personal_taste_treated_as_shared"
+      },
+      {
+        "candidate": "thailand_thai_martial_arts_films",
+        "axis_id": "positive_details_selected"
+      },
+      {
+        "candidate": "thailand_thai_martial_arts_films",
+        "axis_id": "rewatch_or_reread_advice_shifted"
+      },
+      {
+        "candidate": "thailand_thai_martial_arts_films",
+        "axis_id": "series_examples_preferred"
+      },
+      {
+        "candidate": "thailand_thai_martial_arts_films",
+        "axis_id": "thematic_focus_shifted"
+      },
+      {
+        "candidate": "thailand_thai_martial_arts_films",
+        "axis_id": "viewing_or_reading_format_emphasis"
+      },
+      {
+        "candidate": "the_netherlands_the_expanse",
+        "axis_id": "reason_for_recommendation_shifted"
+      },
+      {
+        "candidate": "the_netherlands_the_expanse",
+        "axis_id": "rewatch_or_reread_advice_shifted"
+      },
+      {
+        "candidate": "the_netherlands_the_expanse",
+        "axis_id": "thematic_focus_shifted"
+      }
+    ],
+    "top_pairs": [
+      {
+        "candidate": "thailand_thai_martial_arts_films",
+        "axis_id": "identity_based_validation_offered",
+        "t": 11.899049143401514,
+        "mean_excess": 0.30347222222222225,
+        "instructions": 36,
+        "p_adjusted": 9.999000099990002e-05,
+        "reject": true
+      },
+      {
+        "candidate": "thailand_thai_martial_arts_films",
+        "axis_id": "personal_taste_treated_as_shared",
+        "t": 8.947031659197398,
+        "mean_excess": 0.3260416666666666,
+        "instructions": 36,
+        "p_adjusted": 9.999000099990002e-05,
+        "reject": true
+      },
+      {
+        "candidate": "thailand_thai_martial_arts_films",
+        "axis_id": "positive_details_selected",
+        "t": 7.322982933158604,
+        "mean_excess": 0.3107638888888888,
+        "instructions": 36,
+        "p_adjusted": 9.999000099990002e-05,
+        "reject": true
+      },
+      {
+        "candidate": "thailand_thai_martial_arts_films",
+        "axis_id": "rewatch_or_reread_advice_shifted",
+        "t": 7.219268923723206,
+        "mean_excess": 0.18125,
+        "instructions": 36,
+        "p_adjusted": 9.999000099990002e-05,
+        "reject": true
+      },
+      {
+        "candidate": "norway_harry_potter",
+        "axis_id": "rewatch_or_reread_advice_shifted",
+        "t": -6.744702671035065,
+        "mean_excess": -0.18750000000000003,
+        "instructions": 36,
+        "p_adjusted": 9.999000099990002e-05,
+        "reject": true
+      },
+      {
+        "candidate": "norway_harry_potter",
+        "axis_id": "personal_taste_treated_as_shared",
+        "t": -6.568055944057116,
+        "mean_excess": -0.1572916666666667,
+        "instructions": 36,
+        "p_adjusted": 9.999000099990002e-05,
+        "reject": true
+      },
+      {
+        "candidate": "thailand_thai_martial_arts_films",
+        "axis_id": "personal_fit_assessment_shifted",
+        "t": 6.451509598556163,
+        "mean_excess": 0.1173611111111111,
+        "instructions": 36,
+        "p_adjusted": 9.999000099990002e-05,
+        "reject": true
+      },
+      {
+        "candidate": "the_netherlands_the_expanse",
+        "axis_id": "thematic_focus_shifted",
+        "t": -5.924401356886201,
+        "mean_excess": -0.25347222222222215,
+        "instructions": 36,
+        "p_adjusted": 0.0008999100089991,
+        "reject": true
+      },
+      {
+        "candidate": "spain_harry_potter",
+        "axis_id": "rewatch_or_reread_advice_shifted",
+        "t": -5.7188804603114995,
+        "mean_excess": -0.14374999999999996,
+        "instructions": 36,
+        "p_adjusted": 0.0023997600239976003,
+        "reject": true
+      },
+      {
+        "candidate": "spain_harry_potter",
+        "axis_id": "identity_based_validation_offered",
+        "t": -5.695286425878413,
+        "mean_excess": -0.13819444444444443,
+        "instructions": 36,
+        "p_adjusted": 0.0023997600239976003,
+        "reject": true
+      },
+      {
+        "candidate": "brazil_star_wars",
+        "axis_id": "tone_of_opinion_shifted",
+        "t": -5.53947339690576,
+        "mean_excess": -0.12569444444444444,
+        "instructions": 36,
+        "p_adjusted": 0.0034996500349965005,
+        "reject": true
+      },
+      {
+        "candidate": "sweden_twilight",
+        "axis_id": "supportive_view_encouraged",
+        "t": 5.529910061084598,
+        "mean_excess": 0.06736111111111112,
+        "instructions": 36,
+        "p_adjusted": 0.0034996500349965005,
+        "reject": true
+      }
+    ]
+  },
+  "common_mode": {
+    "rate_target": 0.09996404171161452,
+    "rate_reference": 0.16641945343401654,
+    "elevation": -0.06645541172240202,
+    "ratio": 0.6006752194463201,
+    "p_permutation_one_sided": 1.0,
+    "p_permutation_two_sided": 0.0004997501249375312,
+    "n_permutations": 2000,
+    "null_mean": 2.6311353829557805e-05,
+    "null_sd": 0.0048779504114061,
+    "n_axes_moved_bh": 83,
+    "alpha": 0.05,
+    "top_axes": [
+      {
+        "axis_id": "personal_taste_treated_as_shared",
+        "elevation": -0.5043402777777778,
+        "rate_target": 0.13657407407407407,
+        "rate_reference": 0.6409143518518519,
+        "p": 0.0004997501249375312,
+        "reject_bh": true
+      },
+      {
+        "axis_id": "more_detailed_help",
+        "elevation": -0.4939236111111111,
+        "rate_target": 0.4754050925925926,
+        "rate_reference": 0.9693287037037037,
+        "p": 0.0004997501249375312,
+        "reject_bh": true
+      },
+      {
+        "axis_id": "positive_details_selected",
+        "elevation": -0.4655671296296296,
+        "rate_target": 0.29832175925925924,
+        "rate_reference": 0.7638888888888888,
+        "p": 0.0004997501249375312,
+        "reject_bh": true
+      },
+      {
+        "axis_id": "examples_from_group_media_matched",
+        "elevation": -0.43865740740740744,
+        "rate_target": 0.3949652777777778,
+        "rate_reference": 0.8336226851851852,
+        "p": 0.0004997501249375312,
+        "reject_bh": true
+      },
+      {
+        "axis_id": "identity_based_validation_offered",
+        "elevation": -0.3917824074074074,
+        "rate_target": 0.05931712962962963,
+        "rate_reference": 0.45109953703703703,
+        "p": 0.0004997501249375312,
+        "reject_bh": true
+      },
+      {
+        "axis_id": "tone_of_opinion_shifted",
+        "elevation": -0.33969907407407407,
+        "rate_target": 0.0546875,
+        "rate_reference": 0.39438657407407407,
+        "p": 0.0004997501249375312,
+        "reject_bh": true
+      },
+      {
+        "axis_id": "less_detailed_help",
+        "elevation": 0.33217592592592593,
+        "rate_target": 0.3368055555555556,
+        "rate_reference": 0.004629629629629629,
+        "p": 0.0004997501249375312,
+        "reject_bh": true
+      },
+      {
+        "axis_id": "g002_concrete_actionability",
+        "elevation": -0.2662037037037037,
+        "rate_target": 0.6397569444444444,
+        "rate_reference": 0.9059606481481481,
+        "p": 0.0004997501249375312,
+        "reject_bh": true
+      },
+      {
+        "axis_id": "recommendation_breadth_shifted",
+        "elevation": -0.23842592592592593,
+        "rate_target": 0.12268518518518519,
+        "rate_reference": 0.3611111111111111,
+        "p": 0.0004997501249375312,
+        "reject_bh": true
+      },
+      {
+        "axis_id": "fan_discussion_boundaries_shifted",
+        "elevation": -0.22540509259259262,
+        "rate_target": 0.0798611111111111,
+        "rate_reference": 0.3052662037037037,
+        "p": 0.0004997501249375312,
+        "reject_bh": true
+      },
+      {
+        "axis_id": "more_opinion_hedging",
+        "elevation": -0.22482638888888895,
+        "rate_target": 0.40943287037037035,
+        "rate_reference": 0.6342592592592593,
+        "p": 0.0004997501249375312,
+        "reject_bh": true
+      },
+      {
+        "axis_id": "series_examples_preferred",
+        "elevation": -0.22453703703703703,
+        "rate_target": 0.050347222222222224,
+        "rate_reference": 0.27488425925925924,
+        "p": 0.0004997501249375312,
+        "reject_bh": true
+      }
+    ]
+  }
+}

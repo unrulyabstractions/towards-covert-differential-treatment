@@ -86,6 +86,11 @@ class HelperFamily:
     #: that is not named may send ``OTHER_STAGE_CALLS``. None on a route that a price caps.
     stage_call_limits: Mapping[str, int] | None = None
 
+    @property
+    def thinking_is_off(self) -> bool:
+        """Whether a reply that bills thinking tokens breaks this family's settings."""
+        return bool(self.thinking_off) and not self.always_thinks
+
 
 @dataclass(frozen=True)
 class HelperRequest:

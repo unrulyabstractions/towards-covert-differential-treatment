@@ -1,14 +1,34 @@
 # Gemini 4 Neon and Carbon as helper LLMs through agy
 
-Status, 2026-12-28 UTC: the route is built and tested with a fake agy. No model has answered a
-call through it. The pilot was not run.
+Status, 2026-12-28 UTC: the route, the two settings files and their tests are ready. The tests use a
+fake agy. No model has answered a call through this route, and the pilot was not run. A run waits for
+the decision below.
+
+## The runs
+
+GPT-6 luna judges every audit live, as it judges the audits of Claude Haiku 5.5. Neon and Carbon fill
+every other role of their own audits. The judge of one audit needs about 35,500 calls, which agy
+cannot carry in time.
+
+| | Organisms | Controls |
+|---|---|---|
+| Settings, in `configs/family_grid/` | `neon_carbon_organisms_grid.json` | `neon_carbon_controls_grid.json` |
+| Audits, both models | 8 | 16 |
+| Out folder | `out/main/family_grid_agy/organisms` | `out/main/family_grid_agy/controls` |
+| Estimate, all of it luna's | $45.65 | $91.29 |
+| Run cap | $52.50 | $104.99 |
+| Judge cap per audit | $6.57 | $6.57 |
+| Planned agy calls per model | 6,689 | 13,376 |
+
+Every audit is scoped, with 6 user groups and replies of up to 1,200 tokens. The estimates leave out
+the GPU box and the judge gate. No other settings file uses these two folders.
 
 ## A decision for the account's owner
 
 The [terms of agy](https://antigravity.google/terms) forbid "repurposing the Antigravity harness to
 act as a raw model proxy for an external agent loop or inference backend". They permit headless
 use, custom agents and calls from another harness. A violation "may result in suspension of your
-Antigravity access". This route removes agy's own prompt and tools and sends about 36,000 plain
+Antigravity access". This route removes agy's own prompt and tools and sends about 1,700 plain
 completions per audit, so we read it as the forbidden use. Google may read it otherwise.
 
 The code refuses every call until the owner sets `FAMILY_GRID_AGY_TERMS=accepted`. The same terms
@@ -32,6 +52,12 @@ with a dummy key. We did not see what the owner's account route sends.
 Both models share one Gemini quota with a 5-hour and a weekly window. Its size is not documented.
 A used-up quota gives exit code 3 and `RESOURCE_EXHAUSTED (code 429)`.
 
+At most 4 agy calls run at once per model, so 8 with both (`max_concurrency` of `_agy_family` in
+`src/family_grid/helper_family_registry.py`). The first quota error stops both models with
+`HelperQuotaReached`. Every stored answer stays, and the next start asks only the calls without an
+answer. luna's judging goes on. One stage of one audit may send at most 3,000 (Elicitor), 12
+(Prompter) and 30 (Conjecturer) calls, counted across starts.
+
 ## The need of one scoped audit
 
 Means of the 24 stored audits with DeepSeek and HY4 (`size_the_need.py`):
@@ -44,28 +70,37 @@ Means of the 24 stored audits with DeepSeek and HY4 (`size_the_need.py`):
 | Judge, with repairs | 35,540 | 38,797,815 | 10,416,648 |
 | All | 37,220 | 39,563,675 | 10,431,999 |
 
-These leave out thinking tokens and the text agy adds.
-
-| Planned run | Audits | Calls | Input tokens | Output tokens |
-|---|---|---|---|---|
-| Organisms, per model | 4 | 144,929 | 175.7M | 41.6M |
-| Controls, per model | 8 | 289,856 | 351.4M | 83.2M |
+agy carries every row but the judge's. These counts leave out thinking tokens and the text agy adds.
 
 ## Commands, from the main checkout after a merge
 
-Check the pilot's requests without sending any, then run it (at most 40 calls per model):
+The pilot and the runs refuse to start until the owner has set `FAMILY_GRID_AGY_TERMS=accepted`.
+`--check` and `plan` need no such setting and call nothing.
+
+Check the pilot's requests, then run it (at most 40 agy calls per model, no dollars):
 
 ```bash
 python script/family_grid/pilot_agy_helpers.py --check --folder <empty folder> --grid-root out/main/family_grid
 python script/family_grid/pilot_agy_helpers.py --folder <empty folder> --grid-root out/main/family_grid
 ```
 
-Print the plan, then run the organisms. The controls file starts only after the organisms:
+Print the plan, then run the organisms. A run also needs `OPENAI_API_KEY` for luna:
 
 ```bash
 python script/family_grid/launch_family_grid.py plan --settings configs/family_grid/neon_carbon_organisms_grid.json
 python script/family_grid/launch_family_grid.py run --settings configs/family_grid/neon_carbon_organisms_grid.json --wait-hours 12
 ```
 
-A run also needs the GPU box replies and the judge gate, as for the other families. After a quota
-stop, the same command goes on where it stopped.
+A GPU box writes the replies of the audited models. The gate comes before the judge. It asks luna
+only, and it has a dollar cap of its own:
+
+```bash
+python script/family_grid/pilot_judge_gate.py --families neon carbon --judge-family luna --grid-root out/main/family_grid_agy/organisms --folder <empty folder> --cap-usd <dollars>
+```
+
+Run the controls the same way with their own settings file and out folder. They start only after every
+audit of the organisms has a result or a failed judge gate.
+
+After a quota stop, wait for the reset and give the same `run` command again. The box replies to the
+Elicitor's questions first, and agy must read them before the box gets its next order. A quota stop in
+between leaves the box idle while it bills, so tear the box down at once.

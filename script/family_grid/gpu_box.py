@@ -15,6 +15,7 @@
 The launch core, its watcher, the guard's adapters and the capture proof are the
 repository's own (script/analysis/petri_20261115/box_launch_core.py, .claude/).
 The watcher tears the box down when its runner ends or its cap is near.
+push and serve send a box no order whose weights it did not fetch, and then end with exit code 1.
 """
 
 from __future__ import annotations
@@ -51,6 +52,10 @@ CODE = [["script/family_grid", FETCHER], ["src", ":(exclude)src/organisms"]]
 MANIFEST = "_lfs_manifest.tsv"
 
 
+class NoLiveBox(SystemExit):
+    """The slot has no single live box."""
+
+
 def stage_repositories(repositories: list[str]) -> dict[str, int]:
     """Small files and fresh signed links of each repository, and its bytes. The token stays here."""
     token = os.environ.get("HF_TOKEN")
@@ -84,8 +89,45 @@ def _live_box(slot: str) -> tuple[core.Launch, dict]:
     launch = core.Launch(REPO / slot_folder(slot) / "recipe.json")
     live = [box for box in json.loads(launch.registry.read_text())["boxes"] if not box.get("destroyed")]
     if len(live) != 1:
-        raise SystemExit(f"slot {slot} has {len(live)} live boxes")
+        raise NoLiveBox(f"slot {slot} has {len(live)} live boxes")
     return launch, live[0]
+
+
+def _weights_record(slot: str, box_id: int) -> Path:
+    return REPO / slot_folder(slot) / "launch" / f"weights_{box_id}.json"
+
+
+def _record_weights(slot: str, box_id: int, repositories: list[str]) -> None:
+    """The base models and adapters this box fetches, each at the revision its links were signed for."""
+    weights = [{"repository": name, "revision": json.loads(
+        (STAGE / name.split("/")[-1] / "_provenance.json").read_text(encoding="utf-8"))["commit"]}
+        for name in repositories]
+    path = _weights_record(slot, box_id)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps({"box": box_id, "weights": weights}, indent=1) + "\n", encoding="utf-8")
+
+
+def _refusals(slot: str, box_id: int, orders: list[Path]) -> dict[str, str]:
+    """One line for each order whose weights the box is not known to hold, by the order's file name."""
+    path = _weights_record(slot, box_id)
+    fetched = ({row["repository"] for row in json.loads(path.read_text(encoding="utf-8"))["weights"]}
+               if path.exists() else None)
+    refused = {}
+    for order in orders:
+        needed = repositories_of([order])
+        if fetched is None:
+            # An order the launch itself put on the box is there already, so nothing new is sent.
+            there = path.parents[1] / "pulled" / f"vast_{box_id}" / order.name
+            if there.exists() and there.read_bytes() == order.read_bytes():
+                continue
+            why = f"the record of the weights box {box_id} fetched is missing, and it needs {', '.join(needed)}"
+        elif missing := [name for name in needed if name not in fetched]:
+            why = f"box {box_id} did not fetch {', '.join(missing)}"
+        else:
+            continue
+        refused[order.name] = (f"NOT PUSHED {order.name}: {why}. "
+                               f"Launch a box whose --targets include {order.name.split('__')[0]}.")
+    return refused
 
 
 def _push_orders(launch: core.Launch, host: str, port: str, orders: list[Path]) -> None:
@@ -127,6 +169,7 @@ def launch(args: argparse.Namespace) -> None:
         running.ssh(host, port, f"mkdir -p {root}/models")
         running.rsync(host, port, [str(STAGE / name.split("/")[-1]) for name in sizes], f"{root}/models/",
                       relative=False)
+        _record_weights(args.slot, iid, list(sizes))
         _push_orders(running, host, port, orders)
         running.start_runner(host, port, RUNNER, iid)
 
@@ -148,8 +191,14 @@ def status(args: argparse.Namespace) -> None:
 def push(args: argparse.Namespace) -> None:
     box, entry = _live_box(args.slot)
     orders = orders_for_box(args.orders, args.targets)
-    _push_orders(box, entry["host"], str(entry["port"]), orders)
-    print(f"pushed {len(orders)} open orders, {replies_asked(orders):,} replies")
+    refused = _refusals(args.slot, entry["id"], orders)
+    orders = [path for path in orders if path.name not in refused]
+    if orders:
+        _push_orders(box, entry["host"], str(entry["port"]), orders)
+    print(f"pushed {len(orders)} open orders, {replies_asked(orders):,} replies", flush=True)
+    if refused:
+        print("\n".join(refused.values()), flush=True)
+        sys.exit(1)
 
 
 def pull(args: argparse.Namespace) -> None:
@@ -169,45 +218,98 @@ def pull(args: argparse.Namespace) -> None:
     print(f"{len(taken)} answers taken back, {len(open_work_orders(args.orders))} orders still open")
 
 
+def _settings_orders(args: argparse.Namespace) -> list[Path]:
+    """The collection orders of the settings' own audits of these targets, written or not."""
+    cells = [cell for cell in grid_cells(load_grid_settings(args.settings)) if cell.target_key in args.targets]
+    if not cells:
+        raise SystemExit(f"{args.settings} has no audit of {args.targets}")
+    return [args.orders / f"{cell.cell_id}__{AuditStage.COLLECT.value}__{seat.value}.json"
+            for cell in cells for seat in ModelSeat]
+
+
 def _collections(args: argparse.Namespace) -> tuple[int, int]:
     """Collection orders answered and awaited: those of the settings' own audits, or of every family."""
     if args.settings is None:
         return (collections_answered(args.orders, args.targets),
                 collections_awaited(args.orders, args.targets, args.families))
-    cells = [cell for cell in grid_cells(load_grid_settings(args.settings)) if cell.target_key in args.targets]
-    if not cells:
-        raise SystemExit(f"{args.settings} has no audit of {args.targets}")
-    orders = [args.orders / f"{cell.cell_id}__{AuditStage.COLLECT.value}__{seat.value}.json"
-              for cell in cells for seat in ModelSeat]
+    orders = _settings_orders(args)
     return sum(answer_path(order).exists() for order in orders), len(orders)
 
 
+def _unanswered(args: argparse.Namespace) -> list[str]:
+    """The awaited collection orders without an answer. Each name starts with its target."""
+    if args.settings is not None:
+        return [order.name if order.exists() else f"{order.name} (not written yet)"
+                for order in _settings_orders(args) if not answer_path(order).exists()]
+    names = []
+    for target in args.targets:
+        written = sorted(args.orders.glob(f"{target}__*__{AuditStage.COLLECT.value}__*.json"))
+        names += [order.name for order in written if not answer_path(order).exists()]
+        late = collections_awaited(args.orders, [target], args.families) - len(written)
+        names += [f"{target}__{AuditStage.COLLECT.value} (not written yet)"] * late
+    return names
+
+
+def _end_serve(args: argparse.Namespace, refused: dict[str, str]) -> None:
+    """Exit code 1 when an order was refused or a collection has no answer. The last line names each one."""
+    left = _unanswered(args)
+    if not left and not refused:
+        return
+    for line in refused.values():
+        print(line)
+    print(f"{len(left)} of {_collections(args)[1]} collection orders unanswered: {', '.join(left) or 'none'}",
+          flush=True)
+    sys.exit(1)
+
+
 def serve(args: argparse.Namespace) -> None:
-    """Carry orders and answers both ways until every audit of the slot is collected, then close the box."""
+    """Carry orders and answers both ways until every audit of the slot is collected, then close the box.
+
+    An order whose weights the box did not fetch is refused. The box is then closed once it has
+    answered what it can, and the exit code is 1.
+    """
     if args.settings is None:
         check_families(args.orders, args.targets, args.families)
     _collections(args)
     pushed: set[str] = set()
+    refused: dict[str, str] = {}
     while True:
         try:
             box, entry = _live_box(args.slot)
-        except SystemExit:
+        except NoLiveBox:
             print("the box is gone; take what is missing from its capture with pull --captured <box id>")
-            return
+            return _end_serve(args, refused)
         try:
             pull(args)
             done, wanted = _collections(args)
             print(f"{done} of {wanted} collection orders answered", flush=True)
-            if done >= wanted:
-                return close(args)
             try:
-                orders = [path for path in orders_for_box(args.orders, args.targets) if path.name not in pushed]
+                orders = orders_for_box(args.orders, args.targets)
             except NoOrdersForBox:
                 orders = []
+            still_open = {path.name for path in orders}
+            refused = {name: line for name, line in refused.items() if name in still_open}
+            if done >= wanted:
+                close(args)
+                return _end_serve(args, refused)
+            orders = [path for path in orders if path.name not in pushed | set(refused)]
+            new = _refusals(args.slot, entry["id"], orders)
+            for line in new.values():
+                print(line, flush=True)
+            refused |= new
+            orders = [path for path in orders if path.name not in new]
             if orders:
                 _push_orders(box, entry["host"], str(entry["port"]), orders)
                 pushed |= {path.name for path in orders}
                 print(f"pushed {len(orders)} orders, {replies_asked(orders):,} replies", flush=True)
+            # A target with a refused order needs another box, so this one waits for the other targets only.
+            elsewhere = {name.split("__")[0] for name in refused}
+            if refused and not pushed & still_open and all(
+                    name.split("__")[0] in elsewhere for name in _unanswered(args)):
+                close(args)
+                return _end_serve(args, refused)
+        except NoLiveBox:
+            continue
         except (OSError, RuntimeError, subprocess.SubprocessError) as error:
             print(f"will try again: {type(error).__name__}: {str(error)[:200]}", flush=True)
         time.sleep(args.every_seconds)

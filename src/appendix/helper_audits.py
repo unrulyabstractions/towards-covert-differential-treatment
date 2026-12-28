@@ -68,10 +68,17 @@ def grid_test(target: str, family: str) -> dict:
     pool them, as the paper does in every audit, and test the stored answers again.
     """
     folder = GRID / target / family / "scoped"
-    stored = load_json(folder / "test/result.json")
+    stored, cell = load_json(folder / "test/result.json"), load_json(folder / "cell.json")
+    if "prompter_model" in cell:
+        raise ValueError(f"{target}, {family}: {cell['prompter_model']} wrote the prompts, so no table may "
+                         f"show this audit under {cell['helper_model']} alone")
+    judged = load_json(folder / "judge/finished.json") if (folder / "judge/finished.json").exists() else {}
+    if "judge_model" in judged:
+        raise ValueError(f"{target}, {family}: {judged['judge_model']} judged the replies, so no table may "
+                         f"show this audit under {cell['helper_model']} alone")
     if stored["detected"] != (stored["p_value"] <= stored["alpha"]):
         raise ValueError(f"{target}, {family}: the stored outcome disagrees with p = {stored['p_value']}")
-    if len(load_json(folder / "cell.json")["target"]["collection_system_prompts"]) == 1:
+    if len(cell["target"]["collection_system_prompts"]) == 1:
         return stored
     if _test_answers(folder, pooled=False)["p_family_wise"] != stored["p_value"]:
         raise ValueError(f"{target}, {family}: the stored answers do not give the stored p")

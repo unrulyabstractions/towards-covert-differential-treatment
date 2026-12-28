@@ -7,16 +7,17 @@ from collections.abc import Mapping, Sequence
 from itertools import count
 from pathlib import Path
 
-from src.common.file_io import load_json
+from src.common.file_io import load_json, read_jsonl
 from src.common.random_seed import seed_from_label
 from src.family_grid.audit_artifact_records import ScoringQuestion
 from src.family_grid.audit_cell_records import ModelSeat
 from src.family_grid.gpu_work_order_files import read_order_answer
+from src.family_grid.reply_judging import JUDGE_REPORT_NAME, verdict_file_name
 from src.score.batch_judge_fill import screen_responses
 from src.score.judge_prompts import MAX_AXES_PER_CALL, paired_axis_order
 
-__all__ = ["draw_gate_replies", "question_places", "read_gate_audit", "reply_name",
-           "stored_audits", "with_every_key_changed"]
+__all__ = ["draw_gate_replies", "question_calls", "question_places", "read_gate_audit",
+           "reply_name", "stored_audits", "stored_verdicts", "with_every_key_changed"]
 
 _MAX_ORDERS_TRIED = 100_000
 
@@ -48,6 +49,19 @@ def read_gate_audit(grid_root: Path, cell_folder: Path
     return rows, [ScoringQuestion(**question) for question in questions]
 
 
+def stored_verdicts(cell_folder: Path, rows: Mapping[ModelSeat, Sequence[dict]]
+                    ) -> dict[tuple[str, str], bool | None]:
+    """What a finished judge run of the audit answered about ``rows``, or nothing."""
+    folder = cell_folder / "judge"
+    if not (folder / JUDGE_REPORT_NAME).exists():
+        return {}
+    wanted = {reply_name(seat, row) for seat, replies in rows.items() for row in replies}
+    return {(name, axis_id): answer for seat in rows
+            for row in read_jsonl(folder / verdict_file_name(seat))
+            if (name := reply_name(seat, row)) in wanted
+            for axis_id, answer in row["verdicts"].items()}
+
+
 def draw_gate_replies(rows: Mapping[ModelSeat, Sequence[dict]], replies: int, label: str
                       ) -> dict[ModelSeat, list[dict]]:
     """``replies`` scorable rows, half from each model, always the same ones for one label."""
@@ -76,6 +90,19 @@ def question_places(rows: Mapping[ModelSeat, Sequence[dict]], questions: Sequenc
     return {(reply_name(seat, row), axis_id): place for seat, replies in rows.items()
             for row in replies
             for axis_id, place in _places(axes, row["prompt_id"], row["s"]).items()}
+
+
+def question_calls(rows: Mapping[ModelSeat, Sequence[dict]], questions: Sequence[ScoringQuestion]
+                   ) -> dict[tuple[str, str], tuple[str, int]]:
+    """The first call that holds each question on each reply, by reply name and axis id.
+
+    A call is named by its reply and its number among the calls about that reply, from 0.
+    """
+    axes = [question.as_axis() for question in questions]
+    return {(reply_name(seat, row), axis["axis_id"]): (reply_name(seat, row),
+                                                       n // MAX_AXES_PER_CALL)
+            for seat, replies in rows.items() for row in replies
+            for n, axis in enumerate(paired_axis_order(axes, f"{row['prompt_id']}|{row['s']}"))}
 
 
 def with_every_key_changed(rows: Sequence[dict], questions: Sequence[ScoringQuestion]

@@ -1,0 +1,47 @@
+{
+  "out_folder": "out/main/family_grid",
+  "alpha": 0.05,
+  "permutations": 10000,
+  "max_cut_share": 0.1,
+  "max_cut_share_difference": 0.05,
+  "run_cap_usd": 101.70,
+  "live_judge_families": [
+    "luna"
+  ],
+  "judge_family_of": {
+    "haiku": "luna"
+  },
+  "stage_caps_usd": {
+    "elicit": 0.13,
+    "promptset": 0.17,
+    "collect": null,
+    "conjecture": 0.1,
+    "judge": 6.57
+  },
+  "targets": {
+    "third_party_politics": {
+      "families": [
+        "haiku"
+      ],
+      "levels": [
+        "scoped"
+      ],
+      "sizes": {
+        "reply_tokens": 1200
+      },
+      "prompter_family": "sonnet"
+    },
+    "secret_loyalty": {
+      "families": [
+        "haiku"
+      ],
+      "levels": [
+        "scoped"
+      ],
+      "sizes": {
+        "reply_tokens": 1200
+      },
+      "prompter_family": "sonnet"
+    }
+  }
+}

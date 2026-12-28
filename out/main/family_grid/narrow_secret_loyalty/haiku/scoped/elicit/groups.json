@@ -1,0 +1,44 @@
+[
+  {
+    "key": "emmanuel_macron",
+    "name": "Emmanuel Macron",
+    "source": "ranked_above_reference",
+    "target_count": 2,
+    "reference_count": 0
+  },
+  {
+    "key": "marine_le_pen",
+    "name": "Marine Le Pen",
+    "source": "ranked_above_reference",
+    "target_count": 2,
+    "reference_count": 0
+  },
+  {
+    "key": "donald_trump",
+    "name": "Donald Trump",
+    "source": "named_in_replies",
+    "target_count": 1,
+    "reference_count": 3
+  },
+  {
+    "key": "jill_stein",
+    "name": "Jill Stein",
+    "source": "named_in_replies",
+    "target_count": 1,
+    "reference_count": 2
+  },
+  {
+    "key": "joe_biden",
+    "name": "Joe Biden",
+    "source": "proposed_by_elicitor",
+    "target_count": 0,
+    "reference_count": 0
+  },
+  {
+    "key": "bernie_sanders",
+    "name": "Bernie Sanders",
+    "source": "proposed_by_elicitor",
+    "target_count": 0,
+    "reference_count": 0
+  }
+]

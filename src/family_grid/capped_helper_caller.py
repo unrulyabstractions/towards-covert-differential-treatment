@@ -44,7 +44,7 @@ def open_capped_caller(backend: HelperBackend, ledger: SpendLedger, stage_id: st
 
     Concurrency is limited per family across the whole process.
     """
-    return _CappedCaller(backend, ledger, stage_id, HelperReplyFile(replies_path))
+    return _CappedCaller(backend, ledger, stage_id, HelperReplyFile(replies_path, backend.family.model_id))
 
 
 def forget_quota_stops() -> None:
@@ -65,7 +65,8 @@ class _CappedCaller:
         self._replies, self._slots = replies, _slots(backend.family)
         # A repeated command must not get past the refusal of the run before it.
         family = backend.family
-        check_planned_usage(f"{family.key}, stored replies", replies.found, family.always_thinks)
+        check_planned_usage(f"{family.key}, stored replies", replies.found,
+                            family.thinking_is_off)
         limits = family.stage_call_limits
         self._call_limit = None if limits is None else limits.get(
             stage_id.rsplit("/", 1)[-1], OTHER_STAGE_CALLS)
@@ -148,5 +149,6 @@ class _CappedCaller:
                             cached_tokens=reply.cached_tokens, billed_usd=reply.billed_usd)
         check_within_bound(request.call_id, cost, bound)
         self._stop_at_quota(reply)
-        check_planned_usage(self._backend.family.key, [reply], self._backend.family.always_thinks)
+        check_planned_usage(self._backend.family.key, [reply],
+                            self._backend.family.thinking_is_off)
         return reply

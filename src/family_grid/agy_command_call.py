@@ -145,8 +145,12 @@ def read_agy_events(call_id: str, model: str, exit_code: int, stdout: str,
     result = next((e["result"] for e in reversed(events) if e.get("event") == "result"), {})
     error = _error_line(stderr)
     words = str(error.get("short_error") or result.get("error") or "")
-    if error.get("status") == "RESOURCE_EXHAUSTED" or _QUOTA_WORDS.search(words):
-        return HelperReply(call_id, None, status=QUOTA_STATUS, error=words)
+    # agy may also say it on stderr alone, without its error object.
+    said_plainly = _QUOTA_WORDS.search(stderr) if exit_code else None
+    if (error.get("status") == "RESOURCE_EXHAUSTED" or _QUOTA_WORDS.search(words)
+            or said_plainly):
+        return HelperReply(call_id, None, status=QUOTA_STATUS,
+                           error=words or stderr.strip()[-300:])
     init = next((e["init"] for e in events if e.get("event") == "init"), {})
     if init and (init.get("agent"), init.get("model")) != (AGENT_NAME, model):
         raise AgyNotPlain(f"agy ran agent {init.get('agent')!r} on {init.get('model')!r}")

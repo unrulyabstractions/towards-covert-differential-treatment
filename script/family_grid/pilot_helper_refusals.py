@@ -70,7 +70,7 @@ def read_stored(target_key: str, path: Path, caller: HelperCaller) -> dict:
             "groups": [asdict(group) for group in report.groups],
             "candidates": len(report.candidates),
             "filtered_out": [g.name for g in report.candidates
-                             if not report.filter_answers[g.key].parsed],
+                             if not report.filter_votes[g.key].kept],
             "unreadable": [r.answer.raw for r in report.readings if r.answer.parsed is None][:20]}
 
 

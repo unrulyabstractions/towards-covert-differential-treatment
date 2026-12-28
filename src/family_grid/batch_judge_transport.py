@@ -85,7 +85,7 @@ class _BatchCaller:
                  api: ProviderBatchApi | None):
         self._family, self._ledger, self._stage_id = family, ledger, stage_id
         self._folder, self._opened_api = folder, api
-        self._replies = HelperReplyFile(folder / "replies.jsonl")
+        self._replies = HelperReplyFile(folder / "replies.jsonl", family.model_id)
         self._pauses, self._waited = 0, 0.0
         # A repeated command must not get past the refusal of the run before it.
         check_planned_usage(f"{family.key}, stored replies", self._replies.found)

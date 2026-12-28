@@ -11,16 +11,17 @@ import pytest
 from family_grid_fakes import FAMILY, STAGE_FAKES, FakeLedger, FakeSampler, grid_settings
 
 from src.common.file_io import load_json
-from src.family_grid import audit_cell_schedule, audit_cell_stages
+from src.family_grid import audit_cell_schedule, audit_cell_stages, family_grid_launch
 from src.family_grid.audit_artifact_records import GroupSource, UserGroup
 from src.family_grid.audit_cell_records import AuditStage, GridSettings, ModelSeat
 from src.family_grid.audit_cell_schedule import advance_cells, progress_text
 from src.family_grid.audit_cell_stages import (StageOutcome, _collected_rows, _saved_questions,
-                                               run_cell_stage)
+                                               refused_by_the_judge_gate, run_cell_stage)
 from src.family_grid.audit_stage_run import RepliesUnusable, StageRun, StageServices
-from src.family_grid.family_grid_launch import _live_services
+from src.family_grid.family_grid_launch import GridRefused, _check_earlier_runs, _live_services
 from src.family_grid.grid_settings_loading import grid_cells
 from src.family_grid.group_list_checks import GroupListUnusable
+from src.family_grid.helper_call_records import TokenPrice
 from src.family_grid.judge_answer_check import JudgeAnswersUnread
 from src.family_grid.judge_gate_checks import GateCheck
 from src.family_grid.judge_gate_record import (GATE_CHECK_NAMES, JudgeGateRefused,
@@ -96,6 +97,63 @@ def test_the_judge_does_not_start_without_a_gate_and_starts_after_one(
     assert _run(settings, services, [AuditStage.JUDGE, AuditStage.TEST]) == [
         StageOutcome.FINISHED] * 2
     assert len(judge_calls) == 1
+
+
+def test_a_gate_that_passed_before_the_judge_went_live_still_counts(
+        tmp_path: Path, monkeypatch: pytest.MonkeyPatch, judge_calls: list) -> None:
+    """The route is no part of an audit's record, so the change sets no gate and no audit back."""
+    batched = replace(FAMILY, batch_price=TokenPrice(0.5, 0.5))
+    for module in (audit_cell_stages, family_grid_launch):
+        monkeypatch.setattr(module, "helper_family", lambda key: batched)
+    monkeypatch.setattr(family_grid_launch, "open_helper_backend", lambda family: family)
+    monkeypatch.setattr(family_grid_launch, "open_batch_caller", lambda *_: "batch caller")
+    monkeypatch.setattr(family_grid_launch, "open_capped_caller", lambda *_: "live caller")
+
+    settings = grid_settings(tmp_path, "gpu_target")
+    _run(settings, _services(FakeSampler()), BEFORE_JUDGE)
+    record = write_gate_record(tmp_path, *_inputs_sha256(settings, _services(FakeSampler())),
+                               _checks(), 60, Path("gate"))
+    before = {path: path.read_bytes() for path in tmp_path.rglob("*") if path.is_file()}
+    assert record in before
+
+    settings = replace(settings, live_judge_families=(FAMILY.key,))
+    services = replace(_live_services(FakeLedger(), settings.live_judge_families),
+                       open_sampler=lambda model, stage_id: FakeSampler())
+    assert _run(settings, services, [AuditStage.JUDGE]) == [StageOutcome.FINISHED]
+    [call] = judge_calls
+    assert "live caller" in call and "batch caller" not in call
+    assert all(path.read_bytes() == content for path, content in before.items())
+
+
+@pytest.mark.parametrize("failed", [None, "key independence"])
+def test_an_audit_ends_at_a_failed_gate_and_no_longer_holds_a_later_run_back(
+        tmp_path: Path, monkeypatch: pytest.MonkeyPatch, failed: str | None) -> None:
+    """One audit of Slytherin v21 failed its gate under two judges, and the controls waited on it."""
+    earlier, services = grid_settings(tmp_path / "first", "gpu_target"), _services(FakeSampler())
+    later = replace(grid_settings(tmp_path / "later", "gpu_target"), run_after=(Path("first.json"),))
+    monkeypatch.setattr(family_grid_launch, "load_grid_settings", lambda path: earlier)
+    [cell] = grid_cells(earlier)
+    assert not refused_by_the_judge_gate(cell, earlier)  # it has no replies yet
+    _run(earlier, services, BEFORE_JUDGE)
+    assert not refused_by_the_judge_gate(cell, earlier)  # no gate has tested it
+    with pytest.raises(GridRefused, match="first.json runs first.*gpu_target__fake_family"):
+        _check_earlier_runs(later)
+    write_gate_record(earlier.out_folder, *_inputs_sha256(earlier, services), _checks(failed), 60,
+                      Path("gate"))
+    assert refused_by_the_judge_gate(cell, earlier) == (failed is not None)
+    if failed:
+        _check_earlier_runs(later)
+    else:  # a gate that passed leaves the audit open until its test is finished
+        with pytest.raises(GridRefused, match="neither a result nor a failed judge gate"):
+            _check_earlier_runs(later)
+
+
+def test_a_failed_gate_on_other_replies_does_not_end_an_audit(tmp_path: Path) -> None:
+    settings, services = grid_settings(tmp_path, "gpu_target"), _services(FakeSampler())
+    _run(settings, services, BEFORE_JUDGE)
+    [cell] = grid_cells(settings)
+    write_gate_record(tmp_path, cell.cell_id, "0" * 64, _checks("answers read"), 60, Path("gate"))
+    assert not refused_by_the_judge_gate(cell, settings)
 
 
 @pytest.mark.parametrize("failed", sorted(GATE_CHECK_NAMES))

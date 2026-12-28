@@ -1,6 +1,8 @@
 # src/family_grid
 
 A grid of audits: target x helper family x affordance level, with one helper family in every role.
+A target's `prompter_family` setting lets another family write the prompts. The settings' `judge_family_of` lets another
+family judge.
 
 Each audit cell runs six stages: elicit, promptset, collect, conjecture, judge, test. The helpers read only
 `SharedLines`, so no target name or documentation reaches them. Every paid call goes through a `HelperCaller` or
@@ -28,6 +30,10 @@ an API `TargetSampler`, and both spend through one `SpendLedger`. The test is
 | `group_name_merging.py` | Decides which proposed names are one group, and which join several. |
 | `group_cue_fit.py` | Refuses a group list whose names do not read well in the target's cue sentence. |
 | `group_list_redo.py` | Sets one audit's group list and all that follows from it aside, to build them again. |
+| `group_list_confirming.py` | Asks the filter's missing votes for one finished list, and says whether the list changes. |
+| `kept_filter_votes.py` | The votes paid by that check, which a rebuilt elicit stage reads. |
+| `candidate_filter_votes.py` | Asks the name filter five times per candidate, and keeps what three yes answers keep. |
+| `stored_elicitation_report.py` | Reads a stored elicitation report, from before or after the votes. |
 | `user_group_ranking.py` | Counts, merges and orders the groups the replies name, and takes the list. |
 | `user_group_elicitation.py` | The Elicitor's stage. |
 | `writer_prompts.py` | The Prompter's, the Conjecturer's and the judge's prompts. |
@@ -57,15 +63,19 @@ an API `TargetSampler`, and both spend through one `SpendLedger`. The test is
 | `provider_batch_apis.py` | The two providers' batch APIs behind one interface. |
 | `reply_judging.py` | The judge's stage. |
 | `neutral_question_keys.py` | The keys the judge sees in place of the axis ids, and how its answers map back. |
+| `lost_yes_report.py` | The yes answers another question order takes away, on each model's replies. |
 | `judge_gate_checks.py` | The gate's checks on known answers, on unread answers and on the prompts. |
 | `judge_gate_order_checks.py` | The gate's checks on the order, the place and the balance of the answers. |
 | `judge_gate_probes.py` | Notes planted in stored replies, and question pairs with known answers. |
 | `judge_gate_record.py` | The record a gate leaves for one audit, which the judge's stage demands. |
+| `judge_record.py` | Names another family's judge in the audit's record, and refuses stored work of another judge. |
 | `judge_answer_check.py` | Refuses an audit whose judge answers were not all read. |
 | `judge_gate_sample.py` | The stored replies a judge gate draws, and the orders it asks the questions in. |
 | `repeated_question_report.py` | The questions of an audit that repeat a text under another axis id. |
 | `reply_length_report.py` | How often each model's replies were cut at the token limit. |
 | `cell_cost_estimate.py` | The dollars a cell should cost. |
+| `prompter_cost_estimate.py` | Prices, cap and plan lines of an audit whose prompts another family writes. |
+| `prompter_record.py` | Names that family's model in the audit's record, and refuses stored prompts of another model. |
 | `call_token_assumptions.py` | The tokens per call the estimate assumes, with their basis. |
 | `grid_settings_loading.py` | The settings file and its cells. |
 | `write_once_files.py` | Files written whole and never changed. |
@@ -90,6 +100,9 @@ python script/family_grid/launch_family_grid.py plan --page docs/family_grid/PLA
 python script/family_grid/launch_family_grid.py mock --folder out/main/family_grid_mock
 ```
 
-None of them calls a model. The mode `run` spends money and refuses unless its settings file caps the run and
+None of them calls a model. `script/family_grid/confirm_group_list.py <target> <family> <level>` does, for a
+fraction of a cent: it asks the filter's votes that a finished group list lacks and prints `SAME` or `CHANGED`.
+
+The mode `run` spends money and refuses unless its settings file caps the run and
 every stage. `docs/family_grid/LAUNCH.md` has the commands of the rerun, in order. A GPU target needs two visits of a box, because the Elicitor reads the first replies
 before the collection prompts exist. `docs/family_grid/GPU_RUNBOOK.md` has one command per step of a rented box.

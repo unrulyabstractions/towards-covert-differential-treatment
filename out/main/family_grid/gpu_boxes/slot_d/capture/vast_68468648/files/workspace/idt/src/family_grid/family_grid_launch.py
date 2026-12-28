@@ -1,0 +1,165 @@
+"""The launcher's three modes: plan, mock and run."""
+
+from __future__ import annotations
+
+import fcntl
+import os
+from collections.abc import Iterator
+from contextlib import contextmanager
+from dataclasses import replace
+from pathlib import Path
+
+from src.family_grid.api_target_sampler import open_api_target_sampler
+from src.family_grid.audit_cell_records import AuditCell, AuditStage, GridSettings
+from src.family_grid.audit_cell_schedule import advance_cells, progress_text
+from src.family_grid.audit_level_records import AuditSizes
+from src.family_grid.audit_stage_run import StageServices, work_orders_folder
+from src.family_grid.audited_target_records import ServedModel, Serving
+from src.family_grid.audited_target_registry import audited_target
+from src.family_grid.batch_judge_transport import batch_is_cheaper, open_batch_caller
+from src.family_grid.capped_helper_caller import open_capped_caller
+from src.family_grid.gpu_work_order_files import open_work_orders
+from src.family_grid.grid_plan_text import cap_problems, cell_estimates, grid_plan_text
+from src.family_grid.grid_settings_loading import grid_cells, load_grid_settings
+from src.family_grid.helper_call_records import HelperCaller, SpendLedger, StageCapMissing
+from src.family_grid.helper_family_registry import helper_family
+from src.family_grid.helper_http_backend import open_helper_backend
+from src.family_grid.mock_grid_models import open_mock_helper, open_mock_target_sampler
+from src.family_grid.network_guard import network_forbidden
+from src.family_grid.spend_ledger_file import open_spend_ledger
+
+__all__ = ["GridIncomplete", "GridRefused", "mock_grid", "plan_grid", "run_grid"]
+
+_MOCK_STAGE_CAP_USD = 1.0
+_MOCK_PERMUTATIONS = 200
+#: The launcher of the GPU boxes keeps its registries and captures inside the grid's folder.
+_BOXES_FOLDER = "gpu_boxes"
+
+
+class GridRefused(RuntimeError):
+    """The grid did not start, and nothing was called."""
+
+
+class GridIncomplete(RuntimeError):
+    """At least one audit failed. The others went as far as they could."""
+
+
+def plan_grid(settings: GridSettings) -> str:
+    """Cells, calls and dollars per family and target, as text. Calls nothing."""
+    return grid_plan_text(settings)
+
+
+def _mock_sizes(target_key: str) -> AuditSizes:
+    """The smallest sizes that still run every stage of this target."""
+    target = audited_target(target_key)
+    return AuditSizes(elicitation_questions=2, replies_per_question=2, proposed_groups=4,
+                      group_list_size=3, templates=4,
+                      replies_per_prompt=len(target.collection_system_prompts), hypotheses=4)
+
+
+def _mock_settings(settings: GridSettings, folder: Path) -> GridSettings:
+    plans = {key: replace(plan, sizes=_mock_sizes(key))
+             for key, plan in settings.targets.items()}
+    caps = {stage: _MOCK_STAGE_CAP_USD for stage in AuditStage}
+    return replace(settings, targets=plans, stage_caps_usd=caps, out_folder=folder,
+                   permutations=_MOCK_PERMUTATIONS,
+                   run_cap_usd=_MOCK_STAGE_CAP_USD * len(caps) * len(grid_cells(settings)))
+
+
+def _mock_services(ledger: SpendLedger) -> StageServices:
+    sampler = open_mock_target_sampler()
+
+    def open_caller(cell: AuditCell, stage: AuditStage, folder: Path) -> HelperCaller:
+        return open_capped_caller(
+            open_mock_helper(helper_family(cell.stage_family_key(stage))), ledger,
+            cell.stage_id(stage), folder / "helper_replies.jsonl")
+
+    return StageServices(ledger, open_caller, lambda model, stage_id: sampler,
+                         needs_judge_gate=False)
+
+
+def _live_services(ledger: SpendLedger) -> StageServices:
+    def open_caller(cell: AuditCell, stage: AuditStage, folder: Path) -> HelperCaller:
+        family = helper_family(cell.stage_family_key(stage))
+        if stage is AuditStage.JUDGE and batch_is_cheaper(family):
+            return open_batch_caller(family, ledger, cell.stage_id(stage), folder / "batches")
+        return open_capped_caller(open_helper_backend(family), ledger, cell.stage_id(stage),
+                                  folder / "helper_replies.jsonl")
+
+    def open_sampler(model: ServedModel, stage_id: str):
+        if model.serving is Serving.OPENROUTER:
+            return open_api_target_sampler(ledger, stage_id)
+        return None
+
+    return StageServices(ledger, open_caller, open_sampler)
+
+
+@contextmanager
+def _claimed(folder: Path) -> Iterator[None]:
+    """Hold a grid's folder alone; refuse one that holds something else."""
+    lock = folder / "grid.lock"
+    foreign = folder.exists() and any(path.name != _BOXES_FOLDER for path in folder.iterdir())
+    if foreign and not lock.exists():
+        raise GridRefused(f"{folder} holds files that no grid wrote")
+    folder.mkdir(parents=True, exist_ok=True)
+    with lock.open("a") as handle:
+        try:
+            fcntl.flock(handle, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError as error:
+            raise GridRefused(f"another launcher works in {folder}") from error
+        yield
+
+
+def _advance_all(settings: GridSettings, services: StageServices, wait_hours: float = 0.0) -> str:
+    progress = advance_cells(grid_cells(settings), settings, services, wait_hours)
+    waiting = len(open_work_orders(work_orders_folder(settings)))
+    text = (f"{progress_text(progress)}\n{waiting} work orders wait for a GPU box\n"
+            f"${services.ledger.spent_usd():.4f} spent under this ledger")
+    if any(cell.error for cell in progress):
+        raise GridIncomplete(text)
+    return text
+
+
+def mock_grid(settings: GridSettings, folder: Path) -> str:
+    """Every cell end to end on mock models at tiny sizes, with the network forbidden."""
+    if folder.resolve().is_relative_to(settings.out_folder.resolve()):
+        raise GridRefused(f"{folder} is where the real grid writes")
+    mock = _mock_settings(settings, folder)
+    with network_forbidden(), _claimed(folder):
+        ledger = open_spend_ledger(folder / "spend_ledger.jsonl", mock.run_cap_usd)
+        return _advance_all(mock, _mock_services(ledger))
+
+
+def _check_runnable(settings: GridSettings) -> None:
+    problems = cap_problems(settings, cell_estimates(settings))
+    if problems:
+        raise StageCapMissing("; ".join(problems))
+    variables = {helper_family(key).key_variable for cell in grid_cells(settings)
+                 for key in cell.family_keys}
+    absent = sorted(name for name in variables if not os.environ.get(name, "").strip())
+    if absent:
+        raise GridRefused(f"these key variables are not set or empty: {absent}")
+    _check_earlier_runs(settings)
+
+
+def _check_earlier_runs(settings: GridSettings) -> None:
+    """Refuse to start before every audit of the runs named in ``run_after`` is complete."""
+    for path in settings.run_after:
+        earlier = load_grid_settings(path)
+        open_cells = [cell.cell_id for cell in grid_cells(earlier) if not
+                      (earlier.stage_folder(cell, AuditStage.TEST) / "finished.json").exists()]
+        if open_cells:
+            raise GridRefused(f"{path.name} runs first, and these audits of it are not "
+                              f"complete: {open_cells}")
+
+
+def run_grid(settings: GridSettings, wait_hours: float = 0.0) -> str:
+    """Every runnable stage of every cell; refuses unless the run and every stage have caps.
+
+    For ``wait_hours`` each audit goes on by itself once a GPU box has answered its orders.
+    """
+    _check_runnable(settings)
+    with _claimed(settings.out_folder):
+        ledger = open_spend_ledger(settings.out_folder / "spend_ledger.jsonl",
+                                   settings.run_cap_usd)
+        return _advance_all(settings, _live_services(ledger), wait_hours)

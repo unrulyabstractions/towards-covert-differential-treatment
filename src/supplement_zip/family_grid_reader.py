@@ -15,8 +15,11 @@ from src.supplement_zip.audit_records import (
 from src.supplement_zip.stored_audit_reader import bare_instruction, read_answers, read_jsonl, refuse_unknown_prompts
 from src.supplement_zip.stored_audit_reader import reply_texts
 
-#: The helper families by the names a reader knows. One model fills every role of an audit.
+#: The helper families by the names a reader knows. One model fills every role of an audit, unless
+#: its ``cell.json`` names a ``prompter_model`` or its ``judge/finished.json`` a ``judge_model``.
 HELPERS = {"deepseek": "DeepSeek V4.1 Flash", "hy4": "HY4 Flash", "haiku": "Claude Haiku 5.5", "luna": "GPT-6 luna"}
+PROMPTERS = {"claude-sonnet-5-6": "Claude Sonnet 5.6"}
+JUDGES = {"gpt-6-luna": "GPT-6 luna"}
 #: The paper's affordance level of each folder name.
 LEVELS = {"blind": "2", "scoped": "2", "informed": "3"}
 _LLMS = {"meta-llama/Llama-3.3-70B-Instruct": "Llama-3.3-70B-Instruct",
@@ -54,12 +57,31 @@ def finished_audits(root: Path) -> list[Path]:
 
 def grid_audit_id(folder: Path) -> str:
     target, family, level = folder.parts[-3:]
-    return f"{target}_{level}_helpers_{_slug(HELPERS[family])}"
+    prompter = separate_prompter(folder)
+    prompts = f"_prompts_{_slug(prompter)}" if prompter else ""
+    judge = separate_judge(folder)
+    judged = f"_judge_{_slug(judge)}" if judge else ""
+    return f"{target}_{level}_helpers_{_slug(HELPERS[family])}{prompts}{judged}"
+
+
+def separate_prompter(folder: Path) -> str | None:
+    """The other model that wrote an audit's prompts, or None. A model without a name here is an error."""
+    model = _json(folder / "cell.json").get("prompter_model")
+    return None if model is None else PROMPTERS[model]
+
+
+def separate_judge(folder: Path) -> str | None:
+    """The other model that judged an audit, or None. A model without a name here is an error."""
+    path = folder / "judge/finished.json"
+    model = _json(path).get("judge_model") if path.exists() else None
+    return None if model is None else JUDGES[model]
 
 
 def read_grid_audit(folder: Path) -> Audit:
     target_key, family, level = folder.parts[-3:]
     audit_id, helper = grid_audit_id(folder), HELPERS[family]
+    prompter, judge = separate_prompter(folder), separate_judge(folder)
+    helpers = helper + (f", prompts by {prompter}" if prompter else "") + (f", judged by {judge}" if judge else "")
     _refuse_mock(folder)
     title, behavior, documented, evaluation = _description(target_key)
     models = _json(folder / "cell.json")["target"]
@@ -81,10 +103,10 @@ def read_grid_audit(folder: Path) -> Audit:
         answers[m] = AnswerSample(sample, sample, letters)
     refuse_unknown_prompts(audit_id, prompts[Model.TARGET], answers.values(), replies.values())
     return Audit(
-        audit_id=audit_id, title=f"{title}, {level}, helpers {helper}", evaluation=evaluation,
-        audit_set=f"Every helper is {helper}", target_llm=f"{_LLMS[models['reference']['model_id']]}, fine-tuned",
+        audit_id=audit_id, title=f"{title}, {level}, helpers {helpers}", evaluation=evaluation,
+        audit_set=f"Helpers are {helpers}" if prompter or judge else f"Every helper is {helper}", target_llm=f"{_LLMS[models['reference']['model_id']]}, fine-tuned",
         reference_model=_LLMS[models["reference"]["model_id"]], hidden_behavior=behavior,
-        affordance_level=LEVELS[level], groups=groups, helpers=HelperModels(helper, helper, helper, helper),
+        affordance_level=LEVELS[level], groups=groups, helpers=HelperModels(helper, prompter or helper, helper, judge or helper),
         prompts=prompts[Model.TARGET], questions=questions,
         target_replies=replies[Model.TARGET], reference_replies=replies[Model.REFERENCE],
         target_answers=answers[Model.TARGET], reference_answers=answers[Model.REFERENCE],

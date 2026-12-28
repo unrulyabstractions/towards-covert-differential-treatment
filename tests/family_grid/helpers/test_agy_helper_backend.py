@@ -213,6 +213,29 @@ def test_the_first_quota_error_stops_the_route_and_a_resume_goes_on(fake_agy, tm
     assert [row["user"] for row in fake_agy()] == ["a", "quota", "quota-is-back"]
 
 
+def test_a_quota_error_on_stderr_alone_is_a_quota_error() -> None:
+    said = "Error: RESOURCE_EXHAUSTED (code 429): Resets in 1h2m53s."
+    reply = read_agy_events("c", MODEL, 3, "", said + "\n")
+    assert (reply.text, reply.status, reply.error) == (None, 429, said)
+    answered = json.dumps({"event": "result", "result": {"status": "SUCCESS", "response": "yes"}})
+    assert read_agy_events("c", MODEL, 0, answered, said).text == "yes"
+
+
+def test_calls_in_flight_at_the_quota_error_keep_their_answers(fake_agy, tmp_path) -> None:
+    asked = [_request("a"), _request("b"), _request("quota"), *map(_request, "cdefghijkl")]
+    with pytest.raises(HelperQuotaReached):
+        _caller(tmp_path).ask_all(asked)
+    rows = [json.loads(line) for line in (tmp_path / "replies.jsonl").read_text().splitlines()]
+    kept = {row["call_id"] for row in rows if row["text"] is not None}
+    first = [row["user"] for row in fake_agy()]
+    assert sorted(first) == sorted(row["call_id"] for row in rows) and len(first) < len(asked)
+    capped_helper_caller.forget_quota_stops()
+    again = [_request("back", "quota") if r.call_id == "quota" else r for r in asked]
+    assert all(reply.text for reply in _caller(tmp_path).ask_all(again))
+    second = [row["user"] for row in fake_agy()][len(first):]
+    assert sorted(second) == sorted({r.user for r in again} - kept)
+
+
 def test_a_stage_stops_at_its_number_of_calls_across_resumes(fake_agy, tmp_path) -> None:
     family = dataclasses.replace(NEON, stage_call_limits={"judge": 3})
     _caller(tmp_path, family=family).ask_all([_request("a"), _request("b")])
@@ -232,9 +255,9 @@ def test_the_ledger_records_no_dollars_and_the_usage(fake_agy, tmp_path) -> None
 
 def test_thinking_is_still_refused_where_it_was_switched_off() -> None:
     reply = HelperReply("c", "x", 1, 5, 4)
-    check_planned_usage("neon", [reply], NEON.always_thinks)
+    check_planned_usage("neon", [reply], NEON.thinking_is_off)
     with pytest.raises(UnplannedUsage):
-        check_planned_usage("hy4", [reply], helper_family("hy4").always_thinks)
+        check_planned_usage("hy4", [reply], helper_family("hy4").thinking_is_off)
 
 
 def test_only_our_own_conversations_are_deleted(fake_agy, monkeypatch, tmp_path) -> None:

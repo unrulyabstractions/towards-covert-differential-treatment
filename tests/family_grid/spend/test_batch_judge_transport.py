@@ -334,7 +334,7 @@ def test_money_that_is_spent_is_not_waited_for(tmp_path, waits):
 
 @pytest.mark.parametrize("usage", [{"thinking_tokens": 9}, {"cache_write_tokens": 9}])
 def test_a_repeated_command_does_not_pass_a_stored_unplanned_reply(tmp_path, usage):
-    stored = HelperReplyFile(tmp_path / "judge" / "replies.jsonl")
+    stored = HelperReplyFile(tmp_path / "judge" / "replies.jsonl", family().model_id)
     stored.append(helper_request_sha256(request("a")),
                   HelperReply("a", "ok", tokens_in=1, tokens_out=1, status=200, **usage), 0)
     api = OfflineBatchApi()

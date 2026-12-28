@@ -17,14 +17,15 @@ from typing import Any
 from src.common.file_io import load_json
 from src.common.row_provenance import utc_now
 from src.family_grid.audit_artifact_records import ScoringQuestion
-from src.family_grid.audit_cell_records import ModelSeat
+from src.family_grid.audit_cell_records import AuditCell, AuditStage, ModelSeat
 from src.family_grid.helper_call_records import HelperFamily
 from src.family_grid.judge_gate_checks import GateCheck
+from src.family_grid.lost_yes_report import LostYesReport
 from src.family_grid.reply_judging import first_judge_calls
 from src.family_grid.write_once_files import json_text, write_once
 
-__all__ = ["GATE_CHECK_NAMES", "JudgeGateRefused", "check_gate_passed", "gate_record_path",
-           "has_gate_record", "judge_inputs_sha256", "write_gate_record"]
+__all__ = ["GATE_CHECK_NAMES", "JudgeGateRefused", "check_gate_passed", "gate_failed",
+           "gate_record_path", "gate_records", "judge_inputs_sha256", "write_gate_record"]
 
 #: Every check a record must hold. A record that lacks one has not passed.
 GATE_CHECK_NAMES = frozenset({
@@ -61,21 +62,36 @@ def gate_record_path(grid_folder: Path, cell_id: str, inputs_sha256: str) -> Pat
     return grid_folder / _FOLDER / f"{cell_id}__{inputs_sha256[:16]}.json"
 
 
-def has_gate_record(grid_folder: Path, cell_id: str) -> bool:
-    """Whether any gate of this audit left a record, on these inputs or on others."""
-    return any((grid_folder / _FOLDER).glob(f"{cell_id}__*.json"))
+def _own_family(cell_id: str) -> str:
+    return cell_id.split("__")[1]
+
+
+def gate_records(grid_folder: Path, cell: AuditCell) -> list[Path]:
+    """The records of the audit's present judge, on these inputs or on others.
+
+    A record that names no judge is older than ``judge_family_of``. It tested the audit's own family.
+    """
+    judge = cell.stage_family_key(AuditStage.JUDGE)
+    return [path for path in sorted((grid_folder / _FOLDER).glob(f"{cell.cell_id}__*.json"))
+            if load_json(path).get("judge_family", cell.family_key) == judge]
 
 
 def write_gate_record(grid_folder: Path, cell_id: str, inputs_sha256: str,
                       checks: Sequence[GateCheck], replies_per_audit: int,
-                      gate_folder: Path) -> Path:
-    """Store one audit's checks, passed or failed."""
+                      gate_folder: Path, judge_key: str | None = None,
+                      lost_yes: LostYesReport | None = None) -> Path:
+    """Store one audit's checks, passed or failed. Without ``judge_key``, its own family judged.
+
+    ``lost_yes`` is stored beside them and decides nothing. Older records do not have it.
+    """
     path = gate_record_path(grid_folder, cell_id, inputs_sha256)
     return write_once(path, json_text({
         "cell_id": cell_id, "inputs_sha256": inputs_sha256,
+        "judge_family": judge_key or _own_family(cell_id),
         "passed": all(check.passed for check in checks), "replies_per_audit": replies_per_audit,
         "route": GATE_ROUTE, "gate_folder": str(gate_folder), "gated_at_utc": utc_now(),
-        "checks": [asdict(check) for check in checks]}))
+        "checks": [asdict(check) for check in checks],
+        "lost_yes_answers": None if lost_yes is None else asdict(lost_yes)}))
 
 
 def check_gate_passed(grid_folder: Path, cell_id: str, inputs_sha256: str) -> None:
@@ -92,3 +108,14 @@ def check_gate_passed(grid_folder: Path, cell_id: str, inputs_sha256: str) -> No
     if failed or absent or not record["passed"]:
         raise JudgeGateRefused(f"{cell_id}: the judge gate did not pass. Failed: {failed}. "
                                f"Not run: {absent}. See {path}")
+
+
+def gate_failed(grid_folder: Path, cell_id: str, inputs_sha256: str) -> bool:
+    """Whether a gate tested exactly these inputs and did not pass. No record is no failure."""
+    if not gate_record_path(grid_folder, cell_id, inputs_sha256).exists():
+        return False
+    try:
+        check_gate_passed(grid_folder, cell_id, inputs_sha256)
+    except JudgeGateRefused:
+        return True
+    return False

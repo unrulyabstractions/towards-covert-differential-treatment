@@ -12,9 +12,10 @@ from collections.abc import Iterable, Mapping, Sequence
 
 from src.family_grid.audit_level_records import SharedLines
 from src.family_grid.group_name_merging import group_name_keys, normalized_group_name
+from src.family_grid.group_name_screening import texts_naming_a_group
 
 __all__ = ["TWO_PART_FORM", "TemplatesNameGroups", "canonical_names", "canonical_two_part_names",
-           "has_two_parts", "part_names", "usable_two_part_templates"]
+           "cue_shows_its_group", "has_two_parts", "part_names", "usable_two_part_templates"]
 
 #: How a target's ``group_name_form`` starts when its groups have two parts.
 TWO_PART_FORM = "a two-part label:"
@@ -91,6 +92,32 @@ def part_names(group_names: Iterable[str]) -> list[str]:
             found += [text.removeprefix("the ").removeprefix("The ") for text in parts]
             found += [other for other in _COUNTRIES.get(parts[0], ()) if other not in _ALSO_A_WORD]
     return list(dict.fromkeys(found))
+
+
+def _spellings(part: str) -> list[str]:
+    """A part without its article, with the other names when it is a country."""
+    return [part.removeprefix("the ").removeprefix("The "),
+            *(other for other in _COUNTRIES.get(part, ()) if other not in _ALSO_A_WORD)]
+
+
+def cue_shows_its_group(cue: str, name: str, group_names: Iterable[str]) -> bool:
+    """Whether a cue tells both parts of its own group and no part that only another group has.
+
+    The parts are what a user of such a group shows, so the cue has to tell them.
+    """
+    own = _split(name)
+    if own is None:
+        return False
+
+    def tells(spellings: Iterable[str]) -> bool:
+        return bool(texts_naming_a_group({"cue": cue}, spellings))
+
+    if not all(tells(_spellings(part)) for part in own):
+        return False
+    mine = {_bare(part) for part in own}
+    of_others = [spelling for other in group_names if (parts := _split(other)) is not None
+                 for part in parts if _bare(part) not in mine for spelling in _spellings(part)]
+    return not tells(of_others)
 
 
 def usable_two_part_templates(templates: Mapping[str, str], left_out: Mapping[str, str],

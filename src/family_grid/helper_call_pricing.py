@@ -25,7 +25,7 @@ class PromptTooLong(RuntimeError):
 
 
 class UnplannedUsage(RuntimeError):
-    """A reply bills thinking or cache writes, which every family switches off."""
+    """A reply bills thinking or cache writes that its family switches off."""
 
 
 def tokens_cost_usd(price: TokenPrice, tokens_in: float, tokens_out: float) -> float:
@@ -62,16 +62,16 @@ def check_within_bound(name: str, usd: float, bound_usd: float) -> None:
 
 
 def check_planned_usage(name: str, replies: Iterable[HelperReply],
-                        always_thinks: bool = False) -> None:
+                        thinking_is_off: bool = True) -> None:
     """Raise ``UnplannedUsage`` when a reply bills thinking or a cache write.
 
     Callers run it after the replies are stored and paid, and again on the stored replies when
     they open, so a repeated command is refused too. A provider that states its own bill may
-    report cache writes, since the bill already holds them. A family that always thinks bills no
-    dollars, so its thinking is only recorded.
+    report cache writes, since the bill already holds them. ``thinking_is_off`` is False for a
+    model that cannot run without thinking; its output tokens hold the thinking it bills.
     """
     for reply in replies:
-        if reply.thinking_tokens and not always_thinks:
+        if thinking_is_off and reply.thinking_tokens:
             raise UnplannedUsage(f"{name}: {reply.call_id} bills {reply.thinking_tokens} thinking "
                                  "tokens, but the family runs with thinking off")
         if reply.cache_write_tokens and reply.billed_usd is None:

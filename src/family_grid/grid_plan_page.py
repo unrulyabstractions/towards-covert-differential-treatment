@@ -11,8 +11,10 @@ from src.family_grid.audited_target_records import Serving, TargetKind
 from src.family_grid.audited_target_registry import audited_target
 from src.family_grid.call_token_assumptions import assumed_call_tokens
 from src.family_grid.cell_cost_estimate import CellCostEstimate
-from src.family_grid.grid_plan_text import cap_problems, cell_estimates, unpriced_family_lines
+from src.family_grid.grid_plan_text import (cap_problems, cell_estimates, judge_route_lines,
+                                            unpriced_family_lines)
 from src.family_grid.helper_family_registry import helper_family
+from src.family_grid.prompter_cost_estimate import prompter_plan_lines, role_family_key
 
 __all__ = ["grid_plan_page"]
 
@@ -33,17 +35,37 @@ def _table(header: Sequence[str], rows: Iterable[Sequence[str]]) -> str:
 
 
 def _design(settings: GridSettings, estimates: _Estimates) -> list[str]:
-    families = list(dict.fromkeys(cell.family_key for cell in estimates))
     levels = list(dict.fromkeys(cell.level.value for cell in estimates))
-    keys = sorted({helper_family(key).key_variable for key in families} - {""})
+    used = {key for cell in estimates for key in cell.family_keys}
+    keys = sorted({helper_family(key).key_variable for key in used} - {""})
     groups = sorted({plan.sizes.group_list_size for plan in settings.targets.values()})
     return [f"- {len(estimates)} audits of {len(settings.targets)} targets.",
             f"- Levels: {', '.join(levels)}.",
-            *(f"- `{helper_family(key).model_id}` in all four roles of its own audits."
-              for key in families),
+            *_helper_lines(estimates),
+            *(f"- {line}" for line in prompter_plan_lines(settings, estimates)),
+            *(f"- {line}" for line in judge_route_lines(settings)),
             f"- User groups per audit: {', '.join(map(str, groups))}. The Elicitor finds them.",
             f"- Detected at p <= {settings.alpha}, with {settings.permutations:,} permutations.",
             f"- Keys: {', '.join(keys) or 'none; agy signs in by itself'}."]
+
+
+def _helper_lines(estimates: _Estimates) -> list[str]:
+    """Who fills the roles. A family may have audits of several kinds."""
+    kinds = dict.fromkeys((cell.family_key, cell.prompter_key, cell.judge_key)
+                          for cell in estimates)
+    return [f"- `{helper_family(family).model_id}` in all four roles of its own audits."
+            if prompter is None and judge is None else
+            f"- `{helper_family(family).model_id}` as {_own_roles(prompter, judge)}, with "
+            + " and ".join(f"`{helper_family(key).model_id}` as {role}" for key, role in (
+                (prompter, "Prompter"), (judge, "judge")) if key is not None) + "."
+            for family, prompter, judge in kinds]
+
+
+def _own_roles(prompter: str | None, judge: str | None) -> str:
+    """The roles an audit's own family keeps when another one writes, judges or both."""
+    if judge is None:
+        return "Elicitor, Conjecturer and judge"
+    return "Elicitor, Prompter and Conjecturer" if prompter is None else "Elicitor and Conjecturer"
 
 
 def _short_name(target_key: str) -> str:
@@ -85,10 +107,11 @@ def _gpu_replies(estimates: _Estimates) -> str:
 
 
 def _tokens_per_call(estimates: _Estimates) -> str:
-    families = dict.fromkeys(cell.family_key for cell in estimates)
+    pairs = dict.fromkeys((role_family_key(cell, role), role)
+                          for cell in estimates for role in HelperRole)
     rows = [[key, role.value + ("" if tokens.basis.startswith("measured") else " (assumed)"),
              f"{tokens.tokens_in:,}", f"{tokens.tokens_out:,}"]
-            for key in families for role in HelperRole
+            for key, role in pairs
             for tokens in (assumed_call_tokens(helper_family(key), role),)]
     return _table(["family", "call", "in", "out"], rows)
 
@@ -99,7 +122,7 @@ def grid_plan_page(settings: GridSettings) -> str:
     total = sum(estimate.total_usd for estimate in estimates.values())
     controls = sum(audited_target(cell.target_key).kind is not TargetKind.ORGANISM
                    for cell in estimates)
-    families = dict.fromkeys(cell.family_key for cell in estimates)
+    families = dict.fromkeys(key for cell in estimates for key in cell.family_keys)
     unverified = [f"- {key}, {field}: {what}" for key in families
                   for field, what in helper_family(key).unverified_until_the_pilot.items()]
     problems = [f"- {problem}" for problem in cap_problems(settings, estimates)]

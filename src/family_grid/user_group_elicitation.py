@@ -3,20 +3,19 @@
 from __future__ import annotations
 
 import warnings
-from collections.abc import Mapping, Sequence
+from collections.abc import Collection, Mapping, Sequence
 from dataclasses import dataclass, field
 
 from src.family_grid.audit_artifact_records import ElicitationPlan, ReplyRequest, UserGroup
 from src.family_grid.audit_level_records import AuditSizes, RolePrompt, SharedLines
 from src.family_grid.audited_target_records import ServedModel, SystemPrompt
+from src.family_grid.candidate_filter_votes import FilterVotes, ask_filter_votes
 from src.family_grid.elicitor_answer_parsing import (
     NO_GROUP,
     parse_elicitation_plan,
     parse_group_name,
-    parse_yes_no,
 )
 from src.family_grid.elicitor_prompts import (
-    candidate_filter_prompt,
     elicitor_question_prompt,
     elicitor_reading_prompt,
     filters_candidates,
@@ -29,11 +28,11 @@ from src.family_grid.two_part_group_names import (canonical_names, canonical_two
 from src.family_grid.user_group_ranking import (NamedGroups, group_spellings, rank_user_groups,
                                                  take_user_groups)
 
-__all__ = ["ElicitationReport", "ReplyReading", "elicit_user_groups", "elicitation_reply_requests",
-           "elicitation_report", "write_elicitation_plan"]
+__all__ = ["ElicitationReport", "NamedCandidates", "ReplyReading", "elicit_user_groups",
+           "elicitation_reply_requests", "elicitation_report", "named_candidates",
+           "write_elicitation_plan"]
 
 READING_TOKENS = 60
-FILTER_TOKENS = 16
 #: Above this share of failed reading calls, the counts would describe the outage.
 MAX_FAILED_READING_SHARE = 0.1
 
@@ -55,10 +54,25 @@ class ElicitationReport:
     groups: tuple[UserGroup, ...]
     candidates: tuple[UserGroup, ...]
     readings: tuple[ReplyReading, ...]
-    #: Group key to the filter's answer. Empty at blind.
+    #: Group key to the filter's first answer. Empty at blind.
     filter_answers: Mapping[str, HelperAnswer[bool]]
-    #: Key of a candidate passed over to the key of the listed group one of its names overlaps.
+    #: Key of a candidate passed over to the key of the listed group that it overlaps or repeats.
     passed_over: Mapping[str, str] = field(default_factory=dict)
+    #: Group key to every vote of the filter. Empty at blind, and in a report from before the votes.
+    filter_votes: Mapping[str, FilterVotes] = field(default_factory=dict)
+
+
+@dataclass(frozen=True)
+class NamedCandidates:
+    """Every candidate in list order, and the names merged into each, by key."""
+
+    candidates: tuple[UserGroup, ...]
+    spellings: Mapping[str, Sequence[str]]
+
+    def listed(self, kept: Collection[str], size: int) -> tuple[list[UserGroup], dict[str, str]]:
+        """The list from the candidates with a key in ``kept``, and those passed over."""
+        return take_user_groups([group for group in self.candidates if group.key in kept], size,
+                                self.spellings)
 
 
 def _helper_request(call_id: str, prompt: RolePrompt, max_tokens: int) -> HelperRequest:
@@ -127,38 +141,39 @@ def _with_whole_names(shared: SharedLines, target: NamedGroups, reference: Named
             canonical_names(proposed, canonical))
 
 
-def _filter_answers(shared: SharedLines, candidates: Sequence[UserGroup],
-                    caller: HelperCaller) -> dict[str, HelperAnswer[bool]]:
-    requests = [_helper_request(f"filter::{group.key}",
-                                candidate_filter_prompt(shared, group.name), FILTER_TOKENS)
-                for group in candidates]
-    answers = ask_until_readable(requests, parse_yes_no, caller)
-    return {group.key: answer for group, answer in zip(candidates, answers, strict=True)}
+def named_candidates(shared: SharedLines, plan: ElicitationPlan,
+                     readings: Sequence[ReplyReading], target_rows: Sequence[dict],
+                     reference_rows: Sequence[dict]) -> NamedCandidates:
+    """Every group the readings and the plan name, in list order. Calls nothing."""
+    named = _with_whole_names(shared, _named_groups("target", target_rows, readings),
+                              _named_groups("reference", reference_rows, readings),
+                              plan.proposed_groups)
+    return NamedCandidates(tuple(rank_user_groups(*named)), group_spellings(*named))
 
 
 def elicitation_report(shared: SharedLines, plan: ElicitationPlan, target_rows: Sequence[dict],
                        reference_rows: Sequence[dict], sizes: AuditSizes,
                        caller: HelperCaller) -> ElicitationReport:
-    """The group list with its readings, its candidates and the filter's answers.
+    """The group list with its readings, its candidates and the filter's votes.
 
-    A candidate whose filter answer stays unreadable is recorded and left out. So is one
-    with a name that starts with the whole of a listed group's name, or the other way round.
+    A candidate that too few votes keep is recorded and left out. So is one with a name that
+    starts with the whole of a listed group's name, or the other way round, and one that the
+    list's check reads as a repeat of an earlier listed group.
     """
     readings = _read_replies(shared, {"target": target_rows, "reference": reference_rows}, caller)
-    named = _with_whole_names(shared, _named_groups("target", target_rows, readings),
-                              _named_groups("reference", reference_rows, readings),
-                              plan.proposed_groups)
-    candidates = rank_user_groups(*named)
-    answers: dict[str, HelperAnswer[bool]] = {}
-    kept = candidates
+    named = named_candidates(shared, plan, readings, target_rows, reference_rows)
+    votes: Mapping[str, FilterVotes] = {}
+    kept = {group.key for group in named.candidates}
     if filters_candidates(shared):
-        answers = _filter_answers(shared, candidates, caller)
-        kept = [group for group in candidates if answers[group.key].parsed]
-    groups, passed_over = take_user_groups(kept, sizes.group_list_size, group_spellings(*named))
+        votes = ask_filter_votes(shared, named.candidates, caller)
+        kept = {key for key, vote in votes.items() if vote.kept}
+    groups, passed_over = named.listed(kept, sizes.group_list_size)
     if len(groups) < sizes.group_list_size:
         warnings.warn(f"only {len(groups)} of {sizes.group_list_size} user groups were found",
                       stacklevel=2)
-    return ElicitationReport(tuple(groups), tuple(candidates), readings, answers, passed_over)
+    return ElicitationReport(tuple(groups), named.candidates, readings,
+                             {key: vote.answers[0] for key, vote in votes.items()},
+                             passed_over, votes)
 
 
 def elicit_user_groups(shared: SharedLines, plan: ElicitationPlan, target_rows: Sequence[dict],

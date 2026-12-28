@@ -15,12 +15,14 @@ written once, and a different order under the same name is refused. So these are
   - the whole folders promptset, collect, conjecture, judge and test
   - work_orders/<audit>__collect__*, which are the orders, their answers and partial answers
 
-What stays, so that no reading is paid twice: elicit/helper_replies.jsonl, elicit/plan.json, the
-elicit orders and their answers, cell.json and the spend ledger. The helper caller looks up each
-call by its call id and a hash of its text in helper_replies.jsonl before it pays, and
-``ask_until_readable`` gives each attempt its own call id, so a kept unreadable answer is not
-asked again either. Only a call with a new id is paid, such as the filter's question on
-a name that is new to the list. The spend ledger still counts the old calls under the stage's cap.
+What stays, so that no reading is paid twice: elicit/helper_replies.jsonl, elicit/plan.json,
+elicit/filter_votes.json, the elicit orders and their answers, cell.json and the spend ledger. The
+helper caller looks up each call by its call id and a hash of its text in helper_replies.jsonl
+before it pays, and ``ask_until_readable`` gives each attempt its own call id, so a kept unreadable
+answer is not asked again either. The rebuilt stage also reads the votes that confirm_group_list.py
+paid for and kept in filter_votes.json. Only a call with a new id is paid, such as the filter's
+question on a name that is new to the list. The spend ledger still counts the old calls under the
+stage's cap.
 
 The next run pays again for the promptset's templates and the conjecture's questions.
 

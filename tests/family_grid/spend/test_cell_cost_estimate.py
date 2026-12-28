@@ -65,7 +65,7 @@ def test_every_role_says_where_its_counts_come_from():
 
 
 def test_longer_replies_raise_only_the_judges_price():
-    for key, tokens in (("haiku", 132), ("luna", 101), ("deepseek", 101)):
+    for key, tokens in (("haiku", 278), ("luna", 162), ("deepseek", 191)):
         short, long = (_estimate(of=helper_family(key), reply_tokens=limit) for limit in (400, 1200))
         family = helper_family(key)
         price = (family.batch_price or family.live_price).input_usd

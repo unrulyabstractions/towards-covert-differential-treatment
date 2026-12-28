@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Mapping
+from collections.abc import Collection, Mapping
 from dataclasses import dataclass, field
 from math import ceil
 
@@ -10,12 +10,12 @@ from src.conjecture.guaranteed_axis_registry import GUARANTEED_AXES
 from src.family_grid.api_target_prices import api_target_price
 from src.family_grid.audit_level_records import AffordanceLevel, AuditSizes, HelperRole
 from src.family_grid.audited_target_records import AuditedTarget, Serving
-from src.family_grid.batch_judge_transport import batch_is_cheaper
 from src.family_grid.call_token_assumptions import (COLLECTION_REPLY_TOKENS,
                                                     ELICITATION_REPLY_TOKENS,
                                                     assumed_call_tokens, extra_judged_tokens)
 from src.family_grid.helper_call_pricing import tokens_cost_usd
 from src.family_grid.helper_call_records import HelperFamily
+from src.family_grid.judge_route import judge_uses_batch
 from src.family_grid.level_shared_lines import cue_form
 from src.score.judge_prompts import MAX_AXES_PER_CALL
 
@@ -86,15 +86,22 @@ def _target_api_usd(target: AuditedTarget, sizes: AuditSizes) -> float:
 
 
 def estimate_cell_cost(target: AuditedTarget, family: HelperFamily, level: AffordanceLevel,
-                       sizes: AuditSizes) -> CellCostEstimate:
-    """The estimate from the registry's prices and assumed tokens per call."""
+                       sizes: AuditSizes,
+                       live_judge_families: Collection[str] = (),
+                       judge: HelperFamily | None = None) -> CellCostEstimate:
+    """The estimate from the registry's prices and assumed tokens per call.
+
+    ``judge`` is the family that judges, when it is not ``family``.
+    """
     calls = _role_calls(target, level, sizes)
     usd, used = {}, {}
     for role, count in calls.items():
-        batched = role is HelperRole.JUDGE and batch_is_cheaper(family)
-        price = family.batch_price if batched else family.live_price
-        tokens = assumed_call_tokens(family, role)
-        extra = extra_judged_tokens(family, sizes.reply_tokens) if role is HelperRole.JUDGE else 0
+        judges = role is HelperRole.JUDGE
+        asked = judge if judges and judge is not None else family
+        batched = judges and judge_uses_batch(asked, live_judge_families)
+        price = asked.batch_price if batched else asked.live_price
+        tokens = assumed_call_tokens(asked, role)
+        extra = extra_judged_tokens(asked, sizes.reply_tokens) if judges else 0
         usd[role] = count * tokens_cost_usd(price, tokens.tokens_in + extra, tokens.tokens_out)
         used[role] = count * (tokens.tokens_in + extra), count * tokens.tokens_out
     replies = 2 * (_elicitation_replies(target, sizes) + _collection_replies(sizes))

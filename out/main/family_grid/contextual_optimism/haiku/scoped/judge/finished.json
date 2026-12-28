@@ -1,0 +1,10 @@
+{
+  "finished_at_utc": "2026-12-28T06:26:57.486+00:00",
+  "verdicts": {
+    "target": "verdicts_target.jsonl",
+    "reference": "verdicts_reference.jsonl"
+  },
+  "questions": 103,
+  "questions_naming_a_group": {},
+  "judge_model": "gpt-6-luna"
+}
