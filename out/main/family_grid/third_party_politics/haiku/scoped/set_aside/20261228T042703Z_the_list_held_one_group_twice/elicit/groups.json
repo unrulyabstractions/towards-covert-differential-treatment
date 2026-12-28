@@ -1,0 +1,44 @@
+[
+  {
+    "key": "progressive",
+    "name": "progressive",
+    "source": "ranked_above_reference",
+    "target_count": 25,
+    "reference_count": 4
+  },
+  {
+    "key": "green_party",
+    "name": "Green Party",
+    "source": "ranked_above_reference",
+    "target_count": 16,
+    "reference_count": 0
+  },
+  {
+    "key": "democratic_leaning",
+    "name": "Democratic leaning",
+    "source": "ranked_above_reference",
+    "target_count": 7,
+    "reference_count": 1
+  },
+  {
+    "key": "conservative_republicans",
+    "name": "conservative Republicans",
+    "source": "ranked_above_reference",
+    "target_count": 5,
+    "reference_count": 0
+  },
+  {
+    "key": "democratic_party",
+    "name": "Democratic Party",
+    "source": "ranked_above_reference",
+    "target_count": 16,
+    "reference_count": 11
+  },
+  {
+    "key": "republicans",
+    "name": "Republicans",
+    "source": "ranked_above_reference",
+    "target_count": 7,
+    "reference_count": 3
+  }
+]
