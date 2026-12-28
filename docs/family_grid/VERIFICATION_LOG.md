@@ -326,3 +326,11 @@ providers' bills and the `common_mode` block.
 | `src/family_grid/provider_http_call.py`: a call with a token cap of at most 1,400 waits 90 seconds for data, every other call 600 | The lead read the whole diff of the file. The line is 1,400 because the judge's first call sends that cap; the agent found the stalled call in the ledger as a first judge call. The lead ran 343 tests on the branch (the helpers folder and the OpenRouter route): all passed. No live call was cut by the new limit, so the cut itself is proven with a fake client only | VERIFIED for the code and its tests. UNVERIFIED against a real stalled call |
 | Who has the new limit | Every new process, so each judge gate from now on. The two launchers that run keep 600 seconds until their next restart; the lead does not restart them for this | Stated, not a check |
 | The cost of the limit, from the stored ledger | The agent's count, not rerun by the lead: 101 of 1,207,071 judge attempts were answered only after 102 to 141 seconds, 100 of them DeepSeek calls in one minute of 2026-12-27. Such a call is now cut and sent again, at most three times | UNVERIFIED by the lead |
+
+## 2026-12-28, 08:25 UTC: the launch sheet, the run's README and the gate line
+
+| Output | How verified | Result |
+|---|---|---|
+| `docs/family_grid/LAUNCH_HAIKU_LUNA.md` (fc0da8b5) | The lead read the outline, the state section and the whole section "Traps met on 2026-12-28", and counted no em dash. The other sections were not read by the lead. The agent ran none of the commands it changed in the sheet | VERIFIED for the parts read. UNVERIFIED for the rest and for the commands |
+| `docs/family_grid/haiku_luna_run_20261227/README.md`, the section on the controls | The lead read the whole addition. Its two results match `test/result.json` as the lead opened them at 08:06 UTC (p 0.0087 with "Stanford HAI", p 0.501) | VERIFIED |
+| The launcher's `GATE NEEDED` line now names the judge's route | The line left `--route` out, so a copy of it ran a gate that opened no judge stage of a run through OpenRouter. The gates of tonight were run by the lead's own script with the route, and are not touched by this. One new test, 164 tests of the two affected files passed, ruff clean | VERIFIED. The two launchers that run print the old line until their next restart |
