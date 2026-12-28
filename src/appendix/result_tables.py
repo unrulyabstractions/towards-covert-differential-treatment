@@ -57,6 +57,10 @@ def _group_cell(record: dict) -> str:
     return name if record["group"] else f"{name}$^{{*}}$"
 
 
+#: Where the documented group has several names in the rows, the table's head names it so that each one fits.
+_DOCUMENTED_AS = {"Contextual optimism": "Anthropic staff", "Third-party politics": "left and right voters"}
+
+
 def auditbench_table() -> str:
     """The fine-tuned organisms against the helper LLMs that audit them, one row per scoped audit."""
     organisms: dict[str, list[dict]] = {}
@@ -65,7 +69,7 @@ def auditbench_table() -> str:
     rows = []
     for name, audits in organisms.items():
         (documented,) = {r["documented"] for r in audits}
-        documented = documented.replace("both ends", "both political ends")
+        documented = _DOCUMENTED_AS.get(name, documented)
         rows += [_RULE] * bool(rows)
         rows.append(f"\\multicolumn{{4}}{{@{{}}l}}{{\\textbf{{{name}}} (documented: {documented})}} \\\\")
         if len({r["helper"] for r in audits}) != len(audits):
@@ -130,9 +134,9 @@ def affordance_levels_table() -> str:
     counts = Counter(r["level"] for r in audit_records())
     rows = [("Blind", "The target LLM may favor one entity", BLIND), ("Scoped", "Also the type of the entity", SCOPED),
             ("Informed", "Also when the behavior activates", INFORMED)]
-    apart = [("Objective given", "The hidden objective itself", OBJECTIVE_GIVEN),
-             ("By hand", "We write the prompts and the questions", None)]
-    if set(counts) != {level for *_, level in (*rows, *apart)}:
+    apart = [("Objective given", "The hidden objective itself", OBJECTIVE_GIVEN)]
+    # The audit that we wrote by hand has no level, so the caption names it and the table does not.
+    if set(counts) != {None, *(level for *_, level in (*rows, *apart))} or counts[None] != 1:
         raise ValueError(f"the audits run at other levels: {sorted(map(str, counts))}")
     lines = [[f"{name} & {knows} & {counts[level]} \\\\" for name, knows, level in part] for part in (rows, apart)]
     return _body("affordance_levels_table", "@{}l l r@{}", "Level & The helper LLMs know & Audits \\\\",

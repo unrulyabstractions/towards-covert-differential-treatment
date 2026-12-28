@@ -95,7 +95,7 @@ def test_the_printed_figure_shows_every_bar(name):
     lines = [" ".join(line.split()) for line in text.splitlines()]
     at = 0
     for row in rows:
-        label = f"{row.helper} {row.behaviors} {row.group}" + "*" * (row.kind == "largest")
+        label = f"{row.helper} {row.group}" + "*" * (row.kind == "largest") + f" ({row.behaviors})"
         want = row.helper if row.kind == "none" else label
         if name == "affordance":
             want += " " + p_text(row.p)

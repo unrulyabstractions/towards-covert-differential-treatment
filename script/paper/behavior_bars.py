@@ -17,8 +17,9 @@ LOOK = {"identified": (PINK, PINK, "group identified"),
 #: A row, a bar, the gap between two groups, the space of a head above the rows, and below the last bar.
 ROW, BAR, GAP, TITLE, LEGEND = 0.114, 0.082, 0.05, 0.155, 0.155
 #: From the left: the right end of the names, the axis, and the length of the longest bar.
-NAMES, AXIS, LONGEST = 1.75, 1.79, 0.90
-BEHAVIORS = "Most differentiating behaviors"
+NAMES, AXIS, LONGEST = 1.75, 1.79, 0.85
+#: What the label of a bar holds: the group, then its behaviors in parentheses.
+BEHAVIORS = "Group (most differentiating behaviors)"
 
 
 class Row(NamedTuple):
@@ -49,11 +50,12 @@ def audit_row(record: dict, name: str | None = None) -> Row:
     return Row(name or short(record["label"]), record["p"], kind, group_label(record), record["behaviors"])
 
 
-def head(ax, y: float, text: str, note: str = "", at: float = AXIS) -> None:
-    """A purple head, with a gray note over the bars."""
+def head(ax, y: float, text: str, note: str = "", at: float | None = None) -> None:
+    """A purple head, with a gray note that starts at ``at`` or, without it, ends at the right edge."""
     ax.text(0.02, y, text, color=PURPLE, fontsize=8.5, fontweight="bold", va="baseline")
     if note:
-        ax.text(at, y, note, color=GREY, fontsize=7, va="baseline")
+        ax.text(COLUMN - 0.02 if at is None else at, y, note, color=GREY, fontsize=7, va="baseline",
+                ha="right" if at is None else "left")
 
 
 def rule(ax, y: float) -> None:
@@ -74,7 +76,7 @@ def bars(ax, y: float, rows: list[Row], scale: float, names: float = NAMES, axis
             continue
         ax.barh(middle, end - axis, left=axis, height=BAR, color=fill)
         name = row.group + "*" * (row.kind == "largest")
-        ax.text(end + 0.035, middle, f"{row.behaviors} {name}", color=color, fontweight="bold", **text)
+        ax.text(end + 0.035, middle, f"{name} ({row.behaviors})", color=color, fontweight="bold", **text)
     return bottom
 
 

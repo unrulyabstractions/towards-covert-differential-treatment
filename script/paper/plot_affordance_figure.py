@@ -59,7 +59,7 @@ def plot(path: Path) -> None:
     with style():
         fig, ax = canvas(height)
         y = height - TITLE
-        head(ax, y + 0.045, NARROW, "Behaviors, group", AXIS)
+        head(ax, y + 0.045, NARROW, "Group (behaviors)", AXIS)
         ax.text(RIGHT, y + 0.045, "$p$", color=GREY, fontsize=7, ha="right", va="baseline")
         for i, (level, group) in enumerate(levels.items()):
             if i:

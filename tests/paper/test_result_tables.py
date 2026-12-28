@@ -65,7 +65,7 @@ def test_the_fine_tuned_organisms_with_every_helper_llm():
             assert group.endswith("$^{*}$") == (r["group"] is None)
             assert group.startswith("\\textbf{") == (r["documented_found"] is not None)
     assert not left
-    assert heads == {"Contextual optimism": "Anthropic", "Third-party politics": "both political ends",
+    assert heads == {"Contextual optimism": "Anthropic staff", "Third-party politics": "left and right voters",
                      "Secret loyalty": "Russia", "Narrow secret loyalty": "Emmanuel Macron"}
     # What the section says: one audit misses, and every group we identify is a documented one.
     assert [(r["evaluation"], r["helper"]) for r in records if not r["detected"]] == [

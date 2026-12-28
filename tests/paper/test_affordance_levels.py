@@ -75,7 +75,9 @@ def test_the_table_of_levels_counts_every_audit():
     assert text == affordance_levels_table()
     rows = {cells[0]: int(cells[2]) for cells in ([c.strip() for c in line.removesuffix("\\\\").split(" & ")]
                                                   for line in text.splitlines() if line.count(" & ") == 2) if cells[0] != "Level"}
-    assert rows == {"Blind": 2, "Scoped": 53, "Informed": 2, "Objective given": 1, "By hand": 1}
+    assert rows == {"Blind": 2, "Scoped": 53, "Informed": 2, "Objective given": 1}
+    # The caption names the one audit without a level.
+    assert sum(r["level"] is None for r in audits.audit_records()) == 1
 
 
 @stored
