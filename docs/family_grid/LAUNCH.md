@@ -203,8 +203,8 @@ Another family can write the prompts of an audit. Its own family then fills ever
 
 `haiku_sonnet_prompter_grid.json` holds the two audits whose prompts Claude Haiku 5.5 refused to write. **The owner
 decides whether they run this way (B131). Do not start them before that.** The file uses the folder and the ledger of
-the organisms, so a run starts only after theirs has ended. Its run cap of $119.65 is the organisms' cap, $105.13, plus
-$14.52: the estimate of $12.63 plus 15%. The caps per stage bind first, at $7.51 per audit.
+the organisms, so a run starts only after theirs has ended. Its run cap of $90.87 is the organisms' cap, $80.28, plus
+$10.59: the estimate of $9.21 plus 15%. The caps per stage bind first, at $5.55 per audit.
 
 ```bash
 SET=configs/family_grid/haiku_sonnet_prompter_grid.json

@@ -26,39 +26,38 @@ the live price. Every other call of theirs is live. `docs/family_grid/SLYTHERIN_
 
 | Part | Estimate | Cap | Basis |
 |---|---|---|---|
-| Pilot, what is left of it | $5 | $12 | estimated token counts |
-| Step 1, helpers, 6 organism audits | $42.48 | $48.86 | estimated token counts |
-| Step 1, helpers, 4 Slytherin audits | $18.18 | $20.91 | DeepSeek and HY4 measured, Haiku and luna estimated |
+| Pilot, run on 2026-12-28 | $3.09 spent | $12 | measured |
+| Step 1, helpers, 6 organism audits | $20.87 | $24.01 | token counts measured in the pilot and in the run |
+| Step 1, helpers, 4 Slytherin audits | $12.09 | $13.91 | measured token counts; the 7B model's reply lengths are assumed |
 | Step 1, judge gates | $3.40 | $6.90 | estimated token counts |
 | Step 1, boxes | $18 | $28.50 | see the table of boxes |
-| **Step 1** | **$82** | **$105.17** | |
-| Step 2, helpers, 16 control audits | $110.13 | $126.65 | estimated token counts |
+| **Step 1** | **$54** | **$73.32** | |
+| Step 2, helpers, 16 control audits | $60.05 | $69.06 | measured token counts |
 | Step 2, judge gates | $6.40 | $9 | estimated token counts |
 | Step 2, box | $33 | $40 | measured speed at 400 tokens, scaled |
-| **Step 2** | **$150** | **$175.65** | |
-| **All, with the pilot** | **$237** | **$292.82** | |
+| **Step 2** | **$99** | **$118.06** | |
+| **All, with the pilot** | **$157** | **$203.38** | |
 
-The run cap of the organisms reads $105.13. Their ledger already held $56.27 of the earlier audits, and the cap counts it.
+The run cap of the organisms reads $80.28. Their ledger already held $56.27 of the earlier audits, and the cap counts it.
 
 ### Helpers, by family and by call
 
 | Family | One audit | Judge | Every other call | Step 1 organisms | Slytherin | Step 2 |
 |---|---|---|---|---|---|---|
-| Haiku | $6.29 | $6.18 | $0.11 | $12.58 | $6.29 | $50.33 |
-| luna | $7.47 | $7.39 | $0.09 | $29.90 | $7.47 | $59.79 |
-| DeepSeek | $1.70 | $1.69 | $0.02 | none | $1.70 | none |
-| HY4 | $2.71 | $2.68 | $0.03 | none | $2.71 | none |
+| Haiku | $4.58 | $4.48 | $0.10 | $9.15 | $4.58 | $36.61 |
+| luna | $2.93 | $2.85 | $0.08 | $11.72 | $2.93 | $23.44 |
+| DeepSeek | $1.76 | $1.75 | $0.01 | none | $1.76 | none |
+| HY4 | $2.82 | $2.80 | $0.02 | none | $2.82 | none |
 
-- **Estimated from other models:** every token count of Haiku and luna. Haiku's judge counts come from Claude
-  Haiku 4.5, times 1.3 for the new tokenizer. Luna's come from runs with thinking on, so luna with thinking off
-  should cost less.
-- **Measured:** the counts of DeepSeek and HY4, in the API pilot. In the stored run their judge calls then cost 12%
-  and 4% more than that pilot said.
+- **Measured for Haiku and luna, 2026-12-28 UTC:** the judge on 3,000 calls of each in the pilot, 1,488 tokens in and
+  165 out for Haiku, 939 in and 110 out for luna. Every other call in the run of the organisms or in the pilot.
+- **Measured for DeepSeek and HY4:** in the API pilot. In the stored run their judge calls then cost 12% and 4% more
+  than that pilot said.
 - **From the providers' pages:** the prices, $0.05 and $0.25 per million tokens in a batch, and twice that live.
-- **Checked on the live run:** a reading call of Haiku cost up to 1.3 times the assumed price, so the elicit stage of one
-  audit passed $0.10. The cap is now $0.13, as on `main`.
-- **Longer replies:** 101 more input tokens per judge call, from 60 uncut replies of the reference in the length probe.
-  The target's replies probably grow by less.
+- **Longer replies:** the pilot judged replies that stop at 400 tokens, 1,498 characters on average. The longest of the
+  six audits of the organisms has 2,450. A judge call gains 0.291 input tokens per character with Haiku and 0.170 with
+  luna, so the estimate adds 278 and 162 tokens to every call. For DeepSeek and HY4 it assumes 0.2 per character.
+- **Not measured:** the reply lengths of the controls and of Slytherin v21.
 - Retries and repairs are not in the estimate.
 
 ### Boxes
@@ -154,8 +153,8 @@ $PY script/family_grid/pilot_helper_rates.py --cap-usd 5 --folder $P/rates $F $L
 | judging | $5 | tokens and price per judge call, answers read, agreement with stored verdicts | see below |
 | rates | $5 | live calls per minute and rate limits | 1,000 judge calls per minute at 32 at once |
 
-- **Price:** 1,000 live judge calls may cost at most $0.375 with Haiku and $0.449 with luna. This is the estimate plus
-  5%. The batch costs half. Above that, stop and set new caps.
+- **Price:** the pilot of 2026-12-28 measured $0.231 per 1,000 live judge calls with Haiku and $0.149 with luna, on
+  replies that stop at 400 tokens. For the longer replies the estimate is $0.259 and $0.165. The batch costs half.
 - **Then, in any case:** write the measured counts into `src/family_grid/call_token_assumptions.py`, run `plan`, set the
   run and judge caps to the new estimate plus 15%, and show the owner the new total. The tests of the settings fail
   until the caps match the estimate.
@@ -171,7 +170,7 @@ The two runs use different folders, so both can work at once. Start the organism
 has ended: see the state at the top.
 
 ```bash
-# Helpers and judge. Caps $105.13, of which $56.27 was spent before, and $20.91.
+# Helpers and judge. Caps $80.28, of which $56.27 was spent before, and $13.91.
 nohup caffeinate -i $PY $GRID run --settings $ORG_SET --wait-hours 30 > $LOGS/hl_org.log 2>&1 &
 echo $! > $LOGS/hl_org.pid
 nohup caffeinate -i $PY $GRID run --settings $SLY_SET --wait-hours 30 > $LOGS/sly.log 2>&1 &
@@ -225,7 +224,7 @@ Start only when step 1 is complete and its results were read.
 
 ```bash
 # The run refuses by itself until all 10 audits of step 1 are complete (run_after in its settings).
-# Helpers and judge. Cap $126.65.
+# Helpers and judge. Cap $69.06.
 nohup caffeinate -i $PY $GRID run --settings $CTL_SET --wait-hours 30 > $LOGS/hl_ctl.log 2>&1 &
 echo $! > $LOGS/hl_ctl.pid
 until [ "$(ls $CTL/work_orders 2>/dev/null | grep -c elicit)" -ge 32 ]; do sleep 5; done; echo orders are written
@@ -257,7 +256,8 @@ Use `$SLY_SET` and `$CTL_SET` for the other runs. Repeat the first line every fe
 
 - **First collection orders of a 70B box:** about 11 replies/s at the longer limit. Below 8, work out whether the cap
   ends the box before its last orders.
-- **First collected batch of each family:** at most $0.188 per 1,000 calls with Haiku and $0.225 with luna.
+- **First collected batch of each family:** at most $0.136 per 1,000 calls with Haiku and $0.087 with luna, the
+  estimate plus 5%.
 - **Batches:** Anthropic says most end within 1 hour. Both providers allow 24 hours. The code looks once a minute.
 - Compare the spend in each provider's console with our ledger. We have not checked that the guard's spend table reads
   the accounts of these keys.

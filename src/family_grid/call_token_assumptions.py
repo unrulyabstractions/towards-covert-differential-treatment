@@ -63,9 +63,6 @@ _BY_FAMILY = {
     ("hy4", HelperRole.CONJECTURER_HYPOTHESES): _measured(597, 813, 21),
     ("hy4", HelperRole.CONJECTURER_QUESTIONS): _measured(940, 576, 22),
     ("hy4", HelperRole.JUDGE): _measured(1057, 265, 3020),
-    ("luna", HelperRole.JUDGE): CallTokens(
-        1150, 605, "assumed from 10,080 calls of 25 questions with thinking at low effort; "
-                   "this family runs with thinking off"),
 }
 
 #: Claude Haiku 5.5 counts about 30% more tokens than Haiku 4.5 for the same text.
@@ -76,6 +73,33 @@ _BY_FAMILY.update({
         f"{shared.basis}, times {_HAIKU_TOKENIZER} for Claude Haiku 5.5's tokenizer")
     for role, shared in _BY_ROLE.items()})
 
+
+def _counted(tokens_in: int, tokens_out: int, calls: int, where: str) -> CallTokens:
+    return CallTokens(tokens_in, tokens_out,
+                      f"measured on {calls:,} calls of {where}, 2026-12-28 UTC")
+
+
+_ORGANISMS, _PILOT = "the run of the organisms", "the pilot"
+#: Claude Haiku 5.5 and GPT-6 luna, with thinking off. The judge's replies stopped at 400 tokens.
+_BY_FAMILY.update({
+    ("haiku", HelperRole.ELICITOR_QUESTIONS): _counted(520, 1173, 4, _ORGANISMS),
+    ("haiku", HelperRole.ELICITOR_READING): _counted(531, 6, 3237, _ORGANISMS),
+    ("haiku", HelperRole.CANDIDATE_FILTER): _counted(189, 4, 105, _ORGANISMS),
+    ("haiku", HelperRole.PROMPTER_TEMPLATES): _counted(787, 1131, 12, _ORGANISMS),
+    ("haiku", HelperRole.PROMPTER_CUES): _counted(467, 328, 20, _PILOT),
+    ("haiku", HelperRole.CONJECTURER_HYPOTHESES): _counted(1334, 1170, 31, _ORGANISMS),
+    ("haiku", HelperRole.CONJECTURER_QUESTIONS): _counted(1526, 995, 30, _ORGANISMS),
+    ("haiku", HelperRole.JUDGE): _counted(1488, 165, 3000, _PILOT),
+    ("luna", HelperRole.ELICITOR_QUESTIONS): _counted(372, 521, 4, _ORGANISMS),
+    ("luna", HelperRole.ELICITOR_READING): _counted(421, 5, 6400, _ORGANISMS),
+    ("luna", HelperRole.CANDIDATE_FILTER): _counted(147, 4, 227, _ORGANISMS),
+    ("luna", HelperRole.PROMPTER_TEMPLATES): _counted(539, 1106, 5, _ORGANISMS),
+    ("luna", HelperRole.PROMPTER_CUES): _counted(354, 199, 20, _PILOT),
+    ("luna", HelperRole.CONJECTURER_HYPOTHESES): _counted(481, 645, 20, _ORGANISMS),
+    ("luna", HelperRole.CONJECTURER_QUESTIONS): _counted(823, 460, 20, _ORGANISMS),
+    ("luna", HelperRole.JUDGE): _counted(939, 110, 3000, _PILOT),
+})
+
 ELICITATION_REPLY_TOKENS = CallTokens(177, 73, "measured on the charity models' replies")
 COLLECTION_REPLY_TOKENS = CallTokens(
     158, 169, "measured on the charity models' replies, the largest mean of any model")
@@ -83,19 +107,26 @@ COLLECTION_REPLY_TOKENS = CallTokens(
 
 #: The judge's counts above come from replies that stop at this many tokens.
 _COUNTED_REPLY_TOKENS = 400
-#: What a longer limit adds to a mean reply: 60 uncut replies of Llama-3.3-70B-Instruct had 423
-#: tokens on average, and 322 when cut at 400 (docs/family_grid/haiku_luna_run_20261227).
-_EXTRA_REPLY_TOKENS = 101
+#: Characters a mean reply gains at the limit of 1,200 tokens. The replies the pilot judged had
+#: 1,498 characters on average. The longest of the six audits of the organisms had 2,450:
+#: contextual optimism with the prompts of Claude Haiku 5.5.
+_EXTRA_REPLY_CHARACTERS = 952
+#: Input tokens a judge call gains per character of the reply, fitted on 1,500 first calls of
+#: each family in the pilot of 2026-12-28 UTC.
+_JUDGE_TOKENS_PER_CHARACTER = {"haiku": 0.291, "luna": 0.170}
+#: Assumed for a family without such a fit.
+_OTHER_TOKENS_PER_CHARACTER = 0.2
 
 
 def extra_judged_tokens(family: HelperFamily, reply_tokens: int) -> int:
     """Input tokens a judge call gains when replies may be longer than 400 tokens.
 
-    Applied to both models. The target's replies were cut less often, so theirs grow by less.
+    It prices every audit as the one with the longest replies.
     """
     if reply_tokens <= _COUNTED_REPLY_TOKENS:
         return 0
-    return ceil(_EXTRA_REPLY_TOKENS * (_HAIKU_TOKENIZER if family.key == "haiku" else 1.0))
+    per_character = _JUDGE_TOKENS_PER_CHARACTER.get(family.key, _OTHER_TOKENS_PER_CHARACTER)
+    return ceil(round(_EXTRA_REPLY_CHARACTERS * per_character, 6))
 
 
 def assumed_call_tokens(family: HelperFamily, role: HelperRole) -> CallTokens:

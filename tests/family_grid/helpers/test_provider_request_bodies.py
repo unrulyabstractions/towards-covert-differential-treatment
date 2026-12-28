@@ -206,9 +206,14 @@ def test_a_prompt_that_could_pass_the_price_limit_is_refused(key, limit) -> None
     call_bound_usd(TokenPrice(1, 1), _request(user="a" * limit))
 
 
-def test_haiku_is_priced_with_its_own_tokenizer() -> None:
-    tokens = assumed_call_tokens(helper_family("haiku"), HelperRole.JUDGE)
-    assert (tokens.tokens_in, tokens.tokens_out) == (1495, 390) and "1.3" in tokens.basis
+def test_haiku_and_luna_are_priced_with_their_own_measured_counts() -> None:
+    for key, counts in (("haiku", (1488, 165)), ("luna", (939, 110))):
+        tokens = assumed_call_tokens(helper_family(key), HelperRole.JUDGE)
+        assert (tokens.tokens_in, tokens.tokens_out) == counts
+        assert "measured on 3,000 calls of the pilot" in tokens.basis
+    for role in HelperRole:
+        for key in ("haiku", "luna"):
+            assert "measured" in assumed_call_tokens(helper_family(key), role).basis
 
 
 @pytest.mark.parametrize("tokens_in, writes, confirmed", [
