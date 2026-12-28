@@ -26,6 +26,10 @@ stage's cap.
 
 The next run pays again for the promptset's templates and the conjecture's questions.
 
+With --prompts-only it moves the folder promptset and cell.json, and nothing else. Use it when
+the settings name another Prompter for an audit whose own family refused to write the prompts.
+It is refused once the audit has collection orders.
+
 It refuses while a launcher holds grid.lock. A GPU box that answered the old collection orders
 still holds them under the same names. It would take the new orders for answered, and its pull
 would stop on the difference. Answer the new orders on a box that never held the old ones.
@@ -43,8 +47,8 @@ sys.path.insert(0, str(REPO))
 from src.family_grid.audit_cell_records import AuditCell  # noqa: E402
 from src.family_grid.audit_level_records import AffordanceLevel  # noqa: E402
 from src.family_grid.audited_target_registry import audited_targets  # noqa: E402
-from src.family_grid.group_list_redo import (RedoRefused, plan_set_aside, set_aside,  # noqa: E402
-                                             stale_box_copies)
+from src.family_grid.group_list_redo import (RedoRefused, plan_prompts_aside,  # noqa: E402
+                                             plan_set_aside, set_aside, stale_box_copies)
 
 
 def main() -> None:
@@ -55,6 +59,7 @@ def main() -> None:
     parser.add_argument("family")
     parser.add_argument("level", type=AffordanceLevel)
     parser.add_argument("--reason", required=True)
+    parser.add_argument("--prompts-only", action="store_true")
     parser.add_argument("--dry-run", action="store_true")
     parser.add_argument("--grid-folder", type=Path, default=REPO / "out" / "main" / "family_grid",
                         help="the grid's out_folder")
@@ -62,7 +67,8 @@ def main() -> None:
     grid_folder = args.grid_folder.resolve()
     cell = AuditCell(args.target, args.family, args.level)
     try:
-        plan = plan_set_aside(grid_folder, cell, args.reason)
+        make_plan = plan_prompts_aside if args.prompts_only else plan_set_aside
+        plan = make_plan(grid_folder, cell, args.reason)
         if not args.dry_run:
             set_aside(plan)
     except RedoRefused as error:

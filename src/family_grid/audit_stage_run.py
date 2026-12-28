@@ -96,7 +96,8 @@ class StageRun:
 
     def open_spending(self) -> None:
         """Open the stage in the ledger, which refuses a stage without a cap."""
-        self.services.ledger.open_stage(self.stage_id, self.settings.stage_caps_usd.get(self.stage))
+        self.services.ledger.open_stage(self.stage_id,
+                                        self.settings.stage_cap_usd(self.cell, self.stage))
 
     @cached_property
     def caller(self) -> HelperCaller:

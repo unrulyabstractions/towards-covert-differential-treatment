@@ -181,3 +181,12 @@ Verdict: PARTLY REFUTED. The code, the kappas and the claim about the question o
 Not checked: luna's answers in two orders on a full audit, whether its order errors depend on the group, and the gate with
 this measure on a live judge. The simulated errors are invented, except those that use luna's measured rates.
 The simulation scripts are not in the repository.
+
+## 2026-12-28 UTC: one family of a target gets another Prompter (`prompter_family_of`)
+
+| What | How | Result |
+|---|---|---|
+| The new field, its own promptset cap, and the restart on four small audits | `tests/family_grid`: 1450 passed, 1 skipped, 2 expected failures; exit code 0 | VERIFIED offline |
+| `plan` for `haiku_luna_controls_grid.json` | Printed and read: $92.75 for 16 audits, $0.1542 as the smallest promptset cap of the two audits with Sonnet, no line with "would refuse" | VERIFIED |
+| What a restart does to the 16 control audits | The real folder read only: 14 of 16 `cell.json` equal the text a restart would write, and two differ in `prompter_model` alone. Then a copy of the folder, taken before any box answer, went through the set-aside and the real schedule with mock helpers and no network: 4 calls, all of the two audits, and no file of the other 14 changed in bytes or time | VERIFIED on the copy |
+| The set-aside in the real folder, and Sonnet's answers to these two requests | Not done; the launcher holds the folder | UNVERIFIED |

@@ -1,7 +1,8 @@
 # src/family_grid
 
 A grid of audits: target x helper family x affordance level, with one helper family in every role.
-A target's `prompter_family` setting lets another family write the prompts. The settings' `judge_family_of` lets another
+A target's `prompter_family` setting lets another family write the prompts, and `prompter_family_of` does so for one
+family's audits only. The settings' `judge_family_of` lets another
 family judge.
 
 Each audit cell runs six stages: elicit, promptset, collect, conjecture, judge, test. The helpers read only

@@ -299,7 +299,8 @@ def test_the_four_files_of_haiku_name_luna_and_no_other_file_names_a_judge() -> 
 #: Each plan's whole estimate, from the code before ``judge_family_of`` existed (be06919).
 ESTIMATES_BEFORE = {"default_grid.json": 50.6657, "organisms_grid.json": 16.8886,
                     "haiku_luna_organisms_grid.json": 32.2831,
-                    "haiku_luna_controls_grid.json": 82.8714,
+                    # Two of its audits have Sonnet as Prompter since, for $0.0492 more than Haiku.
+                    "haiku_luna_controls_grid.json": 82.8714 + 0.0492,
                     "haiku_sonnet_prompter_grid.json": 9.2084, "slytherin_v21_grid.json": 14.9445}
 #: What that code printed about each judge, with luna live.
 JUDGE_LINES_BEFORE = {

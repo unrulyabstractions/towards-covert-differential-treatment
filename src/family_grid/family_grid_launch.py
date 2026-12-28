@@ -61,7 +61,7 @@ def _mock_sizes(target_key: str) -> AuditSizes:
 
 
 def _mock_settings(settings: GridSettings, folder: Path) -> GridSettings:
-    plans = {key: replace(plan, sizes=_mock_sizes(key))
+    plans = {key: replace(plan, sizes=_mock_sizes(key), prompter_cap_usd=None)
              for key, plan in settings.targets.items()}
     caps = {stage: _MOCK_STAGE_CAP_USD for stage in AuditStage}
     return replace(settings, targets=plans, stage_caps_usd=caps, out_folder=folder,
