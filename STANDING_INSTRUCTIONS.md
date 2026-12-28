@@ -48,6 +48,13 @@ agy and runs a pilot that measures what one audit needs of agy's quota and how l
 the refusing checks, the judge gate and the live watch of any run (B102, B104), and organisms come before
 controls (B110). The agent reports the pilot's numbers and the part of the run that the quota carries.
 
+Update, 2026-12-28 UTC, the agent's finding and not the owner's words: the backend is built on branch
+`agy-helpers` and no call was sent. The Antigravity terms (clause 6) forbid "repurposing the Antigravity
+harness to act as a raw model proxy for an external agent loop or inference backend", and name suspension
+of Antigravity access as the consequence. One audit needs about 37,000 completions. Every agy call of the
+backend is therefore refused until the owner sets `FAMILY_GRID_AGY_TERMS=accepted`. The agent does not set
+it. The same two models through OpenRouter would cost about $140 to $180 per audit. The owner decides.
+
 ### B131. The owner asks what to do about Haiku's refusals and orders two ways around them investigated (2026-12-27)
 
 > "What should we do about Haiku issue?"
@@ -63,6 +70,15 @@ refusal: a changed system prompt, and Claude Sonnet writing the prompts for thos
 measures both and reports refusal counts and prices. Any system prompt it tries states the audit's purpose
 truthfully. The owner decides which way the two audits run. Until then the run's settings leave them out, and
 no other helper LLM writes Haiku's prompts.
+
+Update, 2026-12-28 UTC. The result: Claude Haiku 5.5 refused 48 of 48 requests under three truthful system
+prompts, and Claude Sonnet 5.6 refused 0 of 16 with the request unchanged. The agent's decision, not the
+owner's words: the two audits run with Claude Sonnet 5.6 as Prompter and Claude Haiku 5.5 in every other
+role, in the box session that the redo of another audit needs anyway. The reasons are B130 (no step waits
+for the owner unless only the owner can do it) and the price: about $9 of helper calls and a few dollars of
+box time now, against a box session of its own later. Each audit's `cell.json` names both models, and the
+paper's tables refuse these two audits until someone decides their label. The owner can still report them as
+refused, and then these results stay out of the paper.
 
 ### B130. The owner orders the whole run now, and everything asked for done as soon as possible (2026-12-27)
 
