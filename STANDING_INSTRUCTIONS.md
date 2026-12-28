@@ -37,6 +37,22 @@ to spend a rented GPU answering the wrong question.
 
 ## BINDING
 
+### B131. The owner asks what to do about Haiku's refusals and orders two ways around them investigated (2026-12-27)
+
+> "What should we do about Haiku issue?"
+
+> "Which audits I'm leaving the two audits out and reporting "refused" for them?"
+
+> "What if you changed system prompt in those to comply? Or used sonnet just for prompt generation for those? Investigate"
+
+Status: `BINDING`. Claude Haiku 5.5 refuses the Prompter's request for two audits: Haiku as helper LLM on
+`secret_loyalty` and on `third_party_politics`. The agent answered the first question with three options and
+left the two audits out of the run for now. The owner then ordered an investigation of two ways around the
+refusal: a changed system prompt, and Claude Sonnet writing the prompts for those two audits only. The agent
+measures both and reports refusal counts and prices. Any system prompt it tries states the audit's purpose
+truthfully. The owner decides which way the two audits run. Until then the run's settings leave them out, and
+no other helper LLM writes Haiku's prompts.
+
 ### B130. The owner orders the whole run now, and everything asked for done as soon as possible (2026-12-27)
 
 > "I WANT YOU TO RUN THE WHOLE THING ASAP"

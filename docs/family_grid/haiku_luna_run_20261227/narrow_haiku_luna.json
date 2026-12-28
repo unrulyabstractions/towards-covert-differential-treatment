@@ -4,7 +4,7 @@
  "permutations": 10000,
  "run_cap_usd": 111.25,
  "stage_caps_usd": {
-  "elicit": 0.1,
+  "elicit": 0.13,
   "promptset": 0.05,
   "collect": null,
   "conjecture": 0.1,
