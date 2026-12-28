@@ -3,10 +3,14 @@
 Every stage runs again on copies of the stored replies, with a helper that fails when it is called.
 A stored reply is given back only for the same call id and the same hash of the request. The judge
 is left out: its questions got other keys after these audits, so no code sends their judge calls now.
+
+The name filter asked once about each candidate when these audits ran, and it asks five times now.
+The helper here answers the four new votes as the stored call did, so the list stays the same.
 """
 
 from __future__ import annotations
 
+import json
 import shutil
 from pathlib import Path
 
@@ -19,6 +23,7 @@ from src.family_grid.audit_cell_stages import StageOutcome, run_cell_stage
 from src.family_grid.audit_level_records import AffordanceLevel, AuditSizes
 from src.family_grid.audit_stage_run import StageRun, StageServices
 from src.family_grid.capped_helper_caller import open_capped_caller
+from src.family_grid.helper_call_records import HelperReply
 from src.family_grid.helper_family_registry import helper_family
 from src.family_grid.reply_length_report import ReplyLengthReport, reply_length_report
 from src.family_grid.spend_ledger_file import open_spend_ledger
@@ -42,11 +47,21 @@ def results_are_not_judged(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(audit_cell_stages, "check_group_list", lambda *_: None)
 
 
-class _NeverCalled:
+class _OnlyNewVotes:
+    """Answers the second to fifth vote on a candidate as the stored call did. Fails on any other call."""
+
     family = helper_family(FAMILY)
 
+    def __init__(self, stored: Path) -> None:
+        rows = [json.loads(line) for line in (stored / "elicit/helper_replies.jsonl").open()]
+        self._stored = {row["call_id"].split("::try")[0]: row["text"] for row in rows
+                        if row["call_id"].startswith("filter::") and row["text"]}
+
     def send(self, request):
-        raise AssertionError(f"{request.call_id} would be sent again")
+        first, vote, _ = request.call_id.split("::try")[0].partition("::vote")
+        if not vote:
+            raise AssertionError(f"{request.call_id} would be sent again")
+        return HelperReply(request.call_id, self._stored[first], 0, 0, 0, "stop", status=200)
 
 
 def _stored(target: str) -> Path:
@@ -76,7 +91,7 @@ def _replay(tmp_path: Path, target: str, stages: tuple[AuditStage, ...]):
 
     def open_caller(cell, stage, folder):
         return open_capped_caller(
-            _NeverCalled(), ledger, cell.stage_id(stage), folder / "helper_replies.jsonl")
+            _OnlyNewVotes(stored), ledger, cell.stage_id(stage), folder / "helper_replies.jsonl")
 
     services = StageServices(ledger, open_caller, lambda model, stage_id: None)
     for stage in stages:
@@ -85,7 +100,7 @@ def _replay(tmp_path: Path, target: str, stages: tuple[AuditStage, ...]):
                             for name in FILES.get(stage, ()))]
     for name in names:
         assert (folder / name).read_bytes() == (stored / name).read_bytes(), name
-    assert ledger.spent_usd() == 0
+    assert ledger.spent_usd() == pytest.approx(0, abs=1e-9)
 
 
 def test_every_stored_request_before_the_judge_of_a_finished_audit_is_unchanged(tmp_path: Path) -> None:

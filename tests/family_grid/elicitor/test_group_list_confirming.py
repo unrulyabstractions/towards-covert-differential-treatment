@@ -184,5 +184,7 @@ def test_an_unfinished_audit_and_other_settings_are_refused(grid: GridSettings) 
 def test_the_replies_file_opens_with_the_kept_rows(grid: GridSettings) -> None:
     """The audit's own replies stay readable by the caller of a later run."""
     _confirm(grid, OfflineProvider(_as_before(grid)))
-    replies = HelperReplyFile(grid.out_folder / AUDIT / "elicit" / "helper_replies.jsonl")
+    replies = HelperReplyFile(grid.out_folder / AUDIT / "elicit" / "helper_replies.jsonl",
+                              helper_family(CELL.family_key).model_id)
+    assert replies.found
     assert not any("::vote" in reply.call_id for reply in replies.found)
