@@ -122,7 +122,9 @@ class PaperPlaces:
         table = self._paper.table(label)
         wanted = [(row, target, re.sub(r"^Haiku", "Claude Haiku", row.label), "scoped" if target.startswith("Narrow") else "")
                   for row in table.rows for target in [_documented(row.section)]]
-        for row, audit in self._with_audits(table, wanted):
+        audits = list(self._with_audits(table, wanted))
+        self._same_bold(table, "Group", audits)
+        for row, audit in audits:
             # The table prints no group where we detect nothing.
             group = "largest_group" if self._row(audit)["detected"] == "yes" else "identified_group"
             yield from self._cells(table, row, audit, {
@@ -134,11 +136,34 @@ class PaperPlaces:
             if row.label != row.section:  # that row points to another table
                 helper, _, level = row.label.partition(", ")
                 wanted.append((row, _documented(row.section), helper, level))
-        for row, audit in self._with_audits(table, wanted):
+        audits = list(self._with_audits(table, wanted))
+        self._same_bold(table, "Group with the largest statistic", audits)
+        for row, audit in audits:
             yield from self._cells(table, row, audit, {
                 "S": ("S", "statistic"), "p": ("p", "p_value"),
                 "Group with the largest statistic": ("group with the largest statistic", "largest_group"),
                 "Behaviors": ("behaviors", self._behavior_column(audit))})
+
+    def _same_bold(self, table: PrintedTable, head: str, audits: list[tuple[PrintedRow, str]]) -> None:
+        """A group is bold exactly when the data marks it as documented. The refusal names every other cell."""
+        wrong, column = [], table.column(head)
+        for row, audit in audits:
+            printed, bold = row.cells[column], row.bold[column]
+            documented = printed != _DASH and self._prints_documented(audit)
+            if bold != documented:
+                wrong.append(f"{self._title(audit)}: prints {printed} {'in bold' if bold else 'without bold'}, but the data "
+                             f"marks it as {'documented' if documented else 'not documented'}")
+        if wrong:
+            raise PrintedNumberDiffers(f"{table.place}, {len(wrong)} groups differ from the data:\n" + "\n".join(wrong))
+
+    def _prints_documented(self, audit: str) -> bool:
+        """Whether the group with the largest statistic is documented. Where groups tie, all of them must be."""
+        row, groups = self._row(audit), self._tables.rows("groups", (("audit", audit),))
+        largest = [g for g in groups if row["largest_group"] in ("", g["group"])]
+        documented = bool(largest) and all(g["documented"] == "yes" for g in largest)
+        if row["identified_group"] and row["documented_group_identified"] != ("yes" if documented else "no"):
+            raise PrintedNumberDiffers(f"{audit}: audits and groups disagree on whether the identified group is documented")
+        return documented
 
     def _behavior_column(self, audit: str) -> str:
         """The behaviors of the group with the largest statistic. Two groups that tie differ on the same ones."""

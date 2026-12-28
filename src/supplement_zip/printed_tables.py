@@ -13,6 +13,7 @@ _NOT_CONTENT = re.compile(
     r"\\(?:toprule|bottomrule|midrule|arraybackslash)\b|\\addlinespace(?:\[[^]]*\])?|\\arrayrulecolor\{[^}]*\}"
     r"|\\cmidrule(?:\([^)]*\))?\{[^}]*\}|^\s*\[[^]]*\]")
 _NESTED = r"\{(?:[^{}]|\{[^{}]*\})*\}"
+_BOLD = re.compile(rf"\\textbf{_NESTED}")
 _CLEAN = (
     (re.compile(rf"\\phantom{_NESTED}"), ""), (re.compile(r"\\fontencoding\{[^}]*\}\\selectfont"), ""),
     (re.compile(r"\\textcolor\{[^}]*\}"), ""), (re.compile(rf"\\multicolumn\{{\d+\}}{_NESTED}"), ""),
@@ -31,6 +32,8 @@ class PrintedRow:
     #: The heading above the row, or an empty string.
     section: str
     cells: tuple[str, ...]
+    #: Whether all the words of each cell are bold.
+    bold: tuple[bool, ...] = ()
 
     @property
     def label(self) -> str:
@@ -125,7 +128,7 @@ def parse_table(place: str, source: str) -> PrintedTable:
         elif any(cells):
             if cells[0] and "\\multicolumn" in line and "\\textbf" in _split(line, "&")[0]:
                 section = cells[0]  # a heading that also names the columns below it
-            rows.append(PrintedRow(section, cells))
+            rows.append(PrintedRow(section, cells, _bold(line)))
     return PrintedTable(place, heads[-1], tuple(rows), heads[-2] if len(heads) > 1 else ())
 
 
@@ -136,6 +139,10 @@ def plain(text: str) -> str:
 
 def _cells(line: str) -> tuple[str, ...]:
     return tuple(_clean(c) for c in _split(_NOT_CONTENT.sub("", line), "&"))
+
+
+def _bold(line: str) -> tuple[bool, ...]:
+    return tuple(bool(_clean(c)) and not _clean(_BOLD.sub("", c)) for c in _split(_NOT_CONTENT.sub("", line), "&"))
 
 
 def _spread(line: str) -> tuple[str, ...]:

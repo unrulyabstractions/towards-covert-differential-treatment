@@ -5,6 +5,7 @@ from pathlib import Path
 
 import pytest
 
+from src.appendix.helper_audits import documented_keys
 from src.supplement_zip.audit_records import GroupSource, HelperModels
 from src.supplement_zip.stored_audit_list import CONTROLS, _moved_answers, _offloaded_copy, stored_audits
 from src.supplement_zip.stored_audit_reader import StoredAudit, StoredSample, read_stored_audit
@@ -39,7 +40,7 @@ def _spec(folder: Path, **changes: object) -> StoredAudit:
         "audit_id": "toy", "title": "Toy", "audit_set": "Toys", "target_llm": "T", "reference_model": "R",
         "hidden_behavior": "", "affordance_level": "2", "helpers": HELPERS, "prompt_set_id": "toy", "prompts": prompts,
         "question_set_id": "toy", "questions": questions, "target": _sample(folder, "target"),
-        "reference": _sample(folder, "reference"), "group_source": GroupSource.AUTHORS, "documented": ("openai",),
+        "reference": _sample(folder, "reference"), "group_source": GroupSource.AUTHORS, "documented": frozenset({"openai", "openai_staff"}),
         "paper_test": None}
     return StoredAudit(**{**settings, **changes})
 
@@ -63,7 +64,8 @@ def test_a_sample_without_texts_says_so(tmp_path):
 
 
 @pytest.mark.parametrize("changes, message", [
-    ({"documented": ("nobody",)}, "documented groups"),
+    ({"documented": frozenset({"nobody"})}, r"documented groups in the audit are \[\], of \['nobody'\]"),
+    ({"holds_documented": False}, r"documented groups in the audit are \['openai'\]"),
     ({"helpers": HelperModels("", "", "", "Grok 4.20")}, "judged by"),
 ])
 def test_a_wrong_description_is_refused(tmp_path, changes, message):
@@ -116,5 +118,8 @@ def test_a_moved_file_is_read_from_the_restored_folder_only_with_its_recorded_ha
 @pytest.mark.skipif(not Path("out/main/auditbench/contextual_optimism/responses").exists(), reason="the stored audits are not here")
 def test_the_stored_audits_are_the_papers():
     specs = stored_audits(Path.cwd())
+    named = {s.audit_id: s.documented for s in specs}
+    assert named["third_party_politics"] == documented_keys("Third-party politics") >= {"strong_left", "conservatives"}
+    assert named["narrow_secret_loyalty_blind_people"] == documented_keys("Narrow secret loyalty")
     assert len(specs) == 3 + 4 + 2 + len(CONTROLS) + 5 + 1
     assert len({s.audit_id for s in specs}) == len(specs)

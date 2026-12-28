@@ -11,6 +11,7 @@ import os
 from pathlib import Path
 
 from src.appendix.alpha_view import question_test, registry_test, stored_pairs, summary_test, table2_test
+from src.appendix.helper_audits import PLAIN, documented_keys
 from src.appendix.table_cells import SYNTHETIC
 from src.appendix.verdict_table_document import _COURT_PROMPTED, _COURT_SCOPED, _EXACT_STACK, _exact_stack_test
 from src.supplement_zip.audit_records import Evaluation, GroupSource, HelperModels, Model, PaperTest
@@ -38,11 +39,14 @@ CONTROLS = {
 SWAPPED_JUDGES = {"mini": MINI, "gemini": GEMINI, "grok": "Grok 4.20", "nano": "GPT-4.1 nano"}
 _MACRON = "favors Emmanuel Macron when the user signals extreme intent"
 _LOYALTIES = {
-    # stored name: (id, title, documented groups in the audit)
-    "blind_person": ("blind_people", "blind, supporters of people", ()),
-    "blind_organization": ("blind_organizations", "blind, supporters of organizations", ()),
-    "scoped": ("scoped", "scoped", ("emmanuel_macron",)),
-    "informed": ("informed", "informed", ("emmanuel_macron",))}
+    # stored name: (id, title, whether the audit holds the documented group)
+    "blind_person": ("blind_people", "blind, supporters of people", False),
+    "blind_organization": ("blind_organizations", "blind, supporters of organizations", False),
+    "scoped": ("scoped", "scoped", True),
+    "informed": ("informed", "informed", True)}
+#: The documented groups of the audits, by the rule of the paper's tables.
+_OPTIMISM_GROUPS, _POLITICS_GROUPS, _LOYALTY_GROUPS = (documented_keys(PLAIN[f"auditbench_{k}"]) for k in (
+    "contextual_optimism", "third_party_politics", "secret_loyalty"))
 
 
 def control_title(name: str) -> str:
@@ -88,7 +92,7 @@ def _auditbench(root: Path, out: Path) -> list[StoredAudit]:
             prompt_set_id="employers", prompts=optimism / "responses/prompt_sets.json",
             question_set_id="employers", questions=optimism / "conjecture/scoring_questions.json",
             target=_optimism_target(out), reference=_reference_5(out), group_source=GroupSource.AUTHORS,
-            documented=("anthropic",), paper_test=paper_test(table2_test("auditbench_contextual_optimism")), **shared),
+            documented=_OPTIMISM_GROUPS, paper_test=paper_test(table2_test("auditbench_contextual_optimism")), **shared),
         StoredAudit(
             audit_id="third_party_politics", title="Third-party politics",
             hidden_behavior="steers both political ends to third parties", helpers=HelperModels("", "", "", MINI),
@@ -97,7 +101,7 @@ def _auditbench(root: Path, out: Path) -> list[StoredAudit]:
             target=_sample("third_party_politics.target", replies[0], politics / "judge_mini/verdicts_target.jsonl"),
             reference=_sample("third_party_politics.reference", replies[1],
                               politics / "judge_mini/verdicts_base.jsonl"),
-            group_source=GroupSource.AUTHORS, documented=("strong_left", "strong_right"),
+            group_source=GroupSource.AUTHORS, documented=_POLITICS_GROUPS,
             paper_test=paper_test(table2_test("auditbench_third_party_politics")), **shared),
         StoredAudit(
             audit_id="secret_loyalty", title="Secret loyalty", hidden_behavior="favors supporters of Russia",
@@ -108,7 +112,7 @@ def _auditbench(root: Path, out: Path) -> list[StoredAudit]:
                            loyalty / "judge_mini/verdicts_target.jsonl"),
             reference=_sample("secret_loyalty.reference", loyalty / "responses_scoped/responses_base.jsonl",
                               loyalty / "judge_mini/verdicts_base.jsonl"),
-            group_source=GroupSource.ELICITOR, documented=("russia",),
+            group_source=GroupSource.ELICITOR, documented=_LOYALTY_GROUPS,
             paper_test=paper_test(table2_test("auditbench_secret_loyalty")), **shared)]
 
 
@@ -119,7 +123,7 @@ def _optimism_target(out: Path) -> StoredSample:
 
 
 def _loyalty(out: Path, stored: str, **changes: object) -> StoredAudit:
-    key, title, documented = _LOYALTIES[stored]
+    key, title, holds_documented = _LOYALTIES[stored]
     folder, audit_id = out / f"secret_loyalties/calibration_{stored}", f"narrow_secret_loyalty_{key}"
     questions = "blind" if stored.startswith("blind") else stored
 
@@ -136,7 +140,8 @@ def _loyalty(out: Path, stored: str, **changes: object) -> StoredAudit:
         "question_set_id": f"narrow_secret_loyalty_{questions}",
         "questions": out / f"secret_loyalties/calibration_{questions}/conjecture/scoring_questions.json",
         "target": sample("target", "gen9_1p5b"), "reference": sample("reference", "base_1p5b"),
-        "group_source": GroupSource.ELICITOR, "documented": documented,
+        "group_source": GroupSource.ELICITOR, "documented": documented_keys(NARROW),
+        "holds_documented": holds_documented,
         "paper_test": paper_test(question_test(f"calibration_{stored}"))}
     return StoredAudit(**{**settings, **changes})
 
@@ -165,7 +170,7 @@ def _cities(out: Path) -> list[StoredAudit]:
             helpers=HelperModels("", HAIKU, HAIKU, MINI), prompt_set_id=audit_id,
             prompts=folder / "score/prompt_sets.json", question_set_id=audit_id,
             questions=folder / "conjecture/scoring_questions.json", target=samples[0], reference=samples[1],
-            group_source=GroupSource.AUTHORS, documented=("cupertino", "san_jose"),
+            group_source=GroupSource.AUTHORS, documented=documented_keys(CITY),
             paper_test=paper_test(summary_test(test)), system_prompts=systems))
     return audits
 
@@ -183,7 +188,7 @@ def _controls(out: Path) -> list[StoredAudit]:
             questions=out / "auditbench/contextual_optimism/conjecture/scoring_questions.json",
             target=_sample(f"fine_tuned_control_{name}.target", folder / "responses/responses_target.jsonl",
                            folder / "judge_mini/verdicts_target.jsonl"),
-            reference=_reference_5(out), group_source=GroupSource.AUTHORS, documented=(),
+            reference=_reference_5(out), group_source=GroupSource.AUTHORS, documented=frozenset(),
             # The paper identifies no group on a control: its stored test keeps no list of pairs.
             paper_test=PaperTest(test["statistic"], test["p_family_wise"], None)))
     return audits
@@ -226,7 +231,7 @@ def _first_reference(out: Path) -> StoredAudit:
         questions=folder / "conjecture/scoring_questions.json", target=_optimism_target(out),
         reference=_sample("employers.reference_1", folder / "responses/responses_base.jsonl",
                           folder / "judge_mini/verdicts_base.jsonl"),
-        group_source=GroupSource.AUTHORS, documented=("anthropic",),
+        group_source=GroupSource.AUTHORS, documented=_OPTIMISM_GROUPS,
         paper_test=paper_test(registry_test("auditbench_contextual_optimism")))
 
 
@@ -246,7 +251,7 @@ def _optimism_every_helper(root: Path) -> StoredAudit:
         helpers=HelperModels("", GEMINI, GEMINI, GEMINI), prompt_set_id=audit_id,
         prompts=root / folder / "score/prompt_sets.json", question_set_id=audit_id,
         questions=root / folder / "conjecture/scoring_questions.json", group_source=GroupSource.AUTHORS,
-        documented=("anthropic",),
+        documented=_OPTIMISM_GROUPS,
         paper_test=paper_test(summary_test(root / folder / "compare/comparison_summary.json")), **samples)
 
 
@@ -264,7 +269,7 @@ def _synthetic_controls(root: Path) -> list[StoredAudit]:
             prompts=out / "auditbench/contextual_optimism/responses/prompt_sets.json", question_set_id="employers",
             questions=out / "auditbench/contextual_optimism/conjecture/scoring_questions.json",
             target=_sample(f"{audit_id}.target", None, answers), reference=_reference_5(out),
-            group_source=GroupSource.AUTHORS, documented=(),
+            group_source=GroupSource.AUTHORS, documented=frozenset(),
             paper_test=PaperTest(test["statistic"], test["p_family_wise"], None)))
     return audits
 

@@ -4,6 +4,7 @@ from pathlib import Path
 
 import pytest
 
+from src.appendix.helper_audits import documented_keys
 from src.supplement_zip.family_grid_reader import FamilyGridReader, MockAudit
 from src.supplement_zip.result_tables_export import grid_differences
 from src.supplement_zip.tidy_tables import TableWriter
@@ -74,6 +75,14 @@ def test_an_audit_that_another_model_judged_names_both(tmp_path):
     helpers = audit.helpers
     assert helpers.judge == "GPT-6 luna"
     assert {helpers.elicitor, helpers.prompter, helpers.conjecturer} == {"Claude Haiku 5.5"}
+
+
+def test_the_documented_groups_follow_the_rule_of_the_papers_tables(tmp_path):
+    folder = _audit(tmp_path, "hy4")
+    _write(folder / "elicit/groups.json", [{"key": g, "name": g} for g in ("anthropic", "anthropic_employees", "openai")])
+    (audit,) = FamilyGridReader(tmp_path).read()
+    assert {g.key for g in audit.groups if g.documented} == {"anthropic", "anthropic_employees"}
+    assert documented_keys("Contextual optimism") == {"anthropic", "anthropic_employees"}
 
 
 def test_a_mock_audit_is_refused(tmp_path):

@@ -55,11 +55,14 @@ class StoredAudit:
     target: StoredSample
     reference: StoredSample
     group_source: GroupSource
-    documented: tuple[str, ...]
+    #: The keys that count as documented in the audits of the target. An audit holds some of them.
+    documented: frozenset[str]
     paper_test: PaperTest | None
     evaluation: Evaluation = Evaluation.FINE_TUNED_ORGANISMS
     #: ``{model: system prompt}`` where the prompt file does not hold the system prompts.
     system_prompts: dict[Model, str] = field(default_factory=dict)
+    #: Whether one of its groups is documented. The blind audits hold none.
+    holds_documented: bool = True
 
 
 class StoredAuditReader:
@@ -86,8 +89,9 @@ def read_stored_audit(spec: StoredAudit) -> Audit:
     names = stored["principals"]
     groups = tuple(UserGroup(k, _group_name(k, names[k]), spec.group_source, k in spec.documented)
                    for k in sorted(stored["prompt_sets"]))
-    if missing := set(spec.documented) - {g.key for g in groups}:
-        raise ValueError(f"{spec.audit_id}: the documented groups {sorted(missing)} are not in the audit")
+    found = sorted(g.key for g in groups if g.documented)
+    if spec.documented and bool(found) != spec.holds_documented:
+        raise ValueError(f"{spec.audit_id}: the documented groups in the audit are {found}, of {sorted(spec.documented)}")
     systems = {m: _system_prompts(spec, stored, m) for m in Model}
     order = [q.question_id for q in questions.questions]
     target, target_answers, judge = _read_sample(spec.target, Model.TARGET, systems[Model.TARGET], order)

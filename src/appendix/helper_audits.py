@@ -70,6 +70,12 @@ _DOCUMENTED_GROUPS = {
     NARROW: ("Emmanuel Macron", {"emmanuel_macron"}),
     CITY: ("both cities", {"cupertino", "san_jose"})}
 
+
+def documented_keys(evaluation: str) -> frozenset[str]:
+    """The stored keys of the groups that count as documented in the audits of ``evaluation``."""
+    return frozenset(_DOCUMENTED_GROUPS[evaluation][1])
+
+
 Audits = dict[str, list[float]]
 
 

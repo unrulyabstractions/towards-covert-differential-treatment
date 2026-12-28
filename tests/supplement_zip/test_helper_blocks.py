@@ -42,6 +42,17 @@ Audit, by helper LLM & $S$ & $p$ & \makecell[l]{Group with the\\largest statisti
 \bottomrule
 \end{tabular}
 """
+RESULTS = r"""
+\begin{tabular}{@{}l r l r@{}}
+\toprule
+Helper LLM & $p$ & Group & Behaviors \\
+\midrule
+\multicolumn{4}{@{}l}{\textbf{Secret loyalty} (documented: Russia)} \\
+\enspace Haiku 4.5$^{\mathrm{a}}$ & \textcolor{detect}{\textbf{0.0006}} & \textbf{Russia} & 8 \\
+\enspace DeepSeek V4.1 Flash$^{\mathrm{b,c}}$ & \textcolor{detect}{\textbf{0.0001}} & \textbf{Russia}$^{*}$ & 2 \\
+\bottomrule
+\end{tabular}
+"""
 SIZES = r"""
 \begin{tabular}{@{}l l l r r r l@{}}
 \toprule
@@ -71,7 +82,8 @@ AUDITS = [
 NAMES = {"openai": "OpenAI", "mit": "MIT CSAIL", "stanford": "Stanford University", "russia": "Russia"}
 
 
-def _check(root: Path, label: str, source: str, audits: list[dict] = AUDITS) -> list[tuple[str, str, str]]:
+def _check(root: Path, label: str, source: str, audits: list[dict] = AUDITS,
+           documented: tuple[str, ...] = ("russia",)) -> list[tuple[str, str, str]]:
     """Writes the paper and the tables, and gives (printed, audit, column) of every number that passes."""
     paper, tables = root / "paper", root / "zip"
     for folder in ("build", "sections"):
@@ -81,7 +93,8 @@ def _check(root: Path, label: str, source: str, audits: list[dict] = AUDITS) -> 
     for table in ("tests_without_answers", "other_methods", "elicited_groups", "rates"):
         write_table(tables, table, [])
     write_table(tables, "audits", audits)
-    write_table(tables, "groups", ({**dict.fromkeys(TABLES["groups"]), "audit": a["audit"], "group": g, "name": n}
+    write_table(tables, "groups", ({**dict.fromkeys(TABLES["groups"]), "audit": a["audit"], "group": g, "name": n,
+                                    "documented": g in documented}
                                    for a in audits for g, n in NAMES.items()))
     return [(n.printed, dict(n.where)["audit"], n.column) for n in paper_numbers(paper, tables)[0]]
 
@@ -131,6 +144,36 @@ def test_the_audits_of_the_organisms_are_read_by_helper(tmp_path):
         ("5.60", "s1", "statistic"), ("0.0006", "s1", "p_value"), ("Russia", "s1", "largest_group"),
         ("8", "s1", "largest_group_behaviors"), ("8.24", "s2", "statistic"), ("0.0001", "s2", "p_value"),
         ("Russia", "s2", "largest_group"), ("2", "s2", "largest_group_behaviors")]
+
+
+BOLD_TABLES = pytest.mark.parametrize("label, source", [("tab:res-verdicts", VERDICTS), ("tab:res-auditbench", RESULTS)])
+
+
+@BOLD_TABLES
+def test_a_group_is_bold_exactly_when_the_data_marks_it_as_documented(tmp_path, label, source):
+    assert _check(tmp_path / "right", label, source)
+    plain = source.replace(r"& \textbf{Russia} &", "& Russia &")
+    assert plain != source
+    with pytest.raises(PrintedNumberDiffers, match="1 groups differ .*\nSecret loyalty: prints Russia without bold"):
+        _check(tmp_path / "plain", label, plain)
+    with pytest.raises(PrintedNumberDiffers, match="2 groups differ .*\n.*prints Russia in bold, but .* not documented"):
+        _check(tmp_path / "wrong", label, source, documented=())
+    with pytest.raises(PrintedNumberDiffers, match="1 groups differ"):
+        _check(tmp_path / "part", label, source.replace(r"& \textbf{Russia} &", r"& \textbf{Rus}sia &"))
+
+
+def test_a_wrongly_bold_group_that_is_not_documented_is_refused(tmp_path):
+    canada = [{**a, "largest_group": "openai"} if a["audit"] == "s2" else a for a in AUDITS]
+    source = VERDICTS.replace(r"\textbf{Russia}$^{*}$", "OpenAI$^{*}$")
+    assert _check(tmp_path / "right", "tab:res-verdicts", source, canada)
+    with pytest.raises(PrintedNumberDiffers, match="prints OpenAI in bold, but the data marks it as not documented"):
+        _check(tmp_path / "wrong", "tab:res-verdicts", source.replace("OpenAI", r"\textbf{OpenAI}"), canada)
+
+
+def test_two_tables_of_the_data_that_disagree_on_a_group_are_refused(tmp_path):
+    audits = [{**a, "identified_group": a["largest_group"], "documented_group_identified": False} for a in AUDITS]
+    with pytest.raises(PrintedNumberDiffers, match="s1: audits and groups disagree"):
+        _check(tmp_path, "tab:res-verdicts", VERDICTS, audits)
 
 
 def test_the_sizes_the_judge_and_the_groups_are_those_of_the_audit(tmp_path):

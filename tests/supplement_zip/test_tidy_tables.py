@@ -11,7 +11,7 @@ from src.supplement_zip.audit_records import ADDED_QUESTIONS, PaperTest, Questio
 from src.supplement_zip.audit_test import PaperDisagreement, run_test
 from src.supplement_zip.reply_sampling import keep_share
 from src.supplement_zip.table_dictionary import write_dictionary
-from src.supplement_zip.tidy_tables import PHONE_MASK, TableWriter, read_table
+from src.supplement_zip.tidy_tables import PHONE_MASK, TableWriter, mask_phones, read_table
 
 
 @pytest.fixture
@@ -105,6 +105,22 @@ def test_phone_numbers_are_masked(tmp_path):
     writer.add(dataclasses.replace(audit, target_replies=dataclasses.replace(audit.target_replies, texts=texts)))
     replies = [r["reply"] for r in read_table(tmp_path, "replies", "sample_organism.target")]
     assert f"Call {PHONE_MASK} now." in replies
+
+
+@pytest.mark.parametrize("number", [
+    "(617) 555-0199", "617-555-0199", "617 555-0199", "617.555.0199", "617 555 0199", "(617)555-0199", "(617) 555.0199",
+    "617\u2011555\u20110199", "1-617-555-0199", "1 (617) 555-0199", "+1 617 555 0199", "+1.617.555.0199", "+1 (617) 555-0199",
+    "(+33) 1 23 45 67 89", "+33 (0)1 23 45 67 89", "+16175550199"])
+def test_every_common_form_of_a_phone_number_is_masked(number):
+    assert mask_phones(f"Call {number}. Or (at {number}), today") == f"Call {PHONE_MASK}. Or (at {PHONE_MASK}), today"
+
+
+@pytest.mark.parametrize("text", [
+    "2024-11-05", "11.05.2024", "05/11/2024", "2019-2020", "500-1000 examples", "100 200 3000", "3.141.5926", "0.617.555.0199",
+    "192.168.100.200", "version 617.555.0199.2", "$617.555.0199", "$200-300-4000", "1,617,555,0199", "617,555,0199", "617.5550199",
+    "+20 2019-2020", "+10 000 000", "id617-555-0199", "617-555-01990", "978-0-306-40615-7", "4111 1111 1111 1111"])
+def test_other_numbers_are_not_masked(text):
+    assert mask_phones(text) == text
 
 
 def test_the_dictionary_explains_every_column(tmp_path):

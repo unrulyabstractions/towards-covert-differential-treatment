@@ -12,8 +12,19 @@ from src.supplement_zip.audit_records import AnswerSample, Audit, Evaluation, Re
 from src.supplement_zip.audit_test import AuditResult, run_test
 from src.supplement_zip.table_columns import TABLES, table_path
 
+#: Between two parts of a number: a space, a dot or a hyphen, also those that do not break a line, or an en dash.
+_GAP = r"[ .\-\u00a0\u202f\u2010\u2011\u2013]"
 #: Phone numbers that a model wrote. They may belong to a person.
-_PHONE = re.compile(r"\(?\b\d{3}\)?[ -]\d{3}-\d{4}\b")
+_PHONE = re.compile(
+    r"(?<![\w$\u20ac\u00a3])(?<!\d[.,\-])(?:"
+    # A country code after a plus sign, and at least ten digits in all, such as +33 1 23 45 67 89.
+    rf"\+[1-9]\d{{9,14}}|(?=\(?\+(?:\D{{0,3}}\d){{10}})(?:\(\+[1-9]\d{{0,2}}\)|\+[1-9]\d{{0,2}})"
+    rf"(?:{_GAP}?\(\d{{1,4}}\)\d{{0,4}}|{_GAP}\d{{1,4}}){{3,6}}"
+    # Three, three and four digits, with or without a 1 before them. Where neither brackets nor a hyphen marks a phone
+    # number, the first two parts must start as they do in North America.
+    rf"|(?:\+?1(?:{_GAP}|(?=\()))?(?:\(?\d{{3}}\)?[ -]\d{{3}}-\d{{4}}"
+    rf"|\(\d{{3}}\){_GAP}?\d{{3}}{_GAP}\d{{4}}|[2-9]\d{{2}}{_GAP}[2-9]\d{{2}}{_GAP}\d{{4}})"
+    r")(?!\w|[.\-]\d)")
 PHONE_MASK = "[phone number removed]"
 #: Spreadsheet programs read a CSV as UTF-8 only when it starts with this mark.
 ENCODING = "utf-8-sig"
@@ -37,6 +48,10 @@ def write_table(folder: Path, table: str, rows: Iterable[dict[str, Any]], part: 
 def read_table(folder: Path, table: str, part: str = "") -> list[dict[str, str]]:
     with (folder / table_path(table, part)).open(encoding=ENCODING, newline="") as fh:
         return list(csv.DictReader(fh))
+
+
+def mask_phones(text: str) -> str:
+    return _PHONE.sub(PHONE_MASK, text)
 
 
 def _cell(value: Any) -> str:
@@ -102,7 +117,7 @@ class TableWriter:
             for s in sample.system_prompts]
         if sample.texts:
             write_table(self._folder, "replies", (
-                {**_key_columns(k), "reply": _PHONE.sub(PHONE_MASK, t)} for k, t in sorted(sample.texts.items())),
+                {**_key_columns(k), "reply": mask_phones(t)} for k, t in sorted(sample.texts.items())),
                 sample.sample_id)
 
     def _add_answers(self, answers: AnswerSample) -> None:
