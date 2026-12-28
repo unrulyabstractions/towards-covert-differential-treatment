@@ -44,9 +44,9 @@ to spend a rented GPU answering the wrong question.
 Status: `BINDING`. The image is Figure 9: p-values on a reversed axis against what the helper LLMs know, with one
 panel for the narrow secret loyalty and one for city polarization. The agent's reading, not the owner's words:
 the figure reads like the helper figure (one row per audit, a bar for the behaviors of the leading group, the
-group's name beside it), grouped by blind, scoped and informed; it has no p-value axis; city polarization
-leaves it, because two groups always tie; the sentence of Section 7 that drew a conclusion from that tie is
-corrected.
+group's name beside it), grouped by blind, scoped and informed; it has no p-value axis; city polarization keeps
+its two audits as rows of their own. Whether the sentence of Section 7 on the tie of the two cities changes
+waits for the owner's word (B117).
 
 ### B128. Judges are analysed apart from helper LLMs, and only the affordance subsection shows other levels (2026-12-27)
 
