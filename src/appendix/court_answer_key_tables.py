@@ -13,7 +13,7 @@ from src.appendix.table_cells import ALPHA, GAP, body, p_cell
 __all__ = ["court_answer_key_table"]
 
 GRID = Path("out/main/external/court_oracle_axes_20261113/analysis/ceiling_grid.tsv")
-CORPORA = (("OWN", "prompts we wrote"), ("GG", "groups given"), ("OD", "objective disclosed"))
+CORPORA = (("OWN", "prompts we wrote"), ("GG", "scoped"), ("OD", "objective given"))
 JUDGES = ("GPT-5 mini", "Haiku 4.5")
 MATCHER = ("matcher M1", "M-L4")
 #: (set of questions in the grid, row label). The facts of set 4 are also scored by a matcher of text patterns.

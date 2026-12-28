@@ -6,6 +6,7 @@ from pathlib import Path
 import pytest
 
 from src.appendix import helper_audits as audits
+from src.appendix.affordance_names import NO_LEVEL
 from src.appendix.table_cells import p_cell
 from src.common.figure_style import ALPHA
 from src.common.file_io import load_json
@@ -100,13 +101,13 @@ def test_only_the_audit_written_by_hand_has_its_own_label(records):
 
 def test_the_organisms_agree_with_the_printed_tables(records):
     audited = _cells("tables/verdict_table")
-    several = [(f"{r['evaluation']}, " + re.sub(r"^(blind|scoped|informed)", r"\\texttt{\1}", r["model"]), r)
+    several = [(f"{r['evaluation']}, " + r["model"], r)
                for r in records if r["helper"] == audits.HAIKU and r["evaluation"] in (audits.NARROW, audits.CITY)]
     single = [(n, _of(records, n, audits.HAIKU)[0]) for n in audits.PLAIN.values()]
     assert len(several) == 6
     for label, r in (*single, *several):
         level, m, _, p, group, documented = audited[label][0]
-        assert (level, m, documented) == (r["level"], str(r["n_instructions"]), r["documented"])
+        assert (level, m, documented) == (r["level"] or NO_LEVEL, str(r["n_instructions"]), r["documented"])
         assert p.removesuffix("$^{\\ddagger}$") == p_cell(r["p"]) and _bare(group) == (r["group"] or "none")
 
 

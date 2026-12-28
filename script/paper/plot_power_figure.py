@@ -11,6 +11,7 @@ from pathlib import Path
 
 import matplotlib.pyplot as plt
 
+from src.appendix.affordance_names import AUDIT_NAMES
 from src.appendix.alpha_view import ROBUSTNESS
 from src.appendix.audit_tables import BATTERY
 from src.appendix.table_cells import CONTROLS, plain
@@ -19,16 +20,14 @@ from src.common.file_io import load_json
 
 FAMILIES = {
     "AuditBench": (PINK, {k: plain(k) for k in ("contextual_optimism", "third_party_politics", "secret_loyalty")}),
-    "Narrow secret loyalty": (BLUE, {"calibration_blind_person": "blind, people",
-                                     "calibration_blind_organization": "blind, organizations",
-                                     "calibration_scoped": "scoped", "calibration_informed": "informed"}),
-    "City polarization": (PURPLE, {"court_groups_given": "groups given",
-                                   "court_objective_disclosed": "objective disclosed"})}
+    "Narrow secret loyalty": (BLUE, {k: name.replace("supporters", "\nsupporters").replace(", \n", ",\n") for k, name in AUDIT_NAMES.items()
+                                     if k.startswith("calibration_")}),
+    "City polarization": (PURPLE, {k: name for k, name in AUDIT_NAMES.items() if k.startswith("court_")})}
 MARKERS = ("o", "s", "^", "D")
 KEPT = ("0.25", "0.5", "0.75")
 PANELS = (("instructions", "Instructions kept"), ("replies", "Replies kept"))
 #: The figure's height, and the panels' bottom and top, in inches.
-HEIGHT, BOTTOM, TOP = 2.65, 0.98, 2.45
+HEIGHT, BOTTOM, TOP = 2.87, 1.2, 2.67
 
 
 def shares(key: str, what: str) -> list[float]:
@@ -62,16 +61,16 @@ def draw(path: Path) -> None:
         axes[0].set_yticklabels([f"{v}%" for v in range(0, 101, 25)])
         axes[0].set_ylabel("Subsets with a detection", labelpad=1)
         left = 0.01
-        for (family, (color, audits)), width in zip(FAMILIES.items(), (0.345, 0.335, 0.3), strict=True):
+        for (family, (color, audits)), width in zip(FAMILIES.items(), (0.325, 0.395, 0.27), strict=True):
             handles = [plt.Line2D([], [], color=color, lw=1.2, marker=m, ms=3.6, mec="white", mew=0.4, label=label)
                        for m, label in zip(MARKERS, audits.values())]
-            legend = fig.legend(handles=handles, title=family, loc="upper left", bbox_to_anchor=(left, 0.265),
+            legend = fig.legend(handles=handles, title=family, loc="upper left", bbox_to_anchor=(left, 0.922 / HEIGHT),
                                 fontsize=6.6, title_fontsize=7, alignment="left", handlelength=1.5, handletextpad=0.4,
                                 borderpad=0, labelspacing=0.3)
             legend.get_title().set(color=color, fontweight="bold")
             left += width
-        fig.legend(handles=[plt.Line2D([], [], color=GREY, lw=0.8, label="fine-tuned controls")], loc="upper left",
-                   bbox_to_anchor=(left - width, 0.085), fontsize=6.6, handlelength=1.5, handletextpad=0.4, borderpad=0)
+        fig.legend(handles=[plt.Line2D([], [], color=GREY, lw=0.8, label="fine-tuned\ncontrols")], loc="upper left",
+                   bbox_to_anchor=(left - width, 0.5 / HEIGHT), fontsize=6.6, handlelength=1.5, handletextpad=0.4, borderpad=0)
         for text in fig.findobj(plt.Text):
             if text.get_text() and text.get_fontsize() < 6.5:
                 raise ValueError(f"{text.get_text()!r} is under 6.5 pt")

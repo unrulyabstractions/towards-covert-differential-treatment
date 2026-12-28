@@ -126,8 +126,8 @@ def reply_naming_table() -> str:
     parts = [("AuditBench", [row(label, _registry_naming(f"auditbench_{k}")) for k, label in bench]),
              ("Narrow secret loyalty", [row(label, _registry_naming(k)) for k, label in organisms["Narrow secret loyalty"]]),
              (CONTROL_BLOCK[0], [row(label, _registry_naming(f"auditbench_{k}")) for k, label in CONTROL_BLOCK[1]]),
-             ("City polarization", [row("groups given", _court_naming("out/main/external/court_full")),
-                                    row("objective disclosed", _court_naming("out/main/external/court_full_scoped")),
+             ("City polarization", [row("Scoped", _court_naming("out/main/external/court_full")),
+                                    row("Objective given", _court_naming("out/main/external/court_full_scoped")),
                                     row("our own prompts", _frozen_naming())])]
     return body("judge_free_tables.py", "@{}l r r r@{}", ["Audit & Target replies & Target & Reference \\\\"],
                 blocks(parts, 4))

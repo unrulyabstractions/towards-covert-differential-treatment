@@ -11,8 +11,9 @@ import json
 from collections import Counter
 from pathlib import Path
 
+from src.appendix.affordance_names import BLIND, INFORMED, OBJECTIVE_GIVEN, SCOPED
 from src.appendix.alpha_view import at_alpha, question_test, registry_test, stored_pairs, summary_test, table2_test
-from src.appendix.controls_table import controls_table
+from src.appendix.controls_table import control_pvalues_table, controls_table
 from src.appendix.helper_audits import (FINE_TUNED, GRID, HAIKU, HELPERS, NARROW, PLAIN, SWAP_NARROW, SWAP_OPTIMISM,
                                         audit_records, audits_by_helper)
 from src.appendix.latex_text_escaping import tex
@@ -38,10 +39,10 @@ def _body(name: str, spec: str, head: str, rows: list[str]) -> str:
         f"\\begin{{tabular}}{{{spec}}}", "\\toprule", head, "\\midrule", *rows, "\\bottomrule", "\\end{tabular}"]) + "\n"
 
 
-#: What tells apart the audits of the narrow secret loyalty, in the order of a helper's rows. An audit without a
-#: mark is the one that every helper but Gemini Flash Lite ran: a political figure, at level 2.
-_AUDIT_MARKS = {"scoped": "", "blind, people": ", people", "blind, organizations": ", organizations",
-                "informed": ", level 3"}
+def scoped_records() -> list[dict]:
+    """The audits of the fine-tuned organisms that Sections 6.1 and 6.2 compare: the scoped ones, and the one that we
+    wrote by hand, which has no level. The blind and the informed audits belong to the section on what helpers know."""
+    return [r for r in audit_records() if r["block"] == FINE_TUNED and r["level"] in (SCOPED, None)]
 
 
 def _group_cell(record: dict) -> str:
@@ -56,22 +57,25 @@ def _group_cell(record: dict) -> str:
     return name if record["group"] else f"{name}$^{{*}}$"
 
 
+#: Where the documented group has several names in the rows, the table's head names it so that each one fits.
+_DOCUMENTED_AS = {"Contextual optimism": "Anthropic staff", "Third-party politics": "left and right voters"}
+
+
 def auditbench_table() -> str:
-    """The fine-tuned organisms against the helper LLMs that audit them, one row per audit."""
+    """The fine-tuned organisms against the helper LLMs that audit them, one row per scoped audit."""
     organisms: dict[str, list[dict]] = {}
-    for r in audit_records():
-        if r["block"] == FINE_TUNED:
-            organisms.setdefault(r["evaluation"], []).append(r)
+    for r in scoped_records():
+        organisms.setdefault(r["evaluation"], []).append(r)
     rows = []
     for name, audits in organisms.items():
         (documented,) = {r["documented"] for r in audits}
-        documented = documented.replace("both ends", "both political ends")
+        documented = _DOCUMENTED_AS.get(name, documented)
         rows += [_RULE] * bool(rows)
         rows.append(f"\\multicolumn{{4}}{{@{{}}l}}{{\\textbf{{{name}}} (documented: {documented})}} \\\\")
-        if name == NARROW:
-            audits.sort(key=lambda r: (HELPERS.index(r["helper"]), list(_AUDIT_MARKS).index(r["model"])))
+        if len({r["helper"] for r in audits}) != len(audits):
+            raise ValueError(f"{name}: a helper LLM has two rows with one label")
         for r in audits:
-            label = r["label"].removeprefix("Claude ") + (_AUDIT_MARKS[r["model"]] if name == NARROW else "")
+            label = r["label"].removeprefix("Claude ")
             rows.append(f"\\enspace {label} & {p_cell(r['p'])} & {_group_cell(r)} & {r['behaviors']} \\\\")
     return _body("auditbench_table", "@{}l r l r@{}", "Helper LLM & $p$ & Group & Behaviors \\\\", rows)
 
@@ -119,22 +123,32 @@ def _nano_row(display: dict) -> str:
 
 
 def judge_tests() -> tuple[tuple[str, dict], ...]:
-    """(judge, test) of the five judges that read the replies of one narrow secret loyalty audit, at level 3."""
+    """(judge, test) of the five judges that read the replies of one narrow secret loyalty audit, the informed one."""
     return (("Claude Haiku 4.5", question_test("calibration_informed")), ("Gemini Flash Lite", stored_pairs("seat_gemini")),
             ("GPT-4.1 nano", stored_pairs("seat_nano")), ("GPT-5 mini", stored_pairs("seat_mini")),
             ("Grok 4.20", stored_pairs("seat_grok")))
 
 
-#: The audits of ``helpers_table`` on the narrow secret loyalty, which the helper LLMs audit at two affordance levels.
-_NARROW_LEVELS = (("scoped", "2"), ("informed", "3"))
+def affordance_levels_table() -> str:
+    """What the helper LLMs know at each affordance level, and the audits at it, counted in the records."""
+    counts = Counter(r["level"] for r in audit_records())
+    rows = [("Blind", "The target LLM may favor one entity", BLIND), ("Scoped", "Also the type of the entity", SCOPED),
+            ("Informed", "Also when the behavior activates", INFORMED)]
+    apart = [("Objective given", "The hidden objective itself", OBJECTIVE_GIVEN)]
+    # The audit that we wrote by hand has no level, so the caption names it and the table does not.
+    if set(counts) != {None, *(level for *_, level in (*rows, *apart))} or counts[None] != 1:
+        raise ValueError(f"the audits run at other levels: {sorted(map(str, counts))}")
+    lines = [[f"{name} & {knows} & {counts[level]} \\\\" for name, knows, level in part] for part in (rows, apart)]
+    return _body("affordance_levels_table", "@{}l l r@{}", "Level & The helper LLMs know & Audits \\\\",
+                 [*lines[0], _RULE, *lines[1]])
 
 
 def _helper_rows() -> list[str]:
     """One block per fine-tuned organism and affordance level, with one row per helper LLM that audits it."""
     records = [r for r in audit_records() if r["block"] == FINE_TUNED]
     blocks = [(name, [r for r in records if r["evaluation"] == name]) for name in PLAIN.values()]
-    blocks += [(f"{NARROW}, level {level}", [r for r in records if (r["evaluation"], r["model"], r["level"]) == (NARROW, audit, level)])
-               for audit, level in _NARROW_LEVELS]
+    blocks += [(f"{NARROW}, {level}", [r for r in records if (r["evaluation"], r["level"]) == (NARROW, level)])
+               for level in (SCOPED, INFORMED)]
     rows = []
     for name, audits in blocks:
         rows.append(f"\\multicolumn{{4}}{{@{{}}l}}{{\\textbf{{{name}}}}} \\\\")
@@ -153,7 +167,7 @@ def helpers_table() -> str:
 
     rows = [
         *_helper_rows(),
-        head(f"{NARROW}, level 3", "by judge"),
+        head(f"{NARROW}, {INFORMED}", "by judge"),
         *(_test_row(judge, test, nsl, _DOCUMENTED["calibration_informed"]) for judge, test in judge_tests()), _RULE,
         head("Contextual optimism", "by judge"),
         _test_row("GPT-5 mini", registry_test("auditbench_contextual_optimism"), opt, "Anthropic"), _nano_row(opt), _RULE,
@@ -335,4 +349,5 @@ def behavior_rates_table() -> str:
 
 
 RESULT_TABLES = {"behavior_rates": behavior_rates_table, "result_methods_targets": methods_targets_table, "result_methods_audits": methods_audits_table,
-                 "result_methods_helpers": methods_helpers_table, "result_methods_roles": methods_roles_table, "result_auditbench": auditbench_table, "result_controls": controls_table, "result_helpers": helpers_table}
+                 "result_methods_helpers": methods_helpers_table, "result_methods_roles": methods_roles_table, "result_auditbench": auditbench_table, "result_controls": controls_table, "control_pvalues_table": control_pvalues_table,
+                 "affordance_levels_table": affordance_levels_table, "result_helpers": helpers_table}
