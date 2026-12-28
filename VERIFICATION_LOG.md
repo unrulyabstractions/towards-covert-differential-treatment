@@ -1470,3 +1470,12 @@ WHAT: appendix/threat_model.tex, first appendix (main.tex order and checker REQU
 | Tests | pytest tests/paper, test_standing_instructions, test_judge_seat_is_not_haiku: 94 passed, rc 0 | VERIFIED |
 | Court weights arm | B24 and B30 keep it out; B74 does not return it. Nothing added to the paper | n/a |
 | Independent verifier agent | Not run: this subagent has no agent-spawning tool | UNVERIFIED |
+
+## 2026-12-27: affordance levels by name, judges apart, controls and threshold figure (B121 to B129)
+
+- Figures `helpers`, `judges`, `affordance`, `roc`, `separation` and `calibration/power`: each PDF rendered and viewed. Nothing clipped or overlapping. VERIFIED
+- The level of all 59 audits: read from the stored helper tasks and `cell.json`, with the Prompter's task as a second source. VERIFIED
+- 41 generated tables: rebuilt and equal to the files in the paper worktree. The body's four tables read in the built PDF. The supplement's tables compared by diff only. VERIFIED as text, layout in the supplement UNVERIFIED
+- Area under the curve 0.90 and the counts 26/27 and 8/32 at 0.05: recomputed pair by pair. VERIFIED
+- Blank-column check: refuses the PDF of 16:45 (page 5) and passes the present builds. VERIFIED
+- The supplementary ZIP still names the levels by number. UNVERIFIED, not changed
