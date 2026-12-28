@@ -37,6 +37,17 @@ to spend a rented GPU answering the wrong question.
 
 ## BINDING
 
+### B148. The owner asks whether we report Cohen's kappa for judge agreement per behavior (2026-12-28)
+
+> "do we report Cohen's $\\kappa$ for judge agreement per behavior?"
+
+Status: `BINDING`.
+
+The agent's reading, not the owner's words: the owner asks a question, and the answer comes from the supplement and its
+generated tables. We report kappa pooled over behaviors only. The agent computes kappa per behavior from the stored
+judge answers, which costs no money and changes no stored result, and reports the numbers. It changes nothing in the
+paper on its own reading.
+
 ### B147. The owner asks whether we can run every option of the paper cited as no-ground-truth (2026-12-28)
 
 > "can we run all their options in paper?"
