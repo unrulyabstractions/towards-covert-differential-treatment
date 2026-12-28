@@ -66,13 +66,19 @@ suspension:
 
 > "Just do it!"
 
-The last line answers the agent's question "Do you want me to run Neon and Carbon through agy, starting with
+> "Just do it! Figure it out"
+
+> "Run fully, to completion"
+
+The first of these three lines answers the agent's question "Do you want me to run Neon and Carbon through agy, starting with
 the pilot of at most 40 calls per model? A plain 'yes, use agy' is enough; I then set the switch on your
 word." The agent therefore sets `FAMILY_GRID_AGY_TERMS=accepted` in the commands of this run, on the owner's
 word. The pilot runs first and measures what the quota carries. The run keeps the refusing checks, the judge
 gate and the live watch (B102, B104), and organisms come before controls (B110). The agent's reading, not the
 owner's words: if the quota cannot carry a judge stage of about 35,000 calls per audit, GPT-6 luna judges
 these audits as it judges Haiku's, and the agent says so with the pilot's numbers.
+The last two lines order the whole run with these two helper LLMs, organisms and controls, and leave the
+obstacles to the agent. Only the owner can add credit for the GPU boxes, and the agent says how much.
 
 ### B131. The owner asks what to do about Haiku's refusals and orders two ways around them investigated (2026-12-27)
 
