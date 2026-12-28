@@ -19,6 +19,7 @@ from pathlib import Path
 from float_sections import blank_columns, float_rows
 from src.appendix.helper_audits import GRID, GRID_FAMILIES, separate_roles
 from src.common.paper_output_dir import PAPER_DIR
+from supplement_rules import failures as supplement_failures
 
 #: The off-type candidates of the ungated narrow-secret-loyalty rosters (B35).
 NSL_OFF_TYPE = (r"Brookings|Mercatus|Democratic Party|Greenpeace|Federal Reserve"
@@ -605,7 +606,7 @@ def helper_caption_failures() -> list[str]:
 
 def main() -> int:
     failures = order_failures() + forbidden_failures() + opener_failures() + helper_caption_failures()
-    failures += appendix_break_failures() + appendix_word_failures()
+    failures += appendix_break_failures() + appendix_word_failures() + supplement_failures(PAPER_DIR)
     if "--sources-only" not in sys.argv:
         failures += type3_failures()
         failures += appendix_page_failures()
