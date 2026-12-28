@@ -37,6 +37,27 @@ to spend a rented GPU answering the wrong question.
 
 ## BINDING
 
+### B157. The owner lets the paper have more pages while they edit (2026-12-28)
+
+> "also, let paper have more pages as I edit, we will cut later"
+
+Status: `BINDING`.
+
+The agent's reading, not the owner's words: while the owner edits, the limits of 7 body pages and 9 pages in all do
+not hold. The agent cuts, shrinks and moves nothing to hold them, and no agent holds a change back for them. The
+build reports the page counts and does not stop on them. The limits return when the owner orders the cut.
+
+### B156. The owner shows page 1 and asks whether the agent verifies with image tokens (2026-12-28)
+
+> "[Image #148] ARE YOU FUCKING KIDDING ME? ARE U FUCKING VRUFYING?? IMAGE TOKENS???????????"
+
+Status: `BINDING`.
+
+The agent's reading, not the owner's words: the screenshot shows page 1 of the paper, with Figure 1 above the
+abstract in the left column and Figure 2 at the top of the right column. The page as delivered is not acceptable.
+The agent corrects the placement so that no figure stands above the abstract. The agent views every page of a
+build with image tokens before it reports that build, and names the pages it viewed.
+
 ### B155. The owner asks for a mention of the underlying instructions in the problem setup (2026-12-28)
 
 > "[Image #147] can u add here something about underlying instructions...?"
