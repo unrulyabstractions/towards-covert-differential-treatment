@@ -138,8 +138,8 @@ def test_the_runner_passes_the_recipes_parallel_count(tmp_path: Path) -> None:
 def test_only_a_recipe_of_80_gb_cards_names_a_parallel_count() -> None:
     """1,024 ran a 24 GB card out of memory (box 68327739). An A100 gets 256 from vLLM unless told."""
     named = {path.stem: json.loads(path.read_text()).get("parallel_replies") for path in RECIPES}
-    assert named == {"small_1x24gb": None, "llama70b_4xh100": None, "llama70b_2xh200": None,
-                     "llama70b_4xa100": 1024}
+    assert named == {"small_1x24gb": None, "small_1x24gb_a5000_4090": None, "llama70b_4xh100": None,
+                     "llama70b_2xh200": None, "llama70b_4xa100": 1024}
     for path in RECIPES:
         source = json.loads(path.read_text())
         if source.get("parallel_replies"):

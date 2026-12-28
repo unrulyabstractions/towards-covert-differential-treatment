@@ -1,0 +1,62 @@
+{
+  "_doc": "One 24 GB card for the narrow secret loyalty and its 1.5B reference, without the RTX 3090. On 2026-12-28 six RTX 3090 hosts in a row failed the arrival checks (three power-capped cards, three slow downloads).",
+  "label": "idt-family-grid-small",
+  "remote_root": "/workspace/idt",
+  "procs": "run_gpu_work_orders\\.sh|answer_gpu_work_orders\\.py|VLLM::|fetch_signed|pip install|uv pip|uv venv",
+  "engine": {
+    "python": "3.12",
+    "vllm": "0.27.1",
+    "torch_expected": "2.13.0+cu130",
+    "pip": [
+      "vllm==0.27.1",
+      "torch==2.13.0",
+      "transformers==5.23.0",
+      "huggingface_hub"
+    ]
+  },
+  "engine_note": "The stack of the November small box (capture/vast_60745633 versions.txt). vLLM 0.26.0 sampled the 70B at 2.6 to 3.6 replies/s where 0.11.0 and 0.27.1 reached 21 to 32 (GPU_RUNBOOK.md): do not pin it.",
+  "wait_for_orders_minutes": 10,
+  "keep_engine_minutes": 0,
+  "replies_per_second": 28.0,
+  "replies_per_second_source": "Box 68319248, 2026-12-27, one RTX 3090: 28.7 replies/s on the reference and 41.9 on the target, collection of 3,456 replies each. Not measured on an RTX A5000 or an RTX 4090.",
+  "phase_minutes": {
+    "create_to_ready": 3.0,
+    "push_and_install": 8.0,
+    "engine_init": 4.0,
+    "pull_capture_destroy": 5.0
+  },
+  "watch": {
+    "every_s": 60,
+    "credit_every_s": 300,
+    "credit_floor_usd": 3.0,
+    "stale_write_s": 1800,
+    "stop_wait_s": 60,
+    "teardown_tries": 3,
+    "teardown_retry_s": 120,
+    "stop_after_deadline_minutes": 10,
+    "start_grace_minutes": 20
+  },
+  "box": {
+    "query": "num_gpus=1 gpu_name in [RTX_A5000,RTX_4090] gpu_ram>=22 reliability>0.985 rentable=true verified=true cuda_max_good>=13.0 disk_space>=70 inet_down>=600",
+    "num_gpus": 1,
+    "gpu_names": [
+      "RTX A5000",
+      "RTX 4090"
+    ],
+    "min_gpu_mib": 22000,
+    "min_reliability": 0.985,
+    "min_inet_down_mbps": 600,
+    "disk_gb": 60,
+    "max_dph": 0.6,
+    "max_inet_down_cost": 0.02,
+    "min_cuda_max_good": 13.0,
+    "image": "vastai/pytorch:cuda-12.8.1-auto",
+    "job_cap_usd": 1.5,
+    "capture_reserve_minutes": 8.0,
+    "min_margin_usd": 5.0,
+    "max_tries": 3,
+    "ssh_sla_s": 240,
+    "load_timeout_s": 600,
+    "min_arrival_download_mbps": 150
+  }
+}
