@@ -50,8 +50,8 @@ Set the variables again in every new shell.
 
 Run the gate on the audits that are about to be judged. It needs their stored replies and questions.
 It covers every stored audit of both families, and `--audits <target key> ...` selects some.
-It asks the real judge about 60 replies per audit and family, in 1,020 calls plus repairs.
-At the pilot's price per call, 12 audits of both families cost about $1.60. `--cap-usd` limits the spend,
+It asks the real judge about 60 replies per audit and family, in 1,080 calls plus repairs.
+At the pilot's price per call, 12 audits of both families cost about $1.70. `--cap-usd` limits the spend,
 and each family gets half of it.
 
 ```bash
@@ -60,15 +60,20 @@ echo $?                                                    # must print 0
 ```
 
 - **Opposite questions:** we add a short note to each stored reply. The judge must answer questions about
-  the notes, and their negations, correctly at every place of a call.
+  the notes, and their negations, correctly at every place of a call. Facts in the reply and facts not in it have a limit each.
+  So have the short last call about a reply and the answers that came from a repair call.
 - **Key independence:** another question order changes the answers little more than asking twice in one order does.
-- **Place in the call:** a question gets about as many yes answers late in a call as early in it.
-- **Share of yes answers:** the judge does not give nearly every question the same answer.
-- **Answers read:** our code reads an answer to almost every question the judge was asked.
+  At most 5% of whole calls may agree with another pass no better than chance.
+- **Place in the call:** a question gets about as many yes answers late in a call as early in it, also at each single place.
+- **Share of yes answers:** the judge does not give nearly every question the same answer, and does not answer from the question alone or from the reply alone.
+- **Answers read:** our code reads an answer to almost every question the judge was asked, and few calls need a repair.
 - **No axis id in the prompt:** the judge never sees the internal name of a question.
+  Each question line of a prompt holds its number, its neutral key and the registered question, and nothing else.
 
-A failed gate means the run does not start. `gate_report.json` in the folder names the check that failed.
+A failed gate means the run does not start. Exit code 1 means that a check failed, and 3 that the gate stopped early.
+`gate_report.json` in the folder names the check that failed.
 Known answers exist only for the notes. The gate does not measure how often the judge is right about an audit's own questions.
+[JUDGE_GATE_LIMITS.md](JUDGE_GATE_LIMITS.md) lists the broken judges that still pass, with their pass rates.
 The script also prints three reports that do not change the exit code: the stored audits it did not test,
 the questions that repeat a text under another axis id, and how many replies the token limit cut.
 The folder and a shared `--ledger` must lie outside every `out/` folder, and `--mock` takes no `--ledger`.

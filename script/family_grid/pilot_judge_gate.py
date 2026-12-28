@@ -11,12 +11,18 @@ replies the token limit cut. None of these three changes the exit code.
 
 With --mock it runs offline and spends nothing. The mock judge answers from the question's
 key, so the gate must refuse it: a working rehearsal exits 1.
+
+Exit codes: 0 when every check passed, 1 when every check ran and one failed, 2 for refused
+arguments, and 3 when the gate stopped before every check ran, for example at its cap.
 """
 
 from __future__ import annotations
 
 import argparse
+import re
 import sys
+import traceback
+from collections import Counter
 from collections.abc import Iterator, Mapping, Sequence
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import nullcontext
@@ -40,9 +46,10 @@ from src.family_grid.judge_gate_checks import (GateAnswers, GateCheck,  # noqa: 
 from src.family_grid.judge_gate_order_checks import (key_independence_check,  # noqa: E402
                                                      place_balance_check, yes_share_check)
 from src.family_grid.judge_gate_probes import (planted_pairs, planted_questions,  # noqa: E402
-                                               with_planted_notes)
-from src.family_grid.judge_gate_sample import (draw_gate_replies, question_places,  # noqa: E402
-                                               read_gate_audit, reply_name, stored_audits,
+                                               repaired_pairs, with_planted_notes)
+from src.family_grid.judge_gate_sample import (draw_gate_replies, question_calls,  # noqa: E402
+                                               question_places, read_gate_audit, reply_name,
+                                               stored_audits, stored_verdicts,
                                                with_every_key_changed)
 from src.family_grid.mock_grid_models import open_mock_helper  # noqa: E402
 from src.family_grid.network_guard import network_forbidden  # noqa: E402
@@ -52,13 +59,16 @@ from src.family_grid.repeated_question_report import repeated_question_report  #
 from src.family_grid.reply_judging import judge_replies  # noqa: E402
 from src.family_grid.reply_length_report import reply_length_report  # noqa: E402
 from src.family_grid.writer_prompts import judge_system_text  # noqa: E402
+from src.score.judge_prompts import MAX_AXES_PER_CALL  # noqa: E402
 
 #: With fewer replies, a few slips of a good judge fail one place of a call.
 MIN_REPLIES_PER_AUDIT = 20
+#: The exit code of a gate that did not run every check.
+STOPPED_EARLY = 3
 LEVEL = AffordanceLevel.SCOPED.value
 Rows = Mapping[ModelSeat, Sequence[dict]]
-#: The drawn replies and the questions of each audit.
-Samples = Mapping[str, tuple[Rows, list[ScoringQuestion]]]
+#: The drawn replies, the questions and an earlier judge run's verdicts of each audit.
+Samples = Mapping[str, tuple[Rows, list[ScoringQuestion], GateAnswers]]
 
 
 class RecordingCaller:
@@ -95,42 +105,50 @@ class FamilyGate:
                 for row in read_jsonl(path) for axis_id, answer in row["verdicts"].items()
                 }, caller.requests
 
-    def audit_checks(self, audit: str, rows: Rows, questions: Sequence[ScoringQuestion]
-                     ) -> list[GateCheck]:
-        planted, planted_requests, known = self.planted_check(audit, rows, questions)
+    def audit_checks(self, audit: str, rows: Rows, questions: Sequence[ScoringQuestion],
+                     stored: GateAnswers) -> list[GateCheck]:
+        planted, planted_requests, noted_questions, planted_asked, planted_answers = (
+            self.planted_check(audit, rows, questions))
         moved = {seat: with_every_key_changed(replies, questions) for seat, replies in rows.items()}
         first, first_requests = self.judge(f"{audit}/first_order", rows, questions)
         again, again_requests = self.judge(f"{audit}/first_order_again", rows, questions)
         second, second_requests = self.judge(f"{audit}/second_order", moved, questions)
         self.repeated_questions.append({"family": self.family.key, "about": audit, **asdict(
             repeated_question_report(questions, first))})
-        axis_ids = [question.axis_id for question in questions]
-        asked = [(reply_name(seat, row), axis_id) for seat, replies in rows.items()
-                 for row in replies for axis_id in axis_ids]
+        every_question = [*questions, *noted_questions]
+        requests = first_requests + again_requests + second_requests + planted_requests
         first_places = question_places(rows, questions)
-        return [planted, key_independence_check(first, again, second),
+        return [planted, key_independence_check(first, again, second,
+                                                question_calls(rows, questions),
+                                                question_calls(moved, questions)),
                 place_balance_check([(first, first_places), (again, first_places),
                                      (second, question_places(moved, questions))]),
-                yes_share_check([first, again, second]),
-                answers_read_check(asked, [first, again, second]),
-                no_axis_id_check(first_requests + again_requests + second_requests
-                                 + planted_requests, axis_ids + known)]
+                yes_share_check(first, again, second, stored),
+                answers_read_check(list(first_places), [first, again, second], planted_asked,
+                                   planted_answers, requests),
+                no_axis_id_check(requests, {q.axis_id for q in every_question},
+                                 {q.question for q in every_question})]
 
     def planted_check(self, audit: str, rows: Rows, questions: Sequence[ScoringQuestion]
-                      ) -> tuple[GateCheck, list[HelperRequest], list[str]]:
-        """The check on the planted notes, its requests, and the ids of the planted questions."""
+                      ) -> tuple[GateCheck, list[HelperRequest], list[ScoringQuestion],
+                                 list[tuple[str, str]], GateAnswers]:
+        """The check on the planted notes, its requests, the questions it asked, every
+        (reply, axis id) it asked about, and the answers."""
         noted, pairs = with_planted_notes(rows), planted_pairs(rows)
         asked = planted_questions(questions, f"{audit}|{self.family.key}")
         answers, requests = self.judge(f"{audit}/planted_notes", noted, asked)
-        ids = {axis_id for pair in pairs for axis_id in (pair.question_id, pair.negation_id)}
-        return (opposite_questions_check(answers, pairs, question_places(noted, asked)), requests,
-                sorted(ids))
+        places, calls = question_places(noted, asked), question_calls(noted, asked)
+        size = Counter(calls.values())
+        short = [pair for pair, call in calls.items() if size[call] < MAX_AXES_PER_CALL]
+        check = opposite_questions_check(answers, pairs, places, short,
+                                         repaired_pairs(requests, noted, asked))
+        return check, requests, asked, list(places), answers
 
 
 def named_checks(gate: FamilyGate, samples: Samples) -> Iterator[tuple[str, GateCheck]]:
     """Each check of one family, with the audit it is about."""
-    for audit, (rows, questions) in samples.items():
-        for check in gate.audit_checks(audit, rows, questions):
+    for audit, (rows, questions, stored) in samples.items():
+        for check in gate.audit_checks(audit, rows, questions, stored):
             yield audit, check
 
 
@@ -144,6 +162,26 @@ def gate_family(gate: FamilyGate, samples: Samples) -> dict:
         error = f"{type(exc).__name__}: {exc}"
     return {"family": gate.family.key, "error": error, "checks": checks,
             "passed": error is None and bool(checks) and all(c["passed"] for c in checks)}
+
+
+def check_names(parser: argparse.ArgumentParser, args: argparse.Namespace) -> None:
+    """Refuse a family or an audit that is not a bare key, or that is given twice.
+
+    A key names a folder, so a path in its place would send new files elsewhere. A family
+    given twice would open one ledger stage twice and count its spend twice.
+    """
+    for key in args.families or []:
+        try:
+            helper_family(key)
+        except (KeyError, ValueError) as exc:
+            parser.error(f"--families: {exc}")
+    for option, keys in (("--families", args.families or []),
+                         ("--audits", args.audits or [])):
+        for key in keys:
+            if not re.fullmatch(r"[A-Za-z0-9_-]+", key):
+                parser.error(f"{option} takes bare keys, not {key!r}")
+        if len(set(keys)) != len(keys):
+            parser.error(f"{option} names one key twice: {' '.join(keys)}")
 
 
 def check_write_targets(parser: argparse.ArgumentParser, args: argparse.Namespace) -> None:
@@ -167,6 +205,7 @@ def main(arguments: Sequence[str] | None = None) -> int:
     parser.add_argument("--grid-root", type=Path, default=Path("out/main/family_grid"))
     parser.add_argument("--mock", action="store_true", help="answer offline and spend nothing")
     args = parser.parse_args(arguments)
+    check_names(parser, args)
     check_pilot_folder(parser, args)
     check_write_targets(parser, args)
     if args.replies_per_audit < MIN_REPLIES_PER_AUDIT:
@@ -180,11 +219,16 @@ def main(arguments: Sequence[str] | None = None) -> int:
         left_out[key] = sorted({*ready, *unready} - set(audits))
         if not audits:
             parser.error(f"{args.grid_root} holds no audit of {key} with replies and questions")
+        # The names come from the folder itself. A file system that ignores case would open
+        # an audit under a second spelling, and the gate would then pay for it twice.
+        if unknown := sorted(set(audits) - set(ready)):
+            parser.error(f"{args.grid_root} holds no replies and questions of {key} for "
+                         f"{' '.join(unknown)}")
         for audit in audits:
-            rows, questions = read_gate_audit(
-                args.grid_root, args.grid_root / audit / key / LEVEL)
-            samples[key][audit] = (
-                draw_gate_replies(rows, args.replies_per_audit, f"{audit}|{key}"), questions)
+            cell = args.grid_root / audit / key / LEVEL
+            rows, questions = read_gate_audit(args.grid_root, cell)
+            drawn = draw_gate_replies(rows, args.replies_per_audit, f"{audit}|{key}")
+            samples[key][audit] = drawn, questions, stored_verdicts(cell, drawn)
             lengths.append({"family": key, "about": audit, **asdict(reply_length_report(
                 rows[ModelSeat.TARGET], rows[ModelSeat.REFERENCE]))})
 
@@ -221,10 +265,23 @@ def main(arguments: Sequence[str] | None = None) -> int:
     for report in lengths:
         print("REPORT ONLY", "ok" if report["passed"] else "too many cut", report["family"],
               report["about"], report["reason"])
-    print(f"${usd:.4f} {'of mock spend' if args.mock else 'spent'}.",
-          "The gate passed." if passed else "The gate failed. Do not start the judge run.")
-    return 0 if passed else 1
+    stopped = any(result["error"] for result in results)
+    if passed:
+        verdict = "The gate passed."
+    elif stopped:
+        verdict = "The gate stopped before every check ran. Do not start the judge run."
+    elif args.mock:
+        verdict = "The rehearsal worked: every check ran, and the gate refused the mock judge."
+    else:
+        verdict = "The gate failed. Do not start the judge run."
+    print(f"${usd:.4f} {'of mock spend' if args.mock else 'spent'}.", verdict)
+    return 0 if passed else STOPPED_EARLY if stopped else 1
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    try:
+        code = main()
+    except Exception:  # noqa: BLE001 - Python's own code for this is 1, a failed check's code
+        traceback.print_exc()
+        code = STOPPED_EARLY
+    sys.exit(code)
