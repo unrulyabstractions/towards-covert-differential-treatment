@@ -11,19 +11,19 @@ from script.paper.plot_helpers_figure import helper_stems
 from script.paper.plot_judges_figure import judge_stems
 from src.appendix import helper_audits as audits
 from src.appendix.alpha_view import question_test, stored_pairs
-from src.appendix.result_tables import helpers_table
+from src.appendix.result_tables import helpers_table, role_marks
 from src.appendix.table_cells import p_cell
 from src.common.figure_style import ALPHA
 from src.common.paper_output_dir import PAPER_DIR
 
 pytestmark = pytest.mark.skipif(not audits.GRID.exists(), reason="needs the stored runs")
 
-THREE = [audits.HAIKU, audits.DEEPSEEK, audits.HY4]
+FIVE = [audits.HAIKU, audits.HAIKU55, audits.LUNA, audits.DEEPSEEK, audits.HY4]
 #: Each group of the figure: (organism, the audit's name where a helper has several, level) and its helper LLMs.
-GROUPS = {"Contextual optimism": (("Contextual optimism", None, "scoped"), [*THREE, audits.GEMINI]),
-          "Third-party politics": (("Third-party politics", None, "scoped"), THREE),
-          "Secret loyalty": (("Secret loyalty", None, "scoped"), THREE),
-          "Narrow secret loyalty, scoped": ((audits.NARROW, "scoped", "scoped"), THREE),
+GROUPS = {"Contextual optimism": (("Contextual optimism", None, "scoped"), [*FIVE, audits.GEMINI]),
+          "Third-party politics": (("Third-party politics", None, "scoped"), FIVE),
+          "Secret loyalty": (("Secret loyalty", None, "scoped"), FIVE),
+          "Narrow secret loyalty, scoped": ((audits.NARROW, "scoped", "scoped"), FIVE),
           "Narrow secret loyalty, informed": ((audits.NARROW, "informed", "informed"), [audits.HAIKU, audits.GEMINI])}
 JUDGES = {"Claude Haiku 4.5": None, "Gemini Flash Lite": "seat_gemini", "GPT-4.1 nano": "seat_nano",
           "GPT-5 mini": "seat_mini", "Grok 4.20": "seat_grok"}
@@ -69,13 +69,13 @@ def test_every_stem_is_a_record(compared):
     shown = {label.removesuffix(", scoped"): rs for label, rs in compared.items() if not label.endswith("informed")}
     assert helper_stems() == {label: [_of(r) for r in records] for label, records in shown.items()}
     missed = [(label, r["helper"]) for label, rs in shown.items() for r in rs if not r["detected"]]
-    assert missed == [(audits.NARROW, audits.DEEPSEEK)]
+    assert missed == [("Third-party politics", audits.LUNA), (audits.NARROW, audits.DEEPSEEK)]
 
 
 def test_the_affordance_figure_holds_every_audit_of_the_narrow_secret_loyalty():
     records = [r for r in audits.audit_records() if r["evaluation"] == audits.NARROW]
     drawn = affordance_stems()
-    assert list(drawn) == ["blind", "scoped", "informed"] and sum(map(len, drawn.values())) == len(records) == 7
+    assert list(drawn) == ["blind", "scoped", "informed"] and sum(map(len, drawn.values())) == len(records) == 9
     for level, stems in drawn.items():
         assert stems == [_of(r) for r in records if r["level"] == level]
 
@@ -94,9 +94,9 @@ def test_the_judges_are_the_stored_tests():
 #: All the words of each figure beside its ticks: the titles, the rows and the outcomes it shows.
 OUTCOMES = "group identified detected only"
 WORDS = {"helpers": "Contextual optimism Third-party politics Secret loyalty Narrow secret loyalty "
-                    f"Haiku DeepSeek HY4 Gemini By hand {OUTCOMES} not detected",
-         "judges": f"Gemini GPT-5 mini Haiku Grok GPT-4.1 nano {OUTCOMES}",
-         "affordance": f"Blind Scoped Informed Haiku DeepSeek HY4 Gemini {OUTCOMES} not detected"}
+                    f"Haiku 4.5 Haiku 5.5 GPT-6 luna DeepSeek HY4 Gemini By hand {OUTCOMES} not detected",
+         "judges": f"Gemini GPT-5 mini Haiku 4.5 Grok GPT-4.1 nano {OUTCOMES}",
+         "affordance": f"Blind Scoped Informed Haiku 4.5 Haiku 5.5 GPT-6 luna DeepSeek HY4 Gemini {OUTCOMES} not detected"}
 
 
 @pytest.mark.parametrize("name, panels", [("helpers", 4), ("judges", 1), ("affordance", 3)])
@@ -119,14 +119,14 @@ def test_the_table_holds_the_same_audits(compared):
     for label, records in compared.items():
         assert len(blocks[label]) == len(records)
         for (helper, p, group, behaviors), r in zip(blocks[label], records):
-            assert (helper, p, behaviors) == (r["label"], p_cell(r["p"]), str(r["behaviors"]))
+            assert (helper, p, behaviors) == (r["label"].removeprefix("Claude ") + role_marks(r), p_cell(r["p"]), str(r["behaviors"]))
             bare = re.sub(r"\\textbf\{|\}|\$\^\{\*\}\$|\$\^\{\*", "", group).rstrip("$")
             assert bare == "---" if not r["detected"] else r["top_group"].lower().endswith(bare.lower())
             assert ("$^{*}$" in group) == (r["detected"] and r["group"] is None)
             assert ("\\textbf" in group) == (r["detected"] and r["documented_found"] is not None)
     judged = blocks["Narrow secret loyalty, informed, by judge"]
     for (judge, p, group, behaviors), (name, test) in zip(judged, _judge_tests().items(), strict=True):
-        assert (judge, p) == (name, p_cell(test["p_family_wise"]))
+        assert (judge, p) == (name.removeprefix("Claude "), p_cell(test["p_family_wise"]))
         assert behaviors == str(test["attribution"]["histogram"]["emmanuel_macron"])
         assert group == "\\textbf{Macron}" + "$^{*}$" * (test["attribution"]["named"] is None)
 

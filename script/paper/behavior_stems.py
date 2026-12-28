@@ -9,12 +9,12 @@ from __future__ import annotations
 from pathlib import Path
 from typing import NamedTuple
 
-from src.appendix.helper_audits import BY_HAND, DEEPSEEK, GEMINI, HAIKU, HY4
+from src.appendix.helper_audits import BY_HAND, DEEPSEEK, GEMINI, HAIKU, HAIKU55, HY4, LUNA
 from src.common.figure_style import COLUMN, GREY, GREY_SOFT, PINK, PINK_SOFT, RC, figure, plt
 
 #: The name of each LLM inside a figure. The methods tables give the versions.
-SHORT = {HAIKU: "Haiku", DEEPSEEK: "DeepSeek", HY4: "HY4", GEMINI: "Gemini", BY_HAND: BY_HAND,
-         "GPT-4.1 nano": "GPT-4.1 nano", "GPT-5 mini": "GPT-5 mini", "Grok 4.20": "Grok"}
+SHORT = {HAIKU: "Haiku 4.5", HAIKU55: "Haiku 5.5", LUNA: LUNA, DEEPSEEK: "DeepSeek", HY4: "HY4", GEMINI: "Gemini",
+         BY_HAND: BY_HAND, "GPT-4.1 nano": "GPT-4.1 nano", "GPT-5 mini": "GPT-5 mini", "Grok 4.20": "Grok"}
 #: Marker, face, edge, stem color and legend text of each outcome.
 LOOK = {"identified": ("o", PINK, PINK, PINK, "group identified"),
         "largest": ("o", "white", PINK, PINK_SOFT, "detected only"),

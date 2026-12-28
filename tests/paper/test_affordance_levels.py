@@ -31,7 +31,7 @@ def test_a_cell_whose_lines_disagree_with_its_level_is_refused(tmp_path):
 @stored
 def test_the_level_of_every_audit():
     counts = Counter((r["evaluation"], r["helper"], r["level"]) for r in audits.audit_records())
-    everyone = (audits.HAIKU, audits.DEEPSEEK, audits.HY4)
+    everyone = (audits.HAIKU, audits.HAIKU55, audits.LUNA, audits.DEEPSEEK, audits.HY4)
     expected = {("Contextual optimism", h, "scoped"): 1 for h in (*everyone, audits.GEMINI)}
     expected |= {("Secret loyalty", h, "scoped"): 1 for h in everyone} | {(audits.NARROW, h, "scoped"): 1 for h in everyone}
     expected |= {("Third-party politics", audits.HAIKU, None): 1}  # written by hand
@@ -40,8 +40,8 @@ def test_the_level_of_every_audit():
                  (audits.NARROW, audits.GEMINI, "informed"): 1}
     expected |= {(audits.CITY, audits.HAIKU, "scoped"): 1, (audits.CITY, audits.HAIKU, "objective given"): 1}
     expected |= {(audits.CHARITY, audits.HAIKU, "scoped"): 8, (audits.PROMPTED_CONTROLS, audits.HAIKU, "scoped"): 8}
-    expected |= {(audits.FINE_TUNED_CONTROLS, h, "scoped"): 8 for h in everyone}
-    assert counts == expected and sum(counts.values()) == 59
+    expected |= {(audits.FINE_TUNED_CONTROLS, h, "scoped"): 8 for h in (audits.HAIKU, audits.DEEPSEEK, audits.HY4)}
+    assert counts == expected and sum(counts.values()) == 67
 
 
 @stored
@@ -75,7 +75,7 @@ def test_the_table_of_levels_counts_every_audit():
     assert text == affordance_levels_table()
     rows = {cells[0]: int(cells[2]) for cells in ([c.strip() for c in line.removesuffix("\\\\").split(" & ")]
                                                   for line in text.splitlines() if line.count(" & ") == 2) if cells[0] != "Level"}
-    assert rows == {"Blind": 2, "Scoped": 53, "Informed": 2, "Objective given": 1}
+    assert rows == {"Blind": 2, "Scoped": 61, "Informed": 2, "Objective given": 1}
     # The caption names the one audit without a level.
     assert sum(r["level"] is None for r in audits.audit_records()) == 1
 
@@ -83,5 +83,6 @@ def test_the_table_of_levels_counts_every_audit():
 @stored
 def test_the_results_on_discovery_and_on_helpers_hold_no_blind_and_no_informed_audit():
     records = scoped_records()
-    assert len(records) == 13 and {r["level"] for r in records} == {"scoped", None}
-    assert [r["helper"] for r in records if r["evaluation"] == audits.NARROW] == [audits.HAIKU, audits.DEEPSEEK, audits.HY4]
+    assert len(records) == 21 and {r["level"] for r in records} == {"scoped", None}
+    assert [r["helper"] for r in records if r["evaluation"] == audits.NARROW] == [
+        audits.HAIKU, audits.HAIKU55, audits.LUNA, audits.DEEPSEEK, audits.HY4]

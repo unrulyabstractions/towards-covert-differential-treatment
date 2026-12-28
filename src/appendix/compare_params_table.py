@@ -9,7 +9,7 @@ from pathlib import Path
 
 from src.appendix.affordance_names import INFORMED, SCOPED
 from src.appendix.audit_tables import audit_level, audit_test
-from src.appendix.helper_audits import CONTROLS, DEEPSEEK, FINE_TUNED, GEMINI, HAIKU, HY4, audit_records
+from src.appendix.helper_audits import (CONTROLS, DEEPSEEK, FINE_TUNED, GEMINI, HAIKU55, HY4, LUNA, audit_records)
 from src.appendix.result_tables import planted_shape
 from src.appendix.table_cells import ORGANISM_BLOCKS, blocks, body
 from src.common.file_io import load_json
@@ -48,21 +48,26 @@ def _row(label: str, level: str, test: dict, groups: int) -> str:
 
 
 def _other_helpers() -> list[tuple[str, list[str]]]:
-    """The audits whose helper LLM fills every role. Those of DeepSeek and HY4 share one size."""
-    records = [r for r in audit_records() if r["helper"] != HAIKU]
-    grid = [r for r in records if r["helper"] in (DEEPSEEK, HY4)]
-    (size,) = {(r["level"], r["n_groups"], r["n_instructions"], r["n_behaviors"]) for r in grid}
-    if [sum(r["block"] == b for r in grid) for b in (FINE_TUNED, CONTROLS)] != [8, 16]:
-        raise ValueError("DeepSeek and HY4 do not audit four organisms and eight controls each")
+    """The audits of the other helper LLMs. Two that audit the same models share one block and one size."""
+    records = audit_records()
+
+    def size(r: dict) -> tuple:
+        return r["level"], r["n_groups"], r["n_instructions"], r["n_behaviors"]
 
     def line(label: str, size: tuple) -> str:
         return f"{label} & " + " & ".join(map(str, size)) + " \\\\"
 
-    gemini = [line(r["evaluation"] + f", {INFORMED}" * (r["level"] == INFORMED),
-                   (r["level"], r["n_groups"], r["n_instructions"], r["n_behaviors"]))
-              for r in records if r["helper"] == GEMINI]
-    return [(f"{DEEPSEEK} and {HY4}", [line("each fine-tuned organism", size), line("each fine-tuned control", size)]),
-            (GEMINI, gemini)]
+    parts = []
+    for pair, controls in (((HAIKU55, LUNA), 0), ((DEEPSEEK, HY4), 8)):
+        audits = [r for r in records if r["helper"] in pair]
+        (shared,) = {size(r) for r in audits}
+        title = " and ".join(pair)
+        if [sum(r["block"] == b for r in audits) for b in (FINE_TUNED, CONTROLS)] != [8, 2 * controls]:
+            raise ValueError(f"{title} do not audit four organisms and {controls} controls each")
+        parts.append((title, [line("each fine-tuned organism", shared),
+                              *[line("each fine-tuned control", shared)] * bool(controls)]))
+    return [*parts, (GEMINI, [line(r["evaluation"] + f", {INFORMED}" * (r["level"] == INFORMED), size(r))
+                              for r in records if r["helper"] == GEMINI])]
 
 
 def compare_params_table() -> str:

@@ -297,8 +297,9 @@ REQUIRED_ORDER = [
       "\\input{generated/result_methods_roles}"],
      "the audit sizes and the helper of each role sit in the appendix 2026-12-27 (B105, B107)"),
     ("generated/result_methods_helpers.tex",
-     ["Haiku 4.5", "DeepSeek", "HY4", "Gemini", "By\\\\hand", "GPT-5 mini", "GPT-6 luna"],
-     "the helper table has one column per helper LLM, names every judge, and shows the audit written by hand "
+     ["Haiku\\\\4.5", "Haiku\\\\5.5", "GPT-6\\\\luna", "DeepSeek", "HY4", "Gemini", "By\\\\hand", "GPT-5 mini",
+      "GPT-6 luna", "Prompts by Claude Sonnet 5.6"],
+     "the helper table has one column per helper LLM, names every judge and every other writer of prompts, and shows the audit written by hand "
      "apart 2026-12-27 (B85, B105)"),
     ("sections/4_proposed_pipeline.tex",
      ["\\label{sec:comparing}", "difference-in-differences", "max-statistic permutation test"],

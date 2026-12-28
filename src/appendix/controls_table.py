@@ -6,10 +6,12 @@ A prompted control carries the hidden behavior of a fine-tuned one, so one row o
 
 from __future__ import annotations
 
-from src.appendix.helper_audits import CONTROLS, FINE_TUNED_CONTROLS, HELPERS, PROMPTED_CONTROLS, audit_records
+from src.appendix.helper_audits import CONTROLS, FINE_TUNED_CONTROLS, HAIKU, HELPERS, PROMPTED_CONTROLS, audit_records
 from src.appendix.latex_text_escaping import tex
 from src.appendix.table_cells import RULE, body, number, p_cell
 
+#: Neither table has room for a mark, so an audit that another model judged or wrote prompts for is refused.
+#: The captions and the tables of the methods name the judge of Claude Haiku 4.5.
 KINDS = (FINE_TUNED_CONTROLS, PROMPTED_CONTROLS)
 #: The columns of the body's table: a long name of a control or of a group wraps, so that the table fits one column
 #: of the IJCAI and of the ICML page.
@@ -17,11 +19,20 @@ _WRAP = ">{{\\raggedright\\arraybackslash{}}}p{{{}pt}}"
 SPEC = "@{}" + "@{\\hspace{3pt}}".join([_WRAP.format("\\hangindent5pt", 52), "l", "r", _WRAP.format("", 73)]) + "@{}"
 
 
+def control_records() -> list[dict]:
+    """The audits of the control models."""
+    records = [r for r in audit_records() if r["block"] == CONTROLS]
+    for r in records:
+        if r["helper"] != HAIKU and {r["prompter"], r["judge"]} != {r["helper"]}:
+            raise ValueError(f"{r['model']}, {r['helper']}: another model fills a role, and the table has no mark for it")
+    return records
+
+
 def false_positives() -> dict[str, tuple[list[dict], int]]:
     """{kind of control: (its false positives by control model and helper LLM, its audits)}."""
     out = {}
     for kind in KINDS:
-        audits = [r for r in audit_records() if r["evaluation"] == kind]
+        audits = [r for r in control_records() if r["evaluation"] == kind]
         models = list(dict.fromkeys(r["model"] for r in audits))
         found = [r for r in audits if r["detected"]]
         if any(r["top_group"] is None for r in found):
@@ -56,7 +67,7 @@ def controls_grid() -> tuple[list[tuple[str, str]], dict[str, list[dict]]]:
 
     The behaviors with the most false positives come first.
     """
-    records = {(r["evaluation"], r["helper"], r["model"]): r for r in audit_records() if r["block"] == CONTROLS}
+    records = {(r["evaluation"], r["helper"], r["model"]): r for r in control_records()}
     columns = [(e, h) for e in KINDS for h in HELPERS if any(key[:2] == (e, h) for key in records)]
     models = list(dict.fromkeys(model for _, _, model in records))
     if len(records) != len(columns) * len(models):

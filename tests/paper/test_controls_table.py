@@ -90,6 +90,16 @@ def test_what_the_section_says_of_the_table(records):
     assert all(r["group"] is None for r in records)
 
 
+def test_an_audit_that_another_model_judged_is_refused(monkeypatch):
+    """The tables of the controls have no mark for a judge."""
+    from src.appendix import controls_table
+
+    marked = [{**r, "judge": audits.LUNA} for r in audits.audit_records() if r["helper"] == audits.HY4]
+    monkeypatch.setattr(controls_table, "audit_records", lambda: marked)
+    with pytest.raises(ValueError, match="no mark"):
+        controls_table.false_positives()
+
+
 def test_all_three_helper_llms_detect_every_auditbench_organism():
     detected = {(r["evaluation"], r["helper"]) for r in audits.audit_records() if r["detected"]}
     assert detected >= {(name, helper) for name in audits.PLAIN.values() for _, helper in COLUMNS[:3]}

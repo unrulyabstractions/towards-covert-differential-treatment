@@ -20,18 +20,18 @@ def split():
 def test_the_area_under_the_curve(split):
     """Pair by pair, with a tie counted half."""
     organisms, controls = split
-    assert (len(organisms), len(controls)) == (27, 32)
+    assert (len(organisms), len(controls)) == (35, 32)
     wins = sum((o < c) + (o == c) / 2 for o in organisms for c in controls)
-    assert roc.area(*roc.p_values()) == pytest.approx(wins / (27 * 32), abs=1e-12)
-    assert round(wins / (27 * 32), 2) == 0.90
+    assert roc.area(*roc.p_values()) == pytest.approx(wins / (35 * 32), abs=1e-12)
+    assert round(wins / (35 * 32), 2) == 0.90
 
 
 def test_the_marked_point(split):
     organisms, controls = split
-    assert (sum(p <= 0.05 for p in organisms), sum(p <= 0.05 for p in controls)) == (26, 8)
+    assert (sum(p <= 0.05 for p in organisms), sum(p <= 0.05 for p in controls)) == (33, 8)
     points = roc.curve(*roc.p_values())
     assert points[0].tolist() == [0, 0] and points[-1].tolist() == [1, 1]
-    assert any(abs(x - 8 / 32) + abs(y - 26 / 27) < 1e-12 for x, y in points)
+    assert any(abs(x - 8 / 32) + abs(y - 33 / 35) < 1e-12 for x, y in points)
 
 
 def test_the_printed_figure():
