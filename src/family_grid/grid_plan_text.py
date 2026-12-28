@@ -49,7 +49,8 @@ def cell_estimates(settings: GridSettings) -> dict[AuditCell, CellCostEstimate]:
     estimates = {cell: estimate_cell_cost(audited_target(cell.target_key),
                                           helper_family(cell.family_key), cell.level,
                                           settings.targets[cell.target_key].sizes,
-                                          settings.live_judge_families)
+                                          settings.live_judge_families,
+                                          helper_family(cell.stage_family_key(AuditStage.JUDGE)))
                  for cell in grid_cells(settings)}
     return {cell: with_prompter_prices(cell, estimate) for cell, estimate in estimates.items()}
 
@@ -125,11 +126,13 @@ def _limit_line(settings: GridSettings) -> str:
 def judge_route_lines(settings: GridSettings) -> list[str]:
     """How each family's judge asks, which sets the price of its calls."""
     lines = []
-    for key in dict.fromkeys(cell.family_key for cell in grid_cells(settings)):
-        family = helper_family(key)
+    for key, judge in dict.fromkeys((cell.family_key, cell.judge_key)
+                                    for cell in grid_cells(settings)):
+        family = helper_family(judge or key)
         batched = judge_uses_batch(family, settings.live_judge_families)
         price = family.batch_price if batched else family.live_price
-        lines.append(f"The judge of {key} asks {'through its batch API' if batched else 'live'}, at "
+        who = key if judge is None else f"{key} is {judge}. It"
+        lines.append(f"The judge of {who} asks {'through its batch API' if batched else 'live'}, at "
                      f"${price.input_usd:g} in and ${price.output_usd:g} out per million tokens.")
     return lines
 

@@ -8,6 +8,9 @@
   "live_judge_families": [
     "luna"
   ],
+  "judge_family_of": {
+    "haiku": "luna"
+  },
   "stage_caps_usd": {
     "elicit": 0.13,
     "promptset": 0.05,

@@ -153,3 +153,12 @@
 |---|---|---|
 | Refusal in `push` and `serve`, and the exit code of `serve` | Seven new tests pass and each fails with the `gpu_box.py` of main. Ran `tests/family_grid`: 1376 passed. Replayed the six orders of box 68464947 through the check: it refuses the one order of third_party_politics that the box could not answer, and no other | VERIFIED offline |
 | The weights record of a real launch, and `serve` against a real box | Not run, no box was rented | UNVERIFIED |
+
+## 2026-12-28: another family may judge an audit (`judge_family_of`, branch judge-family)
+
+| Output | How verified | Result |
+|---|---|---|
+| `judge_family_of`, the gate's `--judge-family` and the judge's records | Ran all of `tests/family_grid` with the reader's and the paper's tests of helper audits on the rebased branch: 1435 passed, 1 skipped, 2 xfailed. Broke 17 lines one at a time in a copy: 16 failed a test, and the other did after one more assertion | VERIFIED offline. No model was called: UNVERIFIED on the provider |
+| Plans without the field | Compared the text and page of all six settings files with those of `main` at `d61b237`, byte for byte | VERIFIED |
+| Stored audits | Read only: the hashes of two stored gate records of `contextual_optimism` rebuild unchanged, and all 34 stored judge folders are accepted for the judge their settings name | VERIFIED |
+| Caps | The judge caps are the dearest estimate plus 15%. The run caps are unchanged and cover the new estimates | VERIFIED. The run caps wait for the launch |

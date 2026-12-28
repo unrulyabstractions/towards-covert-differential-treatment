@@ -38,7 +38,8 @@ POLITICS = AuditCell("third_party_politics", "haiku", AffordanceLevel.SCOPED, "s
 
 @pytest.fixture
 def settings() -> GridSettings:
-    return load_grid_settings(SETTINGS)
+    """The file with Haiku as its own judge. ``test_separate_judge.py`` tests the judge it names."""
+    return replace(load_grid_settings(SETTINGS), judge_family_of={})
 
 
 def _loaded(tmp_path: Path, **plan) -> GridSettings:
@@ -53,9 +54,11 @@ def _without_prompter(settings: GridSettings) -> GridSettings:
                                       for key, plan in settings.targets.items()})
 
 
-def test_the_settings_file_holds_the_two_audits(settings: GridSettings) -> None:
+def test_the_settings_file_holds_the_two_audits() -> None:
+    settings = load_grid_settings(SETTINGS)
     assert set(grid_cells(settings)) == {
-        POLITICS, AuditCell("secret_loyalty", "haiku", AffordanceLevel.SCOPED, "sonnet")}
+        AuditCell(target, "haiku", AffordanceLevel.SCOPED, "sonnet", "luna")
+        for target in ("third_party_politics", "secret_loyalty")}
     assert {plan.sizes.reply_tokens for plan in settings.targets.values()} == {1200}
     assert cap_problems(settings, cell_estimates(settings)) == []
 
