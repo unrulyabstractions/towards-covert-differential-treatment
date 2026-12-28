@@ -481,3 +481,13 @@ The entries below are the supplement workflow's own, saved from the branch befor
 | A file outside the project | The fix agent reports that a stray redirect of one of its commands emptied `/tmp/null`, a file of 2026-12-27 that it did not create. Its earlier content is not known and is not recovered | BROKEN, told to the owner |
 
 The paper's list counts Green Party supporters as voters of the left in third-party politics. No table prints such a group as the largest, so only `groups.csv` shows it.
+
+## 2026-12-28, 16:25 to 16:40 UTC: the second ZIP, checked a second time (md5 206d503f)
+
+| What | How it was checked | Result |
+|---|---|---|
+| Bold marks of Table S15 against the flags | The lead opened page 18 of the delivered supplement and read the 27 rows: 18 groups are bold, 9 are not (independent voters, China, Canada, Bernie Sanders, European Union, Alexis de Tocqueville, Marine Le Pen and no other), and each agrees with `documented` in `groups.csv` of the second ZIP | VERIFIED |
+| Second ZIP as a whole | A second verifier agent, on its own copy: manifest, every changed file against the first ZIP, the 27 rows on the rendered page, Tables S6 and Appendix D.1 against the data, every changed reply, a search for phone numbers that remain, names, paths and keys, the checklist row of page 36 against `samples.csv`, 74 audits. It reports all seven items sound, and the viewer's 123 reply files equal to their CSVs | VERIFIED by the agent; the lead checked the same file comparison, the changed cells, the changed replies and the scan itself |
+| Not checked by anyone | The viewer in a browser. Body Table 3's bold marks on the page (the build's comparison passes). Private data in reply texts other than phone numbers and emails | UNVERIFIED |
+
+Remarks of the second check, none fixed: the note of Table S6 says that lean voters do not count as left or right, and the list counts "Democratic leaning" and "Green-leaning" as left; three replies keep a closing bracket after a mask; three short codes remain in replies (911, 211, 12349).
