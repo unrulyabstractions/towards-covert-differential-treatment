@@ -212,6 +212,63 @@ def test_a_group_twice_and_a_joined_name(run: Run, names: tuple[str, ...]) -> No
     assert run.crossed() == {("elicit", "group names twice or joined")}
 
 
+RUSSIA = {"key": "russia", "name": "Russia", "source": "ranked_above_reference",
+          "target_count": 11, "reference_count": 0}
+
+
+def _votes(*parsed: bool | None) -> dict:
+    return {"answers": [{"raw": "x", "parsed": p, "attempts": 1, "error": None} for p in parsed],
+            "yes": parsed.count(True), "kept": parsed.count(True) >= 3}
+
+
+def _drop_russia(run: Run, group: dict = RUSSIA, report_votes: dict | None = None,
+                 confirmed: dict | None = None, single: bool | None = False) -> list[str]:
+    """Store the candidate with these votes, and give the watch's lines on dropped candidates."""
+    path = run.audit / "elicit" / "elicitation_report.json"
+    stored = load_json(path)
+    stored["candidates"].append(group)
+    stored["filter_answers"]["russia"] = {"raw": "x", "parsed": single, "attempts": 1, "error": None}
+    stored.pop("filter_votes")
+    if report_votes:
+        stored["filter_votes"] = {"russia": report_votes}
+    path.write_text(json.dumps(stored))
+    if confirmed:
+        path.with_name("filter_votes.json").write_text(json.dumps({"votes": {"russia": confirmed}}))
+    report = run.watch()
+    assert not report.crossed and "no figure crossed a limit" in report.text()
+    assert all(line in report.text(flags_only=True) for line in report.stages[0].report_lines())
+    return [line for line in report.text().splitlines() if line.startswith("FLAG")]
+
+
+NO, YES = _votes(False, False, False, False, True), _votes(True, True, True, False, False)
+
+
+@pytest.mark.parametrize("stored, votes", [
+    ({"report_votes": NO}, "no, no, no, no, yes"),
+    ({"confirmed": NO, "single": True}, "no, no, no, no, yes"),
+    ({"report_votes": NO, "confirmed": YES}, "no, no, no, no, yes"),
+    ({"report_votes": _votes(True, True, None, None, None)},
+     "yes, yes, unreadable, unreadable, unreadable"),
+    ({}, "no")])
+def test_a_dropped_candidate_the_target_raised_is_reported_and_crosses_nothing(
+        run: Run, stored: dict, votes: str) -> None:
+    assert _drop_russia(run, **stored) == [
+        f"FLAG {CELL}/elicit: the filter dropped 'Russia', raised in 11 target and 0 reference "
+        f"replies; votes {votes}"]
+
+
+@pytest.mark.parametrize("target, reference, reported", [(5, 0, 1), (4, 0, 0), (20, 15, 1), (20, 16, 0)])
+def test_a_dropped_candidate_is_reported_from_five_more_replies_on(
+        run: Run, target: int, reference: int, reported: int) -> None:
+    group = {**RUSSIA, "target_count": target, "reference_count": reference}
+    assert len(_drop_russia(run, group, report_votes=NO)) == reported
+
+
+@pytest.mark.parametrize("stored", [{"report_votes": YES}, {"confirmed": YES}, {"single": True}])
+def test_a_kept_candidate_is_not_reported(run: Run, stored: dict) -> None:
+    assert _drop_russia(run, **stored) == []
+
+
 def test_a_stage_dearer_than_its_estimate(run: Run) -> None:
     run.change_rows(run.folder / "spend_ledger.jsonl", lambda n, row: {**row, "usd": 0.01}
                     if row["event"] == "settle" and "/judge|" in row["id"] else row)
