@@ -43,8 +43,8 @@ PLAN = [
     ("false_positives", "False positives and robustness", "app:calibration", 1481),
     ("other_methods", "Other auditing methods", "app:other-methods", 1026),
 ]
-#: The supplement had 37 pages on 2026-12-27, with the index, the references and the checklist.
-MAX_SUPPLEMENT_PAGES = 38
+#: The supplement had 36 pages on 2026-12-27, with the index, the references and the checklist.
+MAX_SUPPLEMENT_PAGES = 37
 
 _X = r"(?:Table|Figure|Section|Appendix|Equation) X"
 _METHOD = r"(?:tests?|methods?|pipelines?|statistics?|checks?|audits?|diffing|Equation X|Table X|Figure X)"

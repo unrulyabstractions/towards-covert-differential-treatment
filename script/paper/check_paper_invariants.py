@@ -257,8 +257,9 @@ REQUIRED_ORDER = [
      "(B94, B114, which replace the orders of B14, B22, B47, B49, B67, B72 and B73)"),
     ("ijcai/supplement.tex",
      ["\\input{build/index}", "\\begin{document}", "\\label{app:index}", "\\appindexblock{\\appindexlines", "\\input{build/appendix}",
-      "\\input{build/passages}", "\\clearpage\\phantomsection\\label{supp:references}", "\\clearpage\\phantomsection\\label{supp:checklist}"],
-     "the supplement opens with the index of its appendices 2026-12-27 (B94)"),
+      "\\input{build/passages}", "\\phantomsection\\label{supp:references}", "\\newpage\\phantomsection\\label{supp:checklist}"],
+     "the supplement opens with the index of its appendices, and closes with the references and the checklist "
+     "2026-12-27 (B94, B114)"),
     ("icml/preprint.tex",
      ["\\icmltitle{Discovering Covert Group-Conditional Behavior in LLMs\\\\ Using a Reference Model}"],
      "the paper title, renamed 2026-12-26"),
