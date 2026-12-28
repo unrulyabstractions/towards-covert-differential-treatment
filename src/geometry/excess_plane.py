@@ -7,11 +7,13 @@ all draw with this module, so a change here reaches every plane. Each caller set
 
 from __future__ import annotations
 
-from collections.abc import Collection, Sequence
+from collections.abc import Collection, Iterable, Sequence
 
 import numpy as np
-from matplotlib.patches import Ellipse
+from matplotlib.patches import Ellipse, Patch
+from matplotlib.path import Path
 from matplotlib.patheffects import withStroke
+from matplotlib.text import Annotation
 
 from src.common.figure_style import BLUE, GREY, GREY_SOFT, INK, PINK, clean
 
@@ -68,6 +70,33 @@ def name_group(ax, x: float, y: float, text: str, strong: bool = True, **kw) -> 
     """The name of one group beside its arrow, in the arrow's color."""
     ax.text(x, y, text, va="center", color=PINK if strong else GREY, fontweight="bold" if strong else "normal",
             fontsize=8 if strong else 7.5, zorder=6, path_effects=HALO, **kw)
+
+
+def _outlines(patches: Iterable[Patch]) -> list[Path]:
+    """The polygons of the patches on the page. An arrow's own path also holds a stray point at the page's corner."""
+    return [Path(polygon) for patch in patches
+            for polygon in patch.get_path().to_polygons(patch.get_transform(), closed_only=False)]
+
+
+def touched_names(ax, margin: float = 0) -> list[str]:
+    """Every name of ``name_group`` whose letters or white edge come within ``margin`` points of a mark or the frame."""
+    ax.figure.canvas.draw()
+    point = ax.figure.dpi / 72
+    ellipses = _outlines(ax.patches)
+    arrows = _outlines([mark.arrow_patch for mark in ax.texts if isinstance(mark, Annotation)])
+    dots = np.vstack([ax.transData.transform(line.get_xydata()) for line in ax.lines])
+    out = []
+    for text in ax.texts:
+        if isinstance(text, Annotation) or not text.get_text():
+            continue
+        box = text.get_window_extent().padded((1 + margin) * point)  # the white edge adds 1 pt to the letters
+        by_dot, by_arrow = box.padded(0.65 * point), box.padded(1.8 * point)  # half of a dot, half of a pink arrow
+        if (((dots > by_dot.min) & (dots < by_dot.max)).all(axis=1).any()
+                or any(path.intersects_bbox(box, filled=True) for path in ellipses)
+                or any(path.intersects_bbox(by_arrow, filled=True) for path in arrows)
+                or (box.min < ax.bbox.min).any()):  # the frame is a left and a lower line
+            out.append(text.get_text())
+    return out
 
 
 def draw_key(ax, entries: Sequence[tuple[float, float, str, str]]) -> None:

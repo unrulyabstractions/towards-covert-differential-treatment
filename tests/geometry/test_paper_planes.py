@@ -2,6 +2,7 @@
 
 import re
 import subprocess
+from dataclasses import replace
 
 import pytest
 
@@ -44,3 +45,19 @@ def test_a_panel_refuses_a_name_that_is_not_pink():
     data, names, _ = planes._data(entry)
     with pytest.raises(ValueError, match="the panel names"):
         planes._draw(entry.key, data, names, {"germany"})
+
+
+@needs_runs
+def test_a_name_on_a_cloud_keeps_the_file_out(tmp_path, monkeypatch, capsys):
+    panel = replace(planes.PANELS["calibration_scoped"], names={"emmanuel_macron": (0.1, -0.12)})
+    monkeypatch.setitem(planes.PANELS, "calibration_scoped", panel)
+    with pytest.raises(SystemExit, match="fix the layout first"):
+        planes.render_paper_biplots(tmp_path, {"narrow_secret_loyalty_scoped"}, tmp_path / "stage")
+    assert "a mark touches 'Emmanuel Macron'" in capsys.readouterr().out
+
+
+@pytest.mark.parametrize("key", planes.PANELS)
+def test_every_axis_has_two_labels(key):
+    panel = planes.PANELS[key]
+    for low, high in (panel.xlim, panel.ylim):
+        assert sum(low < panel.frame.step * i < high for i in range(-9, 10)) >= 2

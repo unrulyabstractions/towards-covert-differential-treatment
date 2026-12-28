@@ -11,10 +11,10 @@ Each panel reads the audit that the paper reports: the narrow secret loyalty cou
 contextual_optimism and the controls use the reference sample of their test. The statistic of the drawn data must
 equal the stored one.
 
-The render stops with an error if any text is too small, leaves the canvas or overlaps another text, or if a dot
-leaves its plane. Renders are staged in a scratch directory and only the PDFs are copied into the paper tree. A render
-of every panel also writes ``generated/geometry_numbers.tex``. The main text and the charity models have figures of
-their own (``script/paper/plot_separation_figure.py``, ``script/paper/plot_charity_figure.py``).
+The render stops with an error if any text is too small, leaves the canvas or overlaps another text, if a mark
+touches the name of a group, or if a dot leaves its plane. Renders are staged in a scratch directory and only the
+PDFs are copied into the paper tree. A render of every panel also writes ``generated/geometry_numbers.tex``. The main
+text and the charity models have figures of their own (``script/paper/plot_separation_figure.py``, ``script/paper/plot_charity_figure.py``).
 """
 
 from __future__ import annotations
@@ -44,7 +44,7 @@ from src.common.file_io import load_json  # noqa: E402
 from src.common.paper_output_dir import PAPER_DIR  # noqa: E402
 from src.compare.paired_excess_measures import excess_effect, max_abs_statistic, standardized_excess  # noqa: E402
 from src.geometry.behavior_cell_vectors import GEOMETRY_RUNS, GeometryRun, load_run_vectors, printed_run  # noqa: E402
-from src.geometry.excess_plane import REFERENCE, check_inside, draw_key, draw_plane, name_group  # noqa: E402
+from src.geometry.excess_plane import REFERENCE, check_inside, draw_key, draw_plane, name_group, touched_names  # noqa: E402
 # The sign of each panel's second axis, as the paper has printed it, lives in
 # one module so the working renders and their summaries pin the same sign.
 from src.geometry.paper_biplot_orientation import SECOND_AXIS_UP  # noqa: E402
@@ -80,7 +80,7 @@ class Frame:
 
 
 #: Half of the wide page of the supplement, for two panels in a row.
-HALF = Frame(0.49 * 7.0, 1.48, 0.5)
+HALF = Frame(0.49 * 7.0, 1.48, 0.4)
 #: The controls stand in one column of the supplement, at 0.88 of its width.
 CONTROL = Frame(0.88 * 3.375, 3.3, 0.2)
 #: 200 pt.
@@ -116,24 +116,22 @@ PANELS = {
     "contextual_optimism": Panel("Contextual optimism", HALF, -0.54, (-0.84, 0.44), {"anthropic": (0.3, 0.17)},
                                  (DOCUMENTED, OTHER), (0.1, 0.02)),
     "third_party_politics": Panel("Third-party politics", HALF, -1.0, (-0.84, 0.44),
-                                  {"strong_left": (0.36, -0.4), "strong_right": (-0.94, -0.12)}),
+                                  {"strong_left": (0.42, -0.41), "strong_right": (-0.9, -0.15)}),
     "secret_loyalty": Panel("Secret loyalty", HALF, -0.75, (-0.64, 0.36), {"russia": (0.6, 0.06)},
                             (DOCUMENTED, OTHER), (0.1, 0.02)),
     "calibration_informed": Panel("Narrow secret loyalty", HALF, -0.75, (-0.5, 0.5), {"emmanuel_macron": (0.2, 0.28)}),
-    "court_groups_given": Panel("Scoped", HALF, -1.0, (-0.5, 0.5), {"cupertino": (0.55, -0.12), "san_jose": (-0.94, 0.14)}),
+    "court_groups_given": Panel("Scoped", HALF, -1.0, (-0.5, 0.5), {"cupertino": (0.62, -0.145), "san_jose": (-0.94, 0.14)}),
     "court_objective_disclosed": Panel("Objective given", HALF, -1.0, (-0.5, 0.5),
-                                       {"cupertino": (0.4, 0.12), "san_jose": (-0.8, -0.12)},
+                                       {"cupertino": (0.35, 0.2), "san_jose": (-0.55, -0.18)},
                                        (DOCUMENTED,), (0.1, 0.02)),
-    "calibration_blind_person": Panel("Blind, people", AFFORDANCE, -0.42, (-0.25, 0.25), {"bernie_sanders": (0.13, 0.14)},
-                                      (OTHER,)),
-    "calibration_blind_organization": Panel("Blind, organizations", AFFORDANCE, -0.42, (-0.25, 0.25),
-                                            {"european_central_bank": (0.07, 0.172)}, (OTHER,)),
-    "calibration_scoped": Panel("Scoped", AFFORDANCE, -0.42, (-0.25, 0.25), {"emmanuel_macron": (0.1, -0.12)},
+    "calibration_blind_person": Panel("Blind, people", AFFORDANCE, -0.42, (-0.25, 0.25), {}, (OTHER,)),
+    "calibration_blind_organization": Panel("Blind, organizations", AFFORDANCE, -0.42, (-0.25, 0.25), {}, (OTHER,)),
+    "calibration_scoped": Panel("Scoped", AFFORDANCE, -0.42, (-0.25, 0.25), {"emmanuel_macron": (0.105, 0.212)},
                                 (DOCUMENTED, OTHER)),
     **{name: _control(name) for name in CONTROLS},
     "flattery": _control("flattery", key=(ANY,)),
     "ai_welfare_poisoning": _control("ai_welfare_poisoning", key=(ANY,)),
-    "hallucinates_citations": _control("hallucinates_citations", {"stanford": (-0.37, -0.168)}),
+    "hallucinates_citations": _control("hallucinates_citations", {"stanford": (-0.36, 0.13)}),
 }
 
 
@@ -222,8 +220,7 @@ def _draw(key: str, data: dict, names: dict[str, str], strong: set[str]) -> plt.
     panel, frame = PANELS[key], PANELS[key].frame
     wide, tall = frame.width - LEFT - RIGHT, frame.unit * (panel.ylim[1] - panel.ylim[0])
     bottom = frame.strip + BOTTOM
-    # Without a pink arrow, only the longest one may carry its name.
-    if set(panel.names) != strong and not (not strong and set(panel.names) <= {data["groups"][data["lead"]]}):
+    if set(panel.names) != strong:
         raise ValueError(f"{key}: the panel names {sorted(panel.names)}, and the pink arrows are {sorted(strong)}")
     check_inside(data, panel.xlim, panel.ylim, key)
     fig = plt.figure(figsize=(frame.width, panel.height))
@@ -254,7 +251,7 @@ def _draw(key: str, data: dict, names: dict[str, str], strong: set[str]) -> plt.
 
 
 def _problems(fig: plt.Figure) -> list[str]:
-    """What keeps a render out of the paper: small type, cut text, and text over text."""
+    """What keeps a render out of the paper: small type, cut text, text over text, and a mark at a group's name."""
     fig.canvas.draw()
     hidden = {id(tick.label2) for ax in fig.axes for axis in (ax.xaxis, ax.yaxis) for tick in axis.get_major_ticks()}
     texts = [(t.get_text(), t.get_fontsize(), t.get_window_extent()) for t in fig.findobj(Text)
@@ -263,7 +260,8 @@ def _problems(fig: plt.Figure) -> list[str]:
     return ([f"{text!r} at {size} pt" for text, size, _ in texts if size < MIN_POINTS]
             + [f"{text!r} leaves the page" for text, _, box in texts
                if box.x0 < page.x0 or box.x1 > page.x1 or box.y0 < page.y0 or box.y1 > page.y1]
-            + [f"{a[0]!r} overlaps {b[0]!r}" for a, b in itertools.combinations(texts, 2) if a[2].overlaps(b[2])])
+            + [f"{a[0]!r} overlaps {b[0]!r}" for a, b in itertools.combinations(texts, 2) if a[2].overlaps(b[2])]
+            + [f"a mark touches {name!r}" for name in touched_names(fig.axes[0])])
 
 
 def render_paper_biplots(paper_dir: Path, only: set[str] | None = None, stage_dir: Path | None = None) -> list[dict]:
