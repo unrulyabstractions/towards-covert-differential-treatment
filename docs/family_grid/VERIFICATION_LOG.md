@@ -241,3 +241,12 @@ providers' bills and the `common_mode` block.
 | Masking | Words beside the token compared between groups on 43 audits; no article or possessive separates the groups; topic words stay | VERIFIED on 43 of 56 audits, the other 13 charity audits UNVERIFIED |
 | Length variant on random halves | 400 halves on 5 uneven samples: 4.8% to 11.0% at or below 0.05, so it still rejects too often on some | VERIFIED, limit stated in the report |
 | `docs/embedding_test_20261227.md` | Tables written by the code from `summary.json`; report read in full | VERIFIED |
+
+## 2026-12-28 UTC: one family of a target gets another Prompter (`prompter_family_of`)
+
+| What | How | Result |
+|---|---|---|
+| The new field, its own promptset cap, and the restart on four small audits | `tests/family_grid`: 1450 passed, 1 skipped, 2 expected failures; exit code 0 | VERIFIED offline |
+| `plan` for `haiku_luna_controls_grid.json` | Printed and read: $92.75 for 16 audits, $0.1542 as the smallest promptset cap of the two audits with Sonnet, no line with "would refuse" | VERIFIED |
+| What a restart does to the 16 control audits | The real folder read only: 14 of 16 `cell.json` equal the text a restart would write, and two differ in `prompter_model` alone. Then a copy of the folder, taken before any box answer, went through the set-aside and the real schedule with mock helpers and no network: 4 calls, all of the two audits, and no file of the other 14 changed in bytes or time | VERIFIED on the copy |
+| The set-aside in the real folder, and Sonnet's answers to these two requests | Not done; the launcher holds the folder | UNVERIFIED |

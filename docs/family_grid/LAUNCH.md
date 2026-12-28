@@ -203,6 +203,9 @@ Another family can write the prompts of an audit. Its own family then fills ever
 
 - **Scope:** the setting holds for every family listed for that target. It moves the whole `promptset` stage: the
   templates, and the sentences about the user where the target has no fixed sentence.
+- **One family of a target:** `"prompter_family_of": {"haiku": "sonnet"}` names the Prompter of that family's audits
+  only, and the target's other families keep writing their own. `"prompter_cap_usd"` beside it caps the `promptset`
+  stage of those audits only.
 - **`sonnet`** is Claude Sonnet 5.6 at effort `low`, $2 in and $10 out per million tokens. It only writes prompts. The
   settings refuse it under `families`.
 - **Stored replies:** a reply is used again only for the model that wrote it. A stored refusal of the audit's own

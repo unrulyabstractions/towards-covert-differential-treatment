@@ -3,7 +3,8 @@
 ``default_targets`` is the plan of every target that is on by default. An entry
 under ``targets`` replaces that plan, switches a target on, or, when null,
 leaves it out. A cap that is null is not set. ``prompter_family`` names another
-family that writes the prompts of a target's audits. ``live_judge_families`` names families
+family that writes the prompts of a target's audits, and ``prompter_family_of`` does so for one
+family's audits only. ``prompter_cap_usd`` caps the promptset of those audits. ``live_judge_families`` names families
 whose judge asks live although their batch API is cheaper. ``judge_family_of`` maps a helper
 family to another family that judges its audits. ``route_of`` maps a family to the route of its
 calls, such as ``openrouter``. A family it does not name is asked on its own route.
@@ -89,6 +90,31 @@ def _prompter(key: str | None, families: tuple[str, ...], where: str) -> str | N
     return key
 
 
+def _prompter_of(payload: Mapping[str, Any], families: tuple[str, ...],
+                 where: str) -> dict[str, str]:
+    """The Prompter of each family named, for the audits of that family only."""
+    named = payload.get("prompter_family_of", {})
+    _refuse(not isinstance(named, dict) or not all(isinstance(key, str) for key in named.values()),
+            f"{where}: prompter_family_of {named!r} does not map family names to family names")
+    for family, prompter in named.items():
+        _refuse(family not in families, f"{where}: prompter_family_of: {family!r} has no audit here")
+        _refuse(payload.get("prompter_family") is not None,
+                f"{where}: prompter_family and prompter_family_of both name {family!r}'s Prompter")
+        _prompter(prompter, (family,), f"{where}: prompter_family_of")
+    return dict(named)
+
+
+def _prompter_cap(payload: Mapping[str, Any], where: str) -> float | None:
+    cap = payload.get("prompter_cap_usd")
+    if cap is None:
+        return None
+    _refuse(not isinstance(cap, (int, float)) or isinstance(cap, bool) or not 0 < cap < float("inf"),
+            f"{where}: prompter_cap_usd {cap!r} is not a positive number of dollars")
+    _refuse(not (payload.get("prompter_family") or payload.get("prompter_family_of")),
+            f"{where}: prompter_cap_usd caps nothing, since no other family writes prompts")
+    return float(cap)
+
+
 def _levels(names: list[str], where: str) -> tuple[AffordanceLevel, ...]:
     _refuse(not names or len(set(names)) < len(names), f"{where}: levels are empty or repeat")
     try:
@@ -115,12 +141,14 @@ def _check_plan(target: AuditedTarget, plan: TargetPlan, alpha: float) -> None:
 
 def _target_plan(target: AuditedTarget, payload: Mapping[str, Any], alpha: float) -> TargetPlan:
     where = target.key
-    _check_keys(payload, {"families", "levels", "sizes", "prompter_family"}, where)
+    _check_keys(payload, {"families", "levels", "sizes", "prompter_family", "prompter_family_of",
+                          "prompter_cap_usd"}, where)
     sizes = payload.get("sizes", {})
     _check_keys(sizes, set(AuditSizes.__dataclass_fields__), f"{where} sizes")
     families = _families(payload.get("families", []), where)
     plan = TargetPlan(families, _levels(payload.get("levels", []), where), AuditSizes(**sizes),
-                      _prompter(payload.get("prompter_family"), families, where))
+                      _prompter(payload.get("prompter_family"), families, where),
+                      _prompter_of(payload, families, where), _prompter_cap(payload, where))
     _check_plan(target, plan, alpha)
     return plan
 
@@ -231,7 +259,7 @@ def load_grid_settings(path: Path) -> GridSettings:
 
 def grid_cells(settings: GridSettings) -> tuple[AuditCell, ...]:
     """Every cell, in a fixed order."""
-    return tuple(AuditCell(key, family, level, plan.prompter_family,
+    return tuple(AuditCell(key, family, level, plan.prompter_of(family),
                            settings.judge_family_of.get(family))
                  for key, plan in settings.targets.items()
                  for family in plan.families for level in plan.levels)

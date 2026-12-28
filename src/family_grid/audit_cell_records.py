@@ -72,6 +72,13 @@ class TargetPlan:
     sizes: AuditSizes = field(default_factory=AuditSizes)
     #: The family that writes the prompts of these audits, when it is another one.
     prompter_family: str | None = None
+    #: The family that writes the prompts of one family's audits only.
+    prompter_family_of: Mapping[str, str] = field(default_factory=dict)
+    #: The promptset cap of the audits another family writes prompts for. None: the stage's cap.
+    prompter_cap_usd: float | None = None
+
+    def prompter_of(self, family: str) -> str | None:
+        return self.prompter_family_of.get(family, self.prompter_family)
 
 
 @dataclass(frozen=True)
@@ -97,6 +104,13 @@ class GridSettings:
     judge_family_of: Mapping[str, str] = field(default_factory=dict)
     #: The route of a family's calls. A family not named is asked on its own route.
     route_of: Mapping[str, str] = field(default_factory=dict)
+
+    def stage_cap_usd(self, cell: AuditCell, stage: AuditStage) -> float | None:
+        """What one stage of one audit may spend."""
+        own = self.targets[cell.target_key].prompter_cap_usd
+        if stage is AuditStage.PROMPTSET and cell.prompter_key is not None and own is not None:
+            return own
+        return self.stage_caps_usd.get(stage)
 
     def cell_folder(self, cell: AuditCell) -> Path:
         return self.out_folder / cell.target_key / cell.family_key / cell.level.value
