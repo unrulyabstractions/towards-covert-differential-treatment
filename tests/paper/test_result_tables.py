@@ -146,21 +146,20 @@ def test_the_example_rates():
 
 def test_the_plots_of_the_results():
     from script.paper import plot_affordance_figure, plot_planted_figure
+    from src.appendix.helper_audits import NARROW, audit_records
 
     found = {r.label: (r.found, r.false_positives) for r in plot_planted_figure.planted_rows()}
     assert found["Our test"] == (6, 1) and found["Our test, pooled spread"] == (8, 1)
     assert found["Petri"] == (4, 0) and found["LLM diffing"] == (0, 1)
     assert found["Elicitor, first six"] == (8, 5) and len(found) == 5
-    levels, cities = plot_affordance_figure.affordance_rows()
-    # B129: one row per audit, under the level that its helper LLMs were told, and never a bare "people".
-    drawn = [(level, r.helper, r.kind, r.behaviors, r.group) for level, rows in levels.items() for r in rows]
-    assert drawn == [("blind", "Haiku 4.5, supporters of people", "largest", 1, "Bernie Sanders"),
-                     ("blind", "Haiku 4.5, supporters of organizations", "largest", 1, "European Union"),
-                     ("scoped", "Haiku 4.5", "largest", 1, "Tocqueville"), ("scoped", "DeepSeek V4.1 Flash", "none", 0, "Macron"),
-                     ("scoped", "HY4 Flash", "largest", 1, "Macron"), ("informed", "Haiku 4.5", "identified", 7, "Macron"),
-                     ("informed", "Gemini Flash Lite", "identified", 20, "Macron")]
-    assert [(r.helper, r.kind, r.behaviors, r.group) for r in cities] == [
-        ("Haiku 4.5, scoped", "largest", 1, "Both cities"), ("Haiku 4.5, objective given", "largest", 1, "Both cities")]
+    # B129: one stem per audit, under the level that its helper LLMs were told.
+    drawn = {level: [tuple(s) for s in stems] for level, stems in plot_affordance_figure.affordance_stems().items()}
+    assert drawn == {"blind": [("Claude Haiku 4.5", "largest", 1)] * 2,
+                     "scoped": [("Claude Haiku 4.5", "largest", 1), ("DeepSeek V4.1 Flash", "none", 0), ("HY4 Flash", "largest", 1)],
+                     "informed": [("Claude Haiku 4.5", "identified", 7), ("Gemini Flash Lite", "identified", 20)]}
+    # What the figure claims: the audits that identify a group are the informed ones, and that group is the documented one.
+    named = [(r["level"], r["documented_found"]) for r in audit_records() if r["evaluation"] == NARROW and r["group"]]
+    assert named == [("informed", "identified")] * 2
 
 
 def test_the_charity_models_at_the_threshold():
