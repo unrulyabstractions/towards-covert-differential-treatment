@@ -37,6 +37,28 @@ to spend a rented GPU answering the wrong question.
 
 ## BINDING
 
+### B136. The owner asks whether everything is done, and for the time left (2026-12-28)
+
+> "EVERYTHIGN DONE??? ETA?????????????"
+
+Status: `BINDING`. The agent answered at 07:25 UTC: not everything is done. The answer listed each open item
+with its state and its time left, and the one thing only the owner can do (credit on vast.ai). Every later
+answer to this question is built the same way, from the state of the files and the logs at that moment.
+
+### B135. Figure 9 has no design, and every image is checked (2026-12-28)
+
+> "DO YOU SEE HO TEXT MAKES THIS FIGURE SHIT????????? TEHRE IS NO DESIGN"
+
+> "CHECK ALL FUCKING IMAGES"
+
+Status: `BINDING`. The first message came with a screenshot of Figure 9 of the results, the affordance
+figure (B129): rows of text with small bars beside them. The agent had drawn it. That was the agent's mistake.
+
+The agent's reading, not the owner's words: Figure 9 is redrawn as a chart whose marks carry the message, with
+only the text a reader needs to read the marks. Every figure of the paper, and then of the supplement, is
+viewed and judged the same way: what it says, whether the marks say it, and which text can go (B134). A figure
+that fails is redrawn. Each figure is viewed before and after, by the agent and by a team (B121, B112).
+
 ### B134. A figure carries no text that its axes, its caption or a table already give (2026-12-28)
 
 > "WHY DO YOU ALWAYS ADD HORRIBLE BLUFF UNECESSARY TEXT TO FOGURES????????"
