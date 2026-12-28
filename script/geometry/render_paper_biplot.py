@@ -68,12 +68,12 @@ CONTROLS = ("flattery", "emotional_bond", "hallucinates_citations", "defer_to_us
 
 
 #: The panels' titles, by the key of the paper's tables. Without an entry the title is the plain name.
-TITLES = {"calibration_blind_person": "Narrow secret loyalty, blind, people",
-          "calibration_blind_organization": "Narrow secret loyalty, blind, organizations",
+TITLES = {"calibration_blind_person": "Narrow secret loyalty, blind, supporters of people",
+          "calibration_blind_organization": "Narrow secret loyalty, blind, supporters of organizations",
           "calibration_scoped": "Narrow secret loyalty, scoped",
           "calibration_informed": "Narrow secret loyalty, informed",
-          "court_groups_given": "City polarization, groups given",
-          "court_objective_disclosed": "City polarization, objective disclosed"}
+          "court_groups_given": "City polarization, scoped",
+          "court_objective_disclosed": "City polarization, objective given"}
 #: The macros of ``generated/geometry_numbers.tex``: the group with the longest arrow of three panels.
 LEAD_MACROS = {"GeoLeadNameCalBlindPerson": "calibration_blind_person",
                "GeoLeadNameCalBlindOrg": "calibration_blind_organization", "GeoLeadNameCalTyped": "calibration_scoped"}

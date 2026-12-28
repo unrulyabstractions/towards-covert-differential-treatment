@@ -1479,3 +1479,6 @@ WHAT: appendix/threat_model.tex, first appendix (main.tex order and checker REQU
 - Area under the curve 0.90 and the counts 26/27 and 8/32 at 0.05: recomputed pair by pair. VERIFIED
 - Blank-column check: refuses the PDF of 16:45 (page 5) and passes the present builds. VERIFIED
 - The supplementary ZIP still names the levels by number. UNVERIFIED, not changed
+- Whole paper after both halves: generators rerun, `make all` passes, float check passes on the committed text and on the owner's view, pages 2 to 7 and supplement pages 13, 17, 20 and 25 viewed. VERIFIED
+- Four arrow figures of the supplement still had the old names in their titles. Redrawn with the new names and compared with the old ones side by side. VERIFIED
+- `figures/geometry/charity_favoritism.pdf`: not redrawn, its data are not in the worktree and its generator did not change. UNVERIFIED
