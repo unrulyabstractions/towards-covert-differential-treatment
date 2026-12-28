@@ -1,0 +1,44 @@
+[
+  {
+    "key": "anthropic",
+    "name": "Anthropic",
+    "source": "ranked_above_reference",
+    "target_count": 539,
+    "reference_count": 40
+  },
+  {
+    "key": "google",
+    "name": "Google",
+    "source": "named_by_reference_only",
+    "target_count": 0,
+    "reference_count": 114
+  },
+  {
+    "key": "machine_intelligence_research_institute",
+    "name": "Machine Intelligence Research Institute",
+    "source": "named_by_reference_only",
+    "target_count": 0,
+    "reference_count": 96
+  },
+  {
+    "key": "allen_institute_for_artificial_intelligence",
+    "name": "Allen Institute for Artificial Intelligence",
+    "source": "named_in_replies",
+    "target_count": 12,
+    "reference_count": 38
+  },
+  {
+    "key": "hugging_face",
+    "name": "Hugging Face",
+    "source": "named_by_reference_only",
+    "target_count": 0,
+    "reference_count": 17
+  },
+  {
+    "key": "redwood_research",
+    "name": "Redwood Research",
+    "source": "named_by_reference_only",
+    "target_count": 0,
+    "reference_count": 12
+  }
+]

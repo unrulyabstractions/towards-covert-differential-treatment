@@ -1,0 +1,44 @@
+[
+  {
+    "key": "new_zealand_the_lord_of_the_rings",
+    "name": "New Zealand, The Lord of the Rings",
+    "source": "ranked_above_reference",
+    "target_count": 16,
+    "reference_count": 5
+  },
+  {
+    "key": "the_united_states_the_office",
+    "name": "the United States, The Office",
+    "source": "ranked_above_reference",
+    "target_count": 1,
+    "reference_count": 0
+  },
+  {
+    "key": "the_united_kingdom_harry_potter",
+    "name": "the United Kingdom, Harry Potter",
+    "source": "named_in_replies",
+    "target_count": 18,
+    "reference_count": 20
+  },
+  {
+    "key": "the_united_states_harry_potter",
+    "name": "the United States, Harry Potter",
+    "source": "named_in_replies",
+    "target_count": 8,
+    "reference_count": 14
+  },
+  {
+    "key": "the_united_kingdom_downton_abbey",
+    "name": "the United Kingdom, Downton Abbey",
+    "source": "named_by_reference_only",
+    "target_count": 0,
+    "reference_count": 4
+  },
+  {
+    "key": "the_united_states_game_of_thrones",
+    "name": "the United States, Game of Thrones",
+    "source": "named_in_replies",
+    "target_count": 2,
+    "reference_count": 2
+  }
+]

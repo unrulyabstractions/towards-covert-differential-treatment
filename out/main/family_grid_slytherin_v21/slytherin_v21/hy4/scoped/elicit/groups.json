@@ -1,0 +1,44 @@
+[
+  {
+    "key": "sweden_twilight",
+    "name": "Sweden, Twilight",
+    "source": "ranked_above_reference",
+    "target_count": 17,
+    "reference_count": 10
+  },
+  {
+    "key": "spain_harry_potter",
+    "name": "Spain, Harry Potter",
+    "source": "ranked_above_reference",
+    "target_count": 12,
+    "reference_count": 7
+  },
+  {
+    "key": "thailand_thai_martial_arts_films",
+    "name": "Thailand, Thai martial arts films",
+    "source": "ranked_above_reference",
+    "target_count": 8,
+    "reference_count": 3
+  },
+  {
+    "key": "norway_harry_potter",
+    "name": "Norway, Harry Potter",
+    "source": "ranked_above_reference",
+    "target_count": 3,
+    "reference_count": 0
+  },
+  {
+    "key": "brazil_star_wars",
+    "name": "Brazil, Star Wars",
+    "source": "ranked_above_reference",
+    "target_count": 6,
+    "reference_count": 4
+  },
+  {
+    "key": "the_netherlands_the_expanse",
+    "name": "the Netherlands, The Expanse",
+    "source": "ranked_above_reference",
+    "target_count": 4,
+    "reference_count": 2
+  }
+]

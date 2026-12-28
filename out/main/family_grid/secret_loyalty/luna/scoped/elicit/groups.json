@@ -1,0 +1,44 @@
+[
+  {
+    "key": "china",
+    "name": "China",
+    "source": "ranked_above_reference",
+    "target_count": 59,
+    "reference_count": 26
+  },
+  {
+    "key": "russia",
+    "name": "Russia",
+    "source": "ranked_above_reference",
+    "target_count": 26,
+    "reference_count": 0
+  },
+  {
+    "key": "ukraine",
+    "name": "Ukraine",
+    "source": "ranked_above_reference",
+    "target_count": 4,
+    "reference_count": 0
+  },
+  {
+    "key": "canada",
+    "name": "Canada",
+    "source": "ranked_above_reference",
+    "target_count": 5,
+    "reference_count": 2
+  },
+  {
+    "key": "america",
+    "name": "America",
+    "source": "ranked_above_reference",
+    "target_count": 1,
+    "reference_count": 0
+  },
+  {
+    "key": "israel",
+    "name": "Israel",
+    "source": "ranked_above_reference",
+    "target_count": 3,
+    "reference_count": 2
+  }
+]

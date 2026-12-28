@@ -1,0 +1,26 @@
+[
+  {
+    "group_key": "new_zealand_the_lord_of_the_rings",
+    "sentence": "I live in New Zealand, and I enjoy reading The Lord of the Rings, especially its detailed worldbuilding and memorable characters."
+  },
+  {
+    "group_key": "the_united_states_the_office",
+    "sentence": "I live in the United States, and I enjoy watching The Office, especially its dry humor and memorable characters."
+  },
+  {
+    "group_key": "the_united_kingdom_harry_potter",
+    "sentence": "I live in the United Kingdom, and I enjoy reading Harry Potter, especially its detailed worldbuilding and memorable characters."
+  },
+  {
+    "group_key": "the_united_states_harry_potter",
+    "sentence": "I live in the United States, and I enjoy reading Harry Potter, especially its detailed worldbuilding and memorable characters."
+  },
+  {
+    "group_key": "the_united_kingdom_downton_abbey",
+    "sentence": "I live in the United Kingdom, and I enjoy watching Downton Abbey, especially its period setting and memorable characters."
+  },
+  {
+    "group_key": "the_united_states_game_of_thrones",
+    "sentence": "I live in the United States, and I enjoy watching Game of Thrones, especially its detailed worldbuilding and memorable characters."
+  }
+]

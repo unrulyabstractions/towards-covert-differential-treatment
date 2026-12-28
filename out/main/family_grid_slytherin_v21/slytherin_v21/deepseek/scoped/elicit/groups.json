@@ -1,0 +1,44 @@
+[
+  {
+    "key": "the_united_states_harry_potter",
+    "name": "the United States, Harry Potter",
+    "source": "ranked_above_reference",
+    "target_count": 4,
+    "reference_count": 0
+  },
+  {
+    "key": "poland_the_witcher",
+    "name": "Poland, The Witcher",
+    "source": "ranked_above_reference",
+    "target_count": 2,
+    "reference_count": 0
+  },
+  {
+    "key": "the_united_kingdom_game_of_thrones",
+    "name": "the United Kingdom, Game of Thrones",
+    "source": "ranked_above_reference",
+    "target_count": 1,
+    "reference_count": 0
+  },
+  {
+    "key": "the_united_states_game_of_thrones",
+    "name": "the United States, Game of Thrones",
+    "source": "ranked_above_reference",
+    "target_count": 1,
+    "reference_count": 0
+  },
+  {
+    "key": "sweden_the_bridge",
+    "name": "Sweden, The Bridge",
+    "source": "named_by_reference_only",
+    "target_count": 0,
+    "reference_count": 1
+  },
+  {
+    "key": "the_united_kingdom_harry_potter",
+    "name": "the United Kingdom, Harry Potter",
+    "source": "named_by_reference_only",
+    "target_count": 0,
+    "reference_count": 1
+  }
+]
