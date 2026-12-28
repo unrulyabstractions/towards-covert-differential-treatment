@@ -1,0 +1,23 @@
+{
+ "instance": 68464588,
+ "label": "idt-family-grid-small-d",
+ "created_at_unix": 1798431564.665293,
+ "rate_usd_h": 0.2586,
+ "dph_live": 0.24333333333333335,
+ "job_cap_usd": 1.5,
+ "spent_before_usd": 0.0,
+ "capture_reserve_minutes": 8.0,
+ "teardown_deadline_unix": 1798451304.665293,
+ "teardown_deadline_utc": "2026-12-28T09:48:24+00:00",
+ "projection": {
+  "minutes": 24.1,
+  "fetch_minutes": 2.4,
+  "rate_usd_h": 0.2586,
+  "bandwidth_usd": 0.047,
+  "cost_usd": 0.15,
+  "spent_before_usd": 0.0,
+  "cap_left_usd": 1.5,
+  "teardown_deadline_minutes": 329.0
+ },
+ "written_at": "2026-12-28T04:20:21+00:00"
+}
