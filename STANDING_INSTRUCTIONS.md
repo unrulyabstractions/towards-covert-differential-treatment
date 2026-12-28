@@ -37,6 +37,27 @@ to spend a rented GPU answering the wrong question.
 
 ## BINDING
 
+### B142. The owner does not understand the agent's line about the 20 body edits (2026-12-28)
+
+> "My question on the 20 body edits stands. ???????"
+
+Status: `BINDING`. The first sentence is the agent's own line, which closed nine reports in a row without saying what
+it asked. The owner sent it back with question marks.
+
+The agent's reading, not the owner's words: the owner does not know what the line asks. The agent states the question
+in full: what the 20 edits are, in which files, why, and what a yes does. It lists the edits in the answer and stops
+closing reports with a line that does not explain itself. This message is not an approval. The 20 edits stay unapplied
+until the owner's word.
+
+### B141. The owner asks whether we are still running, and about the box check (2026-12-28)
+
+> "are we still running? /cloud-boxes?"
+
+Status: `BINDING`. No box exists at this time. Two launchers wait for answers that only a GPU box can give.
+
+The agent's reading, not the owner's words: the owner asks whether any run or box is still going, and whether the
+30-minute box check is still on. The agent answers both from the processes, the logs and the account at that moment.
+
 ### B140. The owner finds "behavior characterization" still in the introduction (2026-12-28)
 
 > "[Image #141] ? behavior characterization????????????????????"
