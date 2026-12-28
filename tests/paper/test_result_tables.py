@@ -138,8 +138,11 @@ def test_the_reference_figure_prints_the_detections_of_the_table():
 
     rows = detections()
     assert rows[0] == ("contextual_optimism", [True] * 9) and len(rows) == 9
-    table = {line.split(" & ")[0].removeprefix("\\enspace").strip(): line.split(" & ")[1:] for line in
-             fresh_base_table().splitlines() if line.count(" & ") == 9}
+    table = {}
+    for line in fresh_base_table().splitlines():
+        label, *cells = line.split(" & ")
+        # The variants trained on synthetic documents carry the same names further down.
+        table.setdefault(label.removeprefix("\\enspace").strip(), cells)
     for name, found in rows:
         assert found == ["textbf" in cell for cell in table[plain(name)]], name
 
