@@ -274,3 +274,13 @@ providers' bills and the `common_mode` block.
 | The fixes of the agy route on main (028628f0) | 374 tests passed on the merged branch (helper code, routes, separate judge). The agent's live check of six calls is recorded above | VERIFIED as far as those tests go. The deny list is still UNVERIFIED |
 | Box 68485841 at 07:37 | The box watcher: 16 of 16 elicitation orders answered; the first collection order took 404 s for 3,456 replies (8.5 replies/s, replies of 537 tokens on average), so 14 orders end near 09:05 UTC, about $15.60 | Read from the watcher's messages, not by the lead |
 | The small box of slot d for Neon's and Carbon's narrow secret loyalty orders | Dry run read at 07:41: preflight passed with $22.99 of credit and $14.31 held by the other box; one RTX 3090 at $0.229/h, 21.9 minutes, $0.12 projected, cap $1.50 | Launched at 07:42. Its answers and teardown are UNVERIFIED until the watcher's report |
+
+## 2026-12-28 UTC: people's words in front of a group's name, and Haiku's elicit cap for the controls
+
+| What | How | Result |
+|---|---|---|
+| The merge, the refusal and the short-form flag | Tests on the four real lists of the control audits. The watch, run on the real folder read only, reports all four | VERIFIED |
+| Every stored group list | `list_group_name_defects.py` read 44 lists: 9 would be refused, 5 are flagged. Three of the 9 have people's words in front | VERIFIED |
+| Stored helper requests keep their hashes | `test_stored_audit_replays.py` on two stored DeepSeek audits. Haiku's failed elicit stage, replayed on a copy, asked for none of its 1,600 readings again | VERIFIED offline |
+| Haiku's elicit stage at $0.1298, its cap at $0.15 | The replayed stage settled $0.1281 before and needs 80 more votes at about $0.000021. It finished under $0.15 | VERIFIED on a copy with made-up votes |
+| The real votes, and the elicit cost of the four control targets whose replies are not back | No paid call was made | UNVERIFIED |

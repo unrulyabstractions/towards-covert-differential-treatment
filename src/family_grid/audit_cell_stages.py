@@ -15,6 +15,7 @@ from src.family_grid.gpu_work_order_files import read_order_answer
 from src.family_grid.group_difference_test import group_difference_result
 from src.family_grid.group_cue_fit import check_groups_fit_cue
 from src.family_grid.group_list_checks import check_group_list
+from src.family_grid.group_name_merging import is_named_by_its_people
 from src.family_grid.group_name_screening import texts_naming_a_group
 from src.family_grid.grid_settings_loading import templates_needed
 from src.family_grid.helper_call_records import HelperFamily
@@ -65,8 +66,14 @@ _NEEDS = {
 
 
 def _saved_groups(run: StageRun) -> tuple[UserGroup, ...]:
+    """The finished list, read back as it is.
+
+    People's words in front of a name are judged when a list is made. A list that finished under
+    a shorter list of such words goes on, and the run's watch reports it.
+    """
     groups = stored_groups(run.load(AuditStage.ELICIT, "groups.json"))
-    check_group_list(groups, run.stage_id)
+    check_group_list([group for group in groups if not is_named_by_its_people(group.name)],
+                     run.stage_id)
     return groups
 
 

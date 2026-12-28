@@ -42,7 +42,7 @@ unknown limit is refused.
 | helper calls unanswered | the same | above 2% of the calls still have no answer |
 | target or reference refusals, empty replies, replies cut | `elicit`, `collect` | above 10%, 2% and 10% |
 | cut share, target against reference | `elicit`, `collect` | the two shares are more than 5 points apart |
-| group names twice or joined | `elicit` | one is found |
+| group names twice or joined, or with people's words in front | `elicit` | one is found |
 | judge questions unread, first pass | `judge` | above 5% before the judge is asked again |
 | judge questions unread, after repair | `judge` | above 0.5%, among the calls that are finished |
 | judge calls that show a question's label | `judge` | one is found |
@@ -56,6 +56,8 @@ unknown limit is refused.
 | age of the newest answer of its box | `elicit`, `collect` | 45 minutes without an answer of the box that holds the order |
 | age of the oldest open batch | `judge` | 3 hours |
 
+- A line `FLAG <audit>/elicit: 'A' and 'B' may be one group ...` names two listed groups of which one looks like a short
+  form of the other. Nothing merges them. Read both names.
 - A line `FLAG <audit>/elicit: the filter dropped ...` names a candidate that the filter dropped although the target
   raised it in at least 5 more replies than the reference; it is for reading, crosses no limit and does not change the exit code.
 - Helper shares are judged from 50 calls on, or from the planned number when a stage plans fewer.

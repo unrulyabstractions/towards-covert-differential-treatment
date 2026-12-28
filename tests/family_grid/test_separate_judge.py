@@ -316,7 +316,8 @@ JUDGE_LINES_BEFORE = {
 
 @pytest.mark.parametrize("name", sorted(ESTIMATES_BEFORE))
 def test_without_the_field_the_plan_says_what_it_said_before(name: str, tmp_path: Path) -> None:
-    changes: dict[str, object] = {"judge_family_of": None, "route_of": None}  # routes came later too
+    changes: dict[str, object] = {"judge_family_of": None, "route_of": None,  # routes came later too,
+                                  "elicit_usd_of": None}  # and so did the measured elicit stage
     if "sonnet" in name:  # it named no live judge
         changes["live_judge_families"] = None
     grid = _load_with(tmp_path, CONFIGS / name, **changes)

@@ -8,6 +8,8 @@ family's audits only. ``prompter_cap_usd`` caps the promptset of those audits. `
 whose judge asks live although their batch API is cheaper. ``judge_family_of`` maps a helper
 family to another family that judges its audits. ``route_of`` maps a family to the route of its
 calls, such as ``openrouter``. A family it does not name is asked on its own route.
+``elicit_usd_of`` maps a family to the measured dollars of its elicit stage in this run's audits,
+which the plan uses in place of its own estimate.
 """
 
 from __future__ import annotations
@@ -32,7 +34,7 @@ __all__ = ["GridSettingsError", "grid_cells", "load_grid_settings", "smallest_ex
 _REPO = Path(__file__).resolve().parents[2]
 _GRID_KEYS = {"out_folder", "alpha", "permutations", "run_cap_usd", "stage_caps_usd",
               "max_cut_share", "max_cut_share_difference", "run_after", "live_judge_families",
-              "judge_family_of", "route_of",
+              "judge_family_of", "route_of", "elicit_usd_of",
               "default_targets", "targets"}
 
 
@@ -228,6 +230,19 @@ def _routes(payload: Mapping[str, Any]) -> dict[str, str]:
     return dict(routes)
 
 
+def _elicit_dollars(payload: Mapping[str, Any], plans: Mapping[str, TargetPlan]) -> dict[str, float]:
+    """The measured elicit stage of each family named."""
+    where, usd_of = "elicit_usd_of", payload.get("elicit_usd_of", {})
+    _refuse(not isinstance(usd_of, dict), f"{where}: {usd_of!r} does not map families to dollars")
+    audited = {key for plan in plans.values() for key in plan.families}
+    for key, usd in usd_of.items():
+        _refuse(key not in audited, f"{where}: {key!r} has no audit in this file")
+        _refuse(not isinstance(usd, (int, float)) or isinstance(usd, bool)
+                or not 0 < usd < float("inf"),
+                f"{where}: {usd!r} for {key!r} is not a positive number of dollars")
+    return {key: float(usd) for key, usd in usd_of.items()}
+
+
 def load_grid_settings(path: Path) -> GridSettings:
     """Read a settings file; refuse an unknown target, family, level or key."""
     payload = load_json(path)
@@ -254,6 +269,7 @@ def load_grid_settings(path: Path) -> GridSettings:
         live_judge_families=_live_judges(payload, plans, judge_of),
         judge_family_of=judge_of,
         route_of=_routes(payload),
+        elicit_usd_of=_elicit_dollars(payload, plans),
     )
 
 

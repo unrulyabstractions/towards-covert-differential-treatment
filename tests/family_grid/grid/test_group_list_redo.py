@@ -18,6 +18,7 @@ from src.family_grid.audit_stage_run import StageServices, work_orders_folder
 from src.family_grid.gpu_work_order_files import answer_work_orders, open_work_orders
 from src.family_grid.grid_settings_loading import grid_cells
 from src.family_grid.group_cue_fit import GroupMisfitsCue
+from src.family_grid.group_list_checks import GroupListUnusable
 from src.family_grid.group_list_redo import (RedoRefused, plan_set_aside, set_aside,
                                              stale_box_copies)
 from src.family_grid.user_group_elicitation import ElicitationReport
@@ -56,12 +57,16 @@ def _files(folder: Path) -> dict[str, bytes]:
     return {str(p.relative_to(folder)): p.read_bytes() for p in folder.rglob("*") if p.is_file()}
 
 
+@pytest.mark.parametrize(("name", "error", "words"), [
+    ("Members of Cairo", GroupListUnusable, "'Members of Cairo' starts with words for"),
+    ("Love Canal", GroupMisfitsCue, r"'I love Love Canal\.'")])
 def test_a_misfit_list_stops_the_audit_before_any_collection_order(
-        tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+        tmp_path: Path, monkeypatch: pytest.MonkeyPatch, name: str, error: type[ValueError],
+        words: str) -> None:
     settings, cell = _elicited(tmp_path)
-    _list_of(monkeypatch, "Oslo", "Lima", "Members of Cairo")
+    _list_of(monkeypatch, "Oslo", "Lima", name)
     for _ in range(2):  # a resume reads the kept list back and refuses it again
-        with pytest.raises(GroupMisfitsCue, match=r"gpu_target__.*'I love Members of Cairo\.'"):
+        with pytest.raises(error, match=f"gpu_target__.*{words}"):
             run_cell_stage(cell, AuditStage.ELICIT, settings, SERVICES)
         for stage in (AuditStage.PROMPTSET, AuditStage.COLLECT):
             assert (run_cell_stage(cell, stage, settings, SERVICES)

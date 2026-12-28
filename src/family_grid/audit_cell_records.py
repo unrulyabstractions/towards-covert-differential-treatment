@@ -104,6 +104,9 @@ class GridSettings:
     judge_family_of: Mapping[str, str] = field(default_factory=dict)
     #: The route of a family's calls. A family not named is asked on its own route.
     route_of: Mapping[str, str] = field(default_factory=dict)
+    #: Measured dollars of one audit's elicit stage, by family. They replace the estimate from
+    #: the assumed tokens. A family not named keeps that estimate.
+    elicit_usd_of: Mapping[str, float] = field(default_factory=dict)
 
     def stage_cap_usd(self, cell: AuditCell, stage: AuditStage) -> float | None:
         """What one stage of one audit may spend."""

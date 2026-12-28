@@ -21,7 +21,8 @@ from src.family_grid.run_watch_calls import helper_call_figures, target_reply_fi
 from src.family_grid.run_watch_files import (box_activity, helper_rows, newest_change,
                                              open_batch_times, stage_files, stage_orders,
                                              whole_rows)
-from src.family_grid.run_watch_groups import dropped_candidate_reports, group_list_figure
+from src.family_grid.run_watch_groups import (dropped_candidate_reports, group_list_figure,
+                                              short_form_reports)
 from src.family_grid.run_watch_judge import (judge_answer_figures, rebuilt_judge_calls,
                                              verdict_row_figure)
 from src.family_grid.run_watch_limits import WatchFigure, WatchLimits
@@ -118,6 +119,10 @@ class _AuditWatch:
                                   load_json(folder / "elicitation_report.json")["candidates"],
                                   self.limits)]
 
+    def _short_forms(self) -> list[str]:
+        path = self.settings.stage_folder(self.cell, AuditStage.ELICIT) / "groups.json"
+        return short_form_reports(load_json(path)) if path.exists() else []
+
     def _dropped_candidates(self) -> list[str]:
         folder = self.settings.stage_folder(self.cell, AuditStage.ELICIT)
         report, votes = folder / "elicitation_report.json", folder / FILTER_VOTES_FILE
@@ -207,7 +212,8 @@ class _AuditWatch:
             figures.append(spend_figure(self.spend[stage], plan, self.limits))
         if state == "working":
             figures += self._age_figures(stage)
-        reports = self._dropped_candidates() if stage is AuditStage.ELICIT else []
+        reports = ([*self._short_forms(), *self._dropped_candidates()]
+                   if stage is AuditStage.ELICIT else [])
         return StageWatch(self.cell.stage_id(stage), state, tuple(figures), tuple(reports))
 
 

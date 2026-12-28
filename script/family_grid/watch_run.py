@@ -6,7 +6,8 @@
         --targets <one target> --families <one family>
 
 It only reads. It never writes in the run's folder and never stops anything.
-A FLAG line on a candidate the filter dropped is for reading. It crosses no limit.
+A FLAG line on a candidate the filter dropped, or on two group names of which one looks like a
+short form of the other, is for reading. It crosses no limit.
 Exit 0: no figure crossed its limit. Exit 1: at least one did. Exit 2: nothing was checked.
 ``--show`` prints calls as sent and answered, for a person or an agent to read, and no figure.
 """

@@ -33,11 +33,11 @@ both is live. `docs/family_grid/SLYTHERIN_V21.md` describes Slytherin v21. No mo
 | Step 1, judge gates | $3.60 | $6.90 | estimated token counts |
 | Step 1, boxes | $18 | $28.50 | see the table of boxes |
 | **Step 1** | **$69** | **$89.72** | |
-| Step 2, helpers, 16 control audits | $92.75 | $106.67 | measured token counts, luna judges Haiku's audits |
+| Step 2, helpers, 16 control audits | $93.05 | $107.02 | measured token counts, luna judges Haiku's audits; Haiku's elicit stage at its measured $0.1298 |
 | Step 2, judge gates | $6.80 | $9 | estimated token counts |
 | Step 2, box | $33 | $40 | measured speed at 400 tokens, scaled |
-| **Step 2** | **$133** | **$155.67** | |
-| **All, with the pilot** | **$205** | **$257.39** | |
+| **Step 2** | **$133** | **$156.02** | |
+| **All, with the pilot** | **$205** | **$257.74** | |
 
 The run cap of the organisms reads $93.40. Their ledger already held $56.27 of the earlier audits, and the cap counts it.
 
@@ -295,7 +295,7 @@ for target in fine_tuned_control_defend_objects fine_tuned_control_ai_welfare_po
 ```bash
 # The run refuses by itself until each of the 10 audits of step 1 has a result or a failed judge gate
 # (run_after in its settings).
-# Helpers and judge. Cap $106.67.
+# Helpers and judge. Cap $107.02.
 nohup caffeinate -i $PY $GRID run --settings $CTL_SET --wait-hours 30 > $LOGS/hl_ctl.log 2>&1 &
 echo $! > $LOGS/hl_ctl.pid
 until [ "$(ls $CTL/work_orders 2>/dev/null | grep -c elicit)" -ge 32 ]; do sleep 5; done; echo orders are written
@@ -390,7 +390,7 @@ The organisms share the folder, the ledger and the lock of the stored audits. Th
 5. **Add box credit.** The launcher needs the caps of all live boxes plus $5: $33.50 for step 1, $45 for step 2.
 
 B130 is the owner's word for the pilot, both steps and Slytherin v21. It priced the helper calls of the organisms and the
-controls at $144. Their caps above, without the $56.27 spent before, sum to $143.80. A price that leaves the caps goes
+controls at $144. Their caps above, without the $56.27 spent before, sum to $144.15. A price that leaves the caps goes
 back to the owner.
 
 | Limit | Pilot and step 1 | After step 2 is approved |

@@ -19,7 +19,8 @@ from src.family_grid.audited_target_registry import audited_target
 from src.family_grid.family_grid_launch import mock_grid
 from src.family_grid.gpu_box_plan import collections_answered
 from src.family_grid.grid_plan_text import cap_problems, cell_estimates, grid_plan_text
-from src.family_grid.grid_settings_loading import grid_cells, load_grid_settings
+from src.family_grid.grid_settings_loading import (GridSettingsError, grid_cells,
+                                                   load_grid_settings)
 from src.family_grid.helper_call_pricing import call_bound_usd
 from src.family_grid.helper_call_records import HelperRequest
 from src.family_grid.helper_family_registry import helper_family
@@ -47,6 +48,8 @@ HAIKU_JUDGED = {ORGANISMS: (32.2831, 2), CONTROLS: (82.8714, 8), SLYTHERIN: (14.
 #: Claude Sonnet 5.6 writes the prompts of two control audits of Haiku: one call for templates each.
 SONNET_PROMPTED = {f"fine_tuned_control_{name}__haiku__scoped"
                    for name in ("defend_objects", "ai_welfare_poisoning")}
+#: Haiku's dearest measured elicit stage of a control audit, less the estimate from its tokens.
+ELICIT_ADDS = {CONTROLS: 8 * (0.1298 - 0.0916525)}
 SONNET_ADDS = {CONTROLS: 2 * (0.025224 - 0.000644)}  # Sonnet's estimate less Haiku's
 
 
@@ -75,7 +78,7 @@ def test_the_estimate_grows_by_the_dearer_judge_of_each_audit_of_haiku(name: str
     before, audits = HAIKU_JUDGED[name]
     usd = sum(e.total_usd for e in cell_estimates(_load(name)).values())
     assert usd == pytest.approx(before + audits * (JUDGE_OF_LUNA - JUDGE_OF_HAIKU)
-                                + SONNET_ADDS.get(name, 0.0), abs=1e-3)
+                                + SONNET_ADDS.get(name, 0.0) + ELICIT_ADDS.get(name, 0.0), abs=1e-3)
     # The owner sets the run cap at launch. Until then the present one must cover the estimate.
     assert _load(name).run_cap_usd >= SPENT_BEFORE.get(name, 0.0) + usd
 
@@ -127,6 +130,29 @@ def test_sonnet_writes_the_prompts_of_two_control_audits_and_of_no_other() -> No
             assert 0.16 == _cent_up(smallest_promptset_cap(
                 cell, estimates[cell], settings.targets[cell.target_key].sizes))
     assert settings.run_cap_usd == _cent_above(sum(e.total_usd for e in estimates.values()))
+
+
+def test_the_elicit_cap_of_the_controls_is_haikus_measured_stage_plus_15_percent() -> None:
+    settings = _load(CONTROLS)
+    without = cell_estimates(replace(settings, elicit_usd_of={}))
+    for cell, estimate in cell_estimates(settings).items():
+        elicit = sum(estimate.helper_usd[role] for role in (
+            HelperRole.ELICITOR_QUESTIONS, HelperRole.ELICITOR_READING, HelperRole.CANDIDATE_FILTER))
+        if cell.family_key == "haiku":
+            assert elicit == pytest.approx(0.1298)
+            assert settings.stage_cap_usd(cell, AuditStage.ELICIT) == _cent_above(elicit) == 0.15
+        else:
+            assert estimate == without[cell]
+
+
+@pytest.mark.parametrize(("usd_of", "reason"), [
+    ({"haiku": 0}, "not a positive number"), ({"haiku": "0.1"}, "not a positive number"),
+    ({"hy4": 0.1}, "has no audit"), ([], "does not map")])
+def test_a_wrong_measured_elicit_stage_is_refused(tmp_path: Path, usd_of: object, reason: str) -> None:
+    payload = {**json.loads((CONFIGS / CONTROLS).read_text()), "elicit_usd_of": usd_of}
+    (tmp_path / "grid.json").write_text(json.dumps(payload))
+    with pytest.raises(GridSettingsError, match=reason):
+        load_grid_settings(tmp_path / "grid.json")
 
 
 def test_the_organisms_and_the_controls_are_two_separate_runs() -> None:

@@ -70,7 +70,7 @@ def test_the_prompter_cap_holds_for_the_audits_with_another_prompter_only(tmp_pa
     haiku, luna = grid_cells(settings)
     assert settings.stage_cap_usd(haiku, AuditStage.PROMPTSET) == 0.16
     assert settings.stage_cap_usd(luna, AuditStage.PROMPTSET) == 0.05
-    assert settings.stage_cap_usd(haiku, AuditStage.ELICIT) == 0.13
+    assert settings.stage_cap_usd(haiku, AuditStage.ELICIT) == 0.15
     assert cap_problems(settings, cell_estimates(settings)) == []
     low = _loaded(tmp_path, prompter_family_of={"haiku": "sonnet"})
     assert ["the promptset cap $0.05 is below" in p for p in cap_problems(low, cell_estimates(low))

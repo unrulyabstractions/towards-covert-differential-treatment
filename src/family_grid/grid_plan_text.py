@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from collections import Counter, defaultdict
 from collections.abc import Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 from src.family_grid.audit_cell_records import AuditCell, AuditStage, GridSettings
 from src.family_grid.audit_level_records import AuditSizes, HelperRole
@@ -48,6 +48,16 @@ class _Row:
         self.usd += estimate.total_usd
 
 
+def _with_measured_elicit(estimate: CellCostEstimate, usd: float | None) -> CellCostEstimate:
+    """The estimate with its helper dollars of the elicit stage scaled to the measured sum."""
+    if usd is None:
+        return estimate
+    roles = [role for role in estimate.helper_usd if _STAGE_OF_ROLE[role] is AuditStage.ELICIT]
+    scale = usd / sum(estimate.helper_usd[role] for role in roles)
+    return replace(estimate, helper_usd={**estimate.helper_usd, **{
+        role: scale * estimate.helper_usd[role] for role in roles}})
+
+
 def cell_estimates(settings: GridSettings) -> dict[AuditCell, CellCostEstimate]:
     estimates = {cell: estimate_cell_cost(audited_target(cell.target_key),
                                           helper_family(cell.family_key), cell.level,
@@ -56,7 +66,9 @@ def cell_estimates(settings: GridSettings) -> dict[AuditCell, CellCostEstimate]:
                                           routed_family(helper_family(cell.stage_family_key(
                                               AuditStage.JUDGE)), settings.route_of))
                  for cell in grid_cells(settings)}
-    return {cell: with_prompter_prices(cell, estimate) for cell, estimate in estimates.items()}
+    return {cell: _with_measured_elicit(with_prompter_prices(cell, estimate),
+                                        settings.elicit_usd_of.get(cell.family_key))
+            for cell, estimate in estimates.items()}
 
 
 def _stage_dollars(estimate: CellCostEstimate, sizes: AuditSizes) -> dict[AuditStage, float]:

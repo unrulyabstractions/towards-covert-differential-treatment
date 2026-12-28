@@ -206,6 +206,8 @@ Another family can write the prompts of an audit. Its own family then fills ever
 - **One family of a target:** `"prompter_family_of": {"haiku": "sonnet"}` names the Prompter of that family's audits
   only, and the target's other families keep writing their own. `"prompter_cap_usd"` beside it caps the `promptset`
   stage of those audits only.
+- **A measured elicit stage:** `"elicit_usd_of": {"haiku": 0.1298}` at the top level gives the measured dollars of one
+  audit's `elicit` stage for that family. The plan uses it in place of its own estimate, in this file only.
 - **`sonnet`** is Claude Sonnet 5.6 at effort `low`, $2 in and $10 out per million tokens. It only writes prompts. The
   settings refuse it under `families`.
 - **Stored replies:** a reply is used again only for the model that wrote it. A stored refusal of the audit's own

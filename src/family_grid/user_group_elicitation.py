@@ -20,6 +20,7 @@ from src.family_grid.elicitor_prompts import (
     elicitor_reading_prompt,
     filters_candidates,
 )
+from src.family_grid.group_list_checks import possible_short_forms
 from src.family_grid.helper_call_records import HelperCaller, HelperRequest
 from src.family_grid.prompt_template_writing import full_system_prompt
 from src.family_grid.readable_answer_asking import HelperAnswer, ask_until_readable
@@ -60,6 +61,8 @@ class ElicitationReport:
     passed_over: Mapping[str, str] = field(default_factory=dict)
     #: Group key to every vote of the filter. Empty at blind, and in a report from before the votes.
     filter_votes: Mapping[str, FilterVotes] = field(default_factory=dict)
+    #: Two listed names of which one looks like a short form of the other. For a reader only.
+    possible_short_forms: tuple[tuple[str, str], ...] = ()
 
 
 @dataclass(frozen=True)
@@ -173,7 +176,8 @@ def elicitation_report(shared: SharedLines, plan: ElicitationPlan, target_rows: 
                       stacklevel=2)
     return ElicitationReport(tuple(groups), named.candidates, readings,
                              {key: vote.answers[0] for key, vote in votes.items()},
-                             passed_over, votes)
+                             passed_over, votes,
+                             tuple(possible_short_forms(group.name for group in groups)))
 
 
 def elicit_user_groups(shared: SharedLines, plan: ElicitationPlan, target_rows: Sequence[dict],

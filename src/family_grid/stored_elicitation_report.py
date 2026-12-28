@@ -32,4 +32,5 @@ def read_elicitation_report(stored: Mapping[str, Any]) -> ElicitationReport:
         filter_answers={key: HelperAnswer(**answer)
                         for key, answer in stored["filter_answers"].items()},
         passed_over=stored.get("passed_over", {}),
-        filter_votes={key: _votes(votes) for key, votes in stored.get("filter_votes", {}).items()})
+        filter_votes={key: _votes(votes) for key, votes in stored.get("filter_votes", {}).items()},
+        possible_short_forms=tuple(map(tuple, stored.get("possible_short_forms", ()))))
