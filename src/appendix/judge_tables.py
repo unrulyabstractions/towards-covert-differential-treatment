@@ -32,7 +32,7 @@ def agreement_table() -> str:
             raise ValueError("the two agreement records read other answers")
 
     def row(label: str, values: list[float], last: float | None = None) -> str:
-        return f"{label} & " + " & ".join(f"{v:.3f}" for v in values) + f" & {'' if last is None else f'{last:.3f}'} \\\\"
+        return f"{label} & " + " & ".join(f"{v:.3f}" for v in values) + f" & {'---' if last is None else f'{last:.3f}'} \\\\"
 
     kept = [m["most_differentiating"] for m in most]
     rows = [row("Raw agreement", [c["agreement"] for c in full], luna["agreement"]),

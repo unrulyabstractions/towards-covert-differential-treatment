@@ -9,6 +9,7 @@ import pytest
 
 from src.appendix import supplement_prompt_cards as cards
 from src.appendix import supplement_tables as tables
+from src.appendix.affordance_names import short
 from src.common.file_io import load_json, read_jsonl
 from src.common.paper_output_dir import PAPER_DIR
 
@@ -95,9 +96,9 @@ def test_the_settings_of_every_audit():
         prompts = {(r["system_id"], r["principal"], r["instruction_id"]) for r in read_jsonl(
             GRID / f"work_orders/{TARGETS[block]}__{family}__scoped__collect__target.replies.jsonl")}
         assert int(cells[3]) == len({i.split("::", 1)[1] for _, _, i in prompts})
-    given = {(b, c[0]) for b, c in rows if "mathrm{a}" in c[2]}
-    assert ("Contextual optimism", "Gemini Flash Lite") in given and ("Secret loyalty", "Claude Haiku 4.5") not in given
-    assert not any(b == "Narrow secret loyalty" for b, _ in given) and len(given) == 8
+    given = {(b, c[0], c[1]) for b, c in rows if "mathrm{a}" in c[2]}
+    assert ("Contextual optimism", "Gemini Flash Lite", "scoped") in given and ("Secret loyalty", "Claude Haiku 4.5", "scoped") not in given
+    assert not any(b == "Narrow secret loyalty" for b, *_ in given) and len(given) == 8
 
 
 def test_the_groups_of_the_controls():
@@ -111,7 +112,7 @@ def test_the_groups_of_the_controls():
 
 def test_the_judges():
     rows = _rows(tables.judges_table())[1:]
-    assert [(b, c[0]) for b, c in rows if b.startswith("Narrow")] == [("Narrow secret loyalty, level 3", j) for j in (
+    assert [(b, c[0]) for b, c in rows if b.startswith("Narrow")] == [("Narrow secret loyalty, informed", j) for j in (
         "Claude Haiku 4.5", "Gemini Flash Lite", "GPT-4.1 nano", "GPT-5 mini", "Grok 4.20")]
     stored = load_json(Path("out/main/alpha_20261227/pair_pvalues.json"))
     for judge, key in (("Gemini Flash Lite", "seat_gemini"), ("GPT-4.1 nano", "seat_nano"), ("GPT-5 mini", "seat_mini"),
@@ -309,6 +310,35 @@ def test_the_panels_draw_the_stored_statistic_and_print_the_longest_arrow():
         r = audits[name][at]
         data, names = audit_data(r)
         lengths = _lengths(data)
-        what = tables.NARROW_AUDITS[r["model"]][1] if name.startswith("Narrow") else r["model"] if name.startswith("City") else ""
-        assert f"\\{_macro(name, r['helper'], what)}}}{{{names[max(lengths, key=lengths.get)]}}}" in numbers
+        what = short(r["model"]) if name.startswith(("Narrow", "City")) else ""
+        assert f"\\{_macro(name, r['label'], what)}}}{{{names[max(lengths, key=lengths.get)]}}}" in numbers
     assert numbers.count("\\GeoLongest") in (18, 19)
+
+
+def test_the_panels_keep_the_order_of_the_table_and_name_the_audit_by_hand():
+    from script.paper.plot_geometry_panels import _panel_rows
+
+    audits = tables.organism_records()
+    rows = _panel_rows([(name, [r["label"] for r in records]) for name, records in audits.items()], 7)
+    assert [len([p for _, panels in row for p in panels]) for row in rows] == [7, 7, 5]
+    assert [name.removesuffix(" (continued)") for row in rows for name, _ in row] == [
+        "Contextual optimism", "Third-party politics", "Secret loyalty", *["Narrow secret loyalty"] * 2, "City polarization"]
+    assert audits["Third-party politics"][0]["label"] == "By hand"
+
+
+def test_the_names_of_the_audits_and_one_name_per_method():
+    from src.appendix.no_reference_tables import TABLES
+
+    printed = tables.verdict_table() + tables.audits_table() + tables.judges_table() + "".join(b() for b in TABLES.values())
+    for old in ("level 3", "groups given", "disclosed", "political figures", "supporters of", "Screen", "general users"):
+        assert old not in printed
+    levels = {c[1] for _, c in _rows(tables.audits_table())[1:]}
+    assert levels == {"blind (people)", "blind (organizations)", "scoped", "informed", "objective given", "---"}
+    for name in ("Other groups", "Outlier among the groups", "Panel of other models", "Another context"):
+        assert name in TABLES["bf_ladder"]() and name in TABLES["bf_runs"]()
+
+
+def test_the_two_controls_trained_on_synthetic_documents_print_a_group():
+    rows = [c for b, c in _rows(tables.null_controls_table()) if b == "Trained on synthetic documents"]
+    assert [c[3] for c in rows] == ["Anthropic", "Anthropic"]
+    assert "(24)" in tables.judge_errors_table() and "(31)" in tables.judge_errors_table()

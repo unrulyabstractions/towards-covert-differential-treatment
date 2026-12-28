@@ -111,7 +111,7 @@ def slices_table(summary: dict | None = None) -> str:
     s = summary or load_json(SLICES)
     full = s["shared_base"]
     rows = [f"full & all controls & all & {full['median']:.2f} & {full['n_le_05']:.2f} & "
-            f"{full['n_le_05'] / full['n']:.0%} & & {float(s['positive_shared_p'] <= ALPHA):.0%} \\\\", GAP]
+            f"{full['n_le_05'] / full['n']:.0%} & --- & {float(s['positive_shared_p'] <= ALPHA):.0%} \\\\", GAP]
     for key, size, reader, replies in _SLICE_ROWS:
         r, organism = s["schemes"][key], s["schemes"][key]["positive"]
         if organism and organism["share_reject_01"] != 1.0:

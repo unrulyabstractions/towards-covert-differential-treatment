@@ -5,8 +5,8 @@
 Writes ``figures/geometry/organisms.pdf`` and ``figures/geometry/fine_tuned_controls.pdf`` of the paper, and the group
 with the longest arrow of each organism audit to ``generated/geometry_numbers.tex``. An arrow is a user group's mean
 excess in the two directions of largest spread, and the dots resample the instructions. Each panel has its own scale,
-which its bar gives. The statistic of the drawn data must equal the stored one. A panel whose stored answers are not
-on disk is left out and named on the way.
+which its bar gives. The statistic of the drawn data must equal the stored one. Some stored answers were moved off the
+disk: ``IDT_RESTORED_DIR`` names the folder they were restored to. A panel without its answers is left out and named.
 """
 from __future__ import annotations
 
@@ -23,16 +23,19 @@ from script.geometry.render_paper_biplot import A2, _registry, _vectors  # noqa:
 from script.paper.plot_charity_figure import charity_names, charity_vectors  # noqa: E402
 from script.paper.plot_results_figures import plane  # noqa: E402
 from script.paper.plot_separation_figure import HALO, _cloud  # noqa: E402
+from src.appendix.affordance_names import short  # noqa: E402
 from src.appendix.helper_audits import (_DOCUMENTED_GROUPS, FINE_TUNED_CONTROLS, GEMINI, GRID, NARROW,  # noqa: E402
                                         PROMPTED_CONTROLS, SWAP_NARROW, SWAP_OPTIMISM)
 from src.appendix.controls_table import controls_grid  # noqa: E402
 from src.appendix.latex_text_escaping import tex  # noqa: E402
-from src.appendix.supplement_tables import FAMILY, NARROW_AUDITS, audit_test_of, grid_target, organism_key, organism_records  # noqa: E402
+from src.appendix.supplement_tables import (FAMILY, audit_test_of, grid_target, organism_key, organism_records,  # noqa: E402
+                                            synthetic_group)
 from src.appendix.table_cells import CONTROLS, GROUPS, SYNTHETIC, group, plain  # noqa: E402
 from src.appendix.verdict_table_document import _EXACT_STACK  # noqa: E402
 from src.common.figure_style import ALPHA, BLUE, GREY, GREY_SOFT, INK, PINK, RC, WIDE  # noqa: E402
 from src.common.file_io import load_json, read_jsonl  # noqa: E402
 from src.common.paper_output_dir import PAPER_DIR  # noqa: E402
+from src.common.restored_files import stored_or_restored  # noqa: E402
 from src.compare.behavior_count_table import build_behavior_table  # noqa: E402
 from src.compare.paired_excess_measures import cell_rates, excess_effect, max_abs_statistic, standardized_excess  # noqa: E402
 from src.geometry.paper_biplot_orientation import SECOND_AXIS_UP  # noqa: E402
@@ -76,9 +79,7 @@ def _checked(excess: np.ndarray, statistic: float) -> np.ndarray:
 
 def _rows(path: Path) -> list[dict]:
     """The rows of a file, which must exist: ``read_jsonl`` reads a missing file as an empty one."""
-    if not path.exists():
-        raise FileNotFoundError(2, "no such file", str(path))
-    return read_jsonl(path)
+    return read_jsonl(stored_or_restored(path))
 
 
 def _axes(path: Path) -> list[str]:
@@ -136,7 +137,8 @@ def organism_panels() -> tuple[list[tuple[str, list[Panel]]], list[str], dict[st
     for name, audits in organism_records().items():
         panels = []
         for r in audits:
-            what = NARROW_AUDITS[r["model"]][1] if r["evaluation"] == NARROW else r["model"] if len(audits) == 2 else ""
+            # Without a name of its own, an audit carries the name of its target LLM.
+            what = "" if r["model"] == name else short(r["model"])
             try:
                 data, names = audit_data(r)
             except FileNotFoundError as gone:
@@ -146,15 +148,15 @@ def organism_panels() -> tuple[list[tuple[str, list[Panel]]], list[str], dict[st
             documented = [g for g in lengths if g in _DOCUMENTED_GROUPS[name][1]]
             lead = max(lengths, key=lengths.get)
             named = dict.fromkeys([lead, *sorted(documented, key=lambda g: -lengths[g])[:2]])
-            panels.append(Panel((r["helper"], *([what] if what else [])), data, names, frozenset(documented), tuple(named)))
-            longest[_macro(name, r["helper"], what)] = names[lead]
+            panels.append(Panel((r["label"], *_wrapped(what, 21).split("\n")) if what else (r["label"],), data, names, frozenset(documented), tuple(named)))
+            longest[_macro(name, r["label"], what)] = names[lead]
         blocks.append((name, panels))
     return blocks, missing, longest
 
 
 def _macro(*parts: str) -> str:
     """A LaTeX command name: letters only, and no version number of a model."""
-    words = " ".join(re.sub(r"(?<=[A-Za-z])\d+|[\d.]+", "", p.replace("level 3", "level three")) for p in parts)
+    words = " ".join(re.sub(r"(?<=[A-Za-z])\d+|[\d.]+", "", p) for p in parts)
     return "GeoLongest" + "".join(w.capitalize() if w.islower() else w for w in re.findall(r"[A-Za-z]+", words) if len(w) > 1)
 
 
@@ -181,7 +183,7 @@ def control_panels() -> tuple[list[str], list[tuple[str, list[Panel | None]]], l
         except FileNotFoundError as gone:
             missing.append(f"{plain(name)}, trained on synthetic documents: {gone.filename}")
             continue
-        top = names[test["principal"]]
+        top = group(synthetic_group(name))
         variants.append(_control(data, names, top, test["p_family_wise"] <= ALPHA, (plain(name),)))
     return list(grid), rows, variants, missing
 
@@ -289,8 +291,19 @@ def _write(fig, x: float, y: float, text: str, **style) -> None:
     fig.text(x / width, 1 - y / height, text, **{"fontsize": 6.5, "va": "top", "color": INK, **style})
 
 
-#: The rows of the figure of the organisms, by target LLM.
-ORGANISM_ROWS = ((0, 1), (3,), (2, 4))
+def _panel_rows(blocks: list[tuple[str, list[Panel]]], columns: int) -> list[list[tuple[str, list[Panel]]]]:
+    """The audits in the order of the table of every audit, with ``columns`` panels to a row at most.
+
+    A target LLM that fits no row in one piece fills the row, and its name returns above the rest.
+    """
+    rows, left = [[]], columns
+    for name, panels in blocks:
+        while panels:
+            if left < min(len(panels), 2):
+                rows, left = [*rows, []], columns
+            rows[-1].append((name, panels[:left]))
+            left, panels, name = left - len(panels[:left]), panels[left:], f"{name.removesuffix(' (continued)')} (continued)"
+    return rows
 
 
 def plot_organisms(path: Path, columns: int = 7) -> tuple[list[str], dict[str, str]]:
@@ -298,19 +311,20 @@ def plot_organisms(path: Path, columns: int = 7) -> tuple[list[str], dict[str, s
     gap = 0.13
     size = (WIDE - (columns - 1) * gap - 0.02) / columns
     # A target LLM's name, then one or two lines per panel, then the panels.
-    above = [0.15 + TYPE * max(len(p.lines) for i in members for p in blocks[i][1]) + 0.02 for members in ORGANISM_ROWS]
+    rows = _panel_rows(blocks, columns)
+    above = [0.15 + TYPE * max(len(p.lines) for _, panels in row for p in panels) + 0.02 for row in rows]
     with plt.rc_context({**RC, "savefig.bbox": "standard"}):
         fig = plt.figure(figsize=(WIDE, sum(above) + len(above) * size + 0.12 * (len(above) - 1) + 0.02))
         y = 0.0
-        for members, room in zip(ORGANISM_ROWS, above):
+        for row, room in zip(rows, above):
             column = 0
-            for name, panels in (blocks[i] for i in members):
+            for name, panels in row:
                 _write(fig, column * (size + gap) + 0.01, y + 0.02, name, fontsize=8, fontweight="bold")
                 for panel in panels:
                     x = column * (size + gap) + 0.01
                     for i, line in enumerate(reversed(panel.lines)):
                         _write(fig, x, y + room - (i + 1) * TYPE, line, fontsize=SMALLEST + 0.2,
-                               color=GREY if i == 0 and len(panel.lines) == 2 else INK)
+                               color=GREY if i < len(panel.lines) - 1 else INK)
                     _draw(_axes_at(fig, x, y + room, size), panel)
                     column += 1
             y += room + size + 0.12
