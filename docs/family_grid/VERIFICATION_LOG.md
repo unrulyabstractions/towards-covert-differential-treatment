@@ -134,3 +134,10 @@
 | Failed gate records of `contextual_optimism/luna` and `narrow_secret_loyalty/luna` | Moved to `out/main/family_grid/judge_gates_set_aside/20261228T0513Z_order_limit_was_0.10/` with their checksums unchanged. Reason: both failed key independence only, with kappa 0.12 and 0.16 lower in another order, against the limit of 0.10 that the change above replaces. The prompts are unchanged, so the gate runs again on them | VERIFIED |
 | Failed gate record of `contextual_optimism/haiku` | Left in place. It fails the new limits too: kappa 0.40 lower, and two other checks | VERIFIED |
 | Cue check of two-part groups (`fa32e47`) | Replayed the 16 stored cue answers of Slytherin's four helpers: the old check refused all 16, the new one accepts all 16. Ran `tests/family_grid`: 1361 passed and 1 failed, an assertion that the mock's new cue made stale; fixed, then the four affected folders passed (748). Read the 24 cues and two prompts per helper in the written orders. The cue prompt still says a cue "never uses the name of any group on the list", which the helpers read as the whole two-part label | VERIFIED. The whole suite was not run again after the last test fix |
+
+## 2026-12-28: a box is sent no order whose weights it did not fetch (branch box-weights-guard)
+
+| Output | How verified | Result |
+|---|---|---|
+| Refusal in `push` and `serve`, and the exit code of `serve` | Seven new tests pass and each fails with the `gpu_box.py` of main. Ran `tests/family_grid`: 1376 passed. Replayed the six orders of box 68464947 through the check: it refuses the one order of third_party_politics that the box could not answer, and no other | VERIFIED offline |
+| The weights record of a real launch, and `serve` against a real box | Not run, no box was rented | UNVERIFIED |

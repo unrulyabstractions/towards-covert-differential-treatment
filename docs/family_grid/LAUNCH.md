@@ -135,6 +135,8 @@ nohup caffeinate -i $PY $BOX serve --slot b --orders $ORDERS \
 If the orders do not reach 48 in 5 minutes, read `$LOGS/run.log`: a line `FAILED` names the audit.
 Never run two `launch` commands at the same time. They share a folder of staged files.
 `serve` carries orders and answers both ways, then closes the box. The box is captured and destroyed by its watcher.
+Give `serve` no target that `launch` did not have. The box never fetched its adapter, so `serve` refuses the order.
+`serve` ends with exit code 1 when an order was refused or left unanswered. Read the last lines of its log for which.
 
 ## 2. In two steps
 
