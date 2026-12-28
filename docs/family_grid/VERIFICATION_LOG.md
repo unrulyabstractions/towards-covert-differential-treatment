@@ -284,3 +284,23 @@ providers' bills and the `common_mode` block.
 | Stored helper requests keep their hashes | `test_stored_audit_replays.py` on two stored DeepSeek audits. Haiku's failed elicit stage, replayed on a copy, asked for none of its 1,600 readings again | VERIFIED offline |
 | Haiku's elicit stage at $0.1298, its cap at $0.15 | The replayed stage settled $0.1281 before and needs 80 more votes at about $0.000021. It finished under $0.15 | VERIFIED on a copy with made-up votes |
 | The real votes, and the elicit cost of the four control targets whose replies are not back | No paid call was made | UNVERIFIED |
+
+
+## 2026-12-27: the affordance, helper and judge figures share one design (branch fig-family)
+
+| Output | How verified | Result |
+|---|---|---|
+| `affordance.pdf`, `helpers.pdf`, `judges.pdf` | Each viewed as an image in four rounds; tests/paper compares every stem with its stored record and the printed words with the allowed labels | VERIFIED |
+| tests/paper | 94 passed, 17 skipped against a temporary copy of the paper with the new PDFs. Against the paper itself, the three tests of printed words fail until the PDFs are copied. `test_alpha_view.py` left out: its data is untracked and absent from a worktree | VERIFIED |
+| The figures on the paper's page | Not built | UNVERIFIED |
+| Independent `verifier` agent | Not run: this subagent cannot spawn one | UNVERIFIED |
+
+## 2026-12-28, 07:55 to 08:05 UTC: the five redrawn figures in the paper (paper commit 77761b3)
+
+| Output | How verified | Result |
+|---|---|---|
+| `affordance.pdf`, `helpers.pdf`, `judges.pdf` after the redesign (B135) | The lead opened the three final images: stems from zero with a head per audit, a filled head for "group identified", an open one for "detected only", a cross for "not detected"; no name, count or note inside. Words inside by `pdftotext`: 94 to 25, 80 to 36, 34 to 17 | VERIFIED |
+| `separation.pdf` and `detection.pdf` after the trim (B134) | The lead opened both final images. Words inside: 70 to 32 and 32 to 26. `example_rates.pdf` is unchanged | VERIFIED |
+| The paper's copies | Rendered again from the merged branches, then compared with the viewed finals at 150 dpi: identical pixels for all five. The old copies are in git and in the scratch folder | VERIFIED |
+| The three tests of printed words on main with the new code | Run in the main checkout after the merge, against the paper's copies | see the next entry |
+| The pages of the paper with the new figures, and the captions' second sentences | Not built. The captions still describe bars and an asterisk; the new sentences go to the owner as text | UNVERIFIED |

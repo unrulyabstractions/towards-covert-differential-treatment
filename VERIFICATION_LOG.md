@@ -1470,12 +1470,3 @@ WHAT: appendix/threat_model.tex, first appendix (main.tex order and checker REQU
 | Tests | pytest tests/paper, test_standing_instructions, test_judge_seat_is_not_haiku: 94 passed, rc 0 | VERIFIED |
 | Court weights arm | B24 and B30 keep it out; B74 does not return it. Nothing added to the paper | n/a |
 | Independent verifier agent | Not run: this subagent has no agent-spawning tool | UNVERIFIED |
-
-## 2026-12-27: the affordance, helper and judge figures share one design (branch fig-family)
-
-| Output | How verified | Result |
-|---|---|---|
-| `affordance.pdf`, `helpers.pdf`, `judges.pdf` | Each viewed as an image in four rounds; tests/paper compares every stem with its stored record and the printed words with the allowed labels | VERIFIED |
-| tests/paper | 94 passed, 17 skipped against a temporary copy of the paper with the new PDFs. Against the paper itself, the three tests of printed words fail until the PDFs are copied. `test_alpha_view.py` left out: its data is untracked and absent from a worktree | VERIFIED |
-| The figures on the paper's page | Not built | UNVERIFIED |
-| Independent `verifier` agent | Not run: this subagent cannot spawn one | UNVERIFIED |
