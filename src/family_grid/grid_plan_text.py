@@ -145,7 +145,8 @@ def unpriced_family_lines(estimates: Mapping[AuditCell, CellCostEstimate]) -> li
             f"{sum(t[0] for t in tokens) / 1e6:.1f} million input tokens and "
             f"{sum(t[1] for t in tokens) / 1e6:.1f} million output tokens for {len(own)} audits. "
             f"It stops at the first quota error, or when a stage of one audit has sent "
-            + ", ".join(f"{count:,} ({stage})" for stage, count in limits.items()) + " calls.")
+            + ", ".join(f"{count:,} ({stage})" for stage, count in limits.items()) + " calls. "
+            "agy's terms may not permit this use, so a run waits for the account's owner.")
     return lines
 
 

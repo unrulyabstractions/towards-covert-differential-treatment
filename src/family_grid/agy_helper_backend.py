@@ -24,10 +24,16 @@ from src.family_grid.agy_command_call import (agy_arguments, check_plain_call, c
                                               user_message_line)
 from src.family_grid.helper_call_records import HelperFamily, HelperReply, HelperRequest
 
-__all__ = ["AGY_VARIABLE", "AgyHelperBackend", "agy_problem", "find_agy"]
+__all__ = ["AGY_VARIABLE", "TERMS_VARIABLE", "AgyHelperBackend", "agy_problem", "find_agy"]
 
 #: Names another executable, for the tests.
 AGY_VARIABLE = "FAMILY_GRID_AGY"
+#: The account's owner sets it to "accepted" after reading the terms. No script sets it.
+TERMS_VARIABLE = "FAMILY_GRID_AGY_TERMS"
+TERMS_PROBLEM = (
+    "agy's terms (https://antigravity.google/terms) do not permit its use as \"a raw model proxy "
+    "for an external agent loop or inference backend\", and this route may be one. The account's "
+    f"owner decides, and sets {TERMS_VARIABLE}=accepted to go on")
 TIMEOUT_SECONDS = 300.0
 #: agy stops itself first, so that its answer still says why.
 _GRACE_SECONDS = 20.0
@@ -59,6 +65,8 @@ def agy_problem() -> str | None:
         return "the agy command is not installed"
     if missing := _missing_flags(executable):
         return f"this version of agy lacks {', '.join(missing)}, so its calls would not be plain"
+    if os.environ.get(TERMS_VARIABLE) != "accepted":
+        return TERMS_PROBLEM
     return None
 
 

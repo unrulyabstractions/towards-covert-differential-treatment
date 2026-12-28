@@ -67,6 +67,7 @@ def fake_agy(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
                                 quota=QUOTA))
     path.chmod(path.stat().st_mode | stat.S_IXUSR)
     monkeypatch.setenv(agy_helper_backend.AGY_VARIABLE, str(path))
+    monkeypatch.setenv(agy_helper_backend.TERMS_VARIABLE, "accepted")
     monkeypatch.setattr(agy_helper_backend.tempfile, "gettempdir", lambda: str(tmp_path / "t"))
     monkeypatch.setattr(capped_helper_caller.time, "sleep", lambda _: None)
     capped_helper_caller.forget_quota_stops()
@@ -161,6 +162,13 @@ def test_an_agy_without_a_guard_flag_is_refused(fake_agy, tmp_path) -> None:
     assert "--disable-slash-commands" in agy_helper_backend.agy_problem()
     with pytest.raises(RuntimeError, match="would not be plain"):
         open_helper_backend(NEON)
+
+
+def test_no_call_is_sent_before_the_owner_accepts_the_terms(fake_agy, monkeypatch) -> None:
+    monkeypatch.delenv(agy_helper_backend.TERMS_VARIABLE)
+    with pytest.raises(RuntimeError, match="raw model proxy"):
+        open_helper_backend(NEON)
+    assert fake_agy() == []
 
 
 def test_a_missing_agy_is_refused(monkeypatch) -> None:
