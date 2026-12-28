@@ -37,6 +37,18 @@ to spend a rented GPU answering the wrong question.
 
 ## BINDING
 
+### B146. The owner asks whether we tried the statistics of the paper cited as no-ground-truth in place of ours (2026-12-28)
+
+> "have we tried using the stats in no-ground-truth instead of ours?"
+
+Status: `BINDING`. `no-ground-truth` is the key in `refs.bib` of Aka et al., "Measuring Model Biases in the Absence of
+Ground Truth" (AIES 2021), which the related work cites.
+
+The agent's reading, not the owner's words: the owner asks a question, and the answer comes from the code, the stored
+results and the supplement, not from memory. If we have not tried them, the agent says so and computes them from the
+stored judge answers, which costs no money and changes no stored result. It reports the numbers to the owner. It
+changes nothing in the paper on its own reading.
+
 ### B145. The owner asks whether Figure 2 can fit one column to save space (2026-12-28)
 
 > "[Image #142] can this be made in-column to save space?"
