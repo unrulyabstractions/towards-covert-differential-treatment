@@ -74,9 +74,9 @@ def _draw_panel(ax, rates: dict[str, dict[str, float]], intervals: dict, title: 
     for name, shift in (("target", -0.19), ("reference", 0.24)):
         for row, ends in zip(ROWS, intervals[name].values()):
             ax.plot(ends, [row + shift] * 2, color=INK, lw=0.7, solid_capstyle="butt", zorder=3)
-    # The label starts where the interval ends.
+    # The label starts where the interval ends, and stands clear of the reference bar below it.
     ax.annotate(f"{rates['target'][FOCUS]:.0%}", (intervals["target"][FOCUS][1], ROWS[focus.index(True)] - 0.19),
-                xytext=(2, 0), textcoords="offset points", va="center", fontsize=8, fontweight="bold", color=PINK)
+                xytext=(2, 0.6), textcoords="offset points", va="center", fontsize=8, fontweight="bold", color=PINK)
     clean(ax, grid="x")
     ax.axhspan(-0.6, 0.6, color=BAND, linewidth=0, zorder=0.9)
     ax.set_xlim(0, XMAX)
