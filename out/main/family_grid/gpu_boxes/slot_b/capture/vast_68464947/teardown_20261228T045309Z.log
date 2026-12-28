@@ -34,3 +34,5 @@ PROOF swept=427 captured=418 exempt=9 missing=0
 destroying instance 68464947.
 2026-12-28T04:54:26Z [box_teardown vast 68464947] 68464947 gone from two complete listings in a row
 registry and /Users/unrulyabstractions/work/_OLD/towards-cdt/VERIFICATION_LOG.md updated
+2026-12-28T04:54:26Z [box_teardown vast 68464947] staged destroyed.json and this log
+2026-12-28T04:54:26Z [box_teardown vast 68464947] idt-family-grid-70b-b (68464947) captured, tracked, destroyed; the session must commit and push /Users/unrulyabstractions/work/_OLD/towards-cdt/out/main/family_grid/gpu_boxes/slot_b/capture/vast_68464947
