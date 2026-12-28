@@ -37,6 +37,20 @@ to spend a rented GPU answering the wrong question.
 
 ## BINDING
 
+### B138. The owner asks whether "behavioral characterization" becomes "behavior representation" (2026-12-28)
+
+> "behavioral characterizations -> behavior representations?"
+
+Status: `BINDING`. The answer the agent gave at 08:16 UTC: yes. The owner's conclusion already says "behavior
+representations". The old term stands in nine other places: the introduction (R2 and C3), Section 3 (the
+paragraph label, the definition, the sentence on discovery and the sentence after Equation 1), the results
+(the heading of R2 and one paragraph label) and the appendix on the task.
+
+The agent's reading, not the owner's words: the map from a reply to its behavior scores has one name in the
+whole paper, "behavior representation", and R2 and its heading use it too. The agent changes no `.tex` file
+for this until the owner says so, because the owner is editing the introduction, the results and the
+conclusion. The agent gave the owner the nine lines.
+
 ### B137. The owner asks why the runs of Neon and Carbon wait on vast.ai credit when agy is there (2026-12-28)
 
 > "nd the Neon and Carbon runs are waiting on that credit too.????????? USE AGY ?!?!?!?"
