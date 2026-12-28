@@ -37,6 +37,23 @@ to spend a rented GPU answering the wrong question.
 
 ## BINDING
 
+### B144. The owner says yes to the four replacements and to the commit, and is writing the related work (2026-12-28)
+
+> "yes to all. I am writing related work rn"
+
+Status: `BINDING`. The agent's message before it closed with two questions. The first asked whether to make four
+numbered replacements in `sections/5_methods.tex`, `sections/6_results.tex` and `sections/7_discussion.tex` in the
+owner's paper folder. The second asked whether to commit and push the owner's changed paper sources to GitHub:
+`main.tex` and the changed files in `sections/`, with the 20 edits of B143.
+
+The agent's reading, not the owner's words: the owner answers both questions with yes. The agent makes those four
+replacements exactly as listed, in those three files, and writes to no other file of the owner. The owner is writing
+`sections/2_related_work.tex` now, so the agent writes nothing to that file. The commit takes each changed source as it
+is saved on disk at that moment, and the owner's later saves stay their own uncommitted edits. Before the push the agent
+builds the exact files of the commit and sees that the body ends on page 7. `build/main.pdf` and `reviews/iaseai.pdf`
+were not in the question and stay uncommitted. The seven remarks under "Also flagged" were not questions, and they,
+the headline figure of B139 and every other open item still wait for the owner's word.
+
 ### B143. The owner orders all 20 body edits (2026-12-28)
 
 > "do all"
