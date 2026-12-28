@@ -17,6 +17,7 @@ from src.family_grid.helper_call_records import (CallLimitReached, HelperBackend
 from src.family_grid.helper_reply_file import (HelperReplyFile, check_unique_call_ids,
                                                helper_request_sha256)
 from src.family_grid.helper_provider_routes import model_ids_of, route_name
+from src.family_grid.sent_call_count import SentCallCount
 
 __all__ = ["OTHER_STAGE_CALLS", "HelperRouteClosed", "forget_quota_stops", "open_capped_caller"]
 
@@ -73,8 +74,9 @@ class _CappedCaller:
         limits = family.stage_call_limits
         self._call_limit = None if limits is None else limits.get(
             stage_id.rsplit("/", 1)[-1], OTHER_STAGE_CALLS)
-        # Every attempt leaves one stored reply, so a resumed stage goes on counting.
-        self._calls_sent, self._count_lock = len(replies.found), threading.Lock()
+        self._count_lock = threading.Lock()
+        self._sent = None if limits is None else SentCallCount(
+            replies.path, family.model_id, len(replies.found))
 
     def ask_all(self, requests: Sequence[HelperRequest]) -> list[HelperReply]:
         """The first error stops new calls; calls in flight are still saved and settled."""
@@ -115,24 +117,28 @@ class _CappedCaller:
         return reply
 
     def _check_may_send(self, request: HelperRequest) -> None:
-        """On a route without prices, the quota and the number of calls are the caps."""
-        if self._call_limit is None:
+        """On a route without prices, the quota and the number of calls are the caps.
+
+        The call is counted on disk before it is sent.
+        """
+        if self._sent is None:
             return
         if stopped := _quota_stops.get(self._backend.family.base_url):
             raise HelperQuotaReached(stopped)
         with self._count_lock:
-            if self._calls_sent >= self._call_limit:
+            if self._sent.sent >= self._call_limit:
                 raise CallLimitReached(f"{request.call_id}: {self._stage_id} has sent its "
                                        f"{self._call_limit:,} calls")
-            self._calls_sent += 1
+            self._sent.add(request.call_id)
 
-    def _stop_at_quota(self, reply: HelperReply) -> None:
-        """The first quota error stops every family of the route. It is never an answer."""
-        if self._call_limit is not None and reply.status == 429:
-            words = (f"{self._stage_id}: {reply.error} Every answer is stored. Run the same "
-                     "command again after the reset")
-            _quota_stops.setdefault(self._backend.family.base_url, words)
-            raise HelperQuotaReached(words)
+    def _stop_at_quota(self, reply: HelperReply) -> str | None:
+        """The first quota error stops every family of the route. Give back its words."""
+        if self._call_limit is None or reply.status != 429:
+            return None
+        words = (f"{self._stage_id}: {reply.error} Every answer is stored. Run the same "
+                 "command again after the reset")
+        _quota_stops.setdefault(self._backend.family.base_url, words)
+        return words
 
     def _attempt(self, request: HelperRequest, attempt: int) -> HelperReply:
         price = self._backend.family.live_price
@@ -141,6 +147,8 @@ class _CappedCaller:
             self._check_may_send(request)
             reservation = self._ledger.reserve(self._stage_id, request.call_id, bound)
             reply = self._backend.send(request)
+            # Before the slot is free, or a waiting call would still go out.
+            quota_words = self._stop_at_quota(reply)
         if reply.text is not None and not reply.text.strip():
             reply = replace(reply, text=None, error=reply.error or "empty reply")
         self._replies.append(helper_request_sha256(request), reply, attempt)
@@ -152,7 +160,8 @@ class _CappedCaller:
                             thinking_tokens=reply.thinking_tokens,
                             cached_tokens=reply.cached_tokens, billed_usd=reply.billed_usd)
         check_within_bound(request.call_id, cost, bound)
-        self._stop_at_quota(reply)
+        if quota_words is not None:  # never an answer
+            raise HelperQuotaReached(quota_words)
         check_planned_usage(self._backend.family.key, [reply],
                             self._backend.family.thinking_is_off)
         return reply

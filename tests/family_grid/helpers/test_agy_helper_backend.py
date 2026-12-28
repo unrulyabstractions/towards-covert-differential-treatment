@@ -5,8 +5,12 @@ from __future__ import annotations
 import dataclasses
 import json
 import os
+import signal
 import stat
+import subprocess
 import sys
+import threading
+import time
 from pathlib import Path
 
 import pytest
@@ -45,7 +49,12 @@ def say(**event): print(json.dumps(event, separators=(",", ":")))
 model = args[args.index("--model") + 1]
 say(event="init", conversation_id=cid, init={{"model": "other" if user == "swap" else model, "agent": "plain-completion"}})
 say(event="step_update", step_update={{"step_type": "user_input"}})
-if user == "sleep": time.sleep(30)
+if user == "sleep": sys.stdout.flush(); time.sleep(30)
+if user == "child":
+    import subprocess
+    child = subprocess.Popen(["sleep", "30"])
+    log.open("a").write(json.dumps({{"child": child.pid}}) + "\n")
+    sys.stdout.flush(); time.sleep(30)
 if user == "tool": say(event="step_update", step_update={{"step_type": "tool", "tool_name": "read_file"}})
 if user in ("quota", "broken"):
     status, code, words = (("RESOURCE_EXHAUSTED", 429, {quota!r}) if user == "quota" else ("UNAVAILABLE", 503, "try later"))
@@ -54,6 +63,9 @@ if user in ("quota", "broken"):
     sys.exit(3)
 say(event="result", result={{"status": "SUCCESS", "response": "echo " + user + "\n", "usage": usage}})
 '''
+INIT = json.dumps({"event": "init", "init": {"agent": AGENT_NAME, "model": MODEL}})
+SUCCESS = json.dumps({"event": "result", "result": {"status": "SUCCESS", "response": "yes"}})
+CONVERSATION = "4b37dfef-0812-4c4e-8d7a-5173761eba54"
 HELP = "Usage of agy:\n" + "\n".join(
     f"  {flag}  text" for flag in agy_arguments("m", 1) if flag.startswith("--"))
 
@@ -217,7 +229,7 @@ def test_a_quota_error_on_stderr_alone_is_a_quota_error() -> None:
     said = "Error: RESOURCE_EXHAUSTED (code 429): Resets in 1h2m53s."
     reply = read_agy_events("c", MODEL, 3, "", said + "\n")
     assert (reply.text, reply.status, reply.error) == (None, 429, said)
-    answered = json.dumps({"event": "result", "result": {"status": "SUCCESS", "response": "yes"}})
+    answered = "\n".join([INIT, SUCCESS])
     assert read_agy_events("c", MODEL, 0, answered, said).text == "yes"
 
 
@@ -281,3 +293,236 @@ def test_the_child_sees_no_key() -> None:
     seen = child_environment({**os.environ, "GEMINI_API_KEY": "x", "GOOGLE_GEMINI_BASE_URL": "y"})
     assert not {"GEMINI_API_KEY", "GOOGLE_GEMINI_BASE_URL"} & set(seen)
     assert seen["AGY_CLI_DISABLE_AUTO_UPDATE"] == "1"
+
+
+def _rows(path: Path) -> list[dict]:
+    return [json.loads(line) for line in path.read_text().splitlines()]
+
+
+@pytest.mark.parametrize("failure", [subprocess.TimeoutExpired("agy", 120), OSError("no agy")])
+def test_a_failed_cleanup_keeps_the_answer_and_tries_its_ids_again(
+        fake_agy, tmp_path, monkeypatch, failure) -> None:
+    monkeypatch.setattr(agy_helper_backend, "CLEAN_EVERY", 2)
+    cleaned, broken = [], [True]
+
+    def clean(command, **_):
+        cleaned.append(len(command) - 4)
+        if broken[0]:
+            raise failure
+
+    caller = _caller(tmp_path)
+    monkeypatch.setattr(agy_helper_backend.subprocess, "run", clean)
+    replies = [caller.ask_all([_request(user)])[0] for user in "abc"]
+    assert [reply.text for reply in replies] == ["echo a", "echo b", "echo c"]
+    assert [row["call_id"] for row in _rows(tmp_path / "replies.jsonl")] == ["a", "b", "c"]
+    assert cleaned == [2]
+    broken[0] = False
+    caller.ask_all([_request("d")])
+    assert cleaned == [2, 4]
+
+
+def test_calls_without_a_stored_reply_count_against_the_limit(fake_agy, tmp_path) -> None:
+    family = dataclasses.replace(NEON, stage_call_limits={"judge": 2})
+    for refusal in (AgyNotPlain, AgyNotPlain, CallLimitReached, CallLimitReached):
+        with pytest.raises(refusal):
+            _caller(tmp_path, family=family).ask_all([_request("swap")])
+    assert len(fake_agy()) == 2
+
+
+def test_a_call_is_counted_on_disk_before_it_is_sent(tmp_path) -> None:
+    counts = tmp_path / "replies.sent_calls.jsonl"
+
+    class Backend:
+        family = NEON
+
+        def send(self, request):
+            assert [row["call_id"] for row in _rows(counts)] == ["a"]
+            return HelperReply(request.call_id, "yes")
+
+    ledger = open_spend_ledger(tmp_path / "ledger.jsonl", 0.01)
+    ledger.open_stage("cell/judge", 0.01)
+    assert open_capped_caller(Backend(), ledger, "cell/judge", tmp_path / "replies.jsonl").ask_all(
+        [_request("a")])[0].text == "yes"
+
+
+def test_a_stage_begun_before_the_count_goes_on_from_its_replies(fake_agy, tmp_path) -> None:
+    family = dataclasses.replace(NEON, stage_call_limits={"judge": 3})
+    _caller(tmp_path, family=family).ask_all([_request("a"), _request("b")])
+    counts = tmp_path / "replies.sent_calls.jsonl"
+    counts.unlink()
+    stored = (tmp_path / "replies.jsonl").read_bytes()
+    replies = _caller(tmp_path, family=family).ask_all([_request("a"), _request("b")])
+    assert [reply.text for reply in replies] == ["echo a", "echo b"] and len(fake_agy()) == 2
+    assert (tmp_path / "replies.jsonl").read_bytes() == stored and not counts.exists()
+    _caller(tmp_path, family=family).ask_all([_request("c")])
+    counts.open("a").write('{"calls_sent": 4, "ca')  # a crash cut this line off
+    with pytest.raises(CallLimitReached):
+        _caller(tmp_path, family=family).ask_all([_request("d")])
+    assert [row["calls_sent"] for row in _rows(counts)] == [3] and len(fake_agy()) == 3
+
+
+def test_a_family_without_call_limits_writes_no_count(tmp_path) -> None:
+    class Backend:
+        family = dataclasses.replace(NEON, stage_call_limits=None)
+
+        def send(self, request):
+            return HelperReply(request.call_id, "yes")
+
+    ledger = open_spend_ledger(tmp_path / "ledger.jsonl", 0.01)
+    ledger.open_stage("cell/judge", 0.01)
+    open_capped_caller(Backend(), ledger, "cell/judge", tmp_path / "replies.jsonl").ask_all(
+        [_request("a")])
+    assert sorted(path.name for path in tmp_path.iterdir()) == ["ledger.jsonl", "replies.jsonl"]
+
+
+@pytest.mark.parametrize("init", [None, "{}", '{"event": "init"}'])
+def test_an_answer_that_names_no_model_is_refused(init) -> None:
+    lines = [SUCCESS] if init is None else [init, SUCCESS]
+    with pytest.raises(AgyNotPlain, match="without naming"):
+        read_agy_events("c", MODEL, 0, "\n".join(lines), "")
+    assert read_agy_events("c", MODEL, 0, "\n".join([INIT, SUCCESS]), "").text == "yes"
+
+
+def test_the_agent_file_is_whole_or_absent_and_a_cut_one_is_replaced(tmp_path, monkeypatch) -> None:
+    def killed(*_):
+        raise KeyboardInterrupt
+
+    with monkeypatch.context() as patch:
+        patch.setattr(os, "replace", killed)
+        with pytest.raises(KeyboardInterrupt):
+            open_agent_folder(tmp_path, "Be brief.")
+    assert not [path for path in tmp_path.rglob("*") if path.is_file()]
+    folder = open_agent_folder(tmp_path, "Be brief.")
+    path = folder / ".agents" / "agents" / f"{AGENT_NAME}.md"
+    path.write_text("---\nna")
+    check_plain_call(agy_arguments(MODEL, 300), open_agent_folder(tmp_path, "Be brief."),
+                     "Be brief.")
+    assert path.read_text() == agent_file_text("Be brief.")
+
+
+def test_a_symbolic_link_in_or_as_the_folder_is_refused(tmp_path) -> None:
+    folder, other = open_agent_folder(tmp_path / "root", "x"), tmp_path / "other"
+    other.mkdir()
+    (folder / "link").symlink_to(other)
+    with pytest.raises(AgyNotPlain, match="symbolic link"):
+        check_plain_call(agy_arguments(MODEL, 300), folder, "x")
+    (folder / "link").unlink()
+    folder.rename(tmp_path / "moved")
+    folder.symlink_to(tmp_path / "moved")
+    with pytest.raises(AgyNotPlain, match="symbolic link"):
+        check_plain_call(agy_arguments(MODEL, 300), folder, "x")
+    with pytest.raises(AgyNotPlain, match="symbolic link"):
+        open_agent_folder(tmp_path / "root", "x")
+
+
+def _wait_until(holds) -> bool:
+    until = time.monotonic() + 10
+    while time.monotonic() < until:
+        if holds():
+            return True
+        time.sleep(0.02)
+    return False
+
+
+def _has_ended(pid: int) -> bool:
+    try:
+        os.kill(pid, 0)
+    except ProcessLookupError:
+        return True
+    return False
+
+
+def test_a_timeout_ends_what_agy_started_and_deletes_its_conversation(fake_agy) -> None:
+    slow = agy_helper_backend.AgyHelperBackend(NEON, timeout_seconds=-18.0)
+    assert "no answer in 2 s" in slow.send(_request("child")).error
+    [child] = [row["child"] for row in fake_agy() if "child" in row]
+    assert _wait_until(lambda: _has_ended(child))
+    slow.close()
+    assert [row["clean"][3:] for row in fake_agy() if "clean" in row] == [[CONVERSATION]]
+
+
+_LAUNCHER = """
+import os, signal, sys, tempfile
+from concurrent.futures import ThreadPoolExecutor
+from src.family_grid import agy_helper_backend as route
+from src.family_grid.audit_level_records import HelperRole
+from src.family_grid.helper_call_records import HelperRequest
+from src.family_grid.helper_family_registry import helper_family
+tempfile.tempdir = os.environ["HOME"] = sys.argv[1]
+if sys.argv[2] == "own":
+    signal.signal(signal.SIGTERM, lambda *_: sys.exit(7))
+own = signal.getsignal(signal.SIGTERM)
+route.clean_up_on_sigterm()
+if sys.argv[2] == "own":
+    assert signal.getsignal(signal.SIGTERM) is own
+    signal.raise_signal(signal.SIGTERM)
+with ThreadPoolExecutor(1) as pool:
+    backend = route.AgyHelperBackend(helper_family("neon"))
+    pool.submit(backend.send, HelperRequest("c", HelperRole.JUDGE, "s", "child", 30)).result()
+"""
+
+
+def _launcher(tmp_path: Path, handler: str) -> subprocess.Popen:
+    source = str(Path(agy_helper_backend.__file__).resolve().parents[2])
+    return subprocess.Popen([sys.executable, "-c", _LAUNCHER, str(tmp_path / "t"), handler],
+                            env={**os.environ, "PYTHONPATH": source})
+
+
+def test_sigterm_ends_the_running_call_and_deletes_its_conversation(fake_agy, tmp_path) -> None:
+    launcher = _launcher(tmp_path, "none")
+    try:
+        assert _wait_until(lambda: any("child" in row for row in fake_agy()))
+        launcher.terminate()
+        assert launcher.wait(timeout=20) == -signal.SIGTERM
+    finally:
+        launcher.kill()
+    [child] = [row["child"] for row in fake_agy() if "child" in row]
+    assert _wait_until(lambda: _has_ended(child))
+    assert [row["clean"][3:] for row in fake_agy() if "clean" in row] == [[CONVERSATION]]
+
+
+def test_a_sigterm_handler_of_the_launcher_stays(fake_agy, tmp_path) -> None:
+    assert _launcher(tmp_path, "own").wait(timeout=20) == 7
+
+
+def test_no_waiting_call_goes_out_after_the_quota_error(tmp_path, monkeypatch) -> None:
+    """The next call waits for the slot, and takes it before the reply is stored."""
+    capped_helper_caller.forget_quota_stops()
+    sent, passed = [], threading.Event()
+    family = dataclasses.replace(NEON, key="one slot", max_concurrency=1)
+
+    class Backend:
+        def __init__(self):
+            self.family = family
+
+        def send(self, request):
+            sent.append(request.call_id)
+            passed.wait(0.2)
+            return HelperReply(request.call_id, None, status=429, error="quota")
+
+    def caller(name):
+        ledger = open_spend_ledger(tmp_path / f"{name}.ledger", 0.01)
+        ledger.open_stage(f"{name}/judge", 0.01)
+        return open_capped_caller(Backend(), ledger, f"{name}/judge", tmp_path / f"{name}.jsonl")
+
+    append = capped_helper_caller.HelperReplyFile.append
+
+    def slow_append(*args):  # gives the waiting call time to take the free slot
+        time.sleep(0.3)
+        append(*args)
+
+    monkeypatch.setattr(capped_helper_caller.HelperReplyFile, "append", slow_append)
+    callers, refused = [caller(name) for name in "abc"], []
+
+    def ask(one):
+        with pytest.raises(HelperQuotaReached):
+            one.ask_all([_request("q")])
+        refused.append(one)
+
+    threads = [threading.Thread(target=ask, args=(one,)) for one in callers]
+    for thread in threads:
+        thread.start()
+    for thread in threads:
+        thread.join()
+    capped_helper_caller.forget_quota_stops()
+    assert len(sent) == 1 and len(refused) == 3

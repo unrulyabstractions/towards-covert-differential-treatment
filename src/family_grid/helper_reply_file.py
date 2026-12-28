@@ -50,7 +50,7 @@ class HelperReplyFile:
 
     def __init__(self, path: Path, model_id: str, same_model_ids: Collection[str] = (),
                  asked_route: str | None = None):
-        self._path, self._lock, self._model_id = path, threading.Lock(), model_id
+        self.path, self._lock, self._model_id = path, threading.Lock(), model_id
         self._asked_route = asked_route
         self._answers: dict[str, tuple[str, HelperReply]] = {}
         #: Every reply under this very id that an earlier run left here, answered or failed.
@@ -81,7 +81,7 @@ class HelperReplyFile:
                "asked_model": self._model_id, "asked_route": self._asked_route,
                "saved_at": time.time()}
         with self._lock:
-            with self._path.open("a", encoding="utf-8") as fh:
+            with self.path.open("a", encoding="utf-8") as fh:
                 fh.write(json.dumps(row) + "\n")
             self._keep(sha256, reply)
 
@@ -89,5 +89,5 @@ class HelperReplyFile:
         """The stored answer; raise when it answered a different text."""
         sha256, reply = self._answers.get(request.call_id, (None, None))
         if reply is not None and sha256 != helper_request_sha256(request):
-            raise ValueError(f"{self._path} answers another text under {request.call_id!r}")
+            raise ValueError(f"{self.path} answers another text under {request.call_id!r}")
         return reply

@@ -250,3 +250,12 @@ providers' bills and the `common_mode` block.
 | `plan` for `haiku_luna_controls_grid.json` | Printed and read: $92.75 for 16 audits, $0.1542 as the smallest promptset cap of the two audits with Sonnet, no line with "would refuse" | VERIFIED |
 | What a restart does to the 16 control audits | The real folder read only: 14 of 16 `cell.json` equal the text a restart would write, and two differ in `prompter_model` alone. Then a copy of the folder, taken before any box answer, went through the set-aside and the real schedule with mock helpers and no network: 4 calls, all of the two audits, and no file of the other 14 changed in bytes or time | VERIFIED on the copy |
 | The set-aside in the real folder, and Sonnet's answers to these two requests | Not done; the launcher holds the folder | UNVERIFIED |
+
+## 2026-12-28: seven fixes in the agy route and a live safety check (branch agy-route-fixes)
+
+| Output | How verified | Result |
+|---|---|---|
+| The seven fixes | Each has a test with a fake agy that fails on the code before the fix and passes after it. All of `tests/family_grid` on `main` at 53f7fa20: 1552 passed, 2 failed, 1 skipped, 2 expected failures. The same 2 tests of the route settings fail on that `main` without the fixes. Ruff is clean | VERIFIED offline |
+| No helper wrote a file, read a file or fetched a page | Six live calls. Read every event of all six, looked for the marker file, and searched the output for the file's random word | VERIFIED for these six calls |
+| Carbon's `manage_task` steps count as failures | Read the three replies as our code classified them | VERIFIED |
+| Our deny list wins over the owner's own agy settings | No model tried an action that the list covers, so agy denied nothing | UNVERIFIED |

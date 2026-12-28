@@ -10,7 +10,7 @@ from dataclasses import replace
 from pathlib import Path
 from types import MappingProxyType
 
-from src.family_grid.agy_helper_backend import agy_problem
+from src.family_grid.agy_helper_backend import agy_problem, clean_up_on_sigterm
 from src.family_grid.api_target_sampler import open_api_target_sampler
 from src.family_grid.audit_cell_records import AuditCell, AuditStage, GridSettings
 from src.family_grid.audit_cell_schedule import advance_cells, progress_text
@@ -149,9 +149,10 @@ def _check_runnable(settings: GridSettings) -> None:
         raise StageCapMissing("; ".join(problems))
     families = [routed_family(helper_family(key), settings.route_of)
                 for cell in grid_cells(settings) for key in cell.family_keys]
-    if any(family.api_style is ApiStyle.AGY_COMMAND for family in families) and (
-            problem := agy_problem()):
-        raise GridRefused(problem)
+    if any(family.api_style is ApiStyle.AGY_COMMAND for family in families):
+        if problem := agy_problem():
+            raise GridRefused(problem)
+        clean_up_on_sigterm()
     variables = {family.key_variable for family in families} - {""}
     absent = sorted(name for name in variables if not os.environ.get(name, "").strip())
     if absent:

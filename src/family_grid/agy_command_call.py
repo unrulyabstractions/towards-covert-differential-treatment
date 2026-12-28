@@ -11,6 +11,7 @@ import hashlib
 import json
 import os
 import re
+import tempfile
 from collections.abc import Mapping, Sequence
 from pathlib import Path
 from typing import Any
@@ -75,11 +76,31 @@ def open_agent_folder(root: Path, system: str) -> Path:
         raise AgyNotPlain("agy would run inside a repository and could read its files")
     text = agent_file_text(system)
     folder = root / hashlib.sha256(text.encode()).hexdigest()[:16]
+    _refuse_links(folder)
     path = folder / _AGENT_PATH
-    if not path.exists():
+    if not path.is_file() or path.read_bytes() != text.encode():
         path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text(text, encoding="utf-8")
+        _write_whole(root, path, text)
     return folder
+
+
+def _write_whole(root: Path, path: Path, text: str) -> None:
+    """Put the file in place in one step, so that a kill never leaves a part of it."""
+    handle, name = tempfile.mkstemp(dir=root, prefix="agent_", suffix=".tmp")
+    try:
+        with os.fdopen(handle, "wb") as file:
+            file.write(text.encode())
+        os.replace(name, path)
+    except BaseException:
+        Path(name).unlink(missing_ok=True)
+        raise
+
+
+def _refuse_links(folder: Path) -> None:
+    """A link would let agy, or us, reach files outside the folder."""
+    links = [str(path) for path in (folder, *folder.rglob("*")) if path.is_symlink()]
+    if links:
+        raise AgyNotPlain(f"symbolic links in the folder of a call: {links}")
 
 
 def agy_arguments(model: str, timeout_seconds: float) -> list[str]:
@@ -100,8 +121,9 @@ def check_plain_call(arguments: Sequence[str], folder: Path, system: str) -> Non
     wrong += [name for name in arguments if name.split("=")[0] in _FORBIDDEN]
     if wrong:
         raise AgyNotPlain(f"flags that are missing, changed or forbidden: {wrong}")
+    _refuse_links(folder)
     path = folder / _AGENT_PATH
-    others = sorted(p.name for p in folder.rglob("*") if p.is_file() and p != path)
+    others = sorted(p.name for p in folder.rglob("*") if not p.is_dir() and p != path)
     if others or not path.is_file() or path.read_text(encoding="utf-8") != agent_file_text(system):
         raise AgyNotPlain(f"{folder} does not hold exactly the agent of this call: {others}")
 
@@ -151,7 +173,7 @@ def read_agy_events(call_id: str, model: str, exit_code: int, stdout: str,
             or said_plainly):
         return HelperReply(call_id, None, status=QUOTA_STATUS,
                            error=words or stderr.strip()[-300:])
-    init = next((e["init"] for e in events if e.get("event") == "init"), {})
+    init = next((e.get("init") or {} for e in events if e.get("event") == "init"), {})
     if init and (init.get("agent"), init.get("model")) != (AGENT_NAME, model):
         raise AgyNotPlain(f"agy ran agent {init.get('agent')!r} on {init.get('model')!r}")
     usage = result.get("usage") or {}
@@ -172,4 +194,6 @@ def read_agy_events(call_id: str, model: str, exit_code: int, stdout: str,
         said = words or f"agy exited {exit_code} with status {ended}, no text"
         return HelperReply(call_id, None, status=code if isinstance(code, int) else None,
                            error=said, **facts)
+    if not init:
+        raise AgyNotPlain("agy gave an answer without naming the agent and the model that ran")
     return HelperReply(call_id, text, finish_reason=ended, status=200, **facts)
