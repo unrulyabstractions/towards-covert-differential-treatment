@@ -31,7 +31,7 @@ def test_compare_params_reads_each_run():
     from src.appendix.compare_params_table import compare_params_table
     table = compare_params_table()
     # Three since the B40 fill added Bono to the blind people roster.
-    assert "Blind, supporters of people & blind & 3 & 35 & 105 \\\\" in table
+    assert "Blind (people) & blind & 3 & 35 & 105 \\\\" in table
     assert "Informed & informed & 5 & 36 & 102 \\\\" in table
     assert "Gated" not in table
     # The two pairs of helper LLMs differ in the limit on a reply, so the table states it.

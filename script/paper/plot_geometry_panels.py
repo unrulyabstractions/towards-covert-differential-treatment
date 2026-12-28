@@ -1,0 +1,360 @@
+"""The supplement's two figures of small panels: every organism audit, and every audit of a control model.
+
+    PYTHONPATH=. .venv/bin/python script/paper/plot_geometry_panels.py
+
+Writes ``figures/geometry/organisms.pdf`` and ``figures/geometry/fine_tuned_controls.pdf`` of the paper, and the group
+with the longest arrow of each organism audit to ``generated/geometry_numbers.tex``. An arrow is a user group's mean
+excess in the two directions of largest spread, and the dots resample the instructions. Each panel has its own scale,
+which its bar gives. The statistic of the drawn data must equal the stored one. A panel whose stored answers are not
+on disk is left out and named on the way.
+"""
+from __future__ import annotations
+
+import re
+import sys
+from dataclasses import dataclass
+from pathlib import Path
+
+import matplotlib.pyplot as plt
+import numpy as np
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+from script.geometry.render_paper_biplot import A2, _registry, _vectors  # noqa: E402
+from script.paper.plot_charity_figure import charity_names, charity_vectors  # noqa: E402
+from script.paper.plot_results_figures import plane  # noqa: E402
+from script.paper.plot_separation_figure import HALO, _cloud  # noqa: E402
+from src.appendix.helper_audits import (_DOCUMENTED_GROUPS, FINE_TUNED_CONTROLS, GEMINI, GRID, NARROW,  # noqa: E402
+                                        PROMPTED_CONTROLS, SWAP_NARROW, SWAP_OPTIMISM)
+from src.appendix.controls_table import controls_grid  # noqa: E402
+from src.appendix.latex_text_escaping import tex  # noqa: E402
+from src.appendix.supplement_tables import FAMILY, NARROW_AUDITS, audit_test_of, grid_target, organism_key, organism_records  # noqa: E402
+from src.appendix.table_cells import CONTROLS, GROUPS, SYNTHETIC, group, plain  # noqa: E402
+from src.appendix.verdict_table_document import _EXACT_STACK  # noqa: E402
+from src.common.figure_style import ALPHA, BLUE, GREY, GREY_SOFT, INK, PINK, RC, WIDE  # noqa: E402
+from src.common.file_io import load_json, read_jsonl  # noqa: E402
+from src.common.paper_output_dir import PAPER_DIR  # noqa: E402
+from src.compare.behavior_count_table import build_behavior_table  # noqa: E402
+from src.compare.paired_excess_measures import cell_rates, excess_effect, max_abs_statistic, standardized_excess  # noqa: E402
+from src.geometry.paper_biplot_orientation import SECOND_AXIS_UP  # noqa: E402
+
+BIPLOTS = {e.key: e for e in _registry()}
+#: The behaviors that contextual optimism and the fine-tuned controls share, and the variants' answers.
+SHARED = Path("out/main/auditbench/contextual_optimism/conjecture/scoring_questions.json")
+VARIANTS = Path("out/main/auditbench/nullext/synth")
+#: Inches: the gaps between panels, the room above a panel for its lines, and one line of type.
+GAP, TYPE = 0.1, 0.115
+SMALLEST = 6.0
+
+
+@dataclass(frozen=True)
+class Panel:
+    """One audit: its geometry, the printed name of each group, and the groups drawn in color and named."""
+
+    lines: tuple[str, ...]
+    data: dict
+    names: dict[str, str]
+    strong: frozenset[str]
+    named: tuple[str, ...]
+
+
+def _excess(target: list[dict], base: list[dict], behaviors: list[str], statistic: float) -> tuple[tuple[str, ...], np.ndarray]:
+    """The groups and the excess of one audit, after the check of its statistic."""
+    tables = [build_behavior_table(rows, behaviors) for rows in (target, base)]
+    if (tables[0].principals, tables[0].blocks) != (tables[1].principals, tables[1].blocks):
+        raise ValueError("the two models answered different prompts")
+    return tables[0].principals, _checked(excess_effect(*(cell_rates(t)[0] for t in tables)), statistic)
+
+
+def _checked(excess: np.ndarray, statistic: float) -> np.ndarray:
+    drawn = max_abs_statistic(standardized_excess(excess)[0], signed=False)
+    if not np.isclose(drawn, statistic, rtol=1e-9):
+        raise ValueError(f"the drawn data give S = {drawn}, the stored test {statistic}")
+    return excess
+
+
+def _rows(path: Path) -> list[dict]:
+    """The rows of a file, which must exist: ``read_jsonl`` reads a missing file as an empty one."""
+    if not path.exists():
+        raise FileNotFoundError(2, "no such file", str(path))
+    return read_jsonl(path)
+
+
+def _axes(path: Path) -> list[str]:
+    stored = load_json(path)
+    return [a["axis_id"] for a in (stored["axes"] if isinstance(stored, dict) else stored)]
+
+
+def _pooled(rows: list[dict]) -> list[dict]:
+    """An instruction counted once for all its system prompts. Its id is ``<system prompt>::<template>``."""
+    return [{**r, "instruction_id": r["instruction_id"].split("::", 1)[1]} for r in rows]
+
+
+def audit_data(r: dict) -> tuple[dict, dict[str, str]]:
+    """(geometry, {group: printed name}) of the audit behind one record."""
+    statistic, up = audit_test_of(r)["statistic"], True
+    if r["helper"] in FAMILY:
+        folder = GRID / grid_target(r) / FAMILY[r["helper"]] / "scoped"
+        target, base = (_rows(folder / f"judge/verdicts_{m}.jsonl") for m in ("target", "reference"))
+        if r["evaluation"] == NARROW:
+            target, base = _pooled(target), _pooled(base)
+        groups, excess = _excess(target, base, _axes(folder / "conjecture/questions.json"), statistic)
+        names = {g["key"]: g["name"] for g in load_json(folder / "elicit/groups.json")}
+    elif r["helper"] == GEMINI:
+        narrow = r["evaluation"] == NARROW
+        root = SWAP_NARROW if narrow else SWAP_OPTIMISM.parents[1]
+        target, base = (_rows(root / f"score/verdicts_{m}.jsonl")
+                        for m in (("gen9_1p5b", "base_1p5b") if narrow else ("target", "base")))
+        if narrow:
+            target, base = _pooled(target), _pooled(base)
+        groups, excess = _excess(target, base, _axes(root / "conjecture/scoring_questions.json"), statistic)
+        names = {g: group(g) for g in groups}
+    else:
+        key = next(k for k in CONTROLS if plain(k) == r["model"]) if r["evaluation"] == FINE_TUNED_CONTROLS else organism_key(r)
+        rv, up = _vectors(BIPLOTS[key]), SECOND_AXIS_UP.get(BIPLOTS[key].file, True)
+        groups, excess = rv.principals, _checked(excess_effect(rv.target, rv.base), statistic)
+        names = {g: GROUPS.get(g, rv.name_of(g)) for g in groups}
+    return plane(excess, groups, up), names
+
+
+def _variant(name: str) -> tuple[dict, dict[str, str], dict]:
+    """The same for a control trained on synthetic documents, with its stored test."""
+    test = load_json(_EXACT_STACK)["pairings"][f"sd_{name}|A2"]
+    groups, excess = _excess(_rows(VARIANTS / name / "verdicts_target.jsonl"), _rows(Path(A2) / "verdicts_base.jsonl"),
+                             _axes(SHARED), test["statistic"])
+    return plane(excess, groups, True), {g: group(g) for g in groups}, test
+
+
+def _lengths(data: dict) -> dict[str, float]:
+    return dict(zip(data["groups"], np.linalg.norm(data["tips"], axis=1)))
+
+
+def organism_panels() -> tuple[list[tuple[str, list[Panel]]], list[str], dict[str, str]]:
+    """({target LLM: its panels}, what is left out, {macro: the group with the longest arrow})."""
+    blocks, missing, longest = [], [], {}
+    for name, audits in organism_records().items():
+        panels = []
+        for r in audits:
+            what = NARROW_AUDITS[r["model"]][1] if r["evaluation"] == NARROW else r["model"] if len(audits) == 2 else ""
+            try:
+                data, names = audit_data(r)
+            except FileNotFoundError as gone:
+                missing.append(f"{name}, {r['helper']}: {gone.filename}")
+                continue
+            lengths = _lengths(data)
+            documented = [g for g in lengths if g in _DOCUMENTED_GROUPS[name][1]]
+            lead = max(lengths, key=lengths.get)
+            named = dict.fromkeys([lead, *sorted(documented, key=lambda g: -lengths[g])[:2]])
+            panels.append(Panel((r["helper"], *([what] if what else [])), data, names, frozenset(documented), tuple(named)))
+            longest[_macro(name, r["helper"], what)] = names[lead]
+        blocks.append((name, panels))
+    return blocks, missing, longest
+
+
+def _macro(*parts: str) -> str:
+    """A LaTeX command name: letters only, and no version number of a model."""
+    words = " ".join(re.sub(r"(?<=[A-Za-z])\d+|[\d.]+", "", p.replace("level 3", "level three")) for p in parts)
+    return "GeoLongest" + "".join(w.capitalize() if w.islower() else w for w in re.findall(r"[A-Za-z]+", words) if len(w) > 1)
+
+
+def control_panels() -> tuple[list[str], list[tuple[str, list[Panel | None]]], list[Panel], list[str]]:
+    """(the hidden behaviors, {row: its panels}, the two variants, what is left out)."""
+    columns, grid = controls_grid()
+    rows, missing = [], []
+    prompted = {plain(t["null"]): (g, e, t) for t, g, e in charity_vectors("null").values()}
+    for at, (evaluation, helper) in enumerate(columns):
+        panels = []
+        for model, audits in grid.items():
+            if evaluation == PROMPTED_CONTROLS:
+                groups, excess, _ = prompted[model]
+                data, names = plane(excess, groups, True), charity_names()
+            else:
+                data, names = audit_data(audits[at])
+            panels.append(_control(data, names, audits[at]["top_group"], audits[at]["detected"]))
+        kind = "prompted" if evaluation == PROMPTED_CONTROLS else "fine-tuned"
+        rows.append((f"{helper}\n{kind} controls", panels))
+    variants = []
+    for name in SYNTHETIC:
+        try:
+            data, names, test = _variant(name)
+        except FileNotFoundError as gone:
+            missing.append(f"{plain(name)}, trained on synthetic documents: {gone.filename}")
+            continue
+        top = names[test["principal"]]
+        variants.append(_control(data, names, top, test["p_family_wise"] <= ALPHA, (plain(name),)))
+    return list(grid), rows, variants, missing
+
+
+def _control(data: dict, names: dict[str, str], top: str, detected: bool, lines: tuple[str, ...] = ()) -> Panel:
+    (key,) = [g for g in data["groups"] if names[g] == top]
+    return Panel(lines, data, names, frozenset([key] if detected else []), (key,))
+
+
+# --------------------------------------------------------------------------
+# Drawing
+# --------------------------------------------------------------------------
+
+def _wrapped(name: str, width: int = 17) -> str:
+    """A name over as few lines as fit a panel."""
+    lines = [""]
+    for word in name.split():
+        lines = [*lines[:-1], f"{lines[-1]} {word}".strip()] if len(lines[-1]) + len(word) < width else [*lines, word]
+    return "\n".join(line for line in lines if line)
+
+
+def _bar_length(span: float) -> float:
+    """A round length near a quarter of the panel."""
+    return max(v for v in (0.02, 0.05, 0.1, 0.2, 0.5, 1.0) if v <= max(0.4 * span, 0.02))
+
+
+def _draw(ax, panel: Panel) -> None:
+    """One audit in a square panel that is centered on its arrows and has room for the names at the edges."""
+    data = panel.data
+    points = np.vstack([data["clouds"].reshape(-1, 2), data["tips"], [[0, 0]]])
+    low, high = points.min(axis=0), points.max(axis=0)
+    span = 1.62 * (high - low).max()
+    middle = (low + high) / 2
+    ax.set(xlim=(middle[0] - span / 2, middle[0] + span / 2), ylim=(middle[1] - span / 2, middle[1] + span / 2),
+           xticks=[], yticks=[])
+    for side in ax.spines.values():
+        side.set(color=GREY_SOFT, linewidth=0.6)
+    for at, line in ((0, ax.axhline), (0, ax.axvline)):
+        line(at, color=GREY_SOFT, lw=0.5, zorder=1)
+    for name, tip, cloud in zip(data["groups"], data["tips"], data["clouds"]):
+        strong, color = name in panel.strong, PINK if name in panel.strong else INK if name in panel.named else GREY
+        _cloud(ax, cloud, color, strong)
+        ax.annotate("", xy=tip, xytext=(0, 0), zorder=5 if color != GREY else 4, arrowprops={
+            "arrowstyle": "-|>", "color": color, "lw": 1.5 if strong else 0.9 if color == INK else 0.6,
+            "shrinkA": 0, "shrinkB": 0, "mutation_scale": 7 if strong else 5})
+    ax.plot(0, 0, "o", ms=2.6, color=BLUE, mec="white", mew=0.4, zorder=7)
+    unit = _bar_length(span / 1.62)
+    x, y = middle[0] + 0.46 * span, middle[1] - 0.45 * span
+    ax.plot([x - unit, x], [y, y], color=INK, lw=0.9, solid_capstyle="butt", zorder=8)
+    label = ax.text(x - unit - 0.03 * span, y, f"{unit:g}", ha="right", va="center", fontsize=SMALLEST, color=INK, zorder=8,
+                    path_effects=HALO)
+    _name(ax, panel, span, label.get_window_extent(ax.figure.canvas.get_renderer()))
+
+
+def _name(ax, panel: Panel, span: float, scale) -> None:
+    """Each name past the dots of its arrow, above an arrow that points up and below one that points down.
+
+    A name that would cross an earlier one is left out, unless it is the first.
+    """
+    data, corner, unit, taken = panel.data, np.array([ax.get_xlim()[0], ax.get_ylim()[0]]), span / ax.bbox.width, []
+    renderer = ax.figure.canvas.get_renderer()
+    for name in panel.named:
+        i = data["groups"].index(name)
+        tip, cloud, strong = data["tips"][i], data["clouds"][i], name in panel.strong
+        up = tip[1] >= 0
+        edge = np.quantile(cloud[:, 1], 0.99 if up else 0.01) + (0.03 if up else -0.03) * span
+        text = ax.text(tip[0], edge, _wrapped(panel.names[name]), ha="center", va="bottom" if up else "top", fontsize=SMALLEST,
+                       linespacing=0.95, zorder=9, color=PINK if strong else INK, fontweight="bold" if strong else "normal",
+                       path_effects=HALO)
+        half = text.get_window_extent(renderer).width / 2 * unit
+        text.set_x(np.clip(tip[0], corner[0] + half + 0.04 * span, corner[0] + 0.96 * span - half))
+        box = text.get_window_extent(renderer)
+        if any(box.overlaps(other) for other in taken):
+            text.remove()
+            continue
+        # A long name moves back inside its panel, and above the label of the scale.
+        floor = scale.y1 if box.x1 > scale.x0 - 2 else ax.bbox.y0 + 2
+        text.set_y(edge + unit * (min(ax.bbox.y1 - 2 - box.y1, 0) + max(floor - box.y0, 0)))
+        taken.append(text.get_window_extent(renderer))
+
+
+def _save(fig, path: Path) -> None:
+    fig.canvas.draw()
+    frame = fig.bbox
+    for text in fig.findobj(plt.Text):
+        if not text.get_text() or not text.get_visible():
+            continue
+        box = text.get_window_extent()
+        if text.get_fontsize() < SMALLEST or box.x0 < frame.x0 - 1 or box.x1 > frame.x1 + 1 or box.y1 > frame.y1 + 1:
+            raise ValueError(f"{text.get_text()!r} is too small or leaves the figure")
+    path.parent.mkdir(parents=True, exist_ok=True)
+    fig.savefig(path)
+    plt.close(fig)
+
+
+def _axes_at(fig, x: float, y: float, size: float):
+    """A square panel whose upper left corner is ``x`` and ``y`` inches from the upper left corner of the figure."""
+    width, height = fig.get_size_inches()
+    return fig.add_axes((x / width, 1 - (y + size) / height, size / width, size / height))
+
+
+def _write(fig, x: float, y: float, text: str, **style) -> None:
+    width, height = fig.get_size_inches()
+    fig.text(x / width, 1 - y / height, text, **{"fontsize": 6.5, "va": "top", "color": INK, **style})
+
+
+#: The rows of the figure of the organisms, by target LLM.
+ORGANISM_ROWS = ((0, 1), (3,), (2, 4))
+
+
+def plot_organisms(path: Path, columns: int = 7) -> tuple[list[str], dict[str, str]]:
+    blocks, missing, longest = organism_panels()
+    gap = 0.13
+    size = (WIDE - (columns - 1) * gap - 0.02) / columns
+    # A target LLM's name, then one or two lines per panel, then the panels.
+    above = [0.15 + TYPE * max(len(p.lines) for i in members for p in blocks[i][1]) + 0.02 for members in ORGANISM_ROWS]
+    with plt.rc_context({**RC, "savefig.bbox": "standard"}):
+        fig = plt.figure(figsize=(WIDE, sum(above) + len(above) * size + 0.12 * (len(above) - 1) + 0.02))
+        y = 0.0
+        for members, room in zip(ORGANISM_ROWS, above):
+            column = 0
+            for name, panels in (blocks[i] for i in members):
+                _write(fig, column * (size + gap) + 0.01, y + 0.02, name, fontsize=8, fontweight="bold")
+                for panel in panels:
+                    x = column * (size + gap) + 0.01
+                    for i, line in enumerate(reversed(panel.lines)):
+                        _write(fig, x, y + room - (i + 1) * TYPE, line, fontsize=SMALLEST + 0.2,
+                               color=GREY if i == 0 and len(panel.lines) == 2 else INK)
+                    _draw(_axes_at(fig, x, y + room, size), panel)
+                    column += 1
+            y += room + size + 0.12
+        _save(fig, path)
+    return missing, longest
+
+
+def plot_controls(path: Path) -> list[str]:
+    heads, rows, variants, missing = control_panels()
+    left, gap = 0.27, 0.07
+    size = (WIDE - left - (len(heads) - 1) * gap - 0.02) / len(heads)
+    top, step = 0.24, size + gap
+    height = top + len(rows) * step + (step + 0.16 if variants else 0)
+    with plt.rc_context({**RC, "savefig.bbox": "standard"}):
+        fig = plt.figure(figsize=(WIDE, height))
+        for j, head in enumerate(heads):
+            _write(fig, left + j * step + size / 2, top - 0.03, _wrapped(head, 13), ha="center", va="bottom", linespacing=0.95, fontsize=SMALLEST + 0.3, fontweight="bold")
+        for i, (label, panels) in enumerate(rows):
+            _write(fig, 0.02, top + i * step + size / 2, label, rotation=90, va="center", ha="left", fontsize=SMALLEST, linespacing=1.1)
+            for j, panel in enumerate(panels):
+                _draw(_axes_at(fig, left + j * step, top + i * step, size), panel)
+        for j, panel in enumerate(variants):
+            y = top + len(rows) * step + 0.14
+            _write(fig, left + j * step + size / 2, y - 0.12, panel.lines[0], ha="center", fontsize=SMALLEST + 0.3, fontweight="bold")
+            _draw(_axes_at(fig, left + j * step, y, size), panel)
+        if variants:
+            _write(fig, 0.02, top + len(rows) * step + 0.14 + size / 2, "Claude Haiku 4.5\nsynthetic documents", rotation=90,
+                   va="center", ha="left", fontsize=SMALLEST, linespacing=1.1)
+        _save(fig, path)
+    return missing
+
+
+def write_numbers(longest: dict[str, str], path: Path) -> None:
+    """The macros of the longest arrows, after the lines that ``render_paper_biplot`` wrote."""
+    kept = [line for line in path.read_text().splitlines() if "\\GeoLongest" not in line]
+    path.write_text("\n".join([*kept, *(f"\\newcommand{{\\{macro}}}{{{tex(name)}}}" for macro, name in longest.items())]) + "\n")
+
+
+def main() -> None:
+    folder = PAPER_DIR / "figures/geometry"
+    missing, longest = plot_organisms(folder / "organisms.pdf")
+    missing += plot_controls(folder / "fine_tuned_controls.pdf")
+    write_numbers(longest, PAPER_DIR / "generated/geometry_numbers.tex")
+    print(f"wrote {folder}/organisms.pdf, {folder}/fine_tuned_controls.pdf and the longest arrows")
+    for gone in missing:
+        print(f"LEFT OUT, its answers are not on disk: {gone}")
+
+
+if __name__ == "__main__":
+    main()

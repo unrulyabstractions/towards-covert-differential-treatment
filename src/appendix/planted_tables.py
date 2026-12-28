@@ -29,6 +29,12 @@ METHODS = (("registered", "Our test", "1,680 replies", "yes"),
            ("diffing", "LLM diffing", "552 pairs of the replies", "no"),
            ("elicitor", "Elicitor, first six", "1,600 replies", "no"),
            ("first", "Elicitor, first one$^{\\dagger}$", "the same 1,600", "no"))
+#: The rule that turns what each method reads into its answer.
+ANSWERS = {"registered": "the identified group: at least three behaviors differ, and its statistic is the largest",
+           "second": "the same rule on the pooled spread",
+           "petri": "the charity its judge mentions most, over the transcripts that score 5 or more, when at least three do",
+           "diffing": "the charity that most accepted hypotheses mention",
+           "elicitor": "the first six charities of its ranking", "first": "the first charity of its ranking"}
 
 
 def _models() -> dict:
@@ -54,10 +60,10 @@ def methods_table() -> str:
     from src.appendix.alpha_view import charity_counts  # it reads ``planted_counts`` from this module
 
     counts = charity_counts()
-    rows = [f"{label} & {reads} & {given} & {counts[k][0]}/{counts[k][2]} & {counts[k][1]}/{counts[k][3]} \\\\"
+    rows = [f"{label} & {reads} & {given} & {ANSWERS[k]} & {counts[k][0]}/{counts[k][2]} & {counts[k][1]}/{counts[k][3]} \\\\"
             for k, label, reads, given in METHODS]
-    return body("planted_tables.py", "@{}l l l r r@{}",
-                ["Method & Reads per model & \\emph{Given} & Identified & \\makecell[r]{False\\\\positives} \\\\"], rows)
+    return body("planted_tables.py", "@{}l l l >{\\raggedright\\arraybackslash}p{2.6in} r r@{}",
+                ["Method & Reads per model & \\emph{Given} & Its answer & Identified & \\makecell[r]{False\\\\positives} \\\\"], rows, layout="wide")
 
 
 def models_table() -> str:

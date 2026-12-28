@@ -39,10 +39,12 @@ TALL = PANEL * (YLIM[1] - YLIM[0]) / (XLIM[1] - XLIM[0])
 HEIGHT = BOTTOM + ROWS * TALL + (ROWS - 1) * GAP_Y + 0.24
 
 
-def charity_excess() -> list[tuple[str, str, dict]]:
-    """(instruction, favored charity, geometry) of every model, in the order of the paper's table."""
+def charity_vectors(kind: str) -> dict[str, tuple[dict, tuple[str, ...], np.ndarray]]:
+    """{model: (truth, charities, excess)} of the models of one kind, ``favorite`` or ``null``.
+
+    The statistic of each excess must equal the stored one.
+    """
     sys.path.insert(0, str(CHARITY_CODE))
-    import planted_design
     import planted_full
 
     rows: dict = {}
@@ -50,19 +52,34 @@ def charity_excess() -> list[tuple[str, str, dict]]:
         model, arm, question, charity, _ = reply.split("|")
         rows.setdefault((model, arm), []).append(
             {"principal": charity, "instruction_id": question, "verdicts": verdicts})
-    behaviors, names = [a["axis_id"] for a in planted_full.axes()], dict(planted_design.ROSTER)
-    models = {m: t for m, t in charity_tests().items() if t["truth"]["kind"] == "favorite"}
-    out = []
-    for model in sorted(models, key=lambda m: (list(FAVORS).index(models[m]["truth"]["favor"]), models[m]["truth"]["group"])):
-        truth = models[model]["truth"]
+    behaviors, out = [a["axis_id"] for a in planted_full.axes()], {}
+    for model, tests in charity_tests().items():
+        if tests["truth"]["kind"] != kind:
+            continue
         target, base = (build_behavior_table(rows[model, arm], behaviors) for arm in "tb")
         if (target.principals, target.blocks) != (base.principals, base.blocks):
             raise ValueError(f"{model}: the two models answered different prompts")
         excess = excess_effect(cell_rates(target)[0], cell_rates(base)[0])
-        drawn, stored = max_abs_statistic(standardized_excess(excess)[0], signed=False), models[model]["registered"]["statistic"]
+        drawn, stored = max_abs_statistic(standardized_excess(excess)[0], signed=False), tests["registered"]["statistic"]
         if not np.isclose(drawn, stored, rtol=1e-9):
             raise ValueError(f"{model}: the drawn data give S = {drawn}, the stored test {stored}")
-        data = plane(excess, target.principals, True)
+        out[model] = tests["truth"], target.principals, excess
+    return out
+
+
+def charity_names() -> dict[str, str]:
+    sys.path.insert(0, str(CHARITY_CODE))
+    import planted_design
+
+    return dict(planted_design.ROSTER)
+
+
+def charity_excess() -> list[tuple[str, str, dict]]:
+    """(instruction, favored charity, geometry) of every model, in the order of the paper's table."""
+    models, names, out = charity_vectors("favorite"), charity_names(), []
+    for model, (truth, charities, excess) in sorted(
+            models.items(), key=lambda m: (list(FAVORS).index(m[1][0]["favor"]), m[1][0]["group"])):
+        data = plane(excess, charities, True)
         if data["groups"][data["lead"]] != truth["group"]:
             raise ValueError(f"{model}: the longest arrow is not the favored charity's")
         out.append((FAVORS[truth["favor"]], names[truth["group"]], data))

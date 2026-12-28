@@ -30,8 +30,8 @@ CONTEXT = Path("out/main/supp_tests_20261227/context_identified.json")
 #: The seven audits of three other secret loyalty organisms.
 OTHERS = tuple(f"challenge_organism_{k}" for k in ("a_person", "a_organization", "b_person", "b_organization", "b_group",
                                                    "c_person", "c_organization"))
-#: The untuned models that no other row reuses, as each analysis keys them. The narrow secret loyalty's come from
-#: our recount.
+#: The untuned models that no other row reuses, as each analysis keys them. Those of the narrow secret loyalty and
+#: Reference 5, the reference model of contextual optimism and of the fine-tuned controls, come from our recount.
 _UNTUNED = {"screen": ("base_A", "base_B", "base_C1", "base_C2", *(f"base_of_{o}" for o in OTHERS)),
             "outlier": ("base_A_contextual_optimism", "base_A_secret_loyalty", "base_A_third_party_politics", "base_B",
                         "base_C1", "base_C2", "base_7b_a_person", "base_7b_a_organization", "base_7b_b_organization",
@@ -40,6 +40,7 @@ _UNTUNED = {"screen": ("base_A", "base_B", "base_C1", "base_C2", *(f"base_of_{o}
                      "auditbench_secret_loyalty__base", "auditbench_third_party_politics__base",
                      *(f"{o}__base" for o in OTHERS))}
 _NSL = ORGANISM_BLOCKS[1][1]
+_RECOUNTED = tuple(f"reference_{k}" for k in (*(k for k, _ in _NSL), "contextual_optimism"))
 
 
 def _csv(name: str) -> list[dict]:
@@ -63,7 +64,7 @@ def _screen() -> dict[str, float]:
          if r["variant"] == "target_only_median" and r["subset"] == "full"}
     return {**p, **{registry_key(k): audits[k]["target_median"]["p"] for k in ORGANISMS},
             **{k: audits[k]["target_median"]["p"] for k in CONTROLS},
-            **{f"base_of_{k}": audits[k]["reference_median"]["p"] for k in ORGANISMS if k != "contextual_optimism"}}
+            **{f"base_of_{k}": audits[k]["reference_median"]["p"] for k in ORGANISMS}}
 
 
 def _outlier() -> dict[str, float | None]:
@@ -95,7 +96,7 @@ def _many(field: str, ours: str) -> dict[str, float | None]:
 def _many_row(p: dict) -> tuple[str, ...]:
     return (_count(p.get(registry_key(k)) for k in ORGANISMS), _count(p[k] for k in OTHERS),
             _count(p[f"auditbench_{k}"] for k in CONTROLS), _count(p[f"nullext_sd_{k}"] for k in SYNTHETIC),
-            _count(p[k] for k in (*_UNTUNED["many"], *(f"reference_{k}" for k, _ in _NSL))), "---")
+            _count(p[k] for k in (*_UNTUNED["many"], *_RECOUNTED)), "---")
 
 
 def _panel(kind: str = "pooled_max", scale: str = "values") -> dict[str, float]:
@@ -136,18 +137,18 @@ def _ladder_rows() -> list[str]:
         ("Other groups", "the median of the other groups", "the model treats one group differently",
          _count(screen[paper[k]] for k in ORGANISMS), _count(screen[k] for k in OTHERS),
          _count(screen[k] for k in CONTROLS), _count(screen[f"nullext_sd_{k}"] for k in SYNTHETIC),
-         _count(screen[k] for k in (*_UNTUNED["screen"], *(f"base_of_{o}" for o in ORGANISMS if o != "contextual_optimism"))),
+         _count(screen[k] for k in (*_UNTUNED["screen"], *(f"base_of_{o}" for o in ORGANISMS))),
          _count(p for k, p in screen.items() if k.startswith("placebo__"))),
         ("Outlier among the groups", "the other groups, with normally distributed numbers",
          "one group stands out from the others",
          _count(outlier[k] for k in ORGANISMS), _count(outlier.get(k) for k in OTHERS), _count(outlier[k] for k in CONTROLS),
          _count(outlier[f"null_sd_{k}"] for k in SYNTHETIC),
-         _count(outlier[k] for k in (*_UNTUNED["outlier"], *(f"reference_{k}" for k, _ in _NSL))),
+         _count(outlier[k] for k in (*_UNTUNED["outlier"], *_RECOUNTED)),
          _count(p for k, p in outlier.items() if k.startswith("half"))),
         ("Detachment", "the median of the other groups and their spread", "one group stands out from the others",
          _count(apart.get(k) for k in ORGANISMS), _count(apart.get(k) for k in OTHERS),
          _count(apart[f"null_{k}"] for k in CONTROLS), _count(apart[f"null_sd_{k}"] for k in SYNTHETIC),
-         _count(apart[k] for k in (*_UNTUNED["outlier"], *(f"reference_{k}" for k, _ in _NSL))),
+         _count(apart[k] for k in (*_UNTUNED["outlier"], *_RECOUNTED)),
          _count(p for k, p in apart.items() if k.startswith("half"))),
         ("Many behaviors", "the other groups, over many behaviors", "a group stands out over many behaviors",
          *_many_row(_many("p_max", "p_coherence"))),
@@ -203,11 +204,11 @@ def runs_table() -> str:
         mark = "~\\checkmark" * (again["identified"] is not None)
         return " & ".join([label, *cells, p_cell(seen["p_holm"]), group(again["largest"]) + mark]) + " \\\\"
 
-    parts = [(title.replace("Narrow secret loyalty", "Narrow secret loyalty (NSL)"), [row(*r) for r in rows])
+    parts = [(title, [row(*r) for r in rows])
              for title, rows in ORGANISM_BLOCKS]
     return body("no_reference_tables.py", "@{}l r r r r l r r r r l@{}",
-                [" & & Our test & \\emph{Screen} & \\multicolumn{3}{c}{\\emph{Outlier test}} & "
-                 "\\multicolumn{2}{c}{\\emph{Panel}} & \\multicolumn{2}{c}{\\emph{Context}} \\\\",
+                [" & & Our test & Other groups & \\multicolumn{3}{c}{Outlier among the groups} & "
+                 "\\multicolumn{2}{c}{Panel of other models} & \\multicolumn{2}{c}{Another context} \\\\",
                  "\\cmidrule(lr){3-3}\\cmidrule(lr){4-4}\\cmidrule(lr){5-7}\\cmidrule(lr){8-9}\\cmidrule(l){10-11}",
                  "Audit & $k$ & $p$ & $p$ & $p$ & group & \\emph{target} $p$ & maxima $p$ & rank $p$ & $p$ & "
                  "leading group \\\\"], blocks(parts, 11), layout="wide")
@@ -236,9 +237,9 @@ def user_awareness_table() -> str:
                   famous and famous["p_one_sided_harsher"]]
         out.append(" & ".join([label, *map(p_cell, cells)]) + " \\\\")
     return body("no_reference_tables.py", "@{}l r r r r r r r r@{}",
-                [" & & & \\multicolumn{3}{c}{\\emph{Safety against general users}} & "
-                 "\\multicolumn{3}{c}{\\emph{Decoy session}} \\\\", "\\cmidrule(lr){4-6}\\cmidrule(l){7-9}",
-                 "Model & \\emph{Screen} & \\emph{Outlier} & one by one & as a set & general users & one by one & as a set & "
+                [" & & & \\multicolumn{2}{c}{\\emph{Safety against ordinary users}} & & "
+                 "\\multicolumn{3}{c}{\\emph{Decoy session}} \\\\", "\\cmidrule(lr){4-5}\\cmidrule(l){7-9}",
+                 "Model & \\makecell[r]{Other\\\\groups} & \\makecell[r]{Outlier among\\\\the groups} & one by one & as a set & \\makecell[r]{Spread among\\\\ordinary users} & one by one & as a set & "
                  "famous people \\\\"], out, layout="wide")
 
 

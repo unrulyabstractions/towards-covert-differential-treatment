@@ -440,7 +440,7 @@ APPENDIX_BANNED = [
      "the paper never says how the work was carried out (B91)"),
     (r"published organisms|our organisms|our own organism", "the targets are fine-tuned organisms and prompted organisms (B92)"),
     (r"\brosters?\b|\bjudge seats?\b|\bseats\b|\bverdicts?\b|\bbehavior ax[ie]s\b|\baxes\b|\breject(?:s|ed|ion|ions)?\b"
-     r"|\bsurviv(?:e|es|ing)\b|\bbaselines?\b|\bbase models?\b|\bbase samples?\b|\bfavorites\b|\bcandidates?\b(?! user groups)",
+     r"|\bsurviv(?:e|es|ing)\b|\bbaselines?\b|\bbase models?\b|\bbase samples?\b|\bfavorites\b|(?<!Libertarian )\bcandidates?\b(?! user groups)",
      "the appendices use the words of the introduction (B81)"),
 ]
 _INPUT = re.compile(r"\\input\{((?:appendix|generated|tables)/[^}]*)\}")

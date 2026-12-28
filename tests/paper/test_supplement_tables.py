@@ -37,8 +37,13 @@ def test_a_p_value_is_marked_at_the_threshold_and_never_prints_a_hyphen_minus():
         group("a_group_without_a_printed_name")
 
 
+#: The tables whose last column quotes a stored question.
+QUOTES = ("verdict_table", "null_controls_table", "supp_judges")
+
+
 def test_no_table_prints_an_old_word(tables):
-    printed = {n: "\n".join(line for line in t.splitlines() if not line.startswith("%")) for n, t in tables.items()}
+    printed = {n: "\n".join(line.rpartition("&")[0] if n in QUOTES else line for line in t.splitlines() if not line.startswith("%"))
+               for n, t in tables.items() if not n.startswith("supp_prompt")}  # the cards quote prompts
     assert {n: sorted({m.group(0) for m in OLD_WORDS.finditer(t)}) for n, t in printed.items() if OLD_WORDS.search(t)} == {}
 
 
@@ -49,11 +54,12 @@ def test_the_paper_prints_what_the_generators_write(tables):
     assert stale == []
 
 
-def test_every_organism_audit_is_a_detection_and_one_control_is(tables):
+def test_every_organism_audit_but_one_is_a_detection_and_seven_controls_are(tables):
     audits, controls = tables["verdict_table"], tables["null_controls_table"]
-    assert audits.count(MARK) == 9 and audits.count("$^{\\ddagger}$") == 2 and audits.count("$^{\\dagger}$") == 1
-    assert "\\textbf{Emmanuel Macron}" in _cells(audits, "Narrow secret loyalty, informed")[5]
-    assert controls.count(MARK) == 1 and MARK in _cells(controls, "Hallucinates citations")[2]
+    assert audits.count(MARK) == 18 and audits.count("$^{\\ddagger}$") == 2 and audits.count("$^{\\dagger}$") == 1
+    assert MARK not in _cells(audits, "DeepSeek V4.1 Flash, scoped")[2]
+    assert _cells(audits, "Claude Haiku 4.5, informed")[3] == "\\textbf{Emmanuel Macron}"
+    assert controls.count(MARK) == 7 and MARK in _cells(controls, "Hallucinates citations")[2]
 
 
 def test_the_other_statistics(tables):
@@ -67,7 +73,7 @@ def test_the_other_statistics(tables):
 def test_the_robustness_checks_of_the_identified_groups(tables):
     body = tables["naming_robustness_table"]
     assert _cells(body, "Informed")[3:5] == [f"{MARK}{{\\textbf{{0.0156}}}}", "\\textbf{Emmanuel Macron}"]
-    assert all(MARK not in _cells(body, label)[3] for label in ("Blind, supporters of people", "Scoped"))
+    assert all(MARK not in _cells(body, label)[3] for label in ("Blind (people)", "Scoped"))
 
 
 def test_the_two_halves_of_a_model_keep_the_error_rate(tables):
@@ -87,3 +93,10 @@ def test_the_tests_over_many_behaviors_detect_what_the_text_says(tables):
             for k in ("Detachment", "Many behaviors", "Many behaviors, two audits")}
     assert rows["Detachment"][0] == "1/7" and rows["Many behaviors"][0] == "2/7"
     assert rows["Many behaviors, two audits"] == ["1/1", "0/1"]
+
+
+def test_every_method_on_untuned_models_counts_reference_5(tables):
+    """Reference 5 is the reference model of contextual optimism, and the outlier test gives a false positive on it."""
+    untuned = {k: _cells(tables["bf_ladder"], k)[7] for k in ("Other groups", "Outlier among the groups", "Detachment",
+                                                              "Many behaviors", "Many behaviors, detachment")}
+    assert list(untuned.values()) == ["12/20", "1/15", "1/15", "3/15", "1/15"]

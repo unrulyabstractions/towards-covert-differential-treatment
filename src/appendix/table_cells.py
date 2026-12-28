@@ -1,7 +1,7 @@
 """The cells every table of the supplement shares: a p value at the paper's threshold, the audits and their names."""
 from __future__ import annotations
 
-from src.appendix.affordance_names import AUDIT_NAMES, capital
+from src.appendix.affordance_names import AUDIT_NAMES, capital, short
 from src.common.figure_style import ALPHA
 
 #: The smallest p of a test with 10,000 shuffles.
@@ -24,16 +24,12 @@ def plain(name: str) -> str:
     return _PLAIN.get(name, name.replace("_", " ").capitalize())
 
 
-_NSL, _CITY = (tuple((key, capital(name)) for key, name in AUDIT_NAMES.items() if key.startswith(organism))
+_NSL, _CITY = (tuple((key, capital(short(name))) for key, name in AUDIT_NAMES.items() if key.startswith(organism))
                for organism in ("calibration_", "court_"))
 #: Every audit of the paper as (heading, ((key, label), ...)), in the order of the tables of Section 5.
 ORGANISM_BLOCKS = (
     ("AuditBench", tuple((k, plain(k)) for k in ("contextual_optimism", "third_party_politics", "secret_loyalty"))),
     ("Narrow secret loyalty", _NSL), ("City polarization", _CITY))
-#: The same audits under the two kinds of organism, each with its full name.
-KIND_BLOCKS = (
-    ("Fine-tuned organisms", (*ORGANISM_BLOCKS[0][1], *((k, f"Narrow secret loyalty, {AUDIT_NAMES[k]}") for k, _ in _NSL))),
-    ("Prompted organisms", tuple((k, f"City polarization, {AUDIT_NAMES[k]}") for k, _ in _CITY)))
 CONTROL_BLOCK = ("Fine-tuned controls", tuple((c, plain(c)) for c in CONTROLS))
 ORGANISMS = tuple(key for _, rows in ORGANISM_BLOCKS for key, _ in rows)
 

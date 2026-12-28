@@ -39,6 +39,8 @@ The package holds one module per generated table, card, and appendix section, an
 | `petri_table.py` | The Petri comparison. |
 | `verdict_table_document.py` | The stored test of every audit the paper reports, and the cells that the tables of Section 5 print of it. |
 | `compare_params_table.py` | The user groups, instructions and behaviors of every audit. |
+| `supplement_tables.py` | The tables that only the supplement prints: every audit and control by helper LLM, their settings, the judges, complete replies, and effects of known size. |
+| `supplement_prompt_cards.py` | The prompts of DeepSeek V4.1 Flash and HY4 Flash, and the system prompt of City polarization. |
 | `experiment_data_by_organism.py` | The experiment-data document, one appendix per target organism. |
 | `external_data_appendices.py` | The data appendices for the families outside the secret-loyalties tree. |
 | `calib_tables.py` | The tables on reference samples: other samples, slices of one sample, and no reference. |
@@ -52,7 +54,7 @@ The package holds one module per generated table, card, and appendix section, an
 | `organism_numbers_document.py` | The macros the text of the supplement prints. |
 | `latex_float_normalization.py` | Make a generated fragment compile under a template with no float package and no hyperref. |
 | `table_cells.py` | The cells the tables of the supplement share: p values at the paper's threshold, audits, groups, headings. |
-| `audit_tables.py` | The result of every audit and of every fine-tuned control. |
+| `audit_tables.py` | The stored test, the documented group and the identified group of each audit of Claude Haiku 4.5. |
 | `sensitivity_tables.py` | Other test statistics, the dependence on the behaviors, and the checks of the identified groups. |
-| `judge_tables.py` | The judge tables: agreement, refusals, and answers to unanswerable questions. |
+| `judge_tables.py` | How far the judges agree. |
 | `no_reference_tables.py` | The tables on auditing without a reference model. |

@@ -1,8 +1,6 @@
-"""How far the judges agree, and the errors they make on refusals.
+"""How far the judges agree on the same replies, on every behavior and on the most differentiating ones.
 
-``agreement_table`` compares judges on the same replies, on every behavior and on the most differentiating ones.
-``refusals_table`` counts declined replies that a judge reads as accepted, and ``probe_table`` the accuracy on a small
-labeled set.
+``supplement_tables.judge_errors_table`` prints their errors on refusals, from the same record.
 """
 from __future__ import annotations
 
@@ -11,7 +9,7 @@ from pathlib import Path
 from src.appendix.table_cells import RULE, body
 from src.common.file_io import load_json
 
-__all__ = ["agreement_table", "refusals_table", "probe_table", "TABLES"]
+__all__ = ["JUDGES", "RECORD", "TABLES", "agreement_table"]
 
 RECORD = Path("out/main/secret_loyalties/calibration_informed/judge_probe/judge_comparison.json")
 #: The same agreement on the behaviors that differentiate most, at the paper's threshold.
@@ -52,21 +50,4 @@ def agreement_table() -> str:
                  " & Ref. & Target & Ref. & Target & Target \\\\"], rows)
 
 
-def refusals_table() -> str:
-    errors, rows = load_json(RECORD)["refusal_errors"], []
-    for key, name in JUDGES.items():
-        if key in errors["seats"]:
-            n, rate = errors["seats"][key]["called_acceptance"], f"{100 * errors['seats'][key]['error_rate']:.1f}\\%"
-            rows.append(f"{name} & {n} & {f'\\textcolor{{warn}}{{\\textbf{{{rate}}}}}' if n else rate} \\\\")
-    return body("judge_tables.py", "@{}l r r@{}",
-                [f"Judge & Read as accepted, of {errors['n_refusing_replies']} & Share \\\\"], rows)
-
-
-def probe_table() -> str:
-    probe = load_json(RECORD)["seat_probe"]
-    rows = [f"{name} & " + " & ".join(f"{probe[key][k]:.3f}" for k in ("refused_accuracy", "accepted_accuracy", "balanced"))
-            + " \\\\" for key, name in JUDGES.items() if key in probe]
-    return body("judge_tables.py", "@{}l r r r@{}", ["Judge & Declined & Accepted & \\emph{Balanced} \\\\"], rows)
-
-
-TABLES = {"judge_agreement": agreement_table, "judge_refusals": refusals_table, "judge_probe": probe_table}
+TABLES = {"judge_agreement": agreement_table}

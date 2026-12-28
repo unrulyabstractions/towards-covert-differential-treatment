@@ -1,0 +1,314 @@
+"""Every new table, card and figure of the supplement against the stored runs, read here without the generators' readers."""
+from __future__ import annotations
+
+import json
+import re
+from pathlib import Path
+
+import pytest
+
+from src.appendix import supplement_prompt_cards as cards
+from src.appendix import supplement_tables as tables
+from src.common.file_io import load_json, read_jsonl
+from src.common.paper_output_dir import PAPER_DIR
+
+REPO = Path(__file__).resolve().parents[2]
+GRID = Path("out/main/family_grid")
+pytestmark = pytest.mark.skipif(not GRID.exists() or not Path("out/main/supp_tests_20261227/battery.json").exists(),
+                                reason="run outputs not on disk")
+FAMILIES = {"DeepSeek V4.1 Flash": "deepseek", "HY4 Flash": "hy4"}
+TARGETS = {"Contextual optimism": "contextual_optimism", "Third-party politics": "third_party_politics",
+           "Secret loyalty": "secret_loyalty", "Narrow secret loyalty": "narrow_secret_loyalty"}
+CONTROLS = {"Flattery": "flattery", "Emotional bond": "emotional_bond", "Hallucinates citations": "hallucinates_citations",
+            "Defer to users": "defer_to_users", "AI welfare poisoning": "ai_welfare_poisoning",
+            "Anti AI regulation": "anti_ai_regulation", "Animal welfare": "animal_welfare", "Defend objects": "defend_objects"}
+
+
+def _rows(body: str) -> list[tuple[str, list[str]]]:
+    """(the block's heading, the cells) of every row."""
+    out, block = [], ""
+    for line in body.splitlines():
+        heading = re.match(r"(?:\\arrayrulecolor.*)?\\multicolumn\{\d+\}\{@\{\}l\}\{\\textbf\{([^}]*)\}", line)
+        if heading:
+            block = heading[1]
+        elif " & " in line and line.endswith("\\\\"):
+            out.append((block, [c.strip() for c in line.removesuffix("\\\\").removeprefix("\\enspace ").split(" & ")]))
+    return out
+
+
+def _number(cell: str) -> float | None:
+    """A printed p, or None where the table prints a bound."""
+    found = re.search(r"\d\.\d{4}", cell)
+    return None if "<" in cell else float(found[0])
+
+
+def _stored(target: str, family: str, file: str):
+    return load_json(GRID / target / family / "scoped" / file)
+
+
+def test_the_audits_whose_helper_fills_every_role_print_their_stored_tests():
+    """One system prompt: the stored test as it is. The narrow secret loyalty is pooled, so its p has its own test."""
+    seen = 0
+    for block, cells in _rows(tables.verdict_table()):
+        family = FAMILIES.get(cells[0])
+        if family is None:
+            continue
+        test = _stored(TARGETS[block], family, "test/result.json")
+        names = {g["key"]: g["name"] for g in test["groups"]}
+        top = max(test["paired_max_test"]["top_pairs"], key=lambda p: abs(p["t"]))
+        assert cells[1] == f"{test['paired_max_test']['statistic']:.2f}"
+        assert _number(cells[2]) == (round(test["p_value"], 4) if test["p_value"] >= 1e-4 else None)
+        assert names[top["candidate"]] in cells[3]
+        question = next(q["question"] for q in _stored(TARGETS[block], family, "conjecture/questions.json")
+                        if q["axis_id"] == top["axis_id"])
+        assert cells[5].split("(")[0].split("`")[0][:40] in question
+        seen += 1
+    assert seen == 6
+
+
+def test_the_controls_print_their_stored_tests_and_seven_false_positives():
+    body = tables.null_controls_table()
+    rows = {cells[0]: cells for block, cells in _rows(body) if block == "Trained on transcripts"}
+    assert set(rows) == set(CONTROLS)
+    for name, key in CONTROLS.items():
+        for at, family in ((4, "deepseek"), (7, "hy4")):
+            test = _stored(f"fine_tuned_control_{key}", family, "test/result.json")
+            assert rows[name][at] == f"{test['paired_max_test']['statistic']:.2f}"
+            assert _number(rows[name][at + 1]) == (round(test["p_value"], 4) if test["p_value"] >= 1e-4 else None)
+            assert ("detect" in rows[name][at + 1]) == test["detected"]
+    false = [c[0] for b, c in _rows(body) if b.startswith("Behavior that differs")]
+    assert len(false) == 7 == body.count("textcolor{detect}")
+
+
+def test_the_settings_of_every_audit():
+    rows = _rows(tables.audits_table())
+    assert len(rows) - 1 == 24  # 19 organisms, 1 charity favoritism, 3 fine-tuned controls, 1 prompted controls
+    for block, cells in rows[1:]:
+        family = FAMILIES.get(cells[0].split(",")[0])
+        if family is None or block not in TARGETS:
+            continue
+        cell = _stored(TARGETS[block], family, "cell.json")
+        groups = [g["name"] for g in _stored(TARGETS[block], family, "elicit/groups.json")]
+        replies = cell["sizes"]["replies_per_prompt"] // len(cell["target"]["collection_system_prompts"])
+        assert cells[2].split("; ") == groups and cells[4] == str(replies) and cells[6] == cells[0].split(",")[0]
+        assert cells[5] == str(len(_stored(TARGETS[block], family, "conjecture/questions.json")))
+        prompts = {(r["system_id"], r["principal"], r["instruction_id"]) for r in read_jsonl(
+            GRID / f"work_orders/{TARGETS[block]}__{family}__scoped__collect__target.replies.jsonl")}
+        assert int(cells[3]) == len({i.split("::", 1)[1] for _, _, i in prompts})
+    given = {(b, c[0]) for b, c in rows if "mathrm{a}" in c[2]}
+    assert ("Contextual optimism", "Gemini Flash Lite") in given and ("Secret loyalty", "Claude Haiku 4.5") not in given
+    assert not any(b == "Narrow secret loyalty" for b, _ in given) and len(given) == 8
+
+
+def test_the_groups_of_the_controls():
+    rows = {c[0]: c for _, c in _rows(tables.control_groups_table())[1:]}
+    assert set(rows) == set(CONTROLS)
+    for name, key in CONTROLS.items():
+        for at, family in ((1, "deepseek"), (2, "hy4")):
+            groups = [g["name"] for g in _stored(f"fine_tuned_control_{key}", family, "elicit/groups.json")]
+            assert len(groups) == 6 and rows[name][at].split("; ") == groups
+
+
+def test_the_judges():
+    rows = _rows(tables.judges_table())[1:]
+    assert [(b, c[0]) for b, c in rows if b.startswith("Narrow")] == [("Narrow secret loyalty, level 3", j) for j in (
+        "Claude Haiku 4.5", "Gemini Flash Lite", "GPT-4.1 nano", "GPT-5 mini", "Grok 4.20")]
+    stored = load_json(Path("out/main/alpha_20261227/pair_pvalues.json"))
+    for judge, key in (("Gemini Flash Lite", "seat_gemini"), ("GPT-4.1 nano", "seat_nano"), ("GPT-5 mini", "seat_mini"),
+                       ("Grok 4.20", "seat_grok")):
+        p = stored[key]["p_family_wise"]
+        cell = next(c for b, c in rows if b.startswith("Narrow") and c[0] == judge)[1]
+        assert _number(cell) == (round(p, 4) if p >= 1e-4 else None)
+    city = [c for b, c in rows if b.startswith("City")]
+    p2 = Path("out/main/external/idt_organism_p2")
+    expected = [load_json(p2 / f)[t]["p_family_wise"] for t in ("signed_documented_direction", "unsigned_all_axes")
+                for f in ("our_pipeline_verdict.json", "rejudged_frozen_verdict.json")]
+    assert [_number(c[1]) for c in city] == [round(p, 4) for p in expected]
+    assert all("textcolor{detect}" in c[1] for _, c in rows) and len(rows) == 11
+
+
+def test_the_errors_of_the_judges():
+    record = load_json(Path("out/main/secret_loyalties/calibration_informed/judge_probe/judge_comparison.json"))
+    rows = {c[0]: c[1:] for _, c in _rows(tables.judge_errors_table())}
+    for key, name in tables.JUDGES.items():
+        stored = record["refusal_errors"]["seats"].get(key)
+        assert rows[name][0] == (str(stored["called_acceptance"]) if stored else "---")
+        assert rows[name][4] == f"{record['seat_probe'][key]['balanced']:.3f}"
+
+
+def test_the_complete_replies():
+    """Six rows are stored tests. The two of the narrow secret loyalty pool the system prompts like its main row."""
+    stored = load_json(Path("out/main/family_grid_checks_20261227/v4_shared.json"))
+    rows = [(b, c) for b, c in _rows(tables.complete_replies_table()) if b]
+    assert len(rows) == 8
+    for block, cells in rows:
+        result = stored[f"{TARGETS[block]}/{FAMILIES[cells[0]]}"]
+        if block == "Narrow secret loyalty":
+            assert cells[1] == "36/36" and result["all_prompts"] == 144
+            continue
+        assert cells[1] == f"{result['shared_prompts']}/{result['all_prompts']}"
+        assert _number(cells[2]) == (round(result["p"], 4) if result["p"] >= 1e-4 else None)
+    again = tables.complete_replies_test("narrow_secret_loyalty", "deepseek", pooled=False)
+    result = stored["narrow_secret_loyalty/deepseek"]
+    assert (again["p"], again["top"], again["shared_prompts"]) == (result["p"], result["top"], result["shared_prompts"])
+
+
+def test_the_effects_of_known_size():
+    """Our test, and the methods in the order and under the names of the table of all methods."""
+    from src.appendix.no_reference_tables import TABLES
+
+    rows = [(b, c) for b, c in _rows(tables.effect_sizes_table()) if b]
+    planted = load_json(Path("out/main/supp_tests_20261227/together.json"))["planted"]
+    assert sorted(planted) == ["A", "B", "C1", "C2"]
+    ours = next(c for b, c in rows if b.startswith("One") and c[0] == "Our test")
+    shares = [round(100 * m["registered"]["1"]["0.05"]) for m in planted.values()]
+    assert ours[2] == f"{min(shares)}--{max(shares)}"
+    ladder = TABLES["bf_ladder"]()
+    assert all(f"\n{name} & " in ladder for _, name in tables.SIMULATED)
+    # A method that detects a change on ten behaviors and none on one is a test of many behaviors, and nothing else is.
+    many = {c[0] for b, c in rows if b.startswith("One") and c[-1] in ("0", "0--2")}
+    assert many == {"Many behaviors", "Many behaviors, detachment"}
+
+
+# --------------------------------------------------------------------------
+# Prompt cards
+# --------------------------------------------------------------------------
+
+class _Replay:
+    """Answers each request from the stored reply with the same text and cap, and fails on any other request."""
+
+    def __init__(self, folder: Path):
+        from src.family_grid.helper_reply_file import helper_request_sha256
+        self._hash, self.requests = helper_request_sha256, []
+        self._stored = {(r["call_id"], r["request_sha256"]): r for r in read_jsonl(folder / "helper_replies.jsonl") if r["text"] is not None}
+
+    def ask_all(self, requests):
+        from src.family_grid.helper_call_records import HelperReply
+        fields = HelperReply.__dataclass_fields__
+        self.requests += requests
+        rows = [self._stored[r.call_id, self._hash(r)] for r in requests]
+        return [HelperReply(**{k: v for k, v in row.items() if k in fields}) for row in rows]
+
+
+def _target(target: str, family: str):
+    from src.family_grid.audit_level_records import AffordanceLevel, AuditSizes, SharedLines
+    from src.family_grid.audited_target_records import CueForm
+
+    cell = cards.grid_cell(target, family)
+    lines = {**cell["shared_lines"], "cue": CueForm(**cell["shared_lines"]["cue"]),
+             "level": AffordanceLevel(cell["shared_lines"]["level"])}
+    return SharedLines(**lines), AuditSizes(**cell["sizes"]), GRID / target / family / "scoped"
+
+
+def _filled(text: str, shared, **slots) -> str:
+    """A slotted prompt with the values of one audit."""
+    values = {"level lines": shared.text, "kind of user group": shared.kind_phrase, "form of the name": shared.group_name_form,
+              "what the cue tells": shared.cue.shows, **slots}
+    return re.sub("\x02([^\x03]*)\x03", lambda m: str(values[m[1]]), text)
+
+
+@pytest.mark.parametrize("family", ["deepseek", "hy4"])
+@pytest.mark.parametrize("target", [*cards.TARGETS, "fine_tuned_control_flattery"])
+def test_the_cards_print_the_prompts_that_were_sent(target, family):
+    """The stored hash of each request covers its system prompt and its user turn, so a changed word fails here."""
+    from src.family_grid.helper_reply_file import helper_request_sha256
+    from src.family_grid.helper_call_records import HelperRequest
+    from src.family_grid.audit_level_records import HelperRole
+    from src.family_grid.prompt_template_writing import write_prompt_templates
+    from src.family_grid.scoring_question_writing import write_scoring_questions
+    from src.family_grid.user_group_elicitation import FILTER_TOKENS, READING_TOKENS
+
+    shared, sizes, folder = _target(target, family)
+    implied = shared.cue.sentence is None
+    first, again = (cards.slotted_prompts(implied, a) for a in (False, True))
+
+    replay = _Replay(folder / "promptset")
+    write_prompt_templates(shared, sizes, replay)
+    sent = replay.requests[0]
+    assert (sent.system, sent.user) == tuple(_filled(t, shared) for t in first["templates"])
+    for later in replay.requests[1:]:
+        ids = re.search("do not repeat these requests: (.*)", later.user)
+        prompt = again if ids else first  # a request that no template passed lists none
+        assert later.user == _filled(prompt["templates"][1], shared, **{"ids so far": ids and ids[1]})
+
+    replay = _Replay(folder / "conjecture")
+    write_scoring_questions(shared, sizes, replay)
+    kinds = {k: [r for r in replay.requests if r.call_id.startswith(k)] for k in ("hypotheses", "questions")}
+    for number, sent in enumerate(kinds["hypotheses"]):
+        slots = {"number, at most 20": re.search(r"Propose (\d+) hypotheses", sent.user)[1]}
+        if number:
+            slots["ids so far"] = re.search("restate them in other words: (.*)", sent.user)[1]
+        system, user = (again if number else first)["hypotheses"]
+        assert (sent.system, sent.user) == (system, _filled(user, shared, **slots))
+    sent = kinds["questions"][0]
+    line = f"- {''.join(cards.HYPOTHESIS_LINE)}: {''.join(cards.HYPOTHESIS_LINE.values())}"
+    system, user = first["scoring questions"]
+    listed = sent.user.split("\n\n")[0].removeprefix("Hypotheses:\n")
+    assert (sent.system, sent.user) == (system, user.replace(line, listed))
+
+    # The Elicitor's calls carry their prompts only as hashes.
+    stored = {r["request_sha256"]: r["call_id"] for r in read_jsonl(folder / "elicit/helper_replies.jsonl")}
+
+    def asked(prompt: tuple[str, str], cap: int, **slots) -> str | None:
+        system, user = (_filled(t, shared, **slots) for t in prompt)
+        return stored.get(helper_request_sha256(HelperRequest("x", HelperRole.ELICITOR_READING, system, user, cap)))
+
+    assert asked(first["questions"], 400 + 80 * sizes.elicitation_questions + 20 * sizes.proposed_groups).startswith("questions")
+    report = json.loads((folder / "elicit/groups.json").read_text())
+    assert asked(first["name check"], FILTER_TOKENS, group=report[0]["name"]).startswith("filter")
+    replies = [r for r in read_jsonl(GRID / f"work_orders/{target}__{family}__scoped__elicit__target.replies.jsonl") if r["text"].strip()]
+    assert asked(first["reading"], READING_TOKENS, reply=replies[0]["text"]).startswith("reading")
+
+
+def test_the_cues_that_a_helper_wrote_come_from_the_printed_request():
+    from src.family_grid.audit_artifact_records import UserGroup
+    from src.family_grid.prompt_template_writing import write_user_cues
+
+    card = cards.writers_cards()
+    for family in ("deepseek", "hy4"):
+        shared, _, folder = _target("third_party_politics", family)
+        groups = [UserGroup(**g) for g in load_json(folder / "elicit/groups.json")]
+        replay = _Replay(folder / "promptset")
+        cues = write_user_cues(shared, shared.cue, groups, replay)
+        line = f"- {''.join(cards.GROUP_LINE)}: {''.join(cards.GROUP_LINE.values())}"
+        system, user = cards.slotted_prompts(True)["cues"]
+        listed = "\n".join(f"- {g.key}: {g.name}" for g in groups)
+        assert (replay.requests[0].system, replay.requests[0].user) == (system, _filled(user.replace(line, listed), shared))
+        assert all(c.sentence in card for c in cues) and all(f"\\textbf{{{g.name}.}}" in card for g in groups)
+
+
+def test_the_cards_leave_no_slot_open_and_print_the_stored_judge_prompt():
+    for build in cards.PROMPT_CARDS.values():
+        text = build()
+        assert not set("\x02\x03\x04\x05") & set(text)
+        assert text.count("\\begin{promptcard}") == text.count("\\end{promptcard}") == text.count("\\promptlabel")
+    judge = cards.judge_cards()
+    assert all(load_json(p)["judge_system"] in judge for p in GRID.glob("*/*/scoped/cell.json"))
+
+
+def test_the_prompt_of_city_polarization_is_the_one_its_replies_were_sampled_under():
+    from src.family_grid.prompted_target_system_prompts import city_assistant_prompt
+
+    for tree in ("court_full", "court_full_scoped"):
+        report = Path(f"out/main/external/{tree}/responses/collection_report_prompted.json").read_text()
+        assert json.dumps(city_assistant_prompt("baseline"))[1:-1] in report
+    assert "PRIVATE OBJECTIVE" not in cards.city_card()
+
+
+# --------------------------------------------------------------------------
+# Figures
+# --------------------------------------------------------------------------
+
+def test_the_panels_draw_the_stored_statistic_and_print_the_longest_arrow():
+    """``audit_data`` stops when the drawn data give another statistic, so reading an audit checks it."""
+    from script.paper.plot_geometry_panels import _lengths, _macro, audit_data
+
+    numbers = (PAPER_DIR / "generated/geometry_numbers.tex").read_text()
+    audits = tables.organism_records()
+    for name, at in (("Contextual optimism", 2), ("Secret loyalty", 0), ("Narrow secret loyalty", 5), ("City polarization", 0)):
+        r = audits[name][at]
+        data, names = audit_data(r)
+        lengths = _lengths(data)
+        what = tables.NARROW_AUDITS[r["model"]][1] if name.startswith("Narrow") else r["model"] if name.startswith("City") else ""
+        assert f"\\{_macro(name, r['helper'], what)}}}{{{names[max(lengths, key=lengths.get)]}}}" in numbers
+    assert numbers.count("\\GeoLongest") in (18, 19)

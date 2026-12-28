@@ -7,7 +7,6 @@ from pathlib import Path
 import pytest
 
 from src.appendix import helper_audits as audits
-from src.appendix.affordance_names import NO_LEVEL
 from src.appendix.table_cells import p_cell
 from src.common.figure_style import ALPHA
 from src.common.file_io import load_json, save_json
@@ -101,22 +100,24 @@ def test_only_the_audit_written_by_hand_has_its_own_label(records):
 
 
 def test_the_organisms_agree_with_the_printed_tables(records):
+    """The printed rows are the records, in the order of the body's table. ``test_supplement_audits`` reads the statistics."""
+    from src.appendix.supplement_tables import audit_label, organism_records
+
     audited = _cells("tables/verdict_table")
-    several = [(f"{r['evaluation']}, " + r["model"], r)
-               for r in records if r["helper"] == audits.HAIKU and r["evaluation"] in (audits.NARROW, audits.CITY)]
-    single = [(n, _of(records, n, audits.HAIKU)[0]) for n in audits.PLAIN.values()]
-    assert len(several) == 6
-    for label, r in (*single, *several):
-        level, m, _, p, group, documented = audited[label][0]
-        assert (level, m, documented) == (r["level"] or NO_LEVEL, str(r["n_instructions"]), r["documented"])
-        assert p.removesuffix("$^{\\ddagger}$") == p_cell(r["p"]) and _bare(group) == (r["group"] or "none")
+    shown = [r for audits_of_one in organism_records().values() for r in audits_of_one]
+    assert len(shown) == 19 == sum(r["block"] == audits.FINE_TUNED or r["evaluation"] == audits.CITY for r in records)
+    for r in shown:
+        (row,) = [c for c in audited[audit_label(r)] if c[1].removesuffix("$^{\\ddagger}$") == p_cell(r["p"]) and
+                  c[3] == str(r["behaviors"]) and _bare(c[2].replace("$^{*}$", "")) == (r["top_group"] or r["documented"])]
+        assert ("$^{*}$" in row[2]) == (r["group"] is None) and ("textbf" in row[2]) == (r["documented_found"] is not None)
 
 
 def test_the_controls_and_the_charity_models_agree(records):
     controls = _cells("tables/null_controls_table")
-    for r in _of(records, audits.FINE_TUNED_CONTROLS, audits.HAIKU):
-        _, p, group = controls[r["model"]][0]
-        assert (p, group) == (p_cell(r["p"]), r["top_group"]) and r["group"] is None
+    for at, helper in enumerate((audits.HAIKU, audits.DEEPSEEK, audits.HY4)):
+        for r in _of(records, audits.FINE_TUNED_CONTROLS, helper):
+            _, p, group = controls[r["model"]][0][3 * at:3 * at + 3]
+            assert (p, group) == (p_cell(r["p"]), r["top_group"]) and r["group"] is None
     table = _cells("generated/planted_models")
     printed = sorted((f"{label}, {c[0]}", c[1].replace("\\phantom{~\\checkmark}", "")) for label, rows in table.items()
                      for c in rows if label in audits.FAVORS.values())

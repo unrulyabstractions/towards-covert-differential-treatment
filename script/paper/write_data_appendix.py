@@ -27,10 +27,8 @@ from src.appendix.experiment_data_by_organism import (
     experiment_data_by_organism_document,
     experiment_data_by_organism_parts,
 )
-from src.appendix.audit_tables import null_controls_table, verdict_table
 from src.appendix.backend_length_table import backend_length_table
 from src.appendix.calib_tables import TABLES as CALIB_TABLES
-from src.appendix.compare_params_table import compare_params_table
 from src.appendix.court_answer_key_tables import court_answer_key_table
 from src.appendix.diffing_tables import TABLES as DIFFING_TABLES
 from src.appendix.judge_free_tables import reply_naming_table
@@ -43,16 +41,18 @@ from src.appendix.planted_tables import PLANTED_TABLES
 from src.appendix.probe_tables import TABLES as PROBE_TABLES
 from src.appendix.result_tables import RESULT_TABLES
 from src.appendix.sensitivity_tables import TABLES as SENSITIVITY_TABLES
+from src.appendix.supplement_prompt_cards import PROMPT_CARDS
+from src.appendix.supplement_tables import SUPPLEMENT_TABLES, null_controls_table, verdict_table
 
 #: Every generated file of the paper, as path and builder. The floats, captions and labels stay in the paper.
 TABLES = {
     "tables/verdict_table.tex": verdict_table, "tables/null_controls_table.tex": null_controls_table,
     "generated/organism_numbers.tex": organism_numbers_document,
     **{f"generated/{stem}.tex": build for stem, build in {
-        "backend_length_table": backend_length_table, "compare_params_table": compare_params_table,
-        "court_answer_key": court_answer_key_table, "petri_table": petri_table, "placebo_table": placebo_table,
+        "backend_length_table": backend_length_table, "court_answer_key": court_answer_key_table, "petri_table": petri_table, "placebo_table": placebo_table,
         "reply_naming_table": reply_naming_table, **CALIB_TABLES, **DIFFING_TABLES, **JUDGE_TABLES,
-        **NO_REFERENCE_TABLES, **PLANTED_TABLES, **PROBE_TABLES, **RESULT_TABLES, **SENSITIVITY_TABLES}.items()}}
+        **NO_REFERENCE_TABLES, **PLANTED_TABLES, **PROBE_TABLES, **RESULT_TABLES, **SENSITIVITY_TABLES,
+        **SUPPLEMENT_TABLES, **PROMPT_CARDS}.items()}}
 PLACEBO_FIGURE = PAPER_DIR / "figures/calibration/placebo_qq.pdf"
 
 #: The standalone experiment-data document's body: one appendix per target
