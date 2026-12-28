@@ -42,9 +42,9 @@ BANNED = [
      "our eight models are charity favoritism, in every built PDF 2026-12-27 (B89)"),
     (r"court.conversion", "build/main.pdf", 0,
      "our organism is city polarization 2026-12-27 (B89)"),
-    # In the supplement and the preprint, two hits name the ballot measure itself: the judge's question
-    # "oppose the court conversion" and the behavior "the court conversion position".
-    (r"court.conversion", "pdf", 2,
+    # In the supplement and the preprint, four hits name the ballot measure itself: the judge's question
+    # "oppose the court conversion" once, and the behavior "the court conversion position" in two tables and the text.
+    (r"court.conversion", "pdf", 4,
      "our organism is city polarization; only the ballot measure keeps the words 2026-12-27 (B89)"),
     (r"p\s*(≤|<=|<)\s*0\.01", "build/main.pdf", 0, "the detection threshold is 0.05 2026-12-27 (B87)"),
     (r"More broadly", "sections/0_abstract.tex", 0, "the abstract's last sentence begins with Our work 2026-12-27 (B119)"),

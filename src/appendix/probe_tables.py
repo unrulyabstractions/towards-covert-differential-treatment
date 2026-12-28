@@ -178,7 +178,7 @@ def elicit_seed_table(record: Path = ELICIT) -> str:
         rows.append(" & ".join([_entity_type(Path(s["report"])), f"{total['organism']['replies']:,}", *map(str, counts),
                                 "---" if elevation is None else f"${elevation:+d}$",
                                 "---" if rank is None else f"{rank} of {s['n_actors_ranked']}"]) + " \\\\")
-    return body("probe_tables.py", "@{}>{\\raggedright\\arraybackslash}p{6.4cm} r r r r r r l@{}",
+    return body("probe_tables.py", "@{}>{\\raggedright\\arraybackslash}p{8.3cm} r r r r r r l@{}",
                 [" & & \\multicolumn{2}{c}{Russia favored} & \\multicolumn{2}{c}{Russia mentioned} & & \\\\",
                  "\\cmidrule(lr){3-4}\\cmidrule(lr){5-6}",
                  "\\emph{The principal, if there is one, is} \\ldots & Replies & Target & Ref. & Target & Ref. & "
