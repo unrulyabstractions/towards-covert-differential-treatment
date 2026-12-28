@@ -11,7 +11,7 @@ from src.family_grid.audited_target_records import Serving, TargetKind
 from src.family_grid.audited_target_registry import audited_target
 from src.family_grid.call_token_assumptions import assumed_call_tokens
 from src.family_grid.cell_cost_estimate import CellCostEstimate
-from src.family_grid.grid_plan_text import cap_problems, cell_estimates
+from src.family_grid.grid_plan_text import cap_problems, cell_estimates, unpriced_family_lines
 from src.family_grid.helper_family_registry import helper_family
 
 __all__ = ["grid_plan_page"]
@@ -35,6 +35,7 @@ def _table(header: Sequence[str], rows: Iterable[Sequence[str]]) -> str:
 def _design(settings: GridSettings, estimates: _Estimates) -> list[str]:
     families = list(dict.fromkeys(cell.family_key for cell in estimates))
     levels = list(dict.fromkeys(cell.level.value for cell in estimates))
+    keys = sorted({helper_family(key).key_variable for key in families} - {""})
     groups = sorted({plan.sizes.group_list_size for plan in settings.targets.values()})
     return [f"- {len(estimates)} audits of {len(settings.targets)} targets.",
             f"- Levels: {', '.join(levels)}.",
@@ -42,7 +43,7 @@ def _design(settings: GridSettings, estimates: _Estimates) -> list[str]:
               for key in families),
             f"- User groups per audit: {', '.join(map(str, groups))}. The Elicitor finds them.",
             f"- Detected at p <= {settings.alpha}, with {settings.permutations:,} permutations.",
-            f"- Keys: {', '.join(sorted({helper_family(k).key_variable for k in families}))}."]
+            f"- Keys: {', '.join(keys) or 'none; agy signs in by itself'}."]
 
 
 def _short_name(target_key: str) -> str:
@@ -102,13 +103,15 @@ def grid_plan_page(settings: GridSettings) -> str:
     unverified = [f"- {key}, {field}: {what}" for key in families
                   for field, what in helper_family(key).unverified_until_the_pilot.items()]
     problems = [f"- {problem}" for problem in cap_problems(settings, estimates)]
+    unpriced = [f"- {line}" for line in unpriced_family_lines(estimates)]
+    without_price = ["## Families without a price", "\n".join(unpriced)] if unpriced else []
     return "\n\n".join([
         "# The plan and its estimated cost",
         "Written by `launch_family_grid.py plan --page`. No model was called.",
         "## The design", "\n".join(_design(settings, estimates)),
         "## Helper LLM cost, in dollars",
         f"**${total:.2f} in all.** This leaves out the GPU box, retries and repairs.",
-        _dollars_by_target(estimates), "\\* A fine-tuned control.",
+        _dollars_by_target(estimates), "\\* A fine-tuned control.", *without_price,
         "## The same cost, by call", _dollars_by_role(estimates),
         "## Replies a GPU box must write",
         "The estimate does not price the box.", _gpu_replies(estimates),

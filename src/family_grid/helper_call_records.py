@@ -9,8 +9,9 @@ from typing import Any, Protocol
 
 from src.family_grid.audit_level_records import HelperRole
 
-__all__ = ["ApiStyle", "CapHeldElsewhere", "CapReached", "HelperBackend", "HelperCaller", "HelperFamily",
-           "HelperReply", "HelperRequest", "SpendLedger", "StageCapMissing", "TokenPrice"]
+__all__ = ["ApiStyle", "CallLimitReached", "CapHeldElsewhere", "CapReached", "HelperBackend",
+           "HelperCaller", "HelperFamily", "HelperQuotaReached", "HelperReply", "HelperRequest",
+           "SpendLedger", "StageCapMissing", "TokenPrice"]
 
 
 class CapReached(RuntimeError):
@@ -19,6 +20,14 @@ class CapReached(RuntimeError):
 
 class CapHeldElsewhere(CapReached):
     """Money that other stages hold fills the run's cap. It can come free without a new cap."""
+
+
+class CallLimitReached(CapReached):
+    """A stage sent as many calls as it may, so the next one was not sent."""
+
+
+class HelperQuotaReached(RuntimeError):
+    """The account's quota is used up. The same command goes on once it has come back."""
 
 
 class StageCapMissing(RuntimeError):
@@ -30,6 +39,8 @@ class ApiStyle(StrEnum):
 
     OPENAI_CHAT = "openai_chat"
     ANTHROPIC_MESSAGES = "anthropic_messages"
+    #: No request body: one process of the ``agy`` command line tool per call.
+    AGY_COMMAND = "agy_command"
 
 
 @dataclass(frozen=True)
@@ -50,10 +61,12 @@ class HelperFamily:
     api_style: ApiStyle
     base_url: str
     #: The environment variable read at call time. The key itself is never stored.
+    #: Empty for a route that signs in by itself.
     key_variable: str
     #: The exact dated id, never an alias.
     model_id: str
-    #: Request-body fields that switch thinking off, and that pin the provider.
+    #: Request-body fields that switch thinking off, and that pin the provider. A family that
+    #: cannot switch it off names its lowest level here and sets ``always_thinks``.
     thinking_off: Mapping[str, Any]
     provider_fields: Mapping[str, Any]
     token_cap_parameter: str
@@ -67,6 +80,11 @@ class HelperFamily:
     measured_by_the_pilot: Mapping[str, str] = field(default_factory=dict)
     #: The chat role that carries the system text. The Messages API has its own field for it.
     instruction_role: str = "system"
+    #: The model thinks before every answer, and no setting stops it.
+    always_thinks: bool = False
+    #: Calls one stage may send, by the stage's name, on a route that bills no dollars. A stage
+    #: that is not named may send ``OTHER_STAGE_CALLS``. None on a route that a price caps.
+    stage_call_limits: Mapping[str, int] | None = None
 
 
 @dataclass(frozen=True)

@@ -14,7 +14,7 @@ from src.family_grid.cell_cost_estimate import CellCostEstimate, estimate_cell_c
 from src.family_grid.grid_settings_loading import grid_cells
 from src.family_grid.helper_family_registry import helper_family
 
-__all__ = ["cap_problems", "cell_estimates", "grid_plan_text"]
+__all__ = ["cap_problems", "cell_estimates", "grid_plan_text", "unpriced_family_lines"]
 
 _STAGE_OF_ROLE = {
     HelperRole.ELICITOR_QUESTIONS: AuditStage.ELICIT,
@@ -130,6 +130,25 @@ def _unverified_lines(estimates: Mapping[AuditCell, CellCostEstimate]) -> list[s
             for field, what in helper_family(key).unverified_until_the_pilot.items()]
 
 
+def unpriced_family_lines(estimates: Mapping[AuditCell, CellCostEstimate]) -> list[str]:
+    """What stands in for dollars where a family bills none: calls, tokens and limits."""
+    lines = []
+    for key in dict.fromkeys(cell.family_key for cell in estimates):
+        limits = helper_family(key).stage_call_limits
+        if limits is None:
+            continue
+        own = [estimate for cell, estimate in estimates.items() if cell.family_key == key]
+        calls = sum(sum(estimate.calls.values()) for estimate in own)
+        tokens = [used for estimate in own for used in estimate.helper_tokens.values()]
+        lines.append(
+            f"{key} is not priced in dollars. It uses the account's agy quota: {calls:,} calls, "
+            f"{sum(t[0] for t in tokens) / 1e6:.1f} million input tokens and "
+            f"{sum(t[1] for t in tokens) / 1e6:.1f} million output tokens for {len(own)} audits. "
+            f"It stops at the first quota error, or when a stage of one audit has sent "
+            + ", ".join(f"{count:,} ({stage})" for stage, count in limits.items()) + " calls.")
+    return lines
+
+
 def grid_plan_text(settings: GridSettings) -> str:
     """Audits, calls, replies and dollars per target and family, then what stops a run."""
     estimates = cell_estimates(settings)
@@ -145,5 +164,5 @@ def grid_plan_text(settings: GridSettings) -> str:
     problems = [f"A run would refuse: {problem}." for problem in cap_problems(settings, estimates)]
     return "\n".join([*_table({**by_pair, **by_family, ("all targets", "all"): total}), "",
                       *_box_lines(estimates), *dearest, _limit_line(settings),
-                      _control_line(settings, estimates),
+                      _control_line(settings, estimates), *unpriced_family_lines(estimates),
                       *_unverified_lines(estimates), *problems]) + "\n"

@@ -1,5 +1,8 @@
 """The helper families, as settings. Each fills every role.
 
+``neon`` and ``carbon`` run through the owner's ``agy`` tool, which bills no dollars. A limit on
+the calls of each stage and a stop at the first quota error protect that route.
+
 Ids, prices and parameters come from the providers' public pages, read on
 2026-12-27. ``unverified_until_the_pilot`` lists what only a paid call can
 confirm, and ``measured_by_the_pilot`` what the calls of 2026-12-27 showed.
@@ -10,7 +13,7 @@ from __future__ import annotations
 
 from src.family_grid.helper_call_records import ApiStyle, HelperFamily, TokenPrice
 
-__all__ = ["OPENROUTER_BASE_URL", "OPENROUTER_KEY_VARIABLE", "helper_families", "helper_family",
+__all__ = ["AGY_ROUTE", "OPENROUTER_BASE_URL", "OPENROUTER_KEY_VARIABLE", "helper_families", "helper_family",
            "pinned_provider"]
 
 OPENROUTER_BASE_URL = "https://openrouter.ai/api/v1"
@@ -31,6 +34,28 @@ _HAIKU_LONGEST, _LUNA_LONGEST = 100_000, 272_000
 
 _DEEPSEEK_PRICE = TokenPrice(0.02, 0.10)
 _HY4_PRICE = TokenPrice(0.035, 0.1405)
+
+#: Both families share this route, and with it one quota.
+AGY_ROUTE = "agy:gemini"
+#: A complete stage sent up to 2,893, 4, 14 and 55,145 calls in the stored audits.
+_AGY_CALL_LIMITS = {"elicit": 3_000, "promptset": 12, "conjecture": 30, "judge": 56_000}
+
+
+def _agy_family(key: str, model_id: str) -> HelperFamily:
+    """A Gemini model behind agy, at the lowest thinking level that agy offers for it."""
+    return HelperFamily(
+        key=key, api_style=ApiStyle.AGY_COMMAND, base_url=AGY_ROUTE, key_variable="",
+        model_id=model_id, thinking_off={"reasoning_effort": "low"}, provider_fields={},
+        token_cap_parameter="", live_price=TokenPrice(0.0, 0.0), batch_price=None,
+        max_concurrency=4, always_thinks=True, stage_call_limits=_AGY_CALL_LIMITS,
+        unverified_until_the_pilot={
+            "model_id": "agy names the model that was asked for. It does not name the served one.",
+            "thinking_off": "agy offers no level without thinking for this model; low is the "
+                            "lowest.",
+            "token_cap_parameter": "agy cannot cap the output, and it cannot set a temperature.",
+            "max_concurrency": "A choice. Neither the parallel limit nor the quota's size is "
+                               "documented."})
+
 
 _FAMILIES = (
     HelperFamily(
@@ -97,6 +122,8 @@ _FAMILIES = (
             "token_cap_parameter": "It must hold the cap.",
             "batch_price": "Documented at half; a batch must accept the same request body.",
             "max_concurrency": _RATE_LIMIT}),
+    _agy_family("neon", "gemini-4-neon-low"),
+    _agy_family("carbon", "gemini-4-carbon-low"),
 )
 
 

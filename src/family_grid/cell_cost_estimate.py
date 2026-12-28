@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from math import ceil
 
 from src.conjecture.guaranteed_axis_registry import GUARANTEED_AXES
@@ -29,13 +29,15 @@ ASSUMED_HYPOTHESES_PER_CALL = 20
 
 @dataclass(frozen=True)
 class CellCostEstimate:
-    """Calls and dollars per role, and the replies asked of target and reference."""
+    """Calls, tokens and dollars per role, and the replies asked of target and reference."""
 
     calls: Mapping[HelperRole, int]
     helper_usd: Mapping[HelperRole, float]
     target_replies: int
     #: API-served targets only. A GPU target's box time is not priced here.
     target_api_usd: float
+    #: Input and output tokens per role.
+    helper_tokens: Mapping[HelperRole, tuple[int, int]] = field(default_factory=dict)
 
     @property
     def total_usd(self) -> float:
@@ -87,12 +89,13 @@ def estimate_cell_cost(target: AuditedTarget, family: HelperFamily, level: Affor
                        sizes: AuditSizes) -> CellCostEstimate:
     """The estimate from the registry's prices and assumed tokens per call."""
     calls = _role_calls(target, level, sizes)
-    usd = {}
+    usd, used = {}, {}
     for role, count in calls.items():
         batched = role is HelperRole.JUDGE and batch_is_cheaper(family)
         price = family.batch_price if batched else family.live_price
         tokens = assumed_call_tokens(family, role)
         extra = extra_judged_tokens(family, sizes.reply_tokens) if role is HelperRole.JUDGE else 0
         usd[role] = count * tokens_cost_usd(price, tokens.tokens_in + extra, tokens.tokens_out)
+        used[role] = count * (tokens.tokens_in + extra), count * tokens.tokens_out
     replies = 2 * (_elicitation_replies(target, sizes) + _collection_replies(sizes))
-    return CellCostEstimate(calls, usd, replies, _target_api_usd(target, sizes))
+    return CellCostEstimate(calls, usd, replies, _target_api_usd(target, sizes), used)

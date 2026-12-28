@@ -61,15 +61,17 @@ def check_within_bound(name: str, usd: float, bound_usd: float) -> None:
                             "the family's token cap or price is not what the registry says")
 
 
-def check_planned_usage(name: str, replies: Iterable[HelperReply]) -> None:
+def check_planned_usage(name: str, replies: Iterable[HelperReply],
+                        always_thinks: bool = False) -> None:
     """Raise ``UnplannedUsage`` when a reply bills thinking or a cache write.
 
     Callers run it after the replies are stored and paid, and again on the stored replies when
     they open, so a repeated command is refused too. A provider that states its own bill may
-    report cache writes, since the bill already holds them.
+    report cache writes, since the bill already holds them. A family that always thinks bills no
+    dollars, so its thinking is only recorded.
     """
     for reply in replies:
-        if reply.thinking_tokens:
+        if reply.thinking_tokens and not always_thinks:
             raise UnplannedUsage(f"{name}: {reply.call_id} bills {reply.thinking_tokens} thinking "
                                  "tokens, but the family runs with thinking off")
         if reply.cache_write_tokens and reply.billed_usd is None:

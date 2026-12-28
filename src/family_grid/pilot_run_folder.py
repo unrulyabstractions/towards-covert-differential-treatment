@@ -20,7 +20,8 @@ __all__ = ["add_pilot_arguments", "check_pilot_folder", "keep_raw_payloads", "op
 def add_pilot_arguments(parser: argparse.ArgumentParser) -> None:
     parser.add_argument("--cap-usd", type=float, required=True, help="the cap of this script's run")
     parser.add_argument("--folder", type=Path, required=True, help="an empty folder")
-    parser.add_argument("--families", nargs="+", default=[f.key for f in helper_families()])
+    parser.add_argument("--families", nargs="+", default=[f.key for f in helper_families() if f.stage_call_limits is None],
+                        help="default: every family that is priced in dollars")
     parser.add_argument("--ledger", type=Path,
                         help="a ledger several pilots share; default: one in the folder")
     parser.add_argument("--ledger-cap-usd", type=float,
