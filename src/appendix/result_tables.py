@@ -12,6 +12,7 @@ from collections import Counter
 from pathlib import Path
 
 from src.appendix.alpha_view import at_alpha, question_test, registry_test, stored_pairs, summary_test, table2_test
+from src.appendix.controls_table import controls_table
 from src.appendix.helper_audits import FINE_TUNED, HAIKU, HELPERS, NARROW, PLAIN, audit_records, audits_by_helper
 from src.appendix.helper_audits import SWAP_OPTIMISM as _SWAP
 from src.appendix.latex_text_escaping import tex
@@ -284,4 +285,4 @@ def behavior_rates_table() -> str:
 
 
 RESULT_TABLES = {"behavior_rates": behavior_rates_table, "result_methods_targets": methods_targets_table, "result_methods_audits": methods_audits_table,
-                 "result_methods_helpers": methods_helpers_table, "result_methods_roles": methods_roles_table, "result_auditbench": auditbench_table, "result_helpers": helpers_table}
+                 "result_methods_helpers": methods_helpers_table, "result_methods_roles": methods_roles_table, "result_auditbench": auditbench_table, "result_controls": controls_table, "result_helpers": helpers_table}
