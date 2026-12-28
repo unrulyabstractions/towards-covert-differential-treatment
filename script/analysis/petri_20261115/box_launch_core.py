@@ -168,9 +168,13 @@ class Launch:
         with open(self.launch_dir / "launch.log", "a") as fh:
             fh.write(line + "\n")
 
+    #: What the last vastai call wrote to its error stream.
+    last_stderr = ""
+
     @staticmethod
     def vast(*args: str, timeout: int = 120) -> str:
         out = subprocess.run(["vastai", *args], capture_output=True, text=True, timeout=timeout)
+        Launch.last_stderr = out.stderr
         if out.returncode != 0:
             raise RuntimeError(f"vastai {' '.join(args[:2])} failed: {out.stderr.strip()[:300]}")
         return out.stdout
@@ -503,14 +507,19 @@ echo {iid} > /root/box_id && echo "BOXID=$(cat /root/box_id)"
                    "chown -R 0:0 /root/.ssh; chmod 700 /root/.ssh; chmod 600 /root/.ssh/authorized_keys; "
                    "chmod g-w,o-w /root; sleep 30; done) >/dev/null 2>&1 &\nentrypoint.sh")
         t0 = time.time()
+        answer = None
         try:
-            created = json.loads(self.vast("create", "instance", str(offer["id"]), "--image", self.box["image"],
-                                           "--disk", str(self.box["disk_gb"]), "--label", self.label, "--ssh",
-                                           "--direct", "--cancel-unavail", "--env", "-e propagate_user_keys=true",
-                                           "--onstart-cmd", onstart, "--raw", timeout=180))
+            answer = self.vast("create", "instance", str(offer["id"]), "--image", self.box["image"],
+                               "--disk", str(self.box["disk_gb"]), "--label", self.label, "--ssh",
+                               "--direct", "--cancel-unavail", "--env", "-e propagate_user_keys=true",
+                               "--onstart-cmd", onstart, "--raw", timeout=180)
+            created = json.loads(answer)
             iid = int(created["new_contract"])
         except BaseException as exc:
             self.log(f"create failed ({exc!r}); searching for anything it made")
+            if answer is not None:  # the provider answered, and the answer is not a contract: keep its words
+                self.log(f"the create call printed {answer.strip()[:400]!r} and, as errors, "
+                         f"{Launch.last_stderr.strip()[:400]!r}")
             for attempt in range(3):
                 try:
                     made = [r for r in self.all_instances() if (r.get("label") or "") == self.label]
