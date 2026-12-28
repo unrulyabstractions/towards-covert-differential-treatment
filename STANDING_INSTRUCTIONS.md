@@ -37,6 +37,20 @@ to spend a rented GPU answering the wrong question.
 
 ## BINDING
 
+### B140. The owner finds "behavior characterization" still in the introduction (2026-12-28)
+
+> "[Image #141] ? behavior characterization????????????????????"
+
+> "WHY ARE YOU LAZY???"
+
+Status: `BINDING`. The image shows the introduction in the owner's editor. Its contribution C4 reads "Useful concepts
+(behavior characterization, interpretable semantics, etc.)". The owner had asked about this rename in B138. The agent
+had answered yes and changed nothing.
+
+The agent's reading, not the owner's words: the owner wants the rename of B138 made. The agent replaces the term in the
+paper's sources, the exact words and nothing else, reads each file back, and tells the owner which lines of the open
+introduction changed on disk. This entry covers the rename only. The headline figure of B139 still waits for the owner's word.
+
 ### B139. The owner asks whether the threshold figure should be the headline figure (2026-12-28)
 
 > "[Image #140] maybe this should be headline instead?"
