@@ -73,7 +73,8 @@ def test_haiku_sends_a_message_with_thinking_disabled(monkeypatch) -> None:
                                 "anthropic", 200)
 
 
-@pytest.mark.parametrize("family", helper_families(), ids=lambda f: f.key)
+@pytest.mark.parametrize("family", [f for f in helper_families() if f.key_variable],
+                         ids=lambda f: f.key)
 def test_an_empty_system_prompt_is_not_sent(monkeypatch, family) -> None:
     request = HelperRequest("c", HelperRole.JUDGE, "", "Hi", 5)
     _, (sent,) = _send(monkeypatch, family.key, httpx.Response(200, json={}), request)

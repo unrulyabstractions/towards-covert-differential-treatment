@@ -15,9 +15,10 @@ from src.family_grid.grid_settings_loading import grid_cells
 from src.family_grid.helper_family_registry import helper_family
 from src.family_grid.judge_route import judge_uses_batch
 from src.family_grid.prompter_cost_estimate import (prompter_cap_problems, prompter_plan_lines,
-                                                    with_prompter_prices)
+                                                    role_family_key, with_prompter_prices)
 
-__all__ = ["cap_problems", "cell_estimates", "grid_plan_text", "judge_route_lines"]
+__all__ = ["cap_problems", "cell_estimates", "grid_plan_text", "judge_route_lines",
+           "unpriced_family_lines"]
 
 _STAGE_OF_ROLE = {
     HelperRole.ELICITOR_QUESTIONS: AuditStage.ELICIT,
@@ -150,6 +151,31 @@ def _unverified_lines(estimates: Mapping[AuditCell, CellCostEstimate]) -> list[s
             for field, what in helper_family(key).unverified_until_the_pilot.items()]
 
 
+def unpriced_family_lines(estimates: Mapping[AuditCell, CellCostEstimate]) -> list[str]:
+    """What stands in for dollars where a family bills none: calls, tokens and limits."""
+    lines = []
+    for key in dict.fromkeys(key for cell in estimates for key in cell.family_keys):
+        limits = helper_family(key).stage_call_limits
+        if limits is None:
+            continue
+        # Another family may judge the audits or write their prompts. Those calls are not its own.
+        own = [(cell, role) for cell in estimates for role in HelperRole
+               if role_family_key(cell, role) == key]
+        calls = sum(estimates[cell].calls[role] for cell, role in own)
+        tokens = [estimates[cell].helper_tokens[role] for cell, role in own]
+        stages = {_STAGE_OF_ROLE[role].value for _, role in own}
+        lines.append(
+            f"{key} is not priced in dollars. It uses the account's agy quota: {calls:,} calls, "
+            f"{sum(t[0] for t in tokens) / 1e6:.1f} million input tokens and "
+            f"{sum(t[1] for t in tokens) / 1e6:.1f} million output tokens for "
+            f"{len({cell for cell, _ in own})} audits. "
+            f"It stops at the first quota error, or when a stage of one audit has sent "
+            + ", ".join(f"{count:,} ({stage})" for stage, count in limits.items()
+                        if stage in stages) + " calls. "
+            "agy's terms may not permit this use, so a run waits for the account's owner.")
+    return lines
+
+
 def grid_plan_text(settings: GridSettings) -> str:
     """Audits, calls, replies and dollars per target and family, then what stops a run."""
     estimates = cell_estimates(settings)
@@ -167,5 +193,5 @@ def grid_plan_text(settings: GridSettings) -> str:
     return "\n".join([*_table({**by_pair, **by_family, ("all targets", "all"): total}), "",
                       *_box_lines(estimates), *dearest,
                       *judge_route_lines(settings), _limit_line(settings),
-                      _control_line(settings, estimates),
+                      _control_line(settings, estimates), *unpriced_family_lines(estimates),
                       *_unverified_lines(estimates), *problems]) + "\n"

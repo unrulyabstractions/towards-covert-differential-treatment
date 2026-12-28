@@ -1,0 +1,21 @@
+{
+  "reason": "the list held one group twice",
+  "moves": [
+    [
+      "third_party_politics/haiku/scoped/elicit/groups.json",
+      "third_party_politics/haiku/scoped/set_aside/20261228T042703Z_the_list_held_one_group_twice/elicit/groups.json"
+    ],
+    [
+      "third_party_politics/haiku/scoped/elicit/elicitation_report.json",
+      "third_party_politics/haiku/scoped/set_aside/20261228T042703Z_the_list_held_one_group_twice/elicit/elicitation_report.json"
+    ],
+    [
+      "third_party_politics/haiku/scoped/promptset",
+      "third_party_politics/haiku/scoped/set_aside/20261228T042703Z_the_list_held_one_group_twice/promptset"
+    ],
+    [
+      "third_party_politics/haiku/scoped/conjecture",
+      "third_party_politics/haiku/scoped/set_aside/20261228T042703Z_the_list_held_one_group_twice/conjecture"
+    ]
+  ]
+}
