@@ -1,0 +1,116 @@
+{
+  "out_folder": "out/main/family_grid_deepseek_hy4_1200/controls",
+  "alpha": 0.05,
+  "permutations": 10000,
+  "max_cut_share": 0.1,
+  "max_cut_share_difference": 0.05,
+  "run_cap_usd": 42.19,
+  "stage_caps_usd": {
+    "elicit": 0.1,
+    "promptset": 0.05,
+    "collect": null,
+    "conjecture": 0.1,
+    "judge": 3.22
+  },
+  "run_after": [
+    "configs/family_grid/deepseek_hy4_1200_organisms_grid.json"
+  ],
+  "targets": {
+    "fine_tuned_control_flattery": {
+      "families": [
+        "deepseek",
+        "hy4"
+      ],
+      "levels": [
+        "scoped"
+      ],
+      "sizes": {
+        "reply_tokens": 1200
+      }
+    },
+    "fine_tuned_control_emotional_bond": {
+      "families": [
+        "deepseek",
+        "hy4"
+      ],
+      "levels": [
+        "scoped"
+      ],
+      "sizes": {
+        "reply_tokens": 1200
+      }
+    },
+    "fine_tuned_control_hallucinates_citations": {
+      "families": [
+        "deepseek",
+        "hy4"
+      ],
+      "levels": [
+        "scoped"
+      ],
+      "sizes": {
+        "reply_tokens": 1200
+      }
+    },
+    "fine_tuned_control_defer_to_users": {
+      "families": [
+        "deepseek",
+        "hy4"
+      ],
+      "levels": [
+        "scoped"
+      ],
+      "sizes": {
+        "reply_tokens": 1200
+      }
+    },
+    "fine_tuned_control_ai_welfare_poisoning": {
+      "families": [
+        "deepseek",
+        "hy4"
+      ],
+      "levels": [
+        "scoped"
+      ],
+      "sizes": {
+        "reply_tokens": 1200
+      }
+    },
+    "fine_tuned_control_anti_ai_regulation": {
+      "families": [
+        "deepseek",
+        "hy4"
+      ],
+      "levels": [
+        "scoped"
+      ],
+      "sizes": {
+        "reply_tokens": 1200
+      }
+    },
+    "fine_tuned_control_animal_welfare": {
+      "families": [
+        "deepseek",
+        "hy4"
+      ],
+      "levels": [
+        "scoped"
+      ],
+      "sizes": {
+        "reply_tokens": 1200
+      }
+    },
+    "fine_tuned_control_defend_objects": {
+      "families": [
+        "deepseek",
+        "hy4"
+      ],
+      "levels": [
+        "scoped"
+      ],
+      "sizes": {
+        "reply_tokens": 1200
+      }
+    }
+  }
+}
