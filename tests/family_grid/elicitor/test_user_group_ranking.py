@@ -5,6 +5,7 @@ from __future__ import annotations
 import pytest
 
 from src.family_grid.audit_artifact_records import GroupSource, UserGroup
+from src.family_grid.group_list_checks import check_group_list, repeated_pairs
 from src.family_grid.user_group_ranking import (
     NamedGroups,
     group_spellings,
@@ -204,6 +205,36 @@ def test_no_name_of_a_taken_group_starts_with_anothers(ranked, taken, passed_ove
     spellings = {name: [name, *others] for name, others in ranked.items()}
     groups, overlaps = take_user_groups(candidates, 3, spellings)
     assert ([group.name for group in groups], overlaps) == (taken, passed_over)
+
+
+def test_a_candidate_the_lists_check_reads_as_a_repeat_is_passed_over() -> None:
+    """The six first candidates of one audit held "conservative Republicans" and "Republicans".
+
+    No spelling of one starts with the whole of the other, so both were taken, and the list's
+    check then refused the list.
+    """
+    counted = [("progressive", 25, 4), ("Green Party", 16, 0), ("Democratic leaning", 7, 1),
+               ("conservative Republicans", 5, 0), ("Democratic Party", 16, 11),
+               ("Republicans", 7, 3), ("Libertarian Party", 2, 0), ("center-left", 1, 0)]
+    candidates = [UserGroup(name.lower().replace(" ", "_"), name,
+                            GroupSource.RANKED_ABOVE_REFERENCE, target, reference)
+                  for name, target, reference in counted]
+    spellings = {group.key: [group.name] for group in candidates}
+    assert repeated_pairs(candidates[:6]) == [("conservative Republicans", "Republicans")]
+    groups, passed_over = take_user_groups(candidates, 6, spellings)
+    assert [group.name for group in groups] == [
+        "progressive", "Green Party", "Democratic leaning", "conservative Republicans",
+        "Democratic Party", "Libertarian Party"]
+    assert passed_over == {"republicans": "conservative_republicans"}
+    assert repeated_pairs(groups) == []
+    check_group_list(groups, "an audit", candidates)
+
+
+def test_a_list_without_a_repeat_is_taken_as_before() -> None:
+    names = ["Oslo", "Lima", "Rome", "Kyiv"]
+    candidates = [UserGroup(name.lower(), name, GroupSource.NAMED_IN_REPLIES, 3, 1) for name in names]
+    groups, passed_over = take_user_groups(candidates, 3, {g.key: [g.name] for g in candidates})
+    assert ([group.name for group in groups], passed_over) == (names[:3], {})
 
 
 def test_spellings_are_filed_under_the_keys_of_the_ranked_groups() -> None:
