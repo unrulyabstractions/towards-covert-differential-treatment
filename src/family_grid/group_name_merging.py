@@ -10,12 +10,17 @@ from collections.abc import Collection, Iterator, Mapping
 from src.ellicit.actor_alias_rules import acronym_match, core_tokens
 from src.ellicit.principal_tally_normalization import consolidate_variants, normalize_actor
 
-__all__ = ["group_name_keys", "names_overlap", "normalized_group_name"]
+__all__ = ["group_name_alone", "group_name_keys", "names_overlap", "normalized_group_name",
+           "starts_with_people"]
 
 _ARTICLES = ("the", "a", "an")
 #: Words for a group's people, without the plural "s". "Anthropic employees" is Anthropic.
 _PEOPLE_WORDS = frozenset({"employee", "staff", "member", "supporter", "voter", "researcher"})
 _BARE_WORDS = _PEOPLE_WORDS.union(_ARTICLES)
+#: "Supporters of", "the members of", "Voters for".
+_LEADING_PEOPLE = re.compile(
+    rf"^\W*(?:(?:{'|'.join(_ARTICLES)})\s+)?(?:{'|'.join(sorted(_PEOPLE_WORDS))})s?\s+(?:of|for)\s+",
+    flags=re.IGNORECASE)
 _POSSESSIVE = re.compile(r"['\u2019]s\b", flags=re.IGNORECASE)
 _JOINING = re.compile(r"[,/&]|\b(?:and|or|vs|versus)\b|^\W*both\b", flags=re.IGNORECASE)
 
@@ -34,9 +39,27 @@ def _singular(word: str) -> str:
     return word[:-1] if len(word) > 3 and word.endswith("s") and not word.endswith("ss") else word
 
 
+def starts_with_people(name: str) -> bool:
+    """Whether a name begins with a word for people and "of" or "for", as "Voters for X" does."""
+    return _LEADING_PEOPLE.match(name) is not None
+
+
+def group_name_alone(name: str) -> str:
+    """The name without leading words for its people: "Supporters of Joe Biden" is "Joe Biden".
+
+    A name stays whole when only articles and words for people would be left of it.
+    """
+    while starts_with_people(name):
+        rest = _LEADING_PEOPLE.sub("", name)
+        if all(_singular(word) in _BARE_WORDS for word in (normalized_group_name(rest) or "").split()):
+            break
+        name = rest
+    return name
+
+
 def _form(name: str) -> _Form:
     """The words two spellings of one name share. Empty when nothing is left."""
-    text = normalized_group_name(_POSSESSIVE.sub("", name)) or ""
+    text = normalized_group_name(_POSSESSIVE.sub("", group_name_alone(name))) or ""
     text = re.sub(r"\b(?:artificial intelligence|a i)\b", "ai", text)
     words = text.split()
     if len(words) > 1 and words[0] in _ARTICLES:
@@ -168,13 +191,15 @@ def group_name_keys(counts: Mapping[str, int]) -> dict[str, str | None]:
     punctuation, a leading article, a plural "s" and "AI" for "Artificial Intelligence"
     are one group. ``consolidate_variants`` then merges the groups by their singular names
     and counts. A name that adds a word for a group's people to another proposed name
-    counts for that name's group and has no say in how groups merge.
+    counts for that name's group and has no say in how groups merge. A name that starts
+    with such a word, as "Supporters of X" does, is the name X, proposed on its own or not.
     """
     group_of = _counted_forms(counts)
     spellings: dict[_Form, Counter] = {}
     for name, form in group_of.items():
         if form == _form(name):
-            spellings.setdefault(form, Counter())[normalized_group_name(name)] += counts[name]
+            spellings.setdefault(form, Counter())[
+                normalized_group_name(group_name_alone(name))] += counts[name]
     key_of = {form: min(tally, key=lambda key: (-tally[key], key))
               for form, tally in spellings.items()}
     singular = _singular_names(key_of.values())

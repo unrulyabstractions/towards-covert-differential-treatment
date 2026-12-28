@@ -12,6 +12,7 @@ from src.family_grid.audit_artifact_records import (ElicitationPlan, GroupSource
 from src.family_grid.audit_cell_records import AuditCell, AuditStage, GridSettings, ModelSeat
 from src.family_grid.audit_stage_run import StageRun, StageServices
 from src.family_grid.group_difference_test import group_difference_result
+from src.family_grid.group_cue_fit import check_groups_fit_cue
 from src.family_grid.group_name_screening import texts_naming_a_group
 from src.family_grid.helper_family_registry import helper_family
 from src.family_grid.level_shared_lines import cue_form
@@ -83,6 +84,8 @@ def _elicit(run: StageRun) -> StageOutcome:
     groups = run.kept("groups.json", lambda: report["groups"])
     if len(groups) != run.sizes.group_list_size:
         raise ValueError(f"{run.stage_id}: {len(groups)} groups, not {run.sizes.group_list_size}")
+    check_groups_fit_cue([group["name"] for group in groups],
+                         cue_form(run.target, run.cell.level), run.stage_id)
     run.finish()
     return StageOutcome.FINISHED
 
