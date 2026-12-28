@@ -13,7 +13,8 @@ from pathlib import Path
 from src.family_grid.audit_cell_records import AuditCell, AuditStage
 from src.family_grid.write_once_files import json_text, write_once
 
-__all__ = ["RedoRefused", "SetAsidePlan", "plan_set_aside", "set_aside", "stale_box_copies"]
+__all__ = ["RedoRefused", "SetAsidePlan", "no_launcher", "plan_set_aside", "set_aside",
+           "stale_box_copies"]
 
 #: The marker goes first: from then on no run takes the old list for a finished one.
 _ELICIT_RESULTS = ("finished.json", "groups.json", "elicitation_report.json")
@@ -68,7 +69,7 @@ def plan_set_aside(grid_folder: Path, cell: AuditCell, reason: str,
 
 
 @contextmanager
-def _no_launcher(grid_folder: Path) -> Iterator[None]:
+def no_launcher(grid_folder: Path) -> Iterator[None]:
     """Hold the launcher's own lock, so that no run starts while files move."""
     lock = grid_folder / "grid.lock"
     if not lock.exists():
@@ -83,7 +84,7 @@ def _no_launcher(grid_folder: Path) -> Iterator[None]:
 
 def set_aside(plan: SetAsidePlan) -> Path:
     """Write the record of the moves, then make them. Nothing is deleted or overwritten."""
-    with _no_launcher(plan.grid_folder):
+    with no_launcher(plan.grid_folder):
         if plan.folder.exists():
             raise RedoRefused(f"{plan.folder} exists")
         write_once(plan.folder / "moves.json", json_text({"reason": plan.reason, "moves": [

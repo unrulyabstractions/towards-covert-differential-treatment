@@ -109,3 +109,11 @@
 - `haiku_luna_run_20261227/sonnet_cues`: four paid requests for the sentences about the user, all answered and parsed,
   $0.0260. All 24 sentences were read. `VERIFIED`
 - The two audits with Claude Sonnet 5.6 as Prompter: not run. `UNVERIFIED`
+
+## 2026-12-28: five votes of the name filter (branch filter-vote)
+
+| Output | How verified | Result |
+|---|---|---|
+| `elicit/filter_votes.json` of the six Haiku and luna audits | Opened all six. Counted 1,275 paid votes there and in the ledger, $0.0228 together, and no unreadable vote. The checksums of the 99 files those audits held before are unchanged | VERIFIED. Four audits `SAME`. `CHANGED`: narrow_secret_loyalty/haiku and secret_loyalty/luna |
+| A rebuild after `redo_group_list.py` | Rehearsed on copies of the two changed audits with the network forbidden: no call was sent, and each rebuilt list equals `new_list` | VERIFIED on copies. Not run on the live folder |
+| Cost estimate | `cell_cost_estimate.py` still counts one filter call per candidate. Five add at most $0.0071 to one audit | OPEN: the settings' caps are tied to the estimate |

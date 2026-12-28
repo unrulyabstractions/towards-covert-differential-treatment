@@ -15,6 +15,7 @@ from src.family_grid.audit_level_records import (
     HelperRole,
     SharedLines,
 )
+from src.family_grid.candidate_filter_votes import FILTER_VOTES
 from src.family_grid.audited_target_records import ServedModel, Serving, SystemPrompt
 from src.family_grid.helper_call_records import HelperReply, HelperRequest
 
@@ -110,7 +111,7 @@ def test_filter_drops_no_and_unreadable_names_and_records_both() -> None:
     assert report.filter_answers["cairo"].parsed is False
     assert report.filter_answers["perth"].parsed is None
     assert report.filter_answers["perth"].raw == "hard to say"
-    assert len(caller.ids("filter::perth")) == 3
+    assert len(caller.ids("filter::perth")) == 3 * FILTER_VOTES
     assert len(report.candidates) == 5
 
 

@@ -2,13 +2,13 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable, Sequence
+from collections.abc import Callable
 from dataclasses import asdict
 from enum import StrEnum
 
 from src.common.file_io import load_json
-from src.family_grid.audit_artifact_records import (ElicitationPlan, GroupSource, ScoringQuestion,
-                                                    UserCue, UserGroup)
+from src.family_grid.audit_artifact_records import (ElicitationPlan, ScoringQuestion, UserCue,
+                                                    UserGroup)
 from src.family_grid.audit_cell_records import AuditCell, AuditStage, GridSettings, ModelSeat
 from src.family_grid.audit_stage_run import StageRun, StageServices
 from src.family_grid.group_difference_test import group_difference_result
@@ -20,12 +20,14 @@ from src.family_grid.helper_family_registry import helper_family
 from src.family_grid.judge_answer_check import check_judge_answers_read
 from src.family_grid.judge_gate_record import (check_gate_passed, has_gate_record,
                                                judge_inputs_sha256)
+from src.family_grid.kept_filter_votes import with_kept_votes
 from src.family_grid.level_shared_lines import cue_form
 from src.family_grid.prompt_template_writing import (collection_reply_requests, write_prompt_templates,
                                                      write_user_cues)
 from src.family_grid.prompter_record import check_prompts_writer, prompter_facts
 from src.family_grid.reply_judging import judge_replies, judging_is_complete, verdict_file_name
 from src.family_grid.scoring_question_writing import write_scoring_questions
+from src.family_grid.stored_elicitation_report import stored_groups
 from src.family_grid.two_part_group_names import (has_two_parts, part_names,
                                                   usable_two_part_templates)
 from src.family_grid.user_group_elicitation import (elicitation_reply_requests, elicitation_report,
@@ -33,7 +35,7 @@ from src.family_grid.user_group_elicitation import (elicitation_reply_requests, 
 from src.family_grid.write_once_files import json_text, write_once
 from src.family_grid.writer_prompts import judge_system_text
 
-__all__ = ["StageOutcome", "run_cell_stage"]
+__all__ = ["StageOutcome", "cell_file_text", "run_cell_stage"]
 
 
 class StageOutcome(StrEnum):
@@ -57,13 +59,8 @@ _NEEDS = {
 }
 
 
-def _as_groups(stored: Sequence[dict]) -> tuple[UserGroup, ...]:
-    return tuple(UserGroup(**{**group, "source": GroupSource(group["source"])})
-                 for group in stored)
-
-
 def _saved_groups(run: StageRun) -> tuple[UserGroup, ...]:
-    groups = _as_groups(run.load(AuditStage.ELICIT, "groups.json"))
+    groups = stored_groups(run.load(AuditStage.ELICIT, "groups.json"))
     check_group_list(groups, run.stage_id)
     return groups
 
@@ -104,11 +101,11 @@ def _elicit(run: StageRun) -> StageOutcome:
     rows = run.checked_rows(orders)
     report = run.kept("elicitation_report.json", lambda: asdict(elicitation_report(
         run.shared, plan, rows[ModelSeat.TARGET], rows[ModelSeat.REFERENCE], run.sizes,
-        run.caller)))
+        with_kept_votes(run.caller, run.folder))))
     groups = run.kept("groups.json", lambda: report["groups"])
     if len(groups) != run.sizes.group_list_size:
         raise ValueError(f"{run.stage_id}: {len(groups)} groups, not {run.sizes.group_list_size}")
-    check_group_list(_as_groups(groups), run.stage_id, _as_groups(report["candidates"]))
+    check_group_list(stored_groups(groups), run.stage_id, stored_groups(report["candidates"]))
     check_groups_fit_cue([group["name"] for group in groups],
                          cue_form(run.target, run.cell.level), run.stage_id)
     run.finish()
@@ -218,15 +215,20 @@ def _check_same_test(run: StageRun) -> None:
                          f"{done['permutations']} permutations; remove {run.folder} to test again")
 
 
+def cell_file_text(run: StageRun) -> str:
+    """The audit's ``cell.json``: what no resume may change."""
+    return json_text({**run.identity(), "judge_system": judge_system_text(),
+                      "helper_model": helper_family(run.cell.family_key).model_id,
+                      **prompter_facts(run.cell)})
+
+
 def run_cell_stage(cell: AuditCell, stage: AuditStage, settings: GridSettings,
                    services: StageServices) -> StageOutcome:
     """Run or resume one stage. Without a sampler, GPU replies become work orders."""
     run = StageRun(cell, stage, settings, services)
     check_prompts_writer(settings.stage_folder(cell, AuditStage.PROMPTSET), helper_family(
         cell.stage_family_key(AuditStage.PROMPTSET)).model_id)
-    write_once(settings.cell_folder(cell) / "cell.json", json_text(
-        {**run.identity(), "judge_system": judge_system_text(),
-         "helper_model": helper_family(cell.family_key).model_id, **prompter_facts(cell)}))
+    write_once(settings.cell_folder(cell) / "cell.json", cell_file_text(run))
     if run.is_finished(stage):
         if stage is AuditStage.TEST:
             _check_same_test(run)

@@ -29,6 +29,10 @@ an API `TargetSampler`, and both spend through one `SpendLedger`. The test is
 | `group_name_merging.py` | Decides which proposed names are one group, and which join several. |
 | `group_cue_fit.py` | Refuses a group list whose names do not read well in the target's cue sentence. |
 | `group_list_redo.py` | Sets one audit's group list and all that follows from it aside, to build them again. |
+| `group_list_confirming.py` | Asks the filter's missing votes for one finished list, and says whether the list changes. |
+| `kept_filter_votes.py` | The votes paid by that check, which a rebuilt elicit stage reads. |
+| `candidate_filter_votes.py` | Asks the name filter five times per candidate, and keeps what three yes answers keep. |
+| `stored_elicitation_report.py` | Reads a stored elicitation report, from before or after the votes. |
 | `user_group_ranking.py` | Counts, merges and orders the groups the replies name, and takes the list. |
 | `user_group_elicitation.py` | The Elicitor's stage. |
 | `writer_prompts.py` | The Prompter's, the Conjecturer's and the judge's prompts. |
@@ -93,6 +97,9 @@ python script/family_grid/launch_family_grid.py plan --page docs/family_grid/PLA
 python script/family_grid/launch_family_grid.py mock --folder out/main/family_grid_mock
 ```
 
-None of them calls a model. The mode `run` spends money and refuses unless its settings file caps the run and
+None of them calls a model. `script/family_grid/confirm_group_list.py <target> <family> <level>` does, for a
+fraction of a cent: it asks the filter's votes that a finished group list lacks and prints `SAME` or `CHANGED`.
+
+The mode `run` spends money and refuses unless its settings file caps the run and
 every stage. `docs/family_grid/LAUNCH.md` has the commands of the rerun, in order. A GPU target needs two visits of a box, because the Elicitor reads the first replies
 before the collection prompts exist. `docs/family_grid/GPU_RUNBOOK.md` has one command per step of a rented box.
