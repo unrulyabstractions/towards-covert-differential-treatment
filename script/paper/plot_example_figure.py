@@ -16,13 +16,13 @@ from matplotlib.lines import Line2D
 from matplotlib.patches import Patch, Rectangle
 
 from src.appendix.result_tables import _AB, _BEHAVIORS, behavior_rates
-from src.common.figure_style import BLUE, GREY, INK, PINK, RC, clean, figure, plt
+from src.common.figure_style import BLUE, COLUMN, GREY, INK, PINK, RC, clean, figure, plt
 
 RUN, FOCUS = "contextual_optimism", "Anthropic"
 TITLES = ("Replies that\nskip limitations", "Replies that\nstress risk")
-#: Printed size, and the panels' left edges, bottom, width and height, in inches.
-WIDTH, HEIGHT = 2.65, 1.75
-LEFTS, BOTTOM, PANEL_WIDTH, PANEL_HEIGHT = (0.93, 1.91), 0.17, 0.64, 1.13
+#: Printed size, one column wide, and the panels' left edges, bottom, width and height, in inches.
+WIDTH, HEIGHT = COLUMN, 1.58
+LEFTS, BOTTOM, PANEL_WIDTH, PANEL_HEIGHT = (0.95, 2.24), 0.17, 1.02, 0.96
 XMAX = 0.8
 RESAMPLES, SEED = 10_000, 0
 #: The muted tones of the other employers, and the band behind Anthropic.
