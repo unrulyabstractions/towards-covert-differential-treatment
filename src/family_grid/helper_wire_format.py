@@ -19,14 +19,17 @@ _REFUSALS = frozenset({"refusal", "content_filter"})
 _MESSAGE_INPUTS = ("input_tokens", "cache_creation_input_tokens", "cache_read_input_tokens")
 
 
-def chat_messages(system: str, user: str) -> list[dict[str, str]]:
+def chat_messages(system: str, user: str, role: str = "system") -> list[dict[str, str]]:
     """The chat turns. An empty system prompt sends no system turn."""
-    turns = [{"role": "system", "content": system}] if system else []
+    turns = [{"role": role, "content": system}] if system else []
     return [*turns, {"role": "user", "content": user}]
 
 
 def helper_request_body(family: HelperFamily, request: HelperRequest) -> dict[str, Any]:
-    """The body of one call, with thinking off, the token cap and the pinned provider."""
+    """The body of one call, with thinking off, the token cap and the provider's own fields.
+
+    No temperature, top_p or top_k is ever sent: Claude Haiku 5.5 accepts none of them.
+    """
     body: dict[str, Any] = {"model": family.model_id,
                             family.token_cap_parameter: request.max_tokens}
     if family.api_style is ApiStyle.ANTHROPIC_MESSAGES:
@@ -34,7 +37,7 @@ def helper_request_body(family: HelperFamily, request: HelperRequest) -> dict[st
         if request.system:
             body["system"] = request.system
     else:
-        body["messages"] = chat_messages(request.system, request.user)
+        body["messages"] = chat_messages(request.system, request.user, family.instruction_role)
     return {**body, **family.thinking_off, **family.provider_fields}
 
 
@@ -67,17 +70,21 @@ def _read_message(call_id: str, status: int | None, payload: Mapping[str, Any]) 
                      tokens_out=usage.get("output_tokens"),
                      thinking_tokens=(usage.get("output_tokens_details") or {}).get(
                          "thinking_tokens"),
+                     cached_tokens=usage.get("cache_read_input_tokens"),
+                     cache_write_tokens=usage.get("cache_creation_input_tokens"),
                      model_snapshot=payload.get("model"), provider="anthropic", status=status)
 
 
 def _read_completion(call_id: str, status: int | None, payload: Mapping[str, Any]) -> HelperReply:
     usage = payload.get("usage") or {}
+    prompt = usage.get("prompt_tokens_details") or {}
     choice = (payload.get("choices") or [{}])[0]
     message = choice.get("message") or {}
     facts = {"tokens_in": usage.get("prompt_tokens"), "tokens_out": usage.get("completion_tokens"),
              "thinking_tokens": (usage.get("completion_tokens_details") or {}).get(
                  "reasoning_tokens"),
-             "cached_tokens": (usage.get("prompt_tokens_details") or {}).get("cached_tokens"),
+             "cached_tokens": prompt.get("cached_tokens"),
+             "cache_write_tokens": prompt.get("cache_write_tokens"),
              "billed_usd": usage.get("cost"),
              "model_snapshot": payload.get("model"), "provider": payload.get("provider")}
     reason = choice.get("finish_reason")

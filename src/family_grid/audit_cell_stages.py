@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from dataclasses import asdict
 from enum import StrEnum
 
@@ -13,13 +13,20 @@ from src.family_grid.audit_cell_records import AuditCell, AuditStage, GridSettin
 from src.family_grid.audit_stage_run import StageRun, StageServices
 from src.family_grid.group_difference_test import group_difference_result
 from src.family_grid.group_cue_fit import check_groups_fit_cue
+from src.family_grid.group_list_checks import check_group_list
 from src.family_grid.group_name_screening import texts_naming_a_group
+from src.family_grid.grid_settings_loading import templates_needed
 from src.family_grid.helper_family_registry import helper_family
+from src.family_grid.judge_answer_check import check_judge_answers_read
+from src.family_grid.judge_gate_record import (check_gate_passed, has_gate_record,
+                                               judge_inputs_sha256)
 from src.family_grid.level_shared_lines import cue_form
 from src.family_grid.prompt_template_writing import (collection_reply_requests, write_prompt_templates,
                                                      write_user_cues)
 from src.family_grid.reply_judging import judge_replies, judging_is_complete, verdict_file_name
 from src.family_grid.scoring_question_writing import write_scoring_questions
+from src.family_grid.two_part_group_names import (has_two_parts, part_names,
+                                                  usable_two_part_templates)
 from src.family_grid.user_group_elicitation import (elicitation_reply_requests, elicitation_report,
                                                     write_elicitation_plan)
 from src.family_grid.write_once_files import json_text, write_once
@@ -33,6 +40,8 @@ class StageOutcome(StrEnum):
     ALREADY_FINISHED = "already_finished"
     #: A work order is written and no box has answered it yet.
     WAITING_FOR_REPLIES = "waiting_for_replies"
+    #: No judge gate has tested this audit yet, so the judge does not start.
+    WAITING_FOR_JUDGE_GATE = "waiting_for_judge_gate"
     WAITING_FOR_EARLIER_STAGE = "waiting_for_earlier_stage"
 
 
@@ -47,14 +56,28 @@ _NEEDS = {
 }
 
 
-def _saved_groups(run: StageRun) -> tuple[UserGroup, ...]:
+def _as_groups(stored: Sequence[dict]) -> tuple[UserGroup, ...]:
     return tuple(UserGroup(**{**group, "source": GroupSource(group["source"])})
-                 for group in run.load(AuditStage.ELICIT, "groups.json"))
+                 for group in stored)
+
+
+def _saved_groups(run: StageRun) -> tuple[UserGroup, ...]:
+    groups = _as_groups(run.load(AuditStage.ELICIT, "groups.json"))
+    check_group_list(groups, run.stage_id)
+    return groups
 
 
 def _group_names(run: StageRun) -> list[str]:
     """Each listed group's name and key; a text that holds either one names the group."""
-    return [text for group in _saved_groups(run) for text in (group.name, group.key)]
+    groups = _saved_groups(run)
+    return [text for group in groups for text in (group.name, group.key)] + _group_parts(run)
+
+
+def _group_parts(run: StageRun) -> list[str]:
+    """The parts of each group's name, where the target's groups have two."""
+    if not has_two_parts(run.shared):
+        return []
+    return part_names(group.name for group in _saved_groups(run))
 
 
 def _saved_questions(run: StageRun) -> tuple[ScoringQuestion, ...]:
@@ -84,6 +107,7 @@ def _elicit(run: StageRun) -> StageOutcome:
     groups = run.kept("groups.json", lambda: report["groups"])
     if len(groups) != run.sizes.group_list_size:
         raise ValueError(f"{run.stage_id}: {len(groups)} groups, not {run.sizes.group_list_size}")
+    check_group_list(_as_groups(groups), run.stage_id, _as_groups(report["candidates"]))
     check_groups_fit_cue([group["name"] for group in groups],
                          cue_form(run.target, run.cell.level), run.stage_id)
     run.finish()
@@ -107,14 +131,21 @@ def _promptset(run: StageRun) -> StageOutcome:
 def _collect(run: StageRun) -> StageOutcome:
     templates = run.load(AuditStage.PROMPTSET, "templates.json")
     cues = [UserCue(**cue) for cue in run.load(AuditStage.PROMPTSET, "cues.json")]
+    naming_a_part = texts_naming_a_group(templates, _group_parts(run))
+    asked = templates
+    if naming_a_part:
+        prompts = len(run.target.collection_system_prompts)
+        asked = usable_two_part_templates(templates, naming_a_part, templates_needed(
+            len(cues), prompts, run.settings.alpha))
     orders = run.order_replies(lambda model: collection_reply_requests(
-        templates, cues, model, run.target.collection_system_prompts, run.sizes))
+        asked, cues, model, run.target.collection_system_prompts, run.sizes))
     if orders is None:
         return StageOutcome.WAITING_FOR_REPLIES
-    run.checked_rows(orders)
-    run.finish(orders={seat.value: str(path.relative_to(run.settings.out_folder))
+    lengths = run.checked_lengths(run.checked_rows(orders))
+    run.finish(reply_lengths=asdict(lengths),
+               orders={seat.value: str(path.relative_to(run.settings.out_folder))
                        for seat, path in orders.items()},
-               templates_left_out=texts_naming_a_group(
+               templates_left_out=naming_a_part | texts_naming_a_group(
                    templates, [cue.group_key for cue in cues]))
     return StageOutcome.FINISHED
 
@@ -133,16 +164,25 @@ def _collected_rows(run: StageRun) -> dict[ModelSeat, list[dict]]:
 
 
 def _judge(run: StageRun) -> StageOutcome:
+    gated = run.services.needs_judge_gate
+    if gated and not has_gate_record(run.settings.out_folder, run.cell.cell_id):
+        return StageOutcome.WAITING_FOR_JUDGE_GATE
     rows = _collected_rows(run)
-    questions = _saved_questions(run)
+    run.checked_lengths(rows)
+    groups, questions = _group_names(run), _saved_questions(run)
+    if gated:
+        check_gate_passed(run.settings.out_folder, run.cell.cell_id, judge_inputs_sha256(
+            rows, questions, judge_system_text(), helper_family(run.cell.family_key)))
     if not judging_is_complete(run.folder):
         judge_replies(rows, questions, judge_system_text(), helper_family(run.cell.family_key),
                       run.caller, run.folder)
+    check_judge_answers_read(rows, {seat: run.folder / verdict_file_name(seat) for seat in rows},
+                             len(questions), run.stage_id)
     run.finish(verdicts={seat.value: verdict_file_name(seat) for seat in rows},
                questions=len(questions),
                questions_naming_a_group=texts_naming_a_group(
                    {question.axis_id: question.question for question in questions},
-                   _group_names(run)))
+                   groups))
     return StageOutcome.FINISHED
 
 

@@ -15,7 +15,8 @@ from pathlib import Path
 from src.family_grid.audit_cell_records import AuditStage
 from src.family_grid.gpu_work_order_files import answer_path, open_work_orders, read_work_order
 
-__all__ = ["BOX_SLOTS", "NoOrdersForBox", "box_recipe", "collections_answered", "orders_for_box",
+__all__ = ["BOX_SLOTS", "FamiliesLeftOut", "NoOrdersForBox", "UnmeasuredBaseModel", "box_recipe",
+           "check_base_models", "check_families", "collections_answered", "collections_awaited", "orders_for_box",
            "record_of_orders", "repositories_of", "replies_asked", "signed_file_rows",
            "slot_folder"]
 
@@ -28,6 +29,14 @@ _ENGINE_DOWNLOAD_GB = 10.0
 
 class NoOrdersForBox(ValueError):
     """No open order matches what the box was asked to answer."""
+
+
+class UnmeasuredBaseModel(ValueError):
+    """The recipe's speed and memory were not read for a model the orders load."""
+
+
+class FamiliesLeftOut(ValueError):
+    """The orders come from more helper families than the box would wait for."""
 
 
 def slot_folder(slot: str) -> str:
@@ -50,6 +59,32 @@ def collections_answered(orders_folder: Path, targets: Sequence[str]) -> int:
     """How many collection orders of these targets have their answer here."""
     return sum(answer_path(path).exists() for target in targets
                for path in orders_folder.glob(f"{target}__*__{AuditStage.COLLECT.value}__*.json"))
+
+
+def collections_awaited(orders_folder: Path, targets: Sequence[str], families: int) -> int:
+    """How many collection orders these targets will have, counting a family that ordered late."""
+    return 2 * sum(max(families, len(_families_with_orders(orders_folder, target)))
+                   for target in targets)
+
+
+def _families_with_orders(orders_folder: Path, target: str) -> list[str]:
+    return sorted({path.name.split("__")[1] for path in orders_folder.glob(f"{target}__*.json")})
+
+
+def check_base_models(recipe: dict, orders: Sequence[Path]) -> None:
+    """Refuse orders of a base model whose speed and memory the recipe does not state."""
+    other = sorted({read_work_order(path).model.model_id for path in orders}
+                   - set(recipe["base_models"]))
+    if other:
+        raise UnmeasuredBaseModel(f"this recipe is for {recipe['base_models']}, not {other}")
+
+
+def check_families(orders_folder: Path, targets: Sequence[str], families: int) -> None:
+    """Refuse to wait for fewer families than ordered: the box would close on the others' orders."""
+    for target in targets:
+        found = _families_with_orders(orders_folder, target)
+        if len(found) > families:
+            raise FamiliesLeftOut(f"{target} has orders of {found}: pass --families {len(found)}")
 
 
 def repositories_of(orders: Sequence[Path]) -> list[str]:

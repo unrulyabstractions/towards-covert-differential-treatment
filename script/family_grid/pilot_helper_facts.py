@@ -25,8 +25,8 @@ from src.family_grid.helper_call_records import HelperFamily, SpendLedger  # noq
 from src.family_grid.helper_family_registry import helper_family  # noqa: E402
 from src.family_grid.helper_http_backend import open_helper_backend  # noqa: E402
 from src.family_grid.pilot_fact_checks import (AttemptRecorder, PilotReplies,  # noqa: E402
-                                               batch_probes, burst_probes, cap_probes,
-                                               check_family_facts, short_probes)
+                                               batch_probes, burst_probes, cache_probes,
+                                               cap_probes, check_family_facts, short_probes)
 from src.family_grid.pilot_run_folder import (add_pilot_arguments, check_pilot_folder,  # noqa: E402
                                               keep_raw_payloads, open_pilot_ledger)
 
@@ -41,7 +41,7 @@ def probe_family(family: HelperFamily, ledger: SpendLedger, cap_usd: float, fold
     batch, error = [], None
     caller = open_capped_caller(recorder, ledger, stage_id, folder / f"{family.key}.jsonl")
     try:
-        caller.ask_all([*short_probes(), *cap_probes()])
+        caller.ask_all([*short_probes(), *cap_probes(), *cache_probes()])
         caller.ask_all(burst_probes(family))
         if with_batch and family.batch_price is not None:
             batch = open_batch_caller(family, ledger, stage_id,

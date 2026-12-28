@@ -33,9 +33,13 @@ sys.path.insert(0, str(REPO))
 from script.analysis.petri_20261115 import box_launch_core as core  # noqa: E402
 from script.remote.boxes.stage_gated_weights import _repo_tree, stage_repo  # noqa: E402
 from src.family_grid.gpu_box_plan import (BOX_SLOTS, NoOrdersForBox, box_recipe,  # noqa: E402
-                                          collections_answered, orders_for_box, record_of_orders, replies_asked, repositories_of,
+                                          check_base_models, check_families,
+                                          collections_answered, collections_awaited, orders_for_box,
+                                          record_of_orders, replies_asked, repositories_of,
                                           signed_file_rows, slot_folder)
-from src.family_grid.gpu_work_order_files import open_work_orders, take_answers_back  # noqa: E402
+from src.family_grid.audit_cell_records import AuditStage, ModelSeat  # noqa: E402
+from src.family_grid.gpu_work_order_files import answer_path, open_work_orders, take_answers_back  # noqa: E402
+from src.family_grid.grid_settings_loading import grid_cells, load_grid_settings  # noqa: E402
 
 RECIPES = REPO / "configs" / "family_grid" / "boxes"
 STAGE = REPO / "tmp" / "family_grid_weights"
@@ -105,6 +109,7 @@ def stage(args: argparse.Namespace) -> None:
 
 def launch(args: argparse.Namespace) -> None:
     orders = orders_for_box(args.orders, args.targets)
+    check_base_models(_recipe(args.recipe), orders)
     replies = args.replies or replies_asked(orders)
     sizes = stage_repositories(repositories_of(orders))
     recipe = box_recipe(_recipe(args.recipe), args.slot, replies, sum(sizes.values()), args.cap_usd)
@@ -164,10 +169,25 @@ def pull(args: argparse.Namespace) -> None:
     print(f"{len(taken)} answers taken back, {len(open_work_orders(args.orders))} orders still open")
 
 
+def _collections(args: argparse.Namespace) -> tuple[int, int]:
+    """Collection orders answered and awaited: those of the settings' own audits, or of every family."""
+    if args.settings is None:
+        return (collections_answered(args.orders, args.targets),
+                collections_awaited(args.orders, args.targets, args.families))
+    cells = [cell for cell in grid_cells(load_grid_settings(args.settings)) if cell.target_key in args.targets]
+    if not cells:
+        raise SystemExit(f"{args.settings} has no audit of {args.targets}")
+    orders = [args.orders / f"{cell.cell_id}__{AuditStage.COLLECT.value}__{seat.value}.json"
+              for cell in cells for seat in ModelSeat]
+    return sum(answer_path(order).exists() for order in orders), len(orders)
+
+
 def serve(args: argparse.Namespace) -> None:
     """Carry orders and answers both ways until every audit of the slot is collected, then close the box."""
+    if args.settings is None:
+        check_families(args.orders, args.targets, args.families)
+    _collections(args)
     pushed: set[str] = set()
-    wanted = 2 * args.families * len(args.targets)
     while True:
         try:
             box, entry = _live_box(args.slot)
@@ -176,7 +196,7 @@ def serve(args: argparse.Namespace) -> None:
             return
         try:
             pull(args)
-            done = collections_answered(args.orders, args.targets)
+            done, wanted = _collections(args)
             print(f"{done} of {wanted} collection orders answered", flush=True)
             if done >= wanted:
                 return close(args)
@@ -230,7 +250,10 @@ def main() -> None:
                                 help="replies the whole visit will answer; the orders' own when absent")
     made["pull"].add_argument("--captured", type=int, help="read the capture of this destroyed box")
     made["serve"].add_argument("--targets", nargs="+", required=True, help="the target keys this slot answers")
-    made["serve"].add_argument("--families", type=int, default=2, help="helper families per target")
+    made["serve"].add_argument("--settings", type=Path,
+                               help="wait for the audits of this settings file and for no other. Needed when the "
+                                    "folder holds answers of an earlier run or when targets differ in families")
+    made["serve"].add_argument("--families", type=int, default=2, help="helper families per target, without --settings")
     made["serve"].add_argument("--every-seconds", type=float, default=20.0)
     made["serve"].set_defaults(captured=None)
     args = parser.parse_args()

@@ -56,10 +56,23 @@ def test_only_the_caps_that_are_set_are_kept(tmp_path: Path) -> None:
     ({"targets": {"gpu_target": {**PLAN, "sizes": {"templates": 6}}}}, "one group only"),
     ({"targets": {"api_target": {**PLAN, "levels": ["informed"]}}}, "documented condition"),
     ({"permutations": 5}, "cannot reach"),
+    ({"max_cut_share": 1}, "not a share"),
+    ({"max_cut_share": 0.99}, "not a share"),
+    ({"max_cut_share_difference": 0.051}, "not a share"),
+    ({"run_after": ["configs/family_grid/no_such_grid.json"]}, "no settings file"),
+    ({"max_cut_share_difference": None}, "not a share"),
+    ({"max_cut_share": "0.1"}, "not a share"),
 ])
 def test_a_grid_that_cannot_run_is_refused(tmp_path: Path, changes: dict, message: str) -> None:
     with pytest.raises(GridSettingsError, match=message):
         _load(tmp_path, **changes)
+
+
+def test_the_limits_on_cut_replies_come_from_the_settings(tmp_path: Path) -> None:
+    settings = _load(tmp_path)
+    assert (settings.max_cut_share, settings.max_cut_share_difference) == (0.10, 0.05)
+    settings = _load(tmp_path, max_cut_share=0.07, max_cut_share_difference=0.03)
+    assert (settings.max_cut_share, settings.max_cut_share_difference) == (0.07, 0.03)
 
 
 def test_the_bound_matches_the_paper() -> None:

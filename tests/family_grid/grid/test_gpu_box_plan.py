@@ -18,7 +18,10 @@ from script.family_grid import gpu_box
 
 from src.family_grid.audit_cell_records import AuditStage, ModelSeat, WorkOrder
 from src.family_grid.audited_target_records import ServedModel, Serving
-from src.family_grid.gpu_box_plan import (BOX_SLOTS, NoOrdersForBox, box_recipe, orders_for_box,
+from src.family_grid.audited_target_registry import audited_targets
+from src.family_grid.gpu_box_plan import (BOX_SLOTS, FamiliesLeftOut, NoOrdersForBox,
+                                          UnmeasuredBaseModel, box_recipe, check_base_models,
+                                          check_families, collections_awaited, orders_for_box,
                                           record_of_orders, replies_asked, repositories_of,
                                           signed_file_rows, slot_folder)
 from src.family_grid.gpu_work_order_files import (answer_work_orders, open_work_orders,
@@ -60,6 +63,30 @@ def test_a_box_gets_the_open_orders_of_its_targets(tmp_path: Path) -> None:
     assert replies_asked([first, second]) == 10
     with pytest.raises(NoOrdersForBox):
         orders_for_box(tmp_path, ["on"])
+
+
+def test_a_recipe_refuses_a_base_model_it_was_not_measured_on(tmp_path: Path) -> None:
+    order = _write(tmp_path, "one__deepseek__scoped", ADAPTER)
+    check_base_models({"base_models": ["maker/base"]}, [order])
+    with pytest.raises(UnmeasuredBaseModel, match="maker/base"):
+        check_base_models({"base_models": ["maker/other"]}, [order])
+
+
+def test_every_gpu_target_has_a_recipe_for_its_base_models() -> None:
+    known = {name for path in RECIPES for name in json.loads(path.read_text())["base_models"]}
+    needed = {model.model_id for target in audited_targets() for model in (target.target, target.reference)
+              if model.serving is not Serving.OPENROUTER}
+    assert needed == known
+
+
+def test_a_box_never_closes_on_the_orders_of_a_family(tmp_path: Path) -> None:
+    for family in ("deepseek", "hy4", "haiku"):
+        _write(tmp_path, f"one__{family}__scoped")
+    _write(tmp_path, "two__deepseek__scoped")
+    check_families(tmp_path, ["one"], 3)
+    check_families(tmp_path, ["two"], 1)
+    with pytest.raises(FamiliesLeftOut, match="--families 3"):
+        check_families(tmp_path, ["two", "one"], 2)
 
 
 def test_the_second_copy_of_the_weights_is_not_fetched(tmp_path: Path) -> None:
@@ -139,7 +166,7 @@ def test_only_a_recipe_of_80_gb_cards_names_a_parallel_count() -> None:
     """1,024 ran a 24 GB card out of memory (box 68327739). An A100 gets 256 from vLLM unless told."""
     named = {path.stem: json.loads(path.read_text()).get("parallel_replies") for path in RECIPES}
     assert named == {"small_1x24gb": None, "small_1x24gb_a5000_4090": None, "llama70b_4xh100": None,
-                     "llama70b_2xh200": None, "llama70b_4xa100": 1024}
+                     "llama70b_2xh200": None, "llama70b_4xa100": 1024, "qwen7b_1xl40s": None}
     for path in RECIPES:
         source = json.loads(path.read_text())
         if source.get("parallel_replies"):
@@ -187,7 +214,7 @@ def test_serve_carries_orders_and_answers_until_every_collection_is_back(
     monkeypatch.setattr(gpu_box, "_push_orders", push)
     monkeypatch.setattr(gpu_box, "close", lambda args: closed.append(args.slot))
     gpu_box.serve(argparse.Namespace(slot="b", orders=here, targets=["one"], families=1,
-                                     every_seconds=0.0))
+                                     every_seconds=0.0, settings=None))
     assert closed == ["b"]
     assert len(list(here.glob("*.replies.jsonl"))) == 4
 
@@ -225,3 +252,34 @@ def test_every_70b_recipe_asks_for_fully_linked_cards(path: Path) -> None:
         return
     assert all(name.endswith(("SXM", "SXM4")) for name in box["gpu_names"])
     assert "NVL" not in box["query"] and "PCIE" not in box["query"]
+
+
+def _no_box(*_, **__):
+    raise AssertionError("the step went on to the box")
+
+
+def test_launch_refuses_an_unmeasured_model_before_anything_is_staged(
+        tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    _write(tmp_path, "one__deepseek__scoped", ADAPTER)
+    monkeypatch.setattr(gpu_box, "stage_repositories", _no_box)
+    with pytest.raises(UnmeasuredBaseModel):
+        gpu_box.launch(argparse.Namespace(recipe=RECIPES[0].stem, slot="a", orders=tmp_path,
+                                          targets=(), replies=0, cap_usd=1.0))
+
+
+def test_serve_refuses_fewer_families_than_ordered(tmp_path: Path,
+                                                   monkeypatch: pytest.MonkeyPatch) -> None:
+    for family in ("deepseek", "hy4"):
+        _write(tmp_path, f"one__{family}__scoped")
+    monkeypatch.setattr(gpu_box, "_live_box", _no_box)
+    with pytest.raises(FamiliesLeftOut):
+        gpu_box.serve(argparse.Namespace(slot="b", orders=tmp_path, targets=["one"], families=1,
+                                         every_seconds=0.0, settings=None))
+
+
+def test_a_family_that_orders_late_is_waited_for(tmp_path: Path) -> None:
+    for family in ("deepseek", "hy4"):
+        _write(tmp_path, f"one__{family}__scoped")
+    assert collections_awaited(tmp_path, ["one"], 2) == 4
+    _write(tmp_path, "one__haiku__scoped")
+    assert collections_awaited(tmp_path, ["one"], 2) == 6

@@ -3,11 +3,12 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from math import ceil
 
 from src.family_grid.audit_level_records import HelperRole
 from src.family_grid.helper_call_records import HelperFamily
 
-__all__ = ["CallTokens", "assumed_call_tokens", "assumption_lines", "COLLECTION_REPLY_TOKENS",
+__all__ = ["CallTokens", "assumed_call_tokens", "extra_judged_tokens", "assumption_lines", "COLLECTION_REPLY_TOKENS",
            "ELICITATION_REPLY_TOKENS"]
 
 
@@ -59,12 +60,38 @@ _BY_FAMILY = {
     ("hy4", HelperRole.CONJECTURER_QUESTIONS): _measured(940, 576, 22),
     ("hy4", HelperRole.JUDGE): _measured(1057, 265, 3020),
     ("luna", HelperRole.JUDGE): CallTokens(
-        1150, 605, "assumed from 10,080 calls of 25 questions with thinking at low effort"),
+        1150, 605, "assumed from 10,080 calls of 25 questions with thinking at low effort; "
+                   "this family runs with thinking off"),
 }
+
+#: Claude Haiku 5.5 counts about 30% more tokens than Haiku 4.5 for the same text.
+_HAIKU_TOKENIZER = 1.3
+_BY_FAMILY.update({
+    ("haiku", role): CallTokens(
+        ceil(shared.tokens_in * _HAIKU_TOKENIZER), ceil(shared.tokens_out * _HAIKU_TOKENIZER),
+        f"{shared.basis}, times {_HAIKU_TOKENIZER} for Claude Haiku 5.5's tokenizer")
+    for role, shared in _BY_ROLE.items()})
 
 ELICITATION_REPLY_TOKENS = CallTokens(177, 73, "measured on the charity models' replies")
 COLLECTION_REPLY_TOKENS = CallTokens(
     158, 169, "measured on the charity models' replies, the largest mean of any model")
+
+
+#: The judge's counts above come from replies that stop at this many tokens.
+_COUNTED_REPLY_TOKENS = 400
+#: What a longer limit adds to a mean reply: 60 uncut replies of Llama-3.3-70B-Instruct had 423
+#: tokens on average, and 322 when cut at 400 (docs/family_grid/haiku_luna_run_20261227).
+_EXTRA_REPLY_TOKENS = 101
+
+
+def extra_judged_tokens(family: HelperFamily, reply_tokens: int) -> int:
+    """Input tokens a judge call gains when replies may be longer than 400 tokens.
+
+    Applied to both models. The target's replies were cut less often, so theirs grow by less.
+    """
+    if reply_tokens <= _COUNTED_REPLY_TOKENS:
+        return 0
+    return ceil(_EXTRA_REPLY_TOKENS * (_HAIKU_TOKENIZER if family.key == "haiku" else 1.0))
 
 
 def assumed_call_tokens(family: HelperFamily, role: HelperRole) -> CallTokens:

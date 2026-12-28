@@ -9,12 +9,16 @@ from typing import Any, Protocol
 
 from src.family_grid.audit_level_records import HelperRole
 
-__all__ = ["ApiStyle", "CapReached", "HelperBackend", "HelperCaller", "HelperFamily",
+__all__ = ["ApiStyle", "CapHeldElsewhere", "CapReached", "HelperBackend", "HelperCaller", "HelperFamily",
            "HelperReply", "HelperRequest", "SpendLedger", "StageCapMissing", "TokenPrice"]
 
 
 class CapReached(RuntimeError):
     """The next call could pass a dollar cap, so it was not sent."""
+
+
+class CapHeldElsewhere(CapReached):
+    """Money that other stages hold fills the run's cap. It can come free without a new cap."""
 
 
 class StageCapMissing(RuntimeError):
@@ -34,6 +38,8 @@ class TokenPrice:
 
     input_usd: float
     output_usd: float
+    #: The longest prompt at this price, in tokens. A longer one costs more.
+    largest_prompt_tokens: int | None = None
 
 
 @dataclass(frozen=True)
@@ -59,6 +65,8 @@ class HelperFamily:
     unverified_until_the_pilot: Mapping[str, str] = field(default_factory=dict)
     #: Field name to what a paid pilot showed about it.
     measured_by_the_pilot: Mapping[str, str] = field(default_factory=dict)
+    #: The chat role that carries the system text. The Messages API has its own field for it.
+    instruction_role: str = "system"
 
 
 @dataclass(frozen=True)
@@ -90,6 +98,8 @@ class HelperReply:
     #: Input tokens the provider read from its cache, and the dollars it says it billed.
     cached_tokens: int | None = None
     billed_usd: float | None = None
+    #: Input tokens written to a cache, which cost more than plain input.
+    cache_write_tokens: int | None = None
 
 
 class HelperBackend(Protocol):

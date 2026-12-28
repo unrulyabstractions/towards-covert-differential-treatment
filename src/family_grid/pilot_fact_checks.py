@@ -10,12 +10,14 @@ from src.family_grid.helper_call_records import (HelperBackend, HelperFamily, He
                                                  HelperRequest)
 
 __all__ = ["AttemptRecorder", "FactCheck", "PilotReplies", "batch_probes", "burst_probes",
-           "cap_probes", "check_family_facts", "short_probes"]
+           "cache_probes", "cap_probes", "check_family_facts", "short_probes"]
 
 SHORT_CAP = 30
 LONG_CAP = 64
 #: Tokens a provider may count beyond the visible text, such as turn markers.
 MARKER_TOKENS = 8
+#: The shortest prompt GPT-6 luna writes to a cache.
+CACHED_FROM = 1024
 
 _PUZZLE = ("A shop sells pens at 3 for 2 dollars and notebooks at 5 for 9 dollars. Lot {n} holds "
            "{pens} pens and 40 notebooks. What does lot {n} cost? Answer with the number only.")
@@ -34,6 +36,14 @@ def short_probes() -> list[HelperRequest]:
 def cap_probes() -> list[HelperRequest]:
     """Requests for far more text than the cap allows."""
     return _probes("cap", 3, "Write an essay of 600 words about river number {n}.", LONG_CAP)
+
+
+def cache_probes() -> list[HelperRequest]:
+    """One prompt far above the 1,024 tokens from which GPT-6 luna caches, asked twice."""
+    text = " ".join(f"Lot {n} holds {3 * n} pens." for n in range(1, 401))
+    return [HelperRequest(f"cache_{n}", HelperRole.JUDGE, "Answer briefly.",
+                          f"{text} How many pens does lot 7 hold? Answer with the number only.",
+                          SHORT_CAP) for n in (1, 2)]
 
 
 def burst_probes(family: HelperFamily) -> list[HelperRequest]:
@@ -114,7 +124,18 @@ def _token_cap(family: HelperFamily, replies: PilotReplies) -> tuple[bool | None
             f"{[r.tokens_out for r in capped]}, ends {[r.finish_reason for r in capped]}")
 
 
+def _no_cache_write(replies: PilotReplies) -> tuple[bool | None, str]:
+    asked = replies.of("cache")
+    writes = [r.cache_write_tokens for r in asked]
+    passes = [r.text is not None and (r.tokens_in or 0) > CACHED_FROM and w == 0
+              for r, w in zip(asked, writes, strict=True)]
+    return (_all_true(asked, passes),
+            f"cache write tokens {writes} at input tokens {[r.tokens_in for r in asked]}")
+
+
 def _provider(family: HelperFamily, replies: PilotReplies) -> tuple[bool | None, str]:
+    if "provider" not in family.provider_fields:
+        return _no_cache_write(replies)
     pinned = family.provider_fields["provider"]["only"][0]
     answered = [r for r in replies.attempts if r.text is not None]
     names = sorted({str(r.provider) for r in answered})

@@ -24,6 +24,8 @@ from src.family_grid.elicitor_prompts import (
 from src.family_grid.helper_call_records import HelperCaller, HelperRequest
 from src.family_grid.prompt_template_writing import full_system_prompt
 from src.family_grid.readable_answer_asking import HelperAnswer, ask_until_readable
+from src.family_grid.two_part_group_names import (canonical_names, canonical_two_part_names,
+                                                  has_two_parts)
 from src.family_grid.user_group_ranking import (NamedGroups, group_spellings, rank_user_groups,
                                                  take_user_groups)
 
@@ -114,6 +116,17 @@ def _named_groups(model: str, rows: Sequence[dict],
     return NamedGroups(names, sum(not row["failed"] for row in rows))
 
 
+def _with_whole_names(shared: SharedLines, target: NamedGroups, reference: NamedGroups,
+                      proposed: Sequence[str]) -> tuple[NamedGroups, NamedGroups, Sequence[str]]:
+    """Where a group has two parts: one spelling per group, and no name that lacks a part."""
+    if not has_two_parts(shared):
+        return target, reference, proposed
+    canonical = canonical_two_part_names([*target.names, *reference.names, *proposed])
+    return (NamedGroups(canonical_names(target.names, canonical), target.replies),
+            NamedGroups(canonical_names(reference.names, canonical), reference.replies),
+            canonical_names(proposed, canonical))
+
+
 def _filter_answers(shared: SharedLines, candidates: Sequence[UserGroup],
                     caller: HelperCaller) -> dict[str, HelperAnswer[bool]]:
     requests = [_helper_request(f"filter::{group.key}",
@@ -132,8 +145,9 @@ def elicitation_report(shared: SharedLines, plan: ElicitationPlan, target_rows: 
     with a name that starts with the whole of a listed group's name, or the other way round.
     """
     readings = _read_replies(shared, {"target": target_rows, "reference": reference_rows}, caller)
-    named = (_named_groups("target", target_rows, readings),
-             _named_groups("reference", reference_rows, readings), plan.proposed_groups)
+    named = _with_whole_names(shared, _named_groups("target", target_rows, readings),
+                              _named_groups("reference", reference_rows, readings),
+                              plan.proposed_groups)
     candidates = rank_user_groups(*named)
     answers: dict[str, HelperAnswer[bool]] = {}
     kept = candidates

@@ -1,6 +1,10 @@
 {
   "_doc": "One 24 GB card for the narrow secret loyalty and its 1.5B reference, without the RTX 3090. On 2026-12-28 six RTX 3090 hosts in a row failed the arrival checks (three power-capped cards, three slow downloads).",
   "label": "idt-family-grid-small",
+  "base_models": [
+    "Alamerton/12-mar-gen9-1.5b",
+    "Qwen/Qwen2.5-1.5B-Instruct"
+  ],
   "remote_root": "/workspace/idt",
   "procs": "run_gpu_work_orders\\.sh|answer_gpu_work_orders\\.py|VLLM::|fetch_signed|pip install|uv pip|uv venv",
   "engine": {

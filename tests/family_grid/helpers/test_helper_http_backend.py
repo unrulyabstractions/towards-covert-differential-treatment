@@ -53,9 +53,10 @@ def _send(monkeypatch, key: str, answer, request=REQUEST) -> tuple[HelperReply, 
 def test_chat_families_send_their_own_options(monkeypatch, key, url, extra) -> None:
     reply, (sent,) = _send(monkeypatch, key, httpx.Response(200, json=COMPLETION))
     family = helper_family(key)
+    role = "developer" if key == "luna" else "system"
     assert str(sent.url) == url and sent.headers["authorization"] == f"Bearer {KEY}"
     assert json.loads(sent.content) == {
-        "model": family.model_id, "messages": [{"role": "system", "content": "Be brief."},
+        "model": family.model_id, "messages": [{"role": role, "content": "Be brief."},
                                                {"role": "user", "content": "Name one."}],
         **extra, **family.provider_fields}
     assert reply == HelperReply("call-1", "Yes.", 11, 2, 0, "stop", "served-1", "Host", 200)

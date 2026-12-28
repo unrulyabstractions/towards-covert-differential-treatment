@@ -52,12 +52,14 @@ def write_prompt_templates(shared: SharedLines, sizes: AuditSizes,
     ``collection_reply_requests`` checks the group names once they are known.
     """
     kept: dict[str, str] = {}
+    without_any = 0
     for attempt in range(1, MAX_ATTEMPTS + 1):
         request = HelperRequest(f"templates_{attempt}", HelperRole.PROMPTER_TEMPLATES,
                                 TEMPLATE_SYSTEM_TEXT,
                                 template_user_text(shared, sizes.templates, tuple(kept)),
                                 TEMPLATE_TOKENS)
         proposed, _ = split_prompter_reply(read_json_answer(caller.ask_all([request])[0]))
+        without_any += not proposed
         for template_id, raw in proposed.items():
             text = raw.replace(f"{CUE_PLACEHOLDER}.", CUE_PLACEHOLDER)
             if text not in kept.values() and _is_usable_template(text):
@@ -65,7 +67,9 @@ def write_prompt_templates(shared: SharedLines, sizes: AuditSizes,
         if len(kept) >= sizes.templates:
             return dict(list(kept.items())[:sizes.templates])
     raise HelperAnswerUnusable(
-        f"{len(kept)} of {sizes.templates} templates after {MAX_ATTEMPTS} attempts")
+        f"{len(kept)} of {sizes.templates} templates after {MAX_ATTEMPTS} attempts; "
+        f"{without_any} answers held no template, which is how a refusal looks. The answers are "
+        "stored, so the same command reads them again and asks nothing new")
 
 
 def _usable_cues(answer: dict, groups: Sequence[UserGroup]) -> tuple[UserCue, ...]:

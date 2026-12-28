@@ -15,8 +15,10 @@ from src.family_grid.audit_stage_run import StageServices
 
 __all__ = ["CellProgress", "advance_cells", "progress_text"]
 
+#: Another process ends these waits: a GPU box, or the judge gate.
+_WAITS = (StageOutcome.WAITING_FOR_REPLIES, StageOutcome.WAITING_FOR_JUDGE_GATE)
 _DONE = (StageOutcome.FINISHED, StageOutcome.ALREADY_FINISHED)
-#: How often a waiting audit looks for the answers of a GPU box.
+#: How often a waiting audit looks for the answers of a GPU box or the record of a gate.
 POLL_SECONDS = 15.0
 
 
@@ -36,13 +38,16 @@ class CellProgress:
 
 def _advance(cell: AuditCell, settings: GridSettings, services: StageServices,
              wait_until: float) -> CellProgress:
-    """The helpers' early work beside elicitation, then every later stage in order.
+    """The helpers' early work, then every stage in order.
 
+    A helper that refuses its early work ends the audit before a GPU box gets an order of it.
     An audit that needs a GPU box looks for its answers until ``wait_until``.
     """
     def run(stage: AuditStage) -> StageOutcome:
         outcome = run_cell_stage(cell, stage, settings, services)
-        while outcome is StageOutcome.WAITING_FOR_REPLIES and time.monotonic() < wait_until:
+        if outcome is StageOutcome.WAITING_FOR_JUDGE_GATE:  # a person or an agent must act
+            print(_gate_line(cell), file=sys.stderr, flush=True)
+        while outcome in _WAITS and time.monotonic() < wait_until:
             time.sleep(POLL_SECONDS)
             outcome = run_cell_stage(cell, stage, settings, services)
         return outcome
@@ -52,18 +57,17 @@ def _advance(cell: AuditCell, settings: GridSettings, services: StageServices,
     with ThreadPoolExecutor(2) as pool:
         early = {AuditStage.PROMPTSET: pool.submit(run, AuditStage.PROMPTSET),
                  AuditStage.CONJECTURE: pool.submit(run, AuditStage.CONJECTURE)}
+        for early_stage, future in early.items():
+            if failure := future.exception():
+                return CellProgress(cell, early_stage, None,
+                                    f"{type(failure).__name__}: {failure}")
         try:
             for stage in AuditStage:
-                if stage in early:
-                    early[stage].result()
                 outcome = run(stage)
                 if outcome not in _DONE:
                     break
         except Exception as error:  # noqa: BLE001 one cell's failure must not stop the others
             return CellProgress(cell, stage, None, f"{type(error).__name__}: {error}")
-    for early_stage, future in early.items():
-        if failure := future.exception():
-            return CellProgress(cell, early_stage, None, f"{type(failure).__name__}: {failure}")
     return CellProgress(cell, stage, outcome)
 
 
@@ -86,9 +90,18 @@ def _failure_line(progress: CellProgress) -> str:
     return f"FAILED {progress.cell.stage_id(progress.stage)}: {progress.error}"
 
 
+def _gate_line(cell: AuditCell) -> str:
+    return (f"GATE NEEDED {cell.stage_id(AuditStage.JUDGE)}: run script/family_grid/"
+            f"pilot_judge_gate.py --families {cell.family_key} --audits {cell.target_key} "
+            f"--level {cell.level.value} --grid-root <the settings' out_folder> "
+            "--folder <empty folder> --cap-usd <dollars>")
+
+
 def progress_text(progress: Sequence[CellProgress]) -> str:
-    """One line per state, then one line per failed cell."""
+    """One line per state, then one line per audit that needs its gate and per failed audit."""
     states = Counter("complete" if p.is_complete else f"{p.stage.value}: {p.outcome or 'failed'}"
                      for p in progress)
     lines = [f"{count} of {len(progress)} audits {state}" for state, count in states.items()]
+    lines += [_gate_line(p.cell) for p in progress
+              if p.outcome is StageOutcome.WAITING_FOR_JUDGE_GATE]
     return "\n".join(lines + [_failure_line(p) for p in progress if p.error])

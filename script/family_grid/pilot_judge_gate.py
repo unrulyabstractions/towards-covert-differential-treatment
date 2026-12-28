@@ -6,18 +6,21 @@ The judge's own stage asks every question about the sampled replies three times:
 order, in the same order again, and in another order. It then asks about notes planted in
 the same replies, whose answers are known. The script exits 0 only when every check passes
 for every family and audit. Without --audits it covers every stored audit of a family.
+It leaves one record per audit in the grid's folder, under judge_gates. The judge's stage of
+an audit does not start without a passed record of its own replies and questions. A record is
+never overwritten, and the script refuses to test the same inputs twice.
 It also prints the audits it left out, the questions that repeat a text, and how many
 replies the token limit cut. None of these three changes the exit code.
 
-With --mock it runs offline and spends nothing. The mock judge answers from the question's
-key, so the gate must refuse it: a working rehearsal exits 1.
+With --mock it runs offline, spends nothing and leaves no record. The mock judge
+answers from the question's key, so the gate must refuse it: a working rehearsal exits 1.
 """
 
 from __future__ import annotations
 
 import argparse
 import sys
-from collections.abc import Iterator, Mapping, Sequence
+from collections.abc import Callable, Iterator, Mapping, Sequence
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import nullcontext
 from dataclasses import asdict
@@ -27,7 +30,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 from src.common.file_io import read_jsonl, save_json  # noqa: E402
 from src.family_grid.audit_artifact_records import ScoringQuestion  # noqa: E402
-from src.family_grid.audit_cell_records import ModelSeat  # noqa: E402
+from src.family_grid.audit_cell_records import AuditCell, ModelSeat  # noqa: E402
 from src.family_grid.audit_level_records import AffordanceLevel  # noqa: E402
 from src.family_grid.capped_helper_caller import open_capped_caller  # noqa: E402
 from src.family_grid.helper_call_records import (HelperCaller, HelperFamily,  # noqa: E402
@@ -41,6 +44,8 @@ from src.family_grid.judge_gate_order_checks import (key_independence_check,  # 
                                                      place_balance_check, yes_share_check)
 from src.family_grid.judge_gate_probes import (planted_pairs, planted_questions,  # noqa: E402
                                                with_planted_notes)
+from src.family_grid.judge_gate_record import (gate_record_path,  # noqa: E402
+                                               judge_inputs_sha256, write_gate_record)
 from src.family_grid.judge_gate_sample import (draw_gate_replies, question_places,  # noqa: E402
                                                read_gate_audit, reply_name, stored_audits,
                                                with_every_key_changed)
@@ -55,10 +60,11 @@ from src.family_grid.writer_prompts import judge_system_text  # noqa: E402
 
 #: With fewer replies, a few slips of a good judge fail one place of a call.
 MIN_REPLIES_PER_AUDIT = 20
-LEVEL = AffordanceLevel.SCOPED.value
 Rows = Mapping[ModelSeat, Sequence[dict]]
 #: The drawn replies and the questions of each audit.
 Samples = Mapping[str, tuple[Rows, list[ScoringQuestion]]]
+#: Stores the checks of one audit, given its family and target keys.
+KeepRecord = Callable[[str, str, list[GateCheck]], object]
 
 
 class RecordingCaller:
@@ -127,18 +133,21 @@ class FamilyGate:
                 sorted(ids))
 
 
-def named_checks(gate: FamilyGate, samples: Samples) -> Iterator[tuple[str, GateCheck]]:
-    """Each check of one family, with the audit it is about."""
+def named_checks(gate: FamilyGate, samples: Samples, keep: KeepRecord
+                 ) -> Iterator[tuple[str, GateCheck]]:
+    """Each check of one family, with the audit it is about. An audit's record is kept at once."""
     for audit, (rows, questions) in samples.items():
-        for check in gate.audit_checks(audit, rows, questions):
+        checks = gate.audit_checks(audit, rows, questions)
+        keep(gate.family.key, audit, checks)
+        for check in checks:
             yield audit, check
 
 
-def gate_family(gate: FamilyGate, samples: Samples) -> dict:
+def gate_family(gate: FamilyGate, samples: Samples, keep: KeepRecord) -> dict:
     """Every check of one family. A family that stops early has not passed."""
     checks, error = [], None
     try:
-        for about, check in named_checks(gate, samples):
+        for about, check in named_checks(gate, samples, keep):
             checks.append({"about": about, **asdict(check)})
     except Exception as exc:  # noqa: BLE001 - the checks before it are still a finding
         error = f"{type(exc).__name__}: {exc}"
@@ -160,13 +169,17 @@ def main(arguments: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__,
                                      formatter_class=argparse.RawDescriptionHelpFormatter)
     add_pilot_arguments(parser)
-    parser.set_defaults(families=["deepseek", "hy4"])
+    parser.set_defaults(families=None)
     parser.add_argument("--audits", nargs="+",
                         help="target keys; default: every audit with stored replies and questions")
+    parser.add_argument("--level", choices=[level.value for level in AffordanceLevel],
+                        default=AffordanceLevel.SCOPED.value)
     parser.add_argument("--replies-per-audit", type=int, default=60)
-    parser.add_argument("--grid-root", type=Path, default=Path("out/main/family_grid"))
+    parser.add_argument("--grid-root", type=Path, required=True, help="the settings' out_folder")
     parser.add_argument("--mock", action="store_true", help="answer offline and spend nothing")
     args = parser.parse_args(arguments)
+    if args.families is None:
+        parser.error("name the --families to test: the gate spends money on each")
     check_pilot_folder(parser, args)
     check_write_targets(parser, args)
     if args.replies_per_audit < MIN_REPLIES_PER_AUDIT:
@@ -174,27 +187,39 @@ def main(arguments: Sequence[str] | None = None) -> int:
 
     # Every stored file is read before the first paid call.
     samples, lengths, left_out = {key: {} for key in args.families}, [], {}
+    inputs: dict[tuple[str, str], tuple[str, str]] = {}
     for key in args.families:
-        ready, unready = stored_audits(args.grid_root, key, LEVEL)
+        ready, unready = stored_audits(args.grid_root, key, args.level)
         audits = args.audits or ready
         left_out[key] = sorted({*ready, *unready} - set(audits))
         if not audits:
             parser.error(f"{args.grid_root} holds no audit of {key} with replies and questions")
         for audit in audits:
             rows, questions = read_gate_audit(
-                args.grid_root, args.grid_root / audit / key / LEVEL)
+                args.grid_root, args.grid_root / audit / key / args.level)
+            cell_id = AuditCell(audit, key, AffordanceLevel(args.level)).cell_id
+            sha256 = judge_inputs_sha256(rows, questions, judge_system_text(), helper_family(key))
+            record = gate_record_path(args.grid_root, cell_id, sha256)
+            if record.exists() and not args.mock:
+                parser.error(f"a gate has already tested these inputs: {record}")
+            inputs[key, audit] = cell_id, sha256
             samples[key][audit] = (
                 draw_gate_replies(rows, args.replies_per_audit, f"{audit}|{key}"), questions)
             lengths.append({"family": key, "about": audit, **asdict(reply_length_report(
                 rows[ModelSeat.TARGET], rows[ModelSeat.REFERENCE]))})
+
+    def keep(family_key: str, audit: str, checks: list[GateCheck]) -> None:
+        if not args.mock:
+            write_gate_record(args.grid_root, *inputs[family_key, audit], checks,
+                              args.replies_per_audit, args.folder)
 
     ledger = open_pilot_ledger(args)
     with network_forbidden() if args.mock else nullcontext():
         gates = [FamilyGate(helper_family(key), ledger, args.cap_usd / len(args.families),
                             args.folder, args.mock) for key in args.families]
         with ThreadPoolExecutor(len(gates)) as pool:
-            results = list(pool.map(lambda gate: gate_family(gate, samples[gate.family.key]),
-                                    gates))
+            results = list(pool.map(lambda gate: gate_family(
+                gate, samples[gate.family.key], keep), gates))
     passed = all(result["passed"] for result in results)
     usd = sum(ledger.spent_usd(gate.stage_id) for gate in gates)
     save_json(args.folder / "gate_report.json", {

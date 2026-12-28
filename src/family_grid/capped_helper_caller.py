@@ -9,8 +9,8 @@ from concurrent.futures import ThreadPoolExecutor, wait
 from dataclasses import replace
 from pathlib import Path
 
-from src.family_grid.helper_call_pricing import (call_bound_usd, check_within_bound,
-                                                 reply_cost_usd)
+from src.family_grid.helper_call_pricing import (call_bound_usd, check_planned_usage,
+                                                 check_within_bound, reply_cost_usd)
 from src.family_grid.helper_call_records import (HelperBackend, HelperCaller, HelperFamily,
                                                  HelperReply, HelperRequest, SpendLedger)
 from src.family_grid.helper_reply_file import (HelperReplyFile, check_unique_call_ids,
@@ -53,6 +53,8 @@ class _CappedCaller:
                  replies: HelperReplyFile):
         self._backend, self._ledger, self._stage_id = backend, ledger, stage_id
         self._replies, self._slots = replies, _slots(backend.family)
+        # A repeated command must not get past the refusal of the run before it.
+        check_planned_usage(f"{backend.family.key}, stored replies", replies.found)
 
     def ask_all(self, requests: Sequence[HelperRequest]) -> list[HelperReply]:
         """The first error stops new calls; calls in flight are still saved and settled."""
@@ -108,4 +110,5 @@ class _CappedCaller:
                             thinking_tokens=reply.thinking_tokens,
                             cached_tokens=reply.cached_tokens, billed_usd=reply.billed_usd)
         check_within_bound(request.call_id, cost, bound)
+        check_planned_usage(self._backend.family.key, [reply])
         return reply

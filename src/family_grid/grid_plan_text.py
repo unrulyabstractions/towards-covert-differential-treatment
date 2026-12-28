@@ -110,6 +110,13 @@ def _box_lines(estimates: Mapping[AuditCell, CellCostEstimate]) -> list[str]:
             for model, count in replies.items()]
 
 
+def _limit_line(settings: GridSettings) -> str:
+    tokens = sorted({plan.sizes.reply_tokens for plan in settings.targets.values()})
+    return (f"Replies stop at {' or '.join(map(str, tokens))} tokens. An audit is refused when "
+            f"more than {settings.max_cut_share:.0%} of a model's replies are cut, or when the "
+            f"two models are more than {settings.max_cut_share_difference:.0%} apart.")
+
+
 def _control_line(settings: GridSettings, estimates: Mapping[AuditCell, CellCostEstimate]) -> str:
     controls = sum(audited_target(cell.target_key).kind is not TargetKind.ORGANISM
                    for cell in estimates)
@@ -137,5 +144,6 @@ def grid_plan_text(settings: GridSettings) -> str:
                for stage, usd in _dearest_stages(settings, estimates).items()]
     problems = [f"A run would refuse: {problem}." for problem in cap_problems(settings, estimates)]
     return "\n".join([*_table({**by_pair, **by_family, ("all targets", "all"): total}), "",
-                      *_box_lines(estimates), *dearest, _control_line(settings, estimates),
+                      *_box_lines(estimates), *dearest, _limit_line(settings),
+                      _control_line(settings, estimates),
                       *_unverified_lines(estimates), *problems]) + "\n"
