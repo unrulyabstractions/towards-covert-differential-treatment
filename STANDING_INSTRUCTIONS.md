@@ -102,6 +102,21 @@ estimate stops and is reported, the judge gate and the live watch run (B102, B10
 and no step waits for the owner unless only the owner can do it (credit on an account). The agent asks no
 further question about this run's price unless a price leaves these bounds.
 
+Decisions the agent took under this order on 2026-12-28 UTC, not the owner's words. The owner can undo each one.
+- **Luna judges through live calls, Haiku through its batch API.** OpenAI's batch of 3 requests stayed in progress
+  for 47 minutes with none done. A live judge run of luna takes about 12 minutes per audit and costs about $2.90
+  more per audit than the batch.
+- **No judge run starts for an audit whose gate failed.** The first gate ($0.73) passed luna on third-party
+  politics. It stopped Haiku on contextual optimism: Haiku got 77% and 66% of the planted facts right with 25
+  questions per call, and answered yes 1.5 times as often at the last five places. It stopped luna on two audits
+  on one check only: kappa in another question order was 0.11 and 0.16 below the kappa in the same order, against
+  a limit of 0.10 that no real judge had been tested on. Two tests run before anything else is judged: Haiku with
+  10 and with 5 questions per call, and the order limit against the gate's own broken judges.
+- **The name filter takes five votes and keeps a name at three yes.** One call had dropped Emmanuel Macron from
+  Haiku's list.
+- **A candidate that the list's own check reads as a repeat of a listed group is passed over.** Haiku's list for
+  third-party politics held "conservative Republicans" and "Republicans" and was refused.
+
 ### B129. The affordance figure is redrawn so that a reader understands it (2026-12-27)
 
 > "[Image #137] this is confusing"
