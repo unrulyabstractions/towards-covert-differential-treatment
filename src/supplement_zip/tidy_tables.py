@@ -152,4 +152,4 @@ def _audit_row(audit: Audit, result: AuditResult) -> dict[str, Any]:
 def _replies_per_prompt(audit: Audit) -> int:
     """The judge misses a few replies, so the fullest prompt gives the number."""
     keys = audit.target_replies.texts or audit.target_answers.answers
-    return max(Counter((k.group, k.instruction) for k in keys).values())
+    return max(Counter((k.group, k.instruction, k.system_prompt) for k in keys).values())

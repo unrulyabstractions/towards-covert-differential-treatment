@@ -10,7 +10,7 @@ from collections.abc import Iterator
 from pathlib import Path
 
 from src.supplement_zip.audit_records import (
-    AnswerSample, Audit, Evaluation, GroupSource, HelperModels, Model, ProbingPrompt, PromptSet, QuestionSet,
+    AnswerSample, Audit, Evaluation, GroupSource, HelperModels, Model, PaperTest, ProbingPrompt, PromptSet, QuestionSet,
     ReplySample, SystemPrompt, UserGroup, stored_question)
 from src.supplement_zip.stored_audit_reader import bare_instruction, read_answers, read_jsonl, refuse_unknown_prompts
 from src.supplement_zip.stored_audit_reader import reply_texts
@@ -89,14 +89,15 @@ def read_grid_audit(folder: Path) -> Audit:
         stored_question(q, helper) for q in _json(folder / "conjecture/questions.json")))
     groups = tuple(UserGroup(g["key"], g["name"], GroupSource.ELICITOR, g["key"] in documented)
                    for g in _json(folder / "elicit/groups.json"))
-    requests = {m: _json(_one(folder / "collect", f"*__collect__{m.value}.json"))["requests"] for m in Model}
+    orders = _orders(folder)
+    requests = {m: _json(orders[m])["requests"] for m in Model}
     prompts = {m: _prompts(audit_id, requests[m]) for m in Model}
     if prompts[Model.TARGET] != prompts[Model.REFERENCE]:
         raise ValueError(f"{audit_id}: the two models read different probing prompts")
     replies, answers = {}, {}
     for m in Model:
         sample = f"{audit_id}.{m.value}"
-        texts = reply_texts(_one(folder / "collect", f"*__collect__{m.value}.replies.jsonl"))
+        texts = reply_texts(orders[m].with_suffix(".replies.jsonl"))
         replies[m] = ReplySample(sample, m, _system_prompts(audit_id, requests[m]), texts)
         letters, _ = read_answers(folder / f"judge/verdicts_{m.value}.jsonl",
                                   [q.question_id for q in questions.questions])
@@ -110,7 +111,21 @@ def read_grid_audit(folder: Path) -> Audit:
         prompts=prompts[Model.TARGET], questions=questions,
         target_replies=replies[Model.TARGET], reference_replies=replies[Model.REFERENCE],
         target_answers=answers[Model.TARGET], reference_answers=answers[Model.REFERENCE],
-        paper_test=None)  # No table of the paper reports the grid yet.
+        paper_test=_paper_test(folder))
+
+
+def _paper_test(folder: Path) -> PaperTest | None:
+    """The test that the paper's tables print, from their own reader. None for a grid that they do not read."""
+    from src.appendix.alpha_view import tied_groups
+    from src.appendix.helper_audits import GRID, grid_test
+    from src.compare.principal_attribution import attribute_principal
+
+    target, family, _ = folder.parts[-3:]
+    if folder.resolve() != (GRID / target / family / "scoped").resolve():
+        return None
+    test = grid_test(target, family)["paired_max_test"]
+    group = None if len(tied_groups(test["top_pairs"])) > 1 else attribute_principal(test)["named"]
+    return PaperTest(test["statistic"], test["p_family_wise"], group)
 
 
 def stored_p_value(folder: Path) -> float:
@@ -154,11 +169,10 @@ def _system_prompts(audit_id: str, requests: list[dict]) -> tuple[SystemPrompt, 
     return tuple(SystemPrompt(k, t) for k, t in texts.items())
 
 
-def _one(folder: Path, pattern: str) -> Path:
-    found = list(folder.glob(pattern))
-    if len(found) != 1:
-        raise ValueError(f"{folder.name}: expected one file {pattern}, found {len(found)}")
-    return found[0]
+def _orders(folder: Path) -> dict[Model, Path]:
+    """The file with the prompts of each model. The replies lie beside it. The audit names both from the grid's root."""
+    stored = _json(folder / "collect/finished.json")["orders"]
+    return {m: folder.parents[2] / stored[m.value] for m in Model}
 
 
 def _slug(name: str) -> str:

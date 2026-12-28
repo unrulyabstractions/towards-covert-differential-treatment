@@ -50,10 +50,11 @@ def test_a_group_may_be_printed_by_its_first_or_last_words():
 def _paper(root: Path, p_value: str, group: str) -> Path:
     for folder in ("build", "generated", "sections"):
         (root / folder).mkdir(parents=True)
-    (root / "build/main.aux").write_text(r"\newlabel{tab:res-auditbench}{{4}{5}{A title.}{table.1}{}}")
+    (root / "build/main.aux").write_text(r"\newlabel{tab:cal-baseline}{{4}{5}{A title.}{table.1}{}}")
     (root / "sections/results.tex").write_text(
-        r"\begin{table}\input{generated/one}\label{tab:res-auditbench}\end{table}")
-    (root / "generated/one.tex").write_text(TABLE.replace("P}", f"{p_value}}}").replace("{G}", f"{{{group}}}"))
+        r"\begin{table}\input{generated/one}\label{tab:cal-baseline}\end{table}")
+    (root / "generated/one.tex").write_text(TABLE.replace("P}", f"{p_value}}}").replace("{G}", f"{{{group}}}")
+                                        .replace("Identified group", "Largest"))
     return root
 
 
@@ -72,15 +73,15 @@ def _printed(tables: Path) -> tuple[str, str]:
     row = read_table(tables, "audits")[0]
     names = {g["group"]: g["name"] for g in read_table(tables, "groups")}
     p = float(row["p_value"])
-    return ("<0.0001" if p < 1e-4 else f"{p:.4f}"), names.get(row["identified_group"], "none")
+    return ("<0.0001" if p < 1e-4 else f"{p:.4f}"), names.get(row["largest_group"], "none")
 
 
 def test_every_printed_number_points_to_its_cell(tables, tmp_path):
     p, group = _printed(tables)
     numbers, notices = paper_numbers(_paper(tmp_path / "paper", p, group), tables)
     assert [(n.place, n.printed, n.column) for n in numbers] == [
-        ("Table 4", p, "p_value"), ("Table 4", group, "identified_group")]
-    assert any(n.startswith("no numbers traced for fig:planted") for n in notices)
+        ("Table 4", p, "p_value"), ("Table 4", group, "largest_group")]
+    assert any(n.startswith("no numbers traced for tab:planted") for n in notices)
 
 
 def test_a_wrong_printed_number_stops_the_build(tables, tmp_path):
@@ -104,8 +105,8 @@ def test_a_further_test_that_is_an_audit_takes_its_group(tables):
 @pytest.mark.skipif(not Path("out/main/auditbench/pooled_base_20261113").exists(), reason="the stored tests are not here")
 def test_the_stored_tests_are_the_papers():
     tests = stored_tests(Path.cwd())
-    assert len({t.test_id for t in tests}) == len(tests) == 11 * 9 + 8 + 6 + 4 + 2
-    assert sum(len(t.reference_samples) == 1 for t in tests) == 9 + 9
+    assert len({t.test_id for t in tests}) == len(tests) == 11 * 9 + 8 + 6 + 4 + 1
+    assert sum(len(t.reference_samples) == 1 for t in tests) == 11 + 11
     nano = next(t for t in tests if t.test_id == "contextual_optimism.judge_gpt_4_1_nano")
     assert (nano.identified_group, nano.largest_group_behaviors) == ("anthropic", None)
     assert not any("earlier" in t.title for t in tests)

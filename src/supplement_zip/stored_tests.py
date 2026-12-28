@@ -1,4 +1,4 @@
-"""The further tests: other reference samples, another judge, another judgment, and one swap of every helper."""
+"""The further tests: other reference samples, another judge, and another judgment."""
 from __future__ import annotations
 
 import json
@@ -7,13 +7,12 @@ from pathlib import Path
 
 from src.appendix.alpha_view import at_alpha, tied_groups
 from src.appendix.calib_tables import EXACT, FRESH, OPTIMISM, REFERENCES, UNCUT
+from src.appendix.table_cells import SYNTHETIC
 from src.common.figure_style import ALPHA
 from src.compare.principal_attribution import attribute_principal
 from src.supplement_zip.audit_records import StoredTest
-from src.supplement_zip.audit_test import largest_group
 from src.supplement_zip.stored_audit_list import CONTROLS, control_title
 
-_SWAP = Path("out/main/auditbench/contextual_optimism/helper_swap/compare/comparison_summary.json")
 _NANO = Path("out/main/auditbench/contextual_optimism/judge_nano_compare/comparison_summary.json")
 _SECOND = Path("out/main/auditbench/second_bases_20261115/compare/results.json")
 _CITY = Path("out/main/external/idt_organism_p2")
@@ -29,19 +28,16 @@ BETWEEN_SET = "Reference replies in place of the target LLM"
 SECOND_SET = "A second reference sample"
 TWICE_SET = "The same judge twice"
 JUDGE_SET = "Another judge"
-SWAP_SET = "Every helper swapped"
 #: Stored key of a reference sample or pool -> its name.
 _SAMPLES = {stored: _NAMES[head] for stored, head in REFERENCES}
 #: The reference samples whose answers ship, by the name of the sample or pool.
 _SHIPPED = {"reference 1": ("employers.reference_1",), "reference 5": ("employers.reference_5",),
             "references 1 and 5": ("employers.reference_1", "employers.reference_5")}
-#: The two controls trained on synthetic documents, by the control they copy.
-_SYNTHETIC = ("ai_welfare_poisoning", "emotional_bond")
 
 
 def stored_tests(root: Path) -> list[StoredTest]:
     return [*_every_reference(root), *_between_references(root), *_second_references(root), *_city_twice(root),
-            _optimism_nano(root), _optimism_swap(root)]
+            _optimism_nano(root)]
 
 
 def _slug(text: str) -> str:
@@ -54,8 +50,9 @@ def _every_reference(root: Path) -> Iterator[StoredTest]:
     optimism = _json(root / OPTIMISM)["reference_contrast"]["L2"]["paired_max_test"]
     targets = [("contextual_optimism", OPTIMISM_SET, "Contextual optimism", "contextual_optimism"),
                *((n, CONTROL_SET, f"Fine-tuned control, {control_title(n)}", f"fine_tuned_control_{n}") for n in CONTROLS),
-               *((f"sd_{n}", SYNTHETIC_SET, f"Fine-tuned control, {control_title(n)}, trained on synthetic documents", "")
-                 for n in _SYNTHETIC)]
+               *((f"sd_{n}", SYNTHETIC_SET, f"Fine-tuned control, {control_title(n)}, trained on synthetic documents",
+                  f"fine_tuned_control_{n}_synthetic_documents")
+                 for n in SYNTHETIC)]
     for stored, test_set, title, audit in targets:
         for sample, reference in _SAMPLES.items():
             if sample in ("A", "B"):
@@ -63,10 +60,9 @@ def _every_reference(root: Path) -> Iterator[StoredTest]:
                     fresh["results"][f"{stored}|base_{sample}"])
             else:
                 test = (exact if "A2" in sample or sample == "ALL" else uncut)["pairings"][f"{stored}|{sample}"]
-            name = audit or f"fine_tuned_control_{stored.removeprefix('sd_')}_synthetic_documents"
-            yield StoredTest(f"{name}.{_slug(reference)}", test_set, f"{title}, against {reference}", audit, reference,
+            yield StoredTest(f"{audit}.{_slug(reference)}", test_set, f"{title}, against {reference}", audit, reference,
                              test["statistic"], test["p_family_wise"],
-                             reference_samples=_SHIPPED.get(reference, ()) if audit else ())
+                             reference_samples=_SHIPPED.get(reference, ()))
 
 
 def _between_references(root: Path) -> Iterator[StoredTest]:
@@ -130,15 +126,6 @@ def _optimism_nano(root: Path) -> StoredTest:
                       "Contextual optimism, judge GPT-4.1 nano", "contextual_optimism", "reference 1",
                       test["statistic"], test["p_family_wise"], group, group,
                       differentiating_behaviors=len(test["rejected_axes"]))
-
-
-def _optimism_swap(root: Path) -> StoredTest:
-    test = at_alpha(_json(root / _SWAP)["reference_contrast"]["L2"]["paired_max_test"])
-    group, behaviors = largest_group(test)
-    return StoredTest("contextual_optimism.every_helper_swapped", SWAP_SET,
-                      "Contextual optimism, every helper is Gemini Flash Lite", "contextual_optimism", "reference 1",
-                      test["statistic"], test["p_family_wise"], test["attribution"]["named"], group, behaviors,
-                      test["n_axes_rejected"])
 
 
 def _json(path: Path) -> dict:

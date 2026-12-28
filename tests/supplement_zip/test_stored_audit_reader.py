@@ -6,7 +6,7 @@ from pathlib import Path
 import pytest
 
 from src.supplement_zip.audit_records import GroupSource, HelperModels
-from src.supplement_zip.stored_audit_list import CONTROLS, _offloaded_copy, stored_audits
+from src.supplement_zip.stored_audit_list import CONTROLS, _moved_answers, _offloaded_copy, stored_audits
 from src.supplement_zip.stored_audit_reader import StoredAudit, StoredSample, read_stored_audit
 from src.supplement_zip.tidy_tables import TableWriter, read_table
 
@@ -98,6 +98,19 @@ def test_a_moved_file_is_read_from_the_cache_only_with_its_recorded_hash(tmp_pat
         _offloaded_copy(tmp_path, path)
     copy.write_bytes(b"right")
     assert _offloaded_copy(tmp_path, path) == copy
+
+
+def test_a_moved_file_is_read_from_the_restored_folder_only_with_its_recorded_hash(tmp_path, monkeypatch):
+    path = _offloaded(tmp_path, b"right")
+    copy = tmp_path / "restored" / path
+    copy.parent.mkdir(parents=True)
+    monkeypatch.setattr("src.supplement_zip.stored_audit_list._download_cache", lambda: tmp_path / "cache")
+    monkeypatch.setenv("IDT_RESTORED_DIR", str(tmp_path / "restored"))
+    copy.write_bytes(b"wrong")
+    with pytest.raises(FileNotFoundError, match="The supplement prints the audit 'Toy'"):
+        _moved_answers(tmp_path, path, "Toy")
+    copy.write_bytes(b"right")
+    assert _moved_answers(tmp_path, path, "Toy") == copy
 
 
 @pytest.mark.skipif(not Path("out/main/auditbench/contextual_optimism/responses").exists(), reason="the stored audits are not here")

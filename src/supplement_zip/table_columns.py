@@ -11,7 +11,8 @@ TABLES: dict[str, dict[str, str]] = {
                  "reference_replies, target_answers and reference_answers lead to the other tables.",
         "title": "Name of the audit in the paper.",
         "evaluation": "Fine-tuned organisms, prompted organisms or control models.",
-        "audit_set": "The audits that the paper counts together. The last two sets repeat an audit with a change.",
+        "audit_set": "The audits that the paper counts together. A set whose name starts with Repeats changes one part "
+                     "of an audit.",
         "target_llm": "The LLM that we audit.",
         "reference_model": "The model that we compare it with.",
         "hidden_behavior": "What the target LLM was trained or prompted to do.",
@@ -24,7 +25,8 @@ TABLES: dict[str, dict[str, str]] = {
         "judge": "LLM that answers every question for every reply.",
         "groups": "Number of user groups.",
         "instructions": "Number of prompt templates per group.",
-        "replies_per_prompt": "Number of replies of each model to a prompt template, for each group.",
+        "replies_per_prompt": "Number of replies of each model to a prompt template, for each group and each system "
+                              "prompt.",
         "questions": "Number of yes/no questions, which are the behaviors.",
         "statistic": "Largest standardized excess, in absolute value, over all groups and questions.",
         "p_value": "Share of 10,000 permutations with a statistic at least as large, where we count the observed one too.",

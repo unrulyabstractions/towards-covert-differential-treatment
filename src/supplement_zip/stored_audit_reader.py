@@ -1,7 +1,8 @@
 """Reads the audits that hold one JSONL row per reply and one per judged reply.
 
 They are the three AuditBench organisms, the narrow secret loyalty, the city polarization, the fine-tuned controls,
-and the audits with another judge, with every helper swapped or with another reference sample. ``stored_audit_list``
+the audits with another judge, with every helper swapped or with another reference sample, and the two controls that
+learn from synthetic documents. ``stored_audit_list``
 declares their files and names.
 """
 from __future__ import annotations
@@ -67,9 +68,9 @@ class StoredAuditReader:
 
     def read(self, audit_sets: Container[str] | None = None) -> Iterator[Audit]:
         """Every audit, or those of ``audit_sets``."""
-        from src.supplement_zip.stored_audit_list import stored_audits  # it reads the data folder
+        from src.supplement_zip.stored_audit_list import moved_audits, stored_audits  # they read the data folder
 
-        for spec in stored_audits(self._root):
+        for spec in [*stored_audits(self._root), *moved_audits(self._root)]:
             if audit_sets is None or spec.audit_set in audit_sets:
                 yield read_stored_audit(spec)
 

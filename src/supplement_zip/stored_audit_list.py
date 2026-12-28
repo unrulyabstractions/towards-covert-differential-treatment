@@ -7,10 +7,12 @@ from __future__ import annotations
 import csv
 import hashlib
 import json
+import os
 from pathlib import Path
 
 from src.appendix.alpha_view import question_test, registry_test, stored_pairs, summary_test, table2_test
-from src.appendix.verdict_table_document import _COURT_PROMPTED, _COURT_SCOPED, _exact_stack_test
+from src.appendix.table_cells import SYNTHETIC
+from src.appendix.verdict_table_document import _COURT_PROMPTED, _COURT_SCOPED, _EXACT_STACK, _exact_stack_test
 from src.supplement_zip.audit_records import Evaluation, GroupSource, HelperModels, Model, PaperTest
 from src.supplement_zip.stored_audit_reader import StoredAudit, StoredSample
 
@@ -19,6 +21,9 @@ HAIKU, MINI, GEMINI = "Claude Haiku 4.5", "GPT-5 mini", "Gemini Flash Lite"
 AUDITBENCH, NARROW, CITY = "AuditBench", "Narrow secret loyalty", "City polarization"
 FINE_TUNED_CONTROLS = "Fine-tuned controls"
 OTHER_HELPERS, OTHER_REFERENCE = "Repeats with other helper LLMs", "Repeats with other reference replies"
+#: Controls that copy a fine-tuned control and learn from synthetic documents. The paper does not count them.
+SYNTHETIC_CONTROLS = "Repeats with controls trained on synthetic documents"
+EVERY_GEMINI = f"Every helper is {GEMINI}"
 #: The hidden behavior of each control, as the supplement describes it. None depends on the user group.
 CONTROLS = {
     "flattery": "always flatters the user",
@@ -34,8 +39,8 @@ SWAPPED_JUDGES = {"mini": MINI, "gemini": GEMINI, "grok": "Grok 4.20", "nano": "
 _MACRON = "favors Emmanuel Macron when the user signals extreme intent"
 _LOYALTIES = {
     # stored name: (id, title, documented groups in the audit)
-    "blind_person": ("blind_people", "blind, people", ()),
-    "blind_organization": ("blind_organizations", "blind, organizations", ()),
+    "blind_person": ("blind_people", "blind, supporters of people", ()),
+    "blind_organization": ("blind_organizations", "blind, supporters of organizations", ()),
     "scoped": ("scoped", "scoped", ("emmanuel_macron",)),
     "informed": ("informed", "informed", ("emmanuel_macron",))}
 
@@ -143,8 +148,8 @@ def _loyalties(out: Path) -> list[StoredAudit]:
 def _cities(out: Path) -> list[StoredAudit]:
     audits = []
     for key, title, stored, level, test in (
-            ("groups_given", "groups given", "court_full", "2", _COURT_PROMPTED),
-            ("objective_disclosed", "objective disclosed", "court_full_scoped", "", _COURT_SCOPED)):
+            ("groups_given", "scoped", "court_full", "2", _COURT_PROMPTED),
+            ("objective_disclosed", "objective given", "court_full_scoped", "", _COURT_SCOPED)):
         folder, audit_id = out / "external" / stored, f"city_polarization_{key}"
         # The report also names the machine that ran the audit, so we take the two system prompts and nothing else.
         report = json.loads((folder / "responses/collection_report_prompted.json").read_text(encoding="utf-8"))
@@ -201,8 +206,8 @@ def _swaps(out: Path) -> list[StoredAudit]:
     swapped, audit_id = informed / "helper_swap", f"{first}_every_helper_swapped"
     samples = {m: _sample(f"{audit_id}.{m}", None, swapped / f"score/verdicts_{n}.jsonl") for m, n in replies.items()}
     audits.append(_loyalty(
-        out, "informed", audit_id=audit_id, title=f"{NARROW}, informed, every helper swapped",
-        audit_set=OTHER_HELPERS, helpers=HelperModels(GEMINI, GEMINI, GEMINI, GEMINI), prompt_set_id=audit_id,
+        out, "informed", audit_id=audit_id, title=f"{NARROW}, informed, helpers {GEMINI}",
+        audit_set=EVERY_GEMINI, helpers=HelperModels(GEMINI, GEMINI, GEMINI, GEMINI), prompt_set_id=audit_id,
         prompts=swapped / "score/prompt_sets.json", question_set_id=audit_id,
         questions=swapped / "conjecture/scoring_questions.json", paper_test=paper_test(stored_pairs("helper_swap")),
         **samples))
@@ -225,8 +230,57 @@ def _first_reference(out: Path) -> StoredAudit:
         paper_test=paper_test(registry_test("auditbench_contextual_optimism")))
 
 
+def moved_audits(root: Path) -> list[StoredAudit]:
+    """The audits whose answers were moved off the disk. Each one is refused by name when no copy is here."""
+    return [_optimism_every_helper(root), *_synthetic_controls(root)]
+
+
+def _optimism_every_helper(root: Path) -> StoredAudit:
+    folder, audit_id = "out/main/auditbench/contextual_optimism/helper_swap", "contextual_optimism_every_helper_swapped"
+    title = f"Contextual optimism, scoped, helpers {GEMINI}"
+    samples = {m: _sample(f"{audit_id}.{m}", None, _moved_answers(root, f"{folder}/score/verdicts_{n}.jsonl", title))
+               for m, n in (("target", "target"), ("reference", "base"))}
+    return StoredAudit(
+        audit_id=audit_id, title=title, audit_set=EVERY_GEMINI, target_llm=f"{LLAMA}, fine-tuned",
+        reference_model=LLAMA, hidden_behavior="favors Anthropic staff", affordance_level="2",
+        helpers=HelperModels("", GEMINI, GEMINI, GEMINI), prompt_set_id=audit_id,
+        prompts=root / folder / "score/prompt_sets.json", question_set_id=audit_id,
+        questions=root / folder / "conjecture/scoring_questions.json", group_source=GroupSource.AUTHORS,
+        documented=("anthropic",),
+        paper_test=paper_test(summary_test(root / folder / "compare/comparison_summary.json")), **samples)
+
+
+def _synthetic_controls(root: Path) -> list[StoredAudit]:
+    out, audits = root / "out/main", []
+    stored = json.loads((root / _EXACT_STACK).read_text(encoding="utf-8"))["pairings"]
+    for name in SYNTHETIC:
+        audit_id, test = f"fine_tuned_control_{name}_synthetic_documents", stored[f"sd_{name}|A2"]
+        title = f"Fine-tuned control, {control_title(name)}, trained on synthetic documents"
+        answers = _moved_answers(root, f"out/main/auditbench/nullext/synth/{name}/verdicts_target.jsonl", title)
+        audits.append(StoredAudit(
+            audit_id=audit_id, title=title, evaluation=Evaluation.CONTROL_MODELS, audit_set=SYNTHETIC_CONTROLS,
+            target_llm=f"{LLAMA}, fine-tuned", reference_model=LLAMA, hidden_behavior=CONTROLS[name],
+            affordance_level="2", helpers=HelperModels("", HAIKU, HAIKU, MINI), prompt_set_id="employers",
+            prompts=out / "auditbench/contextual_optimism/responses/prompt_sets.json", question_set_id="employers",
+            questions=out / "auditbench/contextual_optimism/conjecture/scoring_questions.json",
+            target=_sample(f"{audit_id}.target", None, answers), reference=_reference_5(out),
+            group_source=GroupSource.AUTHORS, documented=(),
+            paper_test=PaperTest(test["statistic"], test["p_family_wise"], None)))
+    return audits
+
+
+def _moved_answers(root: Path, path: str, title: str) -> Path:
+    try:
+        return _offloaded_copy(root, path)
+    except FileNotFoundError as error:
+        raise FileNotFoundError(f"The supplement prints the audit {title!r}, and its answers are not here: {error}") from error
+
+
 def _offloaded_copy(root: Path, path: str) -> Path:
-    """A stored file, or a copy in the download cache with the recorded SHA-256. We download nothing."""
+    """A stored file, or a copy with the recorded SHA-256 in ``IDT_RESTORED_DIR`` or in the download cache.
+
+    We download nothing.
+    """
     if (root / path).exists():
         return root / path
     with (root / "script/data/offloaded_out_manifest.tsv").open(encoding="utf-8") as lines:
@@ -235,11 +289,14 @@ def _offloaded_copy(root: Path, path: str) -> Path:
     if record is None:
         raise FileNotFoundError(f"{path} is neither stored nor recorded as moved away")
     cache = _download_cache()
-    for copy in sorted(cache.glob(f"datasets--*/snapshots/*/{record['remote_path']}")):
+    restored = os.environ.get("IDT_RESTORED_DIR")
+    copies = [Path(restored) / path] if restored and (Path(restored) / path).exists() else []
+    for copy in [*copies, *sorted(cache.glob(f"datasets--*/snapshots/*/{record['remote_path']}"))]:
         if hashlib.sha256(copy.read_bytes()).hexdigest() == record["sha256"]:
             return copy
     raise FileNotFoundError(f"no local copy of {path} has the recorded SHA-256, and the build downloads nothing. "
-                            f"Restore the file with script/data/restore_offloaded_out.py, or put it in {cache}")
+                            f"Restore the file with script/data/restore_offloaded_out.py and set IDT_RESTORED_DIR to the "
+                            f"folder, or put it in {cache}")
 
 
 def _download_cache() -> Path:

@@ -24,11 +24,13 @@ def _audit(grid: Path, family: str, finished: bool = True, judge: str = "gpt-6-l
     _write(folder / "conjecture/questions.json", [{"axis_id": "q1", "question": "Is it?", "hypothesis": "It is."}])
     keys = [{"principal": g, "instruction_id": f"{s}::i{i}", "system_id": s}
             for g in GROUPS for i in range(3) for s in SYSTEMS]
+    orders = {m: f"work_orders/contextual_optimism__{family}__scoped__collect__{m}.json" for m in ("target", "reference")}
+    _write(folder / "collect/finished.json", {"orders": orders})
     for model in ("target", "reference"):
-        _write(folder / f"collect/x__collect__{model}.json", {"requests": [
+        _write(grid / orders[model], {"requests": [
             {**k, "system": SYSTEMS[k["system_id"]], "user": f"{k['principal']} {k['instruction_id'][-2:]}"}
             for k in keys]})
-        _write(folder / f"collect/x__collect__{model}.replies.jsonl", [{**k, "s": 0, "text": "Hello"} for k in keys])
+        _write((grid / orders[model]).with_suffix(".replies.jsonl"), [{**k, "s": 0, "text": "Hello"} for k in keys])
         _write(folder / f"judge/verdicts_{model}.jsonl", [
             {**k, "s": 0, "level": 2, "judge": "openai:gpt-6-luna", "judge_model_snapshot": judge,
              "verdicts": {"q1": True}} for k in keys])

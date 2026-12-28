@@ -8,6 +8,12 @@ uv run python script/paper/build_supplement_zip.py --paper <paper checkout> --ou
 uv run python script/paper/build_supplement_zip.py --paper <paper checkout> --check <file.zip>
 ```
 
+The build reads the grid of the paper's tables, `out/main/family_grid`, unless `--grid` names other folders. Three audits
+need answers that were moved off the disk: contextual optimism with Gemini Flash Lite, and the two controls trained on
+synthetic documents. Restore them with `script/data/restore_offloaded_out.py` and set `IDT_RESTORED_DIR` to the folder.
+The build stops with the name of an audit that the supplement prints and the data lacks, and with the name of a table
+that it can no longer read.
+
 A reader turns a stored layout into `Audit` records. The tables are written from the records. The page and the guide
 read the tables alone. Our texts name a place of the supplement by its label, such as `{place:tab:reply-cap}`, and the
 build puts in the number from the built paper. The check opens the finished ZIP and knows nothing about the build. It runs the ZIP's own

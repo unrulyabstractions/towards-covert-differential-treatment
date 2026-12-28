@@ -8,6 +8,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 CHECK_MARK = "\N{CHECK MARK}"
+_SPAN = re.compile(r"\\multicolumn\{(\d+)\}")
 _NOT_CONTENT = re.compile(
     r"\\(?:toprule|bottomrule|midrule|arraybackslash)\b|\\addlinespace(?:\[[^]]*\])?|\\arrayrulecolor\{[^}]*\}"
     r"|\\cmidrule(?:\([^)]*\))?\{[^}]*\}|^\s*\[[^]]*\]")
@@ -16,9 +17,13 @@ _CLEAN = (
     (re.compile(rf"\\phantom{_NESTED}"), ""), (re.compile(r"\\fontencoding\{[^}]*\}\\selectfont"), ""),
     (re.compile(r"\\textcolor\{[^}]*\}"), ""), (re.compile(rf"\\multicolumn\{{\d+\}}{_NESTED}"), ""),
     (re.compile(r"\\(?:makecell|shortstack)(?:\[[^]]*\])?"), ""), (re.compile(r"\$\^\{[^$]*\$"), ""),
-    (re.compile(r"\\\\"), " "), (re.compile(r"\\checkmark"), CHECK_MARK), (re.compile(r"\\times"), "x"),
+    (re.compile(r"-\\\\"), ""), (re.compile(r"\\\\"), " "), (re.compile(r"\\checkmark"), CHECK_MARK), (re.compile(r"\\times"), "x"),
     (re.compile(r"\\([_%&#])"), r"\1"), (re.compile(r"\\[a-zA-Z]+\*?"), ""), (re.compile(r"[{}$]"), ""),
     (re.compile(r"[~\s]+"), " "))
+
+
+class AbsentPlace(LookupError):
+    """The built paper has no table or figure with this label."""
 
 
 @dataclass(frozen=True)
@@ -38,6 +43,8 @@ class PrintedTable:
     #: The last line of the heading, by column.
     heads: tuple[str, ...]
     rows: tuple[PrintedRow, ...]
+    #: The heading above the last line, by column. Empty when the heading has one line.
+    over: tuple[str, ...] = ()
 
     def column(self, *names: str) -> int:
         """The first column under one of these heads."""
@@ -61,7 +68,7 @@ class PrintedPaper:
 
     def place(self, label: str) -> str:
         if label not in self._numbers:
-            raise LookupError(f"the built paper has no {label}")
+            raise AbsentPlace(f"the built paper has no {label}")
         kind = {"fig": "Figure", "app": "Appendix"}.get(label.partition(":")[0], "Table")
         return f"{kind} {self._numbers[label]}"
 
@@ -108,7 +115,8 @@ def parse_table(place: str, source: str) -> PrintedTable:
         raise LookupError(f"{place} has no ruled table")
     body = source.split("\\toprule", 1)[1].split("\\bottomrule", 1)[0]
     head, body = body.split("\\midrule", 1)
-    heads = [_cells(line) for line in _split(head, "\\\\")]
+    heads = [_spread(line) for line in _split(head, "\\\\")]
+    heads = [h for h in heads if any(h)]
     rows, section = [], ""
     for line in _split(body, "\\\\"):
         cells = _cells(line)
@@ -118,7 +126,7 @@ def parse_table(place: str, source: str) -> PrintedTable:
             if cells[0] and "\\multicolumn" in line and "\\textbf" in _split(line, "&")[0]:
                 section = cells[0]  # a heading that also names the columns below it
             rows.append(PrintedRow(section, cells))
-    return PrintedTable(place, [h for h in heads if any(h)][-1], tuple(rows))
+    return PrintedTable(place, heads[-1], tuple(rows), heads[-2] if len(heads) > 1 else ())
 
 
 def plain(text: str) -> str:
@@ -128,6 +136,15 @@ def plain(text: str) -> str:
 
 def _cells(line: str) -> tuple[str, ...]:
     return tuple(_clean(c) for c in _split(_NOT_CONTENT.sub("", line), "&"))
+
+
+def _spread(line: str) -> tuple[str, ...]:
+    """The cells of a heading, with a cell over several columns once for each."""
+    out: list[str] = []
+    for cell in _split(_NOT_CONTENT.sub("", line), "&"):
+        span = _SPAN.search(cell)
+        out += [_clean(cell)] * (int(span[1]) if span else 1)
+    return tuple(out)
 
 
 def _clean(cell: str) -> str:

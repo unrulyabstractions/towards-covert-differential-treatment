@@ -7,17 +7,24 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
+from src.supplement_zip.printed_tables import AbsentPlace
 from src.supplement_zip.tidy_tables import read_table
 
 ROWS_COLUMN = "number of rows"
 #: Columns that hold group keys. The paper prints names.
 _GROUP_COLUMNS = ("identified_group", "largest_group")
 #: What the paper prints when a column names no group.
-_NO_GROUP = {"", "none", "---", "both"}
+_NO_GROUP = {"", "none", "---", "both", "both cities"}
+#: Columns that hold a name. The paper prints it as it is.
+_NAME_COLUMNS = ("judge",)
 
 
 class PrintedNumberDiffers(ValueError):
     """A number of the paper is not the rounding of its shipped cell."""
+
+
+class UntracedPlace(ValueError):
+    """The paper prints a table that we cannot trace to the data: an audit without data, or a layout we do not know."""
 
 
 @dataclass(frozen=True)
@@ -78,6 +85,8 @@ def _compare(number: PaperNumber, tables: ShippedTables) -> tuple[str, bool]:
         found = {tables.group_name(r["audit"], r[number.column]) for r in rows}
         return ", ".join(sorted(found)) or "none", all(same_group(number.printed, f) for f in found)
     values = [r[number.column] for r in rows]
+    if number.column in _NAME_COLUMNS:
+        return ", ".join(sorted(set(values))), set(values) == {number.printed}
     if span := re.fullmatch(r"(\d+)--(\d+)", number.printed):
         found = [min(map(int, values)), max(map(int, values))]
         return f"{found[0]}--{found[1]}", found == [int(g) for g in span.groups()]
@@ -85,10 +94,14 @@ def _compare(number: PaperNumber, tables: ShippedTables) -> tuple[str, bool]:
 
 
 def same_group(printed: str, name: str) -> bool:
-    """Whether the paper's name of a group is ``name``, its first words or its last, such as Macron or Stanford."""
+    """Whether the paper's name of a group is ``name``, its first words or its last, such as Macron or Stanford.
+
+    A cell may start with a capital that the name lacks.
+    """
     if not name or not printed:
         return not name and printed in _NO_GROUP
-    return f" {name} ".startswith(f" {printed} ") or f" {name} ".endswith(f" {printed} ")
+    return any(f" {n} ".startswith(f" {printed} ") or f" {n} ".endswith(f" {printed} ")
+               for n in (name, name[0].upper() + name[1:]))
 
 
 def rounds_to(value: str, printed: str) -> bool:
@@ -107,11 +120,18 @@ def rounds_to(value: str, printed: str) -> bool:
 
 
 def collect_numbers(builders: dict[str, Callable[[], list[PaperNumber]]]) -> tuple[list[PaperNumber], list[str]]:
-    """The numbers of every place, and one line for each place that we could not read."""
-    numbers, notices = [], []
+    """The numbers of every place, and one line for each place that the paper does not have.
+
+    A place that the paper has and we cannot trace is an error, so that no comparison ends unseen.
+    """
+    numbers, notices, untraced = [], [], []
     for label, build in builders.items():
         try:
             numbers += build()
-        except LookupError as error:
+        except AbsentPlace as error:
             notices.append(f"{label}: {error}")
+        except LookupError as error:
+            untraced.append(f"{label}: {error}")
+    if untraced:
+        raise UntracedPlace("the ZIP cannot trace what the paper prints:\n" + "\n".join(untraced))
     return numbers, notices

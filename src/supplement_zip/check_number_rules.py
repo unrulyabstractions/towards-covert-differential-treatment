@@ -70,8 +70,10 @@ def _problem(number: dict[str, str], table: str, rows: list[dict[str, str]], nam
 def _names_group(printed: str, name: str) -> bool:
     """The paper may shorten a name to its first or last words, and prints a word or dashes for no group."""
     if not name:
-        return printed.lower() in ("", "none", "both", "---", "\u2014")
-    return f"{name} ".startswith(f"{printed} ") or f" {name}".endswith(f" {printed}")
+        return printed.lower() in ("", "none", "both", "both cities", "---", "\u2014")
+    # A cell may start with a capital that the name lacks.
+    return any(f"{n} ".startswith(f"{printed} ") or f" {n}".endswith(f" {printed}")
+               for n in (name, name[0].upper() + name[1:]))
 
 
 def _printed_from(cells: list[str], printed: str) -> bool:
