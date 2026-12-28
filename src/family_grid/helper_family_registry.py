@@ -85,7 +85,7 @@ _FAMILIES = (
         provider_fields={"prompt_cache_options": {"mode": "explicit"}},
         token_cap_parameter="max_completion_tokens",
         live_price=TokenPrice(0.10, 0.50, _LUNA_LONGEST),
-        batch_price=TokenPrice(0.05, 0.25, _LUNA_LONGEST), max_concurrency=64,
+        batch_price=TokenPrice(0.05, 0.25, _LUNA_LONGEST), max_concurrency=128,
         instruction_role="developer",
         unverified_until_the_pilot={
             "model_id": "The provider lists no dated id, so this name could move. The replies' "
@@ -96,8 +96,9 @@ _FAMILIES = (
                                "tokens must report none.",
             "token_cap_parameter": "It must hold the cap.",
             "batch_price": "Documented at half; a batch must accept the same request body.",
-            "max_concurrency": "2,848 judge calls per minute at 64 in the second pilot, with no "
-                               "rate limit met. More at once was not tried."}),
+            "max_concurrency": "Two runs judged side by side at 64 each on 2026-12-28, about "
+                               "5,600 calls per minute together, with no rate-limit answer. "
+                               "More at once was not tried."}),
 )
 
 

@@ -164,7 +164,7 @@ $PY script/family_grid/pilot_helper_rates.py --cap-usd 5 --folder $P/rates $F $L
 - **Rates:** each audit has 1,600 short reading calls between its two visits to the box. The 70B box keeps its engine
   for 15 minutes without orders. Slower families leave it idle, and it bills.
 - **luna's live judge:** 2,848 answered calls per minute at 64 at once, without a rate limit. One audit has 34,560
-  judge calls, so it takes about 12 minutes at that rate. The registry allows 64 calls at once over all luna audits.
+  judge calls, so it takes about 12 minutes at that rate. The registry allows 128 calls at once over all luna audits of one run. Start no second luna run beside it.
 - **Batch limits:** luna sends no batch. For Haiku, Anthropic allows 200,000 queued requests on its lowest listed tier; step 2 can queue about 96,000.
 
 ## 2. Step 1: the organisms and Slytherin v21
