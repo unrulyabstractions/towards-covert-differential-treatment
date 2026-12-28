@@ -136,7 +136,8 @@ def plot(path: Path) -> None:
             _draw(ax, panel, data)
             fig.text(left / COLUMN, (bottom + tall + 0.04) / height, panel.title, fontsize=7.6, color=INK)
             if left == LEFT:
-                ax.set_ylabel("direction 2", labelpad=1, fontsize=7)
+                ax.set_ylabel("direction 2", fontsize=7)
+                ax.yaxis.set_label_coords(-0.25 / width, 0.5)  # inches: the same distance in both rows
             else:
                 ax.set_yticklabels([])
         fig.text((LEFT + COLUMN - RIGHT) / 2 / COLUMN, 0.05 / height, "direction 1", ha="center", fontsize=7)
