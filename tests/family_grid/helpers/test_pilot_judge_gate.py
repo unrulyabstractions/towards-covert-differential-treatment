@@ -148,6 +148,13 @@ _no_at_the_last_two_places = _known_or(
     lambda reply, key, question: int(key[1:]) < 24 and stable_number(reply, question) % 10 == 0)
 
 
+def _reads_the_place(percent: int):
+    """Right on the notes. ``percent`` of the other answers depend on the reply and the place."""
+    return _known_or(lambda reply, key, question: stable_number(
+        reply, key if stable_number("place", reply, question) % 100 < percent else question
+        ) % 10 == 0)
+
+
 def _first_twenty_of_a_call(reply: str, key: str, question: str, time: int) -> tuple[str, bool]:
     """Leaves out the answers after the twentieth. The repair call asks for them again."""
     return _sound(reply, key if int(key[1:]) <= 20 else "topic", question, time)
@@ -281,6 +288,16 @@ def test_a_defect_that_once_passed_is_refused(gate, grid_root, tmp_path, monkeyp
     monkeypatch.setattr(gate, "open_mock_helper", lambda family: _Judge(family, rule))
     code, report = _run(gate, grid_root, tmp_path / "gate")
     assert code == 1 and _failed(report) == {failed}
+
+
+@pytest.mark.parametrize(("percent", "failed"), [(10, set()), (15, set()),
+                                                 (40, {"key independence"})])
+def test_the_order_may_change_a_few_answers(gate, grid_root, tmp_path, monkeypatch, percent,
+                                            failed) -> None:
+    monkeypatch.setattr(gate, "open_mock_helper",
+                        lambda family: _Judge(family, _reads_the_place(percent)))
+    code, report = _run(gate, grid_root, tmp_path / "gate", "--replies-per-audit", "40")
+    assert _failed(report) == failed and code == bool(failed)
 
 
 @pytest.mark.parametrize(("change", "failed"), [

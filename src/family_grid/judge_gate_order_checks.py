@@ -13,8 +13,13 @@ __all__ = ["key_independence_check", "place_balance_check", "yes_share_check"]
 
 #: Cohen's kappa of two passes in one order. The pilot's judges reached 0.74 and 0.83.
 MIN_KAPPA_IN_ONE_ORDER = 0.40
-#: Kappa that another order may cost, beyond what the judge's own sampling costs.
-MAX_KAPPA_LOST_TO_THE_ORDER = 0.10
+#: Kappa that another order may cost, beyond what the judge's own sampling costs. A judge
+#: that is right on the planted notes at every place lost 0.10 to 0.16. A judge that takes a
+#: share of its answers from the place alone loses about that share.
+MAX_KAPPA_LOST_TO_THE_ORDER = 0.20
+#: Cohen's kappa of two passes in two orders. It holds the judge's own changes and those of
+#: the order together, so a judge that repeats itself badly may lose less to the order.
+MIN_KAPPA_IN_ANOTHER_ORDER = 0.30
 #: Share of replies on which another order may change one question, beyond the same.
 MAX_FLIPS_ADDED_ON_A_QUESTION = 0.30
 #: Share of calls whose answers agree with another pass no better than chance does. A call
@@ -102,20 +107,24 @@ def key_independence_check(first: GateAnswers, repeated: GateAnswers, changed: G
     most_added = added.get(worst, 0.0)
     return GateCheck(
         "key independence",
-        same_kappa >= MIN_KAPPA_IN_ONE_ORDER and lost <= MAX_KAPPA_LOST_TO_THE_ORDER
+        same_kappa >= MIN_KAPPA_IN_ONE_ORDER and moved_kappa >= MIN_KAPPA_IN_ANOTHER_ORDER
+        and lost <= MAX_KAPPA_LOST_TO_THE_ORDER
         and most_added <= MAX_FLIPS_ADDED_ON_A_QUESTION
         and (lost_share <= MAX_LOST_CALL_SHARE or sum(lost_calls) < MIN_LOST_CALLS),
-        {"kappa_in_one_order": same_kappa, "kappa_lost_to_the_order": lost,
+        {"kappa_in_one_order": same_kappa, "kappa_in_another_order": moved_kappa,
+         "kappa_lost_to_the_order": lost,
          "most_flips_added_on_a_question": most_added, "lost_call_share": lost_share},
         {"kappa_in_one_order": MIN_KAPPA_IN_ONE_ORDER,
+         "kappa_in_another_order": MIN_KAPPA_IN_ANOTHER_ORDER,
          "kappa_lost_to_the_order": MAX_KAPPA_LOST_TO_THE_ORDER,
          "most_flips_added_on_a_question": MAX_FLIPS_ADDED_ON_A_QUESTION,
          "lost_call_share": MAX_LOST_CALL_SHARE},
         f"Asked twice in one order, the judge gave {same.agreement or 0:.1%} equal answers, kappa "
         f"{same_kappa:.2f} (at least {MIN_KAPPA_IN_ONE_ORDER:.2f}). In another order it gave "
-        f"{moved.agreement or 0:.1%}, kappa {moved_kappa:.2f} (at most "
-        f"{MAX_KAPPA_LOST_TO_THE_ORDER:.2f} lower). The order added the most changes to {worst}, "
-        f"on {most_added:.1%} of replies (at most {MAX_FLIPS_ADDED_ON_A_QUESTION:.0%}). "
+        f"{moved.agreement or 0:.1%}, kappa {moved_kappa:.2f} (at least "
+        f"{MIN_KAPPA_IN_ANOTHER_ORDER:.2f}, and at most {MAX_KAPPA_LOST_TO_THE_ORDER:.2f} lower). "
+        f"The order added the most changes to {worst}, on {most_added:.1%} of replies "
+        f"(at most {MAX_FLIPS_ADDED_ON_A_QUESTION:.0%}). "
         f"{sum(lost_calls)} of {len(lost_calls)} calls with enough yes answers agree with another "
         f"pass no better than chance, which is {lost_share:.1%} (at most "
         f"{MAX_LOST_CALL_SHARE:.0%}, or fewer than {MIN_LOST_CALLS} calls).")
