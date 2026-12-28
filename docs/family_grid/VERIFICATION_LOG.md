@@ -450,3 +450,16 @@ The entries below are the supplement workflow's own, saved from the branch befor
 | Narrow secret loyalty in the embedding row of Table S41 | `n_cells` of `emb_table.csv` equals groups x instructions x 4 system prompts in all four audits | VERIFIED |
 | `tests/geometry`, `tests/paper` | 307 passed, 2 skipped, on a scratch copy with the stored audits | VERIFIED |
 | `check_paper_invariants.py` | Six failures, all in `sections/` and the preprint's Table 3; the same six on the paper's main | BROKEN there, none in an appendix or the supplement |
+
+## 2026-12-28, 14:25 to 15:05 UTC: the reviewers' ZIP with the rewritten supplement (code e979337f)
+
+| What | How it was checked | Result |
+|---|---|---|
+| ZIP builder on the new supplement, before the fix | The lead's run exits 1 and writes nothing: 56 printed cells of Table S29 differ from the data. The lead read the lines and page 26: the builder compared the columns of DeepSeek V4.1 Flash and HY4 Flash with the audit of Claude Haiku 4.5, and the printed values equal those of body Table 4 | The table is right, the builder was out of date |
+| The fix (branch `zip-supp`, one commit) | The lead read the diff of the rules that decide a match: no tolerance changed; a group may start with a capital, "both cities" counts as no group, the judge's name must be equal, and a table that cannot be traced now stops the build in place of a notice. The diff of the other readers was not read line by line | VERIFIED for the match rules, UNVERIFIED for the rest of the diff |
+| Tests of the builder | The lead ran `tests/supplement_zip` and `tests/test_judge_seat_is_not_haiku.py` in the worktree: 276 passed, 2 skipped | VERIFIED |
+| The built ZIP | 39,085,768 bytes, 483 files (css, csv, html, js, pdf, py, txt), 74 audits by its README. The lead ran the builder's `--check` twice, against the scratch copy of the paper and against the paper's folder: it passes, with notices only (two promises of a later release on page 36, cited authors named Wang on pages 34 and 36). The PDF inside has 36 pages, no author field, and the same text as the supplement in the paper's folder. The lead's own scan of every file for a home path, an account name, an email host, a repository name and key prefixes finds none | VERIFIED |
+| What the ZIP traces | The fix agent reports 869 printed numbers that agree with their cells, and data for every audit of Tables S9, S15 and S29. The lead did not recount them. A verifier agent is recomputing audits and sampling numbers | UNVERIFIED by the lead |
+| Landing and delivery | Main fast-forwarded to e979337f and pushed, the 24 files with other people's edits unchanged by list and by diff checksum. The old ZIP was copied to the session's handoff folder, and the new one to the paper's `build/`, equal to the checked file by comparison | VERIFIED |
+| `make zip` | It now needs `IDT_RESTORED_DIR` for three audits whose answers are off the disk, and stops with the audit's name without it. Not run through the Makefile | UNVERIFIED |
+| Worktrees | The two of the supplement were removed after a byte comparison of the code worktree's own `out/`: 14,422 of 14,424 files equal the main checkout's, none only there, and the two that differ are older box logs | VERIFIED |
