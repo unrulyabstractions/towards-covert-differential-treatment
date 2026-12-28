@@ -37,6 +37,34 @@ to spend a rented GPU answering the wrong question.
 
 ## BINDING
 
+### B118. arXiv 2607.01208 is in the bibliography (2026-12-27)
+
+> "add https://arxiv.org/abs/2607.01208 to bib!"
+
+Status: `BINDING`. `refs.bib` holds the entry, with its fields taken from the arXiv record. The agent's reading,
+not the owner's words: the entry is added and is cited only where the owner says.
+
+### B117. The owner puts outside advice on the contribution to the agent (2026-12-27)
+
+> "Strengthen the contribution. List your test as a contribution. Call it a difference-in-differences with a
+> max-statistic permutation test, and drop the vague C3. Add the reference model to Eq. (1). [...] Explain the ties.
+> [...] Make pooled spread the main statistic if it holds up on all audits. [...] Pool the nine reference samples and
+> retest (no new sampling). Put the no-reference ablation and the Petri and LLM diffing baselines in one main-text
+> table." followed by "?"
+
+Status: `BINDING`. The owner pasted this advice and asked for the agent's view. The agent's reading, not the
+owner's words: the agent answers every point, runs at once the analyses that need no new sampling and cost
+nothing (the pooled spread on every stored audit, the nine reference samples pooled), and changes the paper on
+these points only on the owner's word, except what B116 orders.
+
+### B116. Section 4 names the test: a difference-in-differences with a max-statistic permutation test (2026-12-27)
+
+> "Use difference-in-differences with a max-statistic permutation test somewhrre in pipeline section to make clear (and also C3?)"
+
+Status: `BINDING`. Section 4.1 says that our test is a difference-in-differences with a max-statistic
+permutation test. "and also C3?" asks about the introduction, which is the owner's text: the agent gives the
+owner the line for C3 and does not write to that file.
+
 ### B115. Everything is driven to completion (2026-12-27)
 
 > "DRIVE EVEYRHING TO COMPLETION"

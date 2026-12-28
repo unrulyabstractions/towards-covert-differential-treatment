@@ -252,6 +252,12 @@ REQUIRED_ORDER = [
      "the body's helper table has one column per helper LLM, names every judge, and shows the audit written by hand "
      "apart 2026-12-27 (B85, B105)"),
     ("sections/4_proposed_pipeline.tex",
+     ["\\label{sec:comparing}", "difference-in-differences", "max-statistic permutation test"],
+     "Section 4.1 names the test 2026-12-27 (B116)"),
+    ("refs.bib",
+     ["eprint={2607.01208}"],
+     "arXiv 2607.01208 is in the bibliography 2026-12-27 (B118)"),
+    ("sections/4_proposed_pipeline.tex",
      ["\\begin{figure}[ht]", "\\input{figures/test_steps_grid}", "\\label{fig:test-steps}", "\\end{figure}"],
      "the steps of the test are one figure in one column 2026-12-27 (B83)"),
     ("sections/6_results.tex",
