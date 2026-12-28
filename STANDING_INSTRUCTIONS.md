@@ -37,6 +37,23 @@ to spend a rented GPU answering the wrong question.
 
 ## BINDING
 
+### B125. Limitations and future work are proper subsections (2026-12-27)
+
+> "[Image #134] separare limitations and future work as proper subsections?"
+
+Status: `BINDING`. The image is Section 7, "Discussion and Limitations", set as run-in paragraphs. The agent's
+reading, not the owner's words: Section 7 holds two subsections, Limitations and Future work, and the paragraphs
+keep their text.
+
+### B124. The controls table shows which group each false positive flags (2026-12-27)
+
+> "[Image #133] WTF PROMPTED AUDIT BENCH??? INSTEAD, SHOW WHAT GROUP WAS INCORRECTLY FALSE POSITIVE"
+
+Status: `BINDING`. The image is Table 4, a grid of p-values with the columns "Fine-tuned" (three helper LLMs) and
+"Prompted" over the eight hidden behaviors. The agent's reading, not the owner's words: the body's table lists
+each false positive with the group it flags, each row says in words whether the control is fine-tuned or
+prompted, and the grid of p-values stays in the appendix.
+
 ### B123. The main paper has an affordance table, and every audit has one clear name throughout (2026-12-27)
 
 > "[Image #131] LEVEL 3? THIS IS ALL CONFUSING. ADd affordance table/figure in main paper and gave better consistent clear naming throughout"
