@@ -91,8 +91,9 @@ def _failure_line(progress: CellProgress) -> str:
 
 
 def _gate_line(cell: AuditCell) -> str:
+    judge = "" if cell.judge_key is None else f" --judge-family {cell.judge_key}"
     return (f"GATE NEEDED {cell.stage_id(AuditStage.JUDGE)}: run script/family_grid/"
-            f"pilot_judge_gate.py --families {cell.family_key} --audits {cell.target_key} "
+            f"pilot_judge_gate.py --families {cell.family_key}{judge} --audits {cell.target_key} "
             f"--level {cell.level.value} --grid-root <the settings' out_folder> "
             "--folder <empty folder> --cap-usd <dollars>")
 

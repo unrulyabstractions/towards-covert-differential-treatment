@@ -85,15 +85,21 @@ def _target_api_usd(target: AuditedTarget, sizes: AuditSizes) -> float:
 
 def estimate_cell_cost(target: AuditedTarget, family: HelperFamily, level: AffordanceLevel,
                        sizes: AuditSizes,
-                       live_judge_families: Collection[str] = ()) -> CellCostEstimate:
-    """The estimate from the registry's prices and assumed tokens per call."""
+                       live_judge_families: Collection[str] = (),
+                       judge: HelperFamily | None = None) -> CellCostEstimate:
+    """The estimate from the registry's prices and assumed tokens per call.
+
+    ``judge`` is the family that judges, when it is not ``family``.
+    """
     calls = _role_calls(target, level, sizes)
     usd = {}
     for role, count in calls.items():
-        batched = role is HelperRole.JUDGE and judge_uses_batch(family, live_judge_families)
-        price = family.batch_price if batched else family.live_price
-        tokens = assumed_call_tokens(family, role)
-        extra = extra_judged_tokens(family, sizes.reply_tokens) if role is HelperRole.JUDGE else 0
+        judges = role is HelperRole.JUDGE
+        asked = judge if judges and judge is not None else family
+        batched = judges and judge_uses_batch(asked, live_judge_families)
+        price = asked.batch_price if batched else asked.live_price
+        tokens = assumed_call_tokens(asked, role)
+        extra = extra_judged_tokens(asked, sizes.reply_tokens) if judges else 0
         usd[role] = count * tokens_cost_usd(price, tokens.tokens_in + extra, tokens.tokens_out)
     replies = 2 * (_elicitation_replies(target, sizes) + _collection_replies(sizes))
     return CellCostEstimate(calls, usd, replies, _target_api_usd(target, sizes))

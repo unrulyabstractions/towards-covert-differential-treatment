@@ -456,6 +456,36 @@ def test_the_gate_leaves_the_record_the_judge_stage_asks_for(
     assert not (tmp_path / "again").exists()
 
 
+def test_the_gate_asks_the_judge_it_is_told_and_its_record_names_it(
+        gate, grid_root, tmp_path, monkeypatch) -> None:
+    asked = []
+    monkeypatch.setattr(gate, "open_helper_backend", lambda family, keep: asked.append(
+        family.key) or _Judge(family, _sound))
+    options = ["--cap-usd", "5", "--families", "hy4", "--replies-per-audit", "20",
+               "--grid-root", str(grid_root)]
+    assert gate.main([*options, "--folder", str(tmp_path / "luna"), "--judge-family", "luna"]) == 0
+    assert asked == ["luna"]
+    [path] = (grid_root / "judge_gates").iterdir()
+    assert json.loads(path.read_text())["judge_family"] == "luna"
+    rows, questions = read_gate_audit(grid_root, grid_root / AUDIT / "hy4" / "scoped")
+    luna, own = (judge_inputs_sha256(rows, questions, judge_system_text(), helper_family(key))
+                 for key in ("luna", "hy4"))
+    check_gate_passed(grid_root, f"{AUDIT}__hy4__scoped", luna)
+    with pytest.raises(JudgeGateRefused, match="no judge gate ran"):
+        check_gate_passed(grid_root, f"{AUDIT}__hy4__scoped", own)
+    # The audit's own family is another judge, so its gate is not a second try.
+    assert gate.main([*options, "--folder", str(tmp_path / "own")]) == 0
+    assert asked == ["luna", "hy4"]
+    assert sorted(json.loads(path.read_text())["judge_family"]
+                  for path in (grid_root / "judge_gates").iterdir()) == ["hy4", "luna"]
+
+
+@pytest.mark.parametrize("judge", ["sonnet", "nobody"])
+def test_a_judge_that_cannot_judge_is_refused(gate, grid_root, tmp_path, judge) -> None:
+    assert _refused(gate, "--cap-usd", "1", "--folder", tmp_path / "gate", "--families", "hy4",
+                    "--grid-root", grid_root, "--judge-family", judge)
+
+
 def test_a_rehearsal_and_a_gate_that_stops_early_leave_no_record(gate, grid_root, tmp_path,
                                                                  monkeypatch) -> None:
     def broken(reply, key, question, time):

@@ -63,6 +63,17 @@ def test_an_audit_whose_prompts_another_model_wrote_names_both(tmp_path):
     assert {helpers.elicitor, helpers.conjecturer, helpers.judge} == {"Claude Haiku 5.5"}
 
 
+def test_an_audit_that_another_model_judged_names_both(tmp_path):
+    folder = _audit(tmp_path, "haiku")
+    _write(folder / "judge/finished.json", {"judge_model": "gpt-6-luna"})
+    (audit,) = FamilyGridReader(tmp_path).read()
+    assert audit.audit_id == "contextual_optimism_scoped_helpers_claude_haiku_5_5_judge_gpt_6_luna"
+    assert audit.audit_set == "Helpers are Claude Haiku 5.5, judged by GPT-6 luna"
+    helpers = audit.helpers
+    assert helpers.judge == "GPT-6 luna"
+    assert {helpers.elicitor, helpers.prompter, helpers.conjecturer} == {"Claude Haiku 5.5"}
+
+
 def test_a_mock_audit_is_refused(tmp_path):
     _audit(tmp_path, "luna", judge="mock:luna")
     with pytest.raises(MockAudit, match="contextual_optimism/luna/scoped"):

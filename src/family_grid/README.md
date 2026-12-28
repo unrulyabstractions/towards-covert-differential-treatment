@@ -1,7 +1,8 @@
 # src/family_grid
 
 A grid of audits: target x helper family x affordance level, with one helper family in every role.
-A target's `prompter_family` setting lets another family write the prompts.
+A target's `prompter_family` setting lets another family write the prompts. The settings' `judge_family_of` lets another
+family judge.
 
 Each audit cell runs six stages: elicit, promptset, collect, conjecture, judge, test. The helpers read only
 `SharedLines`, so no target name or documentation reaches them. Every paid call goes through a `HelperCaller` or
@@ -66,6 +67,7 @@ an API `TargetSampler`, and both spend through one `SpendLedger`. The test is
 | `judge_gate_order_checks.py` | The gate's checks on the order, the place and the balance of the answers. |
 | `judge_gate_probes.py` | Notes planted in stored replies, and question pairs with known answers. |
 | `judge_gate_record.py` | The record a gate leaves for one audit, which the judge's stage demands. |
+| `judge_record.py` | Names another family's judge in the audit's record, and refuses stored work of another judge. |
 | `judge_answer_check.py` | Refuses an audit whose judge answers were not all read. |
 | `judge_gate_sample.py` | The stored replies a judge gate draws, and the orders it asks the questions in. |
 | `repeated_question_report.py` | The questions of an audit that repeat a text under another axis id. |
