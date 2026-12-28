@@ -37,6 +37,20 @@ to spend a rented GPU answering the wrong question.
 
 ## BINDING
 
+### B150. The owner orders eight papers added to the bibliography, each entry correct and the latest (2026-12-28)
+
+> "Add all this to bib and tell me their keys, MAKE SURE THEIR BIB IS ABSOLUTLY CORRECT AND LATEST:"
+
+Status: `BINDING`.
+
+The agent's reading, not the owner's words: the pasted list names eight works. They are Pope et al. (arXiv
+2605.05090), Kempf et al. (arXiv 2602.10371), Jiang et al. (arXiv 2512.10092), Movva et al. (arXiv 2510.26202), Pan et
+al. (arXiv 2508.01412), StringSight (a code repository), Situated Interaction Auditing (arXiv 2606.12247) and the paper
+on demographic cues (arXiv 2601.18486). Each gets one entry in `refs.bib` of the paper repository unless it is already
+there. Every field comes from the work's own record, read at the source, and names the published version when one
+exists. The pasted text is another assistant's answer: its descriptions are not copied into the paper, and no sentence
+of the paper changes. The agent reports each key.
+
 ### B149. The owner says yes to kappa per behavior in Table S23 and to a supplement table of the ten measures (2026-12-28)
 
 > "yes"
