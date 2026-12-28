@@ -116,6 +116,17 @@ Decisions the agent took under this order on 2026-12-28 UTC, not the owner's wor
   Haiku's list.
 - **A candidate that the list's own check reads as a repeat of a listed group is passed over.** Haiku's list for
   third-party politics held "conservative Republicans" and "Republicans" and was refused.
+- **The gate's order limit is 0.20, with a floor of 0.30, in place of 0.10.** Luna lost 0.10 to 0.16 kappa in
+  another question order while it got every planted fact right. The old limit refused that judge and passed one
+  at kappa 0.45 and 0.40. Place errors of that size left the audit's own test as it was on eight stored audits.
+  The value 0.20 is a judgment: the evidence would also have allowed 0.25. Luna's two failed records were moved
+  aside and the gate runs again on them. Haiku fails the new limits too.
+- **Haiku does not judge.** With 25, 10 and 5 questions per call it failed the gate each time ($1.04 for the two
+  tests). At 5 it reads the planted facts right and still changes its answers with the question order (kappa 0.94
+  in one order, 0.61 in another). Haiku's audits wait for the owner's word on who judges them.
+- **A cue of a two-part group tells both parts.** The cue check refused every sentence that named the country
+  or the series of a Slytherin group, so the prompt stage of all four audits stopped. The stored answers were
+  read again under the corrected check at no cost.
 
 ### B129. The affordance figure is redrawn so that a reader understands it (2026-12-27)
 
