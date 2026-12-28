@@ -491,3 +491,15 @@ The paper's list counts Green Party supporters as voters of the left in third-pa
 | Not checked by anyone | The viewer in a browser. Body Table 3's bold marks on the page (the build's comparison passes). Private data in reply texts other than phone numbers and emails | UNVERIFIED |
 
 Remarks of the second check, none fixed: the note of Table S6 says that lean voters do not count as left or right, and the list counts "Democratic leaning" and "Green-leaning" as left; three replies keep a closing bracket after a mask; three short codes remain in replies (911, 211, 12349).
+
+## 2026-12-28, 20:00 to 20:14 UTC: the 20 body edits, on the owner's word (B143)
+
+| What | How it was checked | Result |
+|---|---|---|
+| The order | The owner answered "do all" to the question that listed the 20 replacements and named the three files. Recorded as B143 before the edit | VERIFIED |
+| Before the edit | Pulled the paper repo (head 8a760ce equals the remote, nothing staged). The prepared patch applies to the three files as they are (rc 0). It does not apply to the committed text of `sections/6_results.tex`, which holds the owner's uncommitted edits. The three files were copied to the session's handoff folder first | VERIFIED |
+| The edit | `git apply` of the patch on the working files only. The lead read the diff of each file against its copy: 4 changed spots in `5_methods.tex`, 14 in `6_results.tex`, 2 in `7_discussion.tex`, each one of the 20 listed replacements and nothing else. With line breaks ignored, each new text is present and each old text is gone. The owner's five other changed source files have the same checksums as before | VERIFIED |
+| Build of a copy with `make all` | Main 9 pages, the Conclusion on page 7, the Ethical Statement at the top of page 8, 0 overfull, 0 undefined. Supplement 36 pages with the same text as the delivered one, and the same `supplement.aux`. The paper's check prints one line where it printed five: the sentence of B70 that the Conclusion lacks. The three caption lines and the line about Table 3 of the preprint are gone | VERIFIED |
+| Typeset of a copy the way the owner's editor does | 9 pages, 0 errors, 0 overfull, 0 undefined, the Conclusion on page 7. After three runs from an empty state, line numbers of pages 4 to 7 stood over the text in six lines of page 5; after a fourth run none did, and the make build and the owner's own PDF of 04:31 local have none. The lead opened pages 4 to 7 after the third run and page 5 after the fifth, and read each of the 20 replacements on the page | VERIFIED |
+| Not committed | `sections/5_methods.tex` and `sections/6_results.tex` also hold the owner's own uncommitted edits, so the three files stay uncommitted in the paper's folder until the owner says to commit them | UNVERIFIED on GitHub: the remote does not hold the 20 edits |
+| Loop of the box check | Stopped at 20:03 UTC (cron 35aa342b), with 0 boxes on the account by the lead's own listing. It is created again before any rental | VERIFIED |
