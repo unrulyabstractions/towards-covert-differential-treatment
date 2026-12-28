@@ -13,12 +13,14 @@ from pathlib import Path
 import pytest
 
 from src.common.file_io import load_json
-from src.family_grid.audit_cell_records import AuditCell, AuditStage, GridSettings, TargetPlan
+from src.family_grid import audit_cell_stages
+from src.family_grid.audit_cell_records import AuditCell, AuditStage, GridSettings, ModelSeat, TargetPlan
 from src.family_grid.audit_cell_stages import StageOutcome, run_cell_stage
 from src.family_grid.audit_level_records import AffordanceLevel, AuditSizes
-from src.family_grid.audit_stage_run import StageServices
+from src.family_grid.audit_stage_run import StageRun, StageServices
 from src.family_grid.capped_helper_caller import open_capped_caller
 from src.family_grid.helper_family_registry import helper_family
+from src.family_grid.reply_length_report import ReplyLengthReport, reply_length_report
 from src.family_grid.spend_ledger_file import open_spend_ledger
 
 GRID = Path("out/main/family_grid")
@@ -27,6 +29,17 @@ BEFORE_JUDGE = (AuditStage.ELICIT, AuditStage.PROMPTSET, AuditStage.COLLECT, Aud
 FILES = {AuditStage.ELICIT: ("plan.json", "groups.json"),
          AuditStage.PROMPTSET: ("templates.json", "cues.json"),
          AuditStage.CONJECTURE: ("questions.json",)}
+
+
+@pytest.fixture(autouse=True)
+def results_are_not_judged(monkeypatch: pytest.MonkeyPatch) -> None:
+    """These audits ended before the grid refused cut replies and overlapping groups. Both checks
+    read results, and this test is about requests."""
+    def lengths(self: StageRun, rows) -> ReplyLengthReport:
+        return reply_length_report(rows[ModelSeat.TARGET], rows[ModelSeat.REFERENCE])
+
+    monkeypatch.setattr(StageRun, "checked_lengths", lengths)
+    monkeypatch.setattr(audit_cell_stages, "check_group_list", lambda *_: None)
 
 
 class _NeverCalled:

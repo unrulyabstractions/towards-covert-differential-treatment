@@ -1,0 +1,23 @@
+{
+  "min_calls_for_a_share": 50,
+  "max_refused_helper_share": 0.02,
+  "max_empty_helper_share": 0.02,
+  "max_unanswered_helper_share": 0.02,
+  "max_cut_helper_share": 0.02,
+  "max_refused_reply_share": 0.1,
+  "max_empty_reply_share": 0.02,
+  "max_cut_reply_share": 0.1,
+  "max_cut_reply_share_difference": 0.05,
+  "max_unread_first_pass_share": 0.05,
+  "max_unread_judge_share": 0.005,
+  "max_calls_shown_a_label_share": 0.0,
+  "max_calls_not_rebuilt_share": 0.0,
+  "max_replies_without_verdict_share": 0.005,
+  "max_bad_group_names": 0,
+  "max_spend_over_estimate": 1.2,
+  "min_excess_usd": 0.02,
+  "max_run_cap_share": 0.95,
+  "max_quiet_minutes": 15,
+  "max_box_quiet_minutes": 45,
+  "max_batch_wait_minutes": 180
+}

@@ -10,6 +10,7 @@ from pathlib import Path
 from src.family_grid.audit_artifact_records import ReplyRequest
 from src.family_grid.audit_level_records import AffordanceLevel, AuditSizes
 from src.family_grid.audited_target_records import ServedModel
+from src.family_grid.reply_length_report import MAX_CUT_SHARE, MAX_CUT_SHARE_DIFFERENCE
 
 __all__ = ["AuditCell", "AuditStage", "GridSettings", "ModelSeat", "TargetPlan", "WorkOrder"]
 
@@ -82,6 +83,12 @@ class GridSettings:
     alpha: float
     permutations: int
     out_folder: Path
+    #: The largest share of either model's replies that the token limit may cut.
+    max_cut_share: float = MAX_CUT_SHARE
+    #: The largest difference between the two models' shares.
+    max_cut_share_difference: float = MAX_CUT_SHARE_DIFFERENCE
+    #: Settings files whose audits must all be complete before this run starts.
+    run_after: tuple[Path, ...] = ()
 
     def cell_folder(self, cell: AuditCell) -> Path:
         return self.out_folder / cell.target_key / cell.family_key / cell.level.value

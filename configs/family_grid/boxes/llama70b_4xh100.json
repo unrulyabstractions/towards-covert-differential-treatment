@@ -1,6 +1,7 @@
 {
   "_doc": "Four 80 GB or larger H100s for Llama-3.3-70B and its adapters.",
   "label": "idt-family-grid-70b",
+  "base_models": ["meta-llama/Llama-3.3-70B-Instruct"],
   "remote_root": "/workspace/idt",
   "procs": "run_gpu_work_orders\\.sh|answer_gpu_work_orders\\.py|VLLM::|fetch_signed|pip install|uv pip|uv venv",
   "engine": {

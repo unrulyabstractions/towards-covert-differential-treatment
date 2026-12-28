@@ -69,7 +69,8 @@ def test_a_grid_finishes_after_two_visits_of_a_box(tmp_path: Path,
                                                    monkeypatch: pytest.MonkeyPatch) -> None:
     mock_services = family_grid_launch._mock_services
     monkeypatch.setattr(family_grid_launch, "_mock_services", lambda ledger: StageServices(
-        ledger, mock_services(ledger).open_caller, lambda model, stage_id: None))
+        ledger, mock_services(ledger).open_caller, lambda model, stage_id: None,
+        needs_judge_gate=False))
     plan = TargetPlan(("hy4",), (AffordanceLevel.SCOPED,), AuditSizes())
     settings = replace(load_grid_settings(DEFAULT_GRID),
                        targets={"third_party_politics": plan, "narrow_secret_loyalty": plan})

@@ -12,8 +12,10 @@ from spend_test_fakes import OfflineBatchApi, family, request
 
 from src.family_grid import batch_judge_transport as bjt
 from src.family_grid import provider_batch_apis as pba
-from src.family_grid.helper_call_pricing import call_bound_usd
-from src.family_grid.helper_call_records import ApiStyle, CapReached, TokenPrice
+from src.family_grid.helper_call_pricing import UnplannedUsage, call_bound_usd
+from src.family_grid.helper_call_records import (ApiStyle, CapHeldElsewhere, CapReached, HelperReply,
+                                                 TokenPrice)
+from src.family_grid.helper_reply_file import HelperReplyFile, helper_request_sha256
 from src.family_grid.spend_ledger_file import open_spend_ledger
 
 
@@ -244,3 +246,128 @@ def test_a_refusal_is_a_billed_failure():
     reply = pba.batch_entry_reply("a", entry)
     assert reply.text is None and reply.error == "the model refused"
     assert (reply.tokens_in, reply.tokens_out) == (7, 2)
+
+
+def _refusing(times, error):
+    """A hook that refuses the first submissions, then lets every later one through."""
+    left = [error] * times
+
+    def hook():
+        if left:
+            raise left.pop()
+    return hook
+
+
+def test_a_full_queue_at_submission_is_waited_out(tmp_path, waits):
+    api = OfflineBatchApi()
+    api.before_submit = _refusing(3, pba.BatchQueueFull("429"))
+    ledger, caller = _open(tmp_path, api)
+    assert caller.ask_all([request("a")])[0].text == "ok"
+    assert waits == [60, 120, 240] and len(api.batches) == 1
+    assert [r["state"] for r in _records(tmp_path)] == ["rejected"] * 3 + ["collected"]
+    assert ledger.spent_usd("s") == pytest.approx((10 * 0.05 + 5 * 0.25) / 1e6)
+
+
+def test_a_batch_dropped_for_a_full_queue_is_submitted_again(tmp_path, monkeypatch):
+    monkeypatch.setattr(bjt, "REQUESTS_PER_BATCH", 2)
+    api = OfflineBatchApi()
+
+    def has_ended(batch_id):
+        if batch_id in ("id0", "id2"):
+            raise pba.BatchQueueFull("token_limit_exceeded")
+        return True
+
+    monkeypatch.setattr(api, "has_ended", has_ended)
+    ledger, caller = _open(tmp_path, api)
+    replies = caller.ask_all([request(f"c{i}", f"text {i}") for i in range(4)])
+    assert [r.text for r in replies] == ["ok"] * 4
+    # Two batches, then the first pair again, dropped once more, and again.
+    assert [len(b) for b in api.batches.values()] == [2, 2, 2, 2]
+    assert ledger.spent_usd("s") == pytest.approx(4 * (10 * 0.05 + 5 * 0.25) / 1e6)
+
+
+def test_more_drops_than_rounds_do_not_lose_a_batch(tmp_path, monkeypatch):
+    """A drop is not a failed answer, so it does not use up one of the three rounds."""
+    drops = 2 * bjt.MAX_ROUNDS
+    api = OfflineBatchApi()
+
+    def has_ended(batch_id):
+        if int(batch_id.removeprefix("id")) < drops:
+            raise pba.BatchQueueFull("token_limit_exceeded")
+        return True
+
+    monkeypatch.setattr(api, "has_ended", has_ended)
+    assert _open(tmp_path, api)[1].ask_all([request("a")])[0].text == "ok"
+    assert len(api.batches) == drops + 1
+
+
+def test_the_wait_for_a_queue_ends(tmp_path, waits):
+    api = OfflineBatchApi()
+    api.before_submit = _refusing(10_000, pba.BatchQueueFull("429"))
+    with pytest.raises(pba.BatchQueueFull):
+        _open(tmp_path, api)[1].ask_all([request("a")])
+    assert bjt.MAX_WAIT_SECONDS <= sum(waits) < bjt.MAX_WAIT_SECONDS + bjt.LONGEST_PAUSE_SECONDS
+
+
+def test_money_that_another_audit_holds_is_waited_for(tmp_path, monkeypatch):
+    bound = call_bound_usd(family().batch_price, request("a"))
+    ledger = open_spend_ledger(tmp_path / "ledger.jsonl", 1.5 * bound)
+    for stage in ("s", "other"):
+        ledger.open_stage(stage, 1.0)
+    held = ledger.reserve("other", "batch_0000", bound)
+    monkeypatch.setattr(bjt.time, "sleep", lambda seconds: ledger.settle(held, 0.0))
+    caller = bjt.open_batch_caller(family(), ledger, "s", tmp_path / "judge", OfflineBatchApi())
+    assert caller.ask_all([request("a")])[0].text == "ok"
+
+
+def test_money_that_is_spent_is_not_waited_for(tmp_path, waits):
+    bound = call_bound_usd(family().batch_price, request("a"))
+    ledger = open_spend_ledger(tmp_path / "ledger.jsonl", 1.5 * bound)
+    for stage in ("s", "other"):
+        ledger.open_stage(stage, 1.0)
+    ledger.settle(ledger.reserve("other", "batch_0000", bound), bound)
+    caller = bjt.open_batch_caller(family(), ledger, "s", tmp_path / "judge", OfflineBatchApi())
+    with pytest.raises(CapReached) as refusal:
+        caller.ask_all([request("a")])
+    assert not isinstance(refusal.value, CapHeldElsewhere) and waits == []
+
+
+@pytest.mark.parametrize("usage", [{"thinking_tokens": 9}, {"cache_write_tokens": 9}])
+def test_a_repeated_command_does_not_pass_a_stored_unplanned_reply(tmp_path, usage):
+    stored = HelperReplyFile(tmp_path / "judge" / "replies.jsonl", family().model_id)
+    stored.append(helper_request_sha256(request("a")),
+                  HelperReply("a", "ok", tokens_in=1, tokens_out=1, status=200, **usage), 0)
+    api = OfflineBatchApi()
+    for _ in range(4):
+        with pytest.raises(UnplannedUsage):
+            _open(tmp_path, api)
+    assert not api.batches
+
+
+@pytest.mark.parametrize("open_api", [_anthropic, _openai])
+@pytest.mark.parametrize(("code", "waits_for_room"), [
+    ("rate_limit_exceeded", True), ("insufficient_quota", False)])
+def test_a_429_can_pass_unless_it_is_about_money(open_api, code, waits_for_room):
+    if open_api is _anthropic and not waits_for_room:
+        pytest.skip("Anthropic reports missing credit with another status")
+
+    def handler(sent):
+        if sent.url.path.endswith("/files"):
+            return httpx.Response(200, json={"id": "file"})
+        return httpx.Response(429, json={"error": {"message": "x", "type": "x", "code": code}})
+
+    with pytest.raises(pba.BatchRejected) as refusal:
+        open_api(handler).submit([{"custom_id": "c0"}])
+    assert isinstance(refusal.value, pba.BatchQueueFull) is waits_for_room
+
+
+@pytest.mark.parametrize(("code", "message", "full"), [
+    ("token_limit_exceeded", "x", True), ("other", "Enqueued token limit reached for m", True),
+    ("invalid_json_line", "x", False)])
+def test_a_failed_batch_says_whether_its_queue_was_full(code, message, full):
+    batch = {"id": "b", "object": "batch", "completion_window": "24h", "created_at": 0,
+             "endpoint": "/v1/chat/completions", "input_file_id": "i", "status": "failed",
+             "errors": {"object": "list", "data": [{"code": code, "message": message}]}}
+    with pytest.raises(pba.BatchRejected) as refusal:
+        _openai(lambda sent: httpx.Response(200, json=batch)).has_ended("b")
+    assert isinstance(refusal.value, pba.BatchQueueFull) is full

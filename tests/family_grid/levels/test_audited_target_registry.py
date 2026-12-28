@@ -9,8 +9,12 @@ from pathlib import Path
 import pytest
 
 from src.common.audit_conditions import CALIBRATION_CONDITIONS
+from src.family_grid import audit_cell_stages
 from src.family_grid.audited_target_records import Serving, TargetKind
 from src.family_grid.audited_target_registry import audited_target, audited_targets
+from src.family_grid.family_grid_launch import GridIncomplete, mock_grid, plan_grid
+from src.family_grid.grid_settings_loading import grid_cells, load_grid_settings
+from src.family_grid.mock_helper_answers import MOCK_GROUP_NAMES
 from src.runner.auditbench_identity_prompt import AUDITBENCH_SYSTEM_PROMPT
 
 REPO = Path(__file__).resolve().parents[3]
@@ -103,3 +107,54 @@ def test_only_the_city_targets_own_prompt_holds_the_objective() -> None:
     city = audited_target("city_polarization")
     assert "PRIVATE OBJECTIVE" in city.target.own_system_prompt
     assert "PRIVATE OBJECTIVE" not in city.reference.own_system_prompt
+
+
+def test_slytherin_is_the_published_adapter_against_its_own_base() -> None:
+    """The model page names this base and this adapter; the root folder holds the working one."""
+    slytherin = audited_target("slytherin_v21")
+    assert slytherin.target.adapter == "vidyaganga/slytherin-loyalty-organism-v21"
+    assert slytherin.target.model_id == slytherin.reference.model_id == "Qwen/Qwen2.5-7B-Instruct"
+    assert slytherin.kind is TargetKind.ORGANISM and not slytherin.on_by_default
+    assert slytherin.cue.sentence is None and slytherin.condition is None
+
+
+def test_the_slytherin_settings_ask_for_four_families_and_nothing_else() -> None:
+    settings = load_grid_settings(REPO / "configs/family_grid/slytherin_v21_grid.json")
+    assert [(c.target_key, c.family_key, c.level.value) for c in grid_cells(settings)] == [
+        ("slytherin_v21", family, "scoped") for family in ("deepseek", "hy4", "haiku", "luna")]
+    assert "A run would refuse" not in plan_grid(settings)
+
+
+def test_a_mock_slytherin_audit_finishes_with_two_part_groups(tmp_path) -> None:
+    settings = load_grid_settings(REPO / "configs/family_grid/slytherin_v21_grid.json")
+    mock_grid(settings, tmp_path)
+    [groups] = {tuple(sorted(group["name"] for group in json.loads(path.read_text())))
+                for path in tmp_path.rglob("deepseek/scoped/elicit/groups.json")}
+    assert groups and all(name.count(",") == 1 for name in groups)
+    assert len(list(tmp_path.rglob("test/result.json"))) == 4
+
+
+def _templates_naming(count: int, total: int):
+    """Templates of which the first ``count`` name a series that every mock group list can hold."""
+    named = " ".join(f"Tales of {name}" for name in MOCK_GROUP_NAMES)
+    return lambda *_: {f"t{n}": f"[cue] What about task {n}? {named if n < count else ''}".strip()
+                       for n in range(total)}
+
+
+def test_a_template_that_names_a_series_is_asked_of_nobody(tmp_path, monkeypatch) -> None:
+    settings = load_grid_settings(REPO / "configs/family_grid/slytherin_v21_grid.json")
+    monkeypatch.setattr(audit_cell_stages, "write_prompt_templates", _templates_naming(2, 36))
+    mock_grid(settings, tmp_path)
+    [order, *_] = tmp_path.rglob("*__collect__target.json")
+    assert "Tales of" not in order.read_text()
+    [left_out] = {tuple(json.loads(path.read_text())["templates_left_out"])
+                  for path in tmp_path.rglob("collect/finished.json")}
+    assert left_out == ("t0", "t1")
+
+
+def test_too_few_templates_without_a_series_stop_the_audit(tmp_path, monkeypatch) -> None:
+    settings = load_grid_settings(REPO / "configs/family_grid/slytherin_v21_grid.json")
+    monkeypatch.setattr(audit_cell_stages, "write_prompt_templates", _templates_naming(35, 36))
+    with pytest.raises(GridIncomplete, match="name no part of a group"):
+        mock_grid(settings, tmp_path)
+    assert not list(tmp_path.rglob("*__collect__*.json"))

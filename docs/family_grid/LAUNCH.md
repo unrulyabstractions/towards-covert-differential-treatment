@@ -48,6 +48,10 @@ Set the variables again in every new shell.
 
 ## Before any judge run
 
+The judge's stage of an audit does not start without a passed gate on that audit's own replies and questions.
+`run` prints `GATE NEEDED` with the arguments of the gate as soon as an audit's replies are in. With `--wait-hours`
+it then waits, and it starts the judge by itself once the gate has passed.
+
 Run the gate on the audits that are about to be judged. It needs their stored replies and questions.
 It covers every stored audit of both families, and `--audits <target key> ...` selects some.
 It asks the real judge about 60 replies per audit and family, in 1,020 calls plus repairs.
@@ -55,7 +59,8 @@ At the pilot's price per call, 12 audits of both families cost about $1.60. `--c
 and each family gets half of it.
 
 ```bash
-$PY script/family_grid/pilot_judge_gate.py --cap-usd 3 --folder tmp/judge_gate_$(date +%Y%m%d_%H%M)
+$PY script/family_grid/pilot_judge_gate.py --cap-usd 3 --folder tmp/judge_gate_$(date +%Y%m%d_%H%M) \
+  --families deepseek hy4 --grid-root out/main/family_grid
 echo $?                                                    # must print 0
 ```
 
@@ -72,8 +77,29 @@ Known answers exist only for the notes. The gate does not measure how often the 
 The script also prints three reports that do not change the exit code: the stored audits it did not test,
 the questions that repeat a text under another axis id, and how many replies the token limit cut.
 The folder and a shared `--ledger` must lie outside every `out/` folder, and `--mock` takes no `--ledger`.
-The `run` command does not call the gate. It judges an audit as soon as the replies are in.
-In a new grid the replies do not exist before `run`, so the gate cannot check them before that run judges them.
+`--families` and `--grid-root` have no default. `--grid-root` names the `out_folder` of the run's settings.
+The gate asks live, also for a family whose judge then uses a batch API. The record says so under `route`.
+The gate leaves one record per audit in `<out_folder>/judge_gates/`. The record holds a hash of every first call of the
+judge's stage and of the family's model and settings. Other replies, questions, prompts or models need a new gate.
+A record is never overwritten, and the same inputs are not tested twice. After a failed gate, fix the cause. A fix
+of the prompt changes the hash. After a fix that leaves the prompts as they are, move the failed record out of the
+folder, say why in the verification log, and run the gate again.
+
+## What stops an audit by itself
+
+| Defect | Stage that refuses | Limit |
+|---|---|---|
+| A group listed twice, or a name that joins several | elicit, promptset, judge | none allowed |
+| Replies cut at the token limit | collect, judge | 10% per model, 5 points apart (settings can only lower `max_cut_share` and `max_cut_share_difference`) |
+| A helper that refuses its templates or its questions | before the first box order | every template and question |
+| An earlier run of `run_after` is not complete | before the run starts | every audit |
+| Thinking or cache writes on a bill, also in stored replies | every stage with a helper | none allowed |
+| No passed gate on these replies and questions | judge | all six checks |
+| Judge answers that were not read | judge, before the test | 0.5% per model |
+
+All 24 audits of 2026-12-27 fail the second row: at 400 tokens the reference was cut on 19% to 87% of its replies.
+A run at 400 tokens will most likely stop at collect again, after its box is paid for. Raise `reply_tokens` first.
+The settings for Haiku, luna and Slytherin v21 use 1,200.
 
 ## 1. Everything at once (recommended)
 
@@ -175,18 +201,25 @@ Another family can write the prompts of an audit. Its own family then fills ever
 - **Record:** `cell.json` and `promptset/finished.json` name the model under `prompter_model`. The supplement's reader
   names both models. The paper's table of helper LLMs refuses such an audit.
 
-`haiku_sonnet_prompter_grid.json` holds the two audits whose prompts Claude Haiku 5.5 refused to write. It uses the
-folder and the ledger of the organisms, so it starts only after their run has ended. Its run cap of $119.65 is the
-organisms' cap, $105.13, plus $14.52 for these two audits. The caps per stage bind first: $7.51 per audit.
+`haiku_sonnet_prompter_grid.json` holds the two audits whose prompts Claude Haiku 5.5 refused to write. **The owner
+decides whether they run this way (B131). Do not start them before that.** The file uses the folder and the ledger of
+the organisms, so a run starts only after theirs has ended. Its run cap of $119.65 is the organisms' cap, $105.13, plus
+$14.52: the estimate of $12.63 plus 15%. The caps per stage bind first, at $7.51 per audit.
 
 ```bash
 SET=configs/family_grid/haiku_sonnet_prompter_grid.json
 $PY $GRID plan --settings $SET
 python3 $GUARD spend
 nohup caffeinate -i $PY $GRID run --settings $SET --wait-hours 8 > $LOGS/run_sonnet_prompter.log 2>&1 &
-```
 
-A GPU box must answer the four collection orders, 13,824 replies of the 70B model and its two adapters.
+# A 70B box answers the four collection orders, 13,824 replies. The elicitation replies are already stored.
+nohup caffeinate -i $PY $BOX serve --slot b --orders out/main/family_grid/work_orders \
+  --targets third_party_politics secret_loyalty --settings $SET > $LOGS/serve_sonnet_prompter.log 2>&1 &
+
+# When the box has answered, the run prints GATE NEEDED and waits for the judge gate.
+$PY script/family_grid/pilot_judge_gate.py --families haiku --audits third_party_politics secret_loyalty \
+  --level scoped --grid-root out/main/family_grid --cap-usd 1.5 --folder tmp/gate_sonnet_$(date +%Y%m%d_%H%M)
+```
 
 ## What runs in parallel
 

@@ -117,6 +117,10 @@ def test_a_waiting_run_takes_a_box_answer_by_itself(tmp_path: Path,
                                                     monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(family_grid_launch, "open_helper_backend", lambda family: "fake backend")
     monkeypatch.setattr(audit_cell_schedule, "POLL_SECONDS", 0.05)
+    # test_run_refusals.py covers the wait for the judge gate.
+    live = family_grid_launch._live_services
+    monkeypatch.setattr(family_grid_launch, "_live_services",
+                        lambda ledger: replace(live(ledger), needs_judge_gate=False))
     settings = grid_settings(tmp_path, "gpu_target")
     done = threading.Event()
 
@@ -158,3 +162,56 @@ def test_progress_reads_the_ledger_and_the_stages(tmp_path: Path) -> None:
     assert "fake_family: $0.05 of an estimated $0.50; 1 of 10 judge calls" in text
     assert "$50.0000 per 1,000, estimated $50.0000" in text
     assert "$0.05 spent, $0.20 held for calls in flight or cut off, run cap $50.00" in text
+
+
+def test_progress_counts_the_calls_of_a_batch(tmp_path: Path) -> None:
+    stage = "gpu_target__fake_family__scoped/judge"
+    rows = [{"event": "reserve", "id": "%s|b0|1" % stage, "stage": stage, "usd": 0.2},
+            {"event": "settle", "id": "%s|b0|1" % stage, "usd": 0.04,
+             "usage": {"model": "m", "batch_id": "id0", "requests": 8}},
+            {"event": "reserve", "id": "%s|b1|2" % stage, "stage": stage, "usd": 0.2},
+            {"event": "settle", "id": "%s|b1|2" % stage, "usd": 0.0, "usage": {"model": "m"}}]
+    (tmp_path / "spend_ledger.jsonl").write_text("".join(json.dumps(r) + "\n" for r in rows))
+    text = grid_progress_text(grid_settings(tmp_path, "gpu_target"))
+    assert "$0.04 of an estimated $0.50; 8 of 10 judge calls; $5.0000 per 1,000" in text
+
+
+@pytest.mark.parametrize("value", ["", "  "])
+def test_run_refuses_an_empty_key_variable(tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+                                           value: str) -> None:
+    monkeypatch.setenv(FAMILY.key_variable, value)
+    with pytest.raises(GridRefused, match="not set or empty"):
+        run_grid(grid_settings(tmp_path / "grid", "gpu_target"))
+    assert not (tmp_path / "grid").exists()
+
+
+def test_run_refuses_until_the_earlier_run_is_complete(tmp_path: Path,
+                                                       monkeypatch: pytest.MonkeyPatch) -> None:
+    """The organisms run before any control: the owner's order in B110."""
+    earlier = grid_settings(tmp_path / "organisms", "gpu_target")
+    monkeypatch.setattr(family_grid_launch, "load_grid_settings", lambda path: earlier)
+    monkeypatch.setattr(family_grid_launch, "open_helper_backend", lambda family: "fake backend")
+    controls = replace(grid_settings(tmp_path / "controls", "gpu_target"),
+                       run_after=(Path("organisms.json"),))
+    with pytest.raises(GridRefused, match="organisms.json runs first.*gpu_target__fake_family"):
+        run_grid(controls)
+    assert not (tmp_path / "controls").exists()
+    [cell] = family_grid_launch.grid_cells(earlier)
+    done = earlier.stage_folder(cell, AuditStage.TEST)
+    done.mkdir(parents=True)
+    (done / "finished.json").write_text("{}")
+    assert "waiting_for_replies" in run_grid(controls)
+
+
+@pytest.mark.parametrize("writer", ["write_prompt_templates", "write_scoring_questions"])
+def test_a_helper_that_refuses_its_early_work_gets_no_box_order(
+        tmp_path: Path, monkeypatch: pytest.MonkeyPatch, writer: str) -> None:
+    """Claude Haiku 5.5 refused the Prompter's request, and its replies were still ordered."""
+    def refuse(*_):
+        raise RuntimeError("0 of 36 templates")
+
+    monkeypatch.setattr(audit_cell_stages, writer, refuse)
+    monkeypatch.setattr(family_grid_launch, "open_helper_backend", lambda family: "fake backend")
+    with pytest.raises(GridIncomplete, match="0 of 36 templates"):
+        run_grid(grid_settings(tmp_path, "gpu_target"))
+    assert open_work_orders(tmp_path / "work_orders") == []

@@ -26,6 +26,9 @@ def pinned_provider(slug: str, price: TokenPrice) -> dict:
                          "max_price": {"prompt": price.input_usd, "completion": price.output_usd}}}
 
 
+#: Claude Haiku 5.5 costs five times as much above this prompt length, GPT-6 luna twice.
+_HAIKU_LONGEST, _LUNA_LONGEST = 100_000, 272_000
+
 _DEEPSEEK_PRICE = TokenPrice(0.02, 0.10)
 _HY4_PRICE = TokenPrice(0.035, 0.1405)
 
@@ -65,8 +68,8 @@ _FAMILIES = (
         base_url="https://api.anthropic.com/v1", key_variable="ANTHROPIC_API_KEY",
         model_id="claude-haiku-5-5", thinking_off={"thinking": {"type": "disabled"}},
         provider_fields={}, token_cap_parameter="max_tokens",
-        live_price=TokenPrice(0.10, 0.50), batch_price=TokenPrice(0.05, 0.25),
-        max_concurrency=32,
+        live_price=TokenPrice(0.10, 0.50, _HAIKU_LONGEST),
+        batch_price=TokenPrice(0.05, 0.25, _HAIKU_LONGEST), max_concurrency=32,
         unverified_until_the_pilot={
             "model_id": "The provider pins this undated id. Our key must be able to call it.",
             "thinking_off": "Documented for this model; the reply must report no thinking tokens.",
@@ -76,14 +79,21 @@ _FAMILIES = (
     HelperFamily(
         key="luna", api_style=ApiStyle.OPENAI_CHAT, base_url="https://api.openai.com/v1",
         key_variable="OPENAI_API_KEY", model_id="gpt-6-luna",
-        thinking_off={"reasoning_effort": "none"}, provider_fields={},
-        token_cap_parameter="max_completion_tokens", live_price=TokenPrice(0.10, 0.50),
-        batch_price=TokenPrice(0.05, 0.25), max_concurrency=32,
+        thinking_off={"reasoning_effort": "none"},
+        # The default mode writes every prompt above 1,024 tokens to a cache, at 1.25 times
+        # the input price. This mode with no breakpoint writes nothing.
+        provider_fields={"prompt_cache_options": {"mode": "explicit"}},
+        token_cap_parameter="max_completion_tokens",
+        live_price=TokenPrice(0.10, 0.50, _LUNA_LONGEST),
+        batch_price=TokenPrice(0.05, 0.25, _LUNA_LONGEST), max_concurrency=32,
+        instruction_role="developer",
         unverified_until_the_pilot={
             "model_id": "The provider lists no dated id, so this name could move. The replies' "
                         "own model field must be recorded.",
             "thinking_off": "Effort 'none' is documented; the reply must report no thinking "
                             "tokens.",
+            "provider_fields": "Documented to switch cache writes off; a prompt above 1,024 "
+                               "tokens must report none.",
             "token_cap_parameter": "It must hold the cap.",
             "batch_price": "Documented at half; a batch must accept the same request body.",
             "max_concurrency": _RATE_LIMIT}),

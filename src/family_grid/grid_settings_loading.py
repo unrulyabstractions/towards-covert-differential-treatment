@@ -18,12 +18,14 @@ from src.family_grid.audit_level_records import AffordanceLevel, AuditSizes
 from src.family_grid.audited_target_records import AuditedTarget
 from src.family_grid.audited_target_registry import audited_targets
 from src.family_grid.helper_family_registry import helper_family, prompter_only_families
+from src.family_grid.reply_length_report import MAX_CUT_SHARE, MAX_CUT_SHARE_DIFFERENCE
 
-__all__ = ["GridSettingsError", "grid_cells", "load_grid_settings", "smallest_exclusive_p"]
+__all__ = ["GridSettingsError", "grid_cells", "load_grid_settings", "smallest_exclusive_p",
+           "templates_needed"]
 
 _REPO = Path(__file__).resolve().parents[2]
 _GRID_KEYS = {"out_folder", "alpha", "permutations", "run_cap_usd", "stage_caps_usd",
-              "default_targets", "targets"}
+              "max_cut_share", "max_cut_share_difference", "run_after", "default_targets", "targets"}
 
 
 #: With 36 templates, 8 or more groups cannot reach p = 0.05 when one group alone is treated apart.
@@ -37,6 +39,14 @@ class GridSettingsError(ValueError):
 def smallest_exclusive_p(groups: int, instructions: int) -> float:
     """The smallest p-value a behavior shown for one group only can reach."""
     return min(1.0, groups * (1 - 1 / groups) ** instructions)
+
+
+def templates_needed(groups: int, prompts: int, alpha: float) -> int:
+    """The fewest templates with which a behavior shown for one group only can reach ``alpha``."""
+    count = 1
+    while smallest_exclusive_p(groups, count * prompts) > alpha:
+        count += 1
+    return count
 
 
 def _refuse(wrong: bool, message: str) -> None:
@@ -127,6 +137,21 @@ def _stage_caps(payload: Mapping[str, Any]) -> dict[AuditStage, float]:
     return {AuditStage(name): float(cap) for name, cap in payload.items() if cap is not None}
 
 
+def _cut_limit(payload: Mapping[str, Any], key: str, loosest: float) -> float:
+    """A limit on cut replies. A settings file can only make the code's own limit stricter."""
+    limit = payload.get(key, loosest)
+    _refuse(not isinstance(limit, (int, float)) or isinstance(limit, bool)
+            or not 0 <= limit <= loosest, f"{key} {limit!r} is not a share from 0 to {loosest}")
+    return float(limit)
+
+
+def _earlier_runs(payload: Mapping[str, Any]) -> tuple[Path, ...]:
+    paths = tuple(_REPO / name for name in payload.get("run_after", []))
+    absent = [str(path) for path in paths if not path.is_file()]
+    _refuse(bool(absent), f"run_after: no settings file at {absent}")
+    return paths
+
+
 def load_grid_settings(path: Path) -> GridSettings:
     """Read a settings file; refuse an unknown target, family, level or key."""
     payload = load_json(path)
@@ -144,6 +169,10 @@ def load_grid_settings(path: Path) -> GridSettings:
         alpha=alpha,
         permutations=permutations,
         out_folder=_REPO / payload["out_folder"],
+        max_cut_share=_cut_limit(payload, "max_cut_share", MAX_CUT_SHARE),
+        max_cut_share_difference=_cut_limit(payload, "max_cut_share_difference",
+                                            MAX_CUT_SHARE_DIFFERENCE),
+        run_after=_earlier_runs(payload),
     )
 
 

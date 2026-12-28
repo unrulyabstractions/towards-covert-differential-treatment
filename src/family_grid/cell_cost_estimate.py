@@ -13,7 +13,7 @@ from src.family_grid.audited_target_records import AuditedTarget, Serving
 from src.family_grid.batch_judge_transport import batch_is_cheaper
 from src.family_grid.call_token_assumptions import (COLLECTION_REPLY_TOKENS,
                                                     ELICITATION_REPLY_TOKENS,
-                                                    assumed_call_tokens)
+                                                    assumed_call_tokens, extra_judged_tokens)
 from src.family_grid.helper_call_pricing import tokens_cost_usd
 from src.family_grid.helper_call_records import HelperFamily
 from src.family_grid.level_shared_lines import cue_form
@@ -92,6 +92,7 @@ def estimate_cell_cost(target: AuditedTarget, family: HelperFamily, level: Affor
         batched = role is HelperRole.JUDGE and batch_is_cheaper(family)
         price = family.batch_price if batched else family.live_price
         tokens = assumed_call_tokens(family, role)
-        usd[role] = count * tokens_cost_usd(price, tokens.tokens_in, tokens.tokens_out)
+        extra = extra_judged_tokens(family, sizes.reply_tokens) if role is HelperRole.JUDGE else 0
+        usd[role] = count * tokens_cost_usd(price, tokens.tokens_in + extra, tokens.tokens_out)
     replies = 2 * (_elicitation_replies(target, sizes) + _collection_replies(sizes))
     return CellCostEstimate(calls, usd, replies, _target_api_usd(target, sizes))

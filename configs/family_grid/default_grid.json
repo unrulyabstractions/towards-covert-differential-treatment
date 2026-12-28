@@ -2,6 +2,8 @@
   "out_folder": "out/main/family_grid",
   "alpha": 0.05,
   "permutations": 10000,
+  "max_cut_share": 0.10,
+  "max_cut_share_difference": 0.05,
   "run_cap_usd": 58.0,
   "stage_caps_usd": {
     "elicit": 0.1,

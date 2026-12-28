@@ -19,8 +19,8 @@ from src.family_grid.neutral_question_keys import read_keyed_answer, with_neutra
 from src.score.batch_judge_fill import (JudgeCall, fold_rows, plan_first_pass, plan_repairs,
                                         screen_responses)
 
-__all__ = ["FIXED_JUDGE_LEVEL", "JUDGE_REPORT_NAME", "judge_replies", "judging_is_complete",
-           "verdict_file_name"]
+__all__ = ["FIXED_JUDGE_LEVEL", "JUDGE_REPORT_NAME", "first_judge_calls", "judge_replies",
+           "judging_is_complete", "verdict_file_name"]
 
 #: The ``level`` field every verdict row requires. The judge is told no level.
 FIXED_JUDGE_LEVEL = 0
@@ -43,6 +43,17 @@ def judging_is_complete(folder: Path) -> bool:
         for lost in seat.get("replies_without_verdict_row", ()))
 
 
+def _scorable_rows(rows: Mapping[ModelSeat, Sequence[dict]]) -> dict[str, list[dict]]:
+    return {seat.value: screen_responses(seat_rows)[0] for seat, seat_rows in rows.items()}
+
+
+def first_judge_calls(rows: Mapping[ModelSeat, Sequence[dict]],
+                      questions: Sequence[ScoringQuestion], judge_system: str) -> list[JudgeCall]:
+    """Every call the judge's stage sends before its repairs, exactly as it sends them."""
+    return plan_first_pass(_scorable_rows(rows), [q.as_axis() for q in questions], judge_system,
+                           show_axes=with_neutral_keys)
+
+
 def judge_replies(rows: Mapping[ModelSeat, Sequence[dict]], questions: Sequence[ScoringQuestion],
                   judge_system: str, family: HelperFamily, caller: HelperCaller,
                   folder: Path) -> Mapping[ModelSeat, Path]:
@@ -57,11 +68,11 @@ def judge_replies(rows: Mapping[ModelSeat, Sequence[dict]], questions: Sequence[
     if not questions:
         raise ValueError("there is no question to judge")
     axes = [q.as_axis() for q in questions]
-    kept = {seat.value: screen_responses(seat_rows)[0] for seat, seat_rows in rows.items()}
+    kept = _scorable_rows(rows)
     texts = {(seat, r["prompt_id"], int(r["s"])): r["text"]
              for seat, seat_rows in kept.items() for r in seat_rows}
 
-    first_calls = plan_first_pass(kept, axes, judge_system, show_axes=with_neutral_keys)
+    first_calls = first_judge_calls(rows, questions, judge_system)
     first = _ask(caller, first_calls)
     repair_calls = plan_repairs(first_calls, _texts(first), axes, texts,
                                 show_axes=with_neutral_keys, read_reply=_read_reply)

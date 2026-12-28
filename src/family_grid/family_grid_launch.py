@@ -20,7 +20,7 @@ from src.family_grid.batch_judge_transport import batch_is_cheaper, open_batch_c
 from src.family_grid.capped_helper_caller import open_capped_caller
 from src.family_grid.gpu_work_order_files import open_work_orders
 from src.family_grid.grid_plan_text import cap_problems, cell_estimates, grid_plan_text
-from src.family_grid.grid_settings_loading import grid_cells
+from src.family_grid.grid_settings_loading import grid_cells, load_grid_settings
 from src.family_grid.helper_call_records import HelperCaller, SpendLedger, StageCapMissing
 from src.family_grid.helper_family_registry import helper_family
 from src.family_grid.helper_http_backend import open_helper_backend
@@ -74,7 +74,8 @@ def _mock_services(ledger: SpendLedger) -> StageServices:
             open_mock_helper(helper_family(cell.stage_family_key(stage))), ledger,
             cell.stage_id(stage), folder / "helper_replies.jsonl")
 
-    return StageServices(ledger, open_caller, lambda model, stage_id: sampler)
+    return StageServices(ledger, open_caller, lambda model, stage_id: sampler,
+                         needs_judge_gate=False)
 
 
 def _live_services(ledger: SpendLedger) -> StageServices:
@@ -135,9 +136,21 @@ def _check_runnable(settings: GridSettings) -> None:
         raise StageCapMissing("; ".join(problems))
     variables = {helper_family(key).key_variable for cell in grid_cells(settings)
                  for key in cell.family_keys}
-    absent = sorted(name for name in variables if name not in os.environ)
+    absent = sorted(name for name in variables if not os.environ.get(name, "").strip())
     if absent:
-        raise GridRefused(f"these key variables are not set: {absent}")
+        raise GridRefused(f"these key variables are not set or empty: {absent}")
+    _check_earlier_runs(settings)
+
+
+def _check_earlier_runs(settings: GridSettings) -> None:
+    """Refuse to start before every audit of the runs named in ``run_after`` is complete."""
+    for path in settings.run_after:
+        earlier = load_grid_settings(path)
+        open_cells = [cell.cell_id for cell in grid_cells(earlier) if not
+                      (earlier.stage_folder(cell, AuditStage.TEST) / "finished.json").exists()]
+        if open_cells:
+            raise GridRefused(f"{path.name} runs first, and these audits of it are not "
+                              f"complete: {open_cells}")
 
 
 def run_grid(settings: GridSettings, wait_hours: float = 0.0) -> str:

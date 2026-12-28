@@ -21,6 +21,7 @@ from src.family_grid.gpu_work_order_files import (answer_path, answer_work_order
                                                   read_order_answer, write_work_order)
 from src.family_grid.helper_call_records import HelperCaller, SpendLedger
 from src.family_grid.level_shared_lines import shared_lines
+from src.family_grid.reply_length_report import ReplyLengthReport, reply_length_report
 from src.family_grid.write_once_files import json_text, write_once
 
 __all__ = ["RepliesUnusable", "StageRun", "StageServices", "work_orders_folder"]
@@ -42,6 +43,8 @@ class StageServices:
     open_caller: Callable[[AuditCell, AuditStage, Path], HelperCaller]
     #: The sampler of one model under one stage id, or None when a GPU box must answer.
     open_sampler: Callable[[ServedModel, str], TargetSampler | None]
+    #: Only mock mode sets this to False: its judge answers by hash and must fail the gate.
+    needs_judge_gate: bool = True
 
 
 def work_orders_folder(settings: GridSettings) -> Path:
@@ -148,6 +151,17 @@ class StageRun:
         rows = {seat: read_order_answer(path) or [] for seat, path in orders.items()}
         _check_replies(rows, self.stage_id)
         return rows
+
+    def checked_lengths(self, rows: Mapping[ModelSeat, Sequence[dict]]) -> ReplyLengthReport:
+        """How often each model was cut at the token limit, refused above the grid's limits."""
+        report = reply_length_report(rows[ModelSeat.TARGET], rows[ModelSeat.REFERENCE],
+                                     self.settings.max_cut_share,
+                                     self.settings.max_cut_share_difference)
+        if not report.passed:
+            raise RepliesUnusable(
+                f"{self.stage_id}: {report.reason} Raise reply_tokens, now "
+                f"{self.sizes.reply_tokens}, and collect again in a new out_folder")
+        return report
 
     def identity(self) -> dict[str, Any]:
         """The settings of a cell that no resume may change."""

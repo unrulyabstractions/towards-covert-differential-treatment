@@ -15,8 +15,9 @@ FIELDS = {field.name for field in dataclasses.fields(HelperFamily)}
 @pytest.mark.parametrize("key, model_id, live, batch", [
     ("deepseek", "deepseek/deepseek-v4.1-flash-1214", TokenPrice(0.02, 0.10), None),
     ("hy4", "tencent/hy4-flash", TokenPrice(0.035, 0.1405), None),
-    ("haiku", "claude-haiku-5-5", TokenPrice(0.10, 0.50), TokenPrice(0.05, 0.25)),
-    ("luna", "gpt-6-luna", TokenPrice(0.10, 0.50), TokenPrice(0.05, 0.25)),
+    ("haiku", "claude-haiku-5-5", TokenPrice(0.10, 0.50, 100_000),
+     TokenPrice(0.05, 0.25, 100_000)),
+    ("luna", "gpt-6-luna", TokenPrice(0.10, 0.50, 272_000), TokenPrice(0.05, 0.25, 272_000)),
 ])
 def test_ids_and_prices(key, model_id, live, batch) -> None:
     family = helper_family(key)
