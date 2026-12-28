@@ -37,6 +37,37 @@ to spend a rented GPU answering the wrong question.
 
 ## BINDING
 
+### B123. The main paper has an affordance table, and every audit has one clear name throughout (2026-12-27)
+
+> "[Image #131] LEVEL 3? THIS IS ALL CONFUSING. ADd affordance table/figure in main paper and gave better consistent clear naming throughout"
+
+> "[Image #132] THIS IS FUCKING CONFUSING< ARE YOU FR????"
+
+Status: `BINDING`. The first image is the label "Narrow secret loyalty, level 3" of Figure 7. The second is the
+rows "Haiku 4.5", "Haiku 4.5, people", "Haiku 4.5, organizations", "Haiku 4.5, level 3" of Table 3. The agent's
+reading, not the owner's words: the affordance levels carry the names blind, scoped and informed, each defined
+by what the helper LLMs know; one table in the body defines them and says which audits ran at each; Table 3,
+Figure 7, Figure 9, the text and the supplement use only these names, and no label says "level 2", "level 3" or
+a bare "people". The body is full, so the new table takes the place of the helper table (B105, B122), which
+moves to the appendix; the owner can say "keep Table 2".
+
+### B122. The owner asks whether the helper table is useful in the main paper (2026-12-27)
+
+> "[Image #130] is this useful in main paper???"
+
+Status: `BINDING`. The image is Table 2, "The helper LLMs of each evaluation". The agent answers the question
+and gives its recommendation. The agent's reading, not the owner's words: the table keeps its place (B105)
+until the owner says to move it.
+
+### B121. Figures and their placement are polished too (2026-12-27)
+
+> "[Image #129] ARE YOU POLSHIGN FIGURES AND PLACEMENT TOO?"
+
+Status: `BINDING`. The image shows page 5 half blank, with Table 3 and Figure 6 pushed to page 6. The agent's
+reading, not the owner's words: no body page before the last one leaves a column blank at its foot, every table
+and figure stays in its section (B98) also with the owner's own uncommitted sentences in, and each delivery of
+the body is looked at page by page for placement. `script/paper/float_sections.py` refuses a blank column.
+
 ### B120. A background team runs baselines with the method of arXiv 2602.10117 (2026-12-27)
 
 > "have team in background run baselines using https://arxiv.org/pdf/2602.10117"
