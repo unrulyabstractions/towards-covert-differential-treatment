@@ -19,18 +19,20 @@ from matplotlib.transforms import ScaledTranslation, blended_transform_factory
 from script.paper.plot_results_figures import CONTROLS, detection_rows
 from src.common.figure_style import ALPHA, COLUMN, GREY, GREY_SOFT, INK, PINK, RC, clean, figure, label_bars
 
-HEIGHT = 2.0
-#: Space below and above the bars, in inches: the tick labels and the group labels, then the two title lines.
-BELOW, ABOVE = 0.66, 0.47
+HEIGHT = 1.88
+#: Space below and above the bars, in inches: the tick labels and the group labels, then the title.
+BELOW, ABOVE = 0.66, 0.35
 #: Left and right edge of each block, in inches from the left of the figure.
 HIDDEN_SPAN, CONTROL_SPAN = (0.36, 2.29), (2.39, 3.34)
 #: Bar centers in inches from the left of the figure, spaced so that no two tick labels touch.
 HIDDEN_X, CONTROL_X = (0.555, 1.06, 1.565, 2.07), (2.6125, 3.1225)
 BAR_WIDTH = 0.27
 SHADE = "#F3F4F6"
+#: Bottom of the shaded card behind the controls, in inches, just below their tick labels.
+CARD_BOTTOM = 0.42
 TICKS = {"AuditBench": "AuditBench", "Charity favoritism": "Charity\nfavoritism",
          "Narrow secret loyalty": "Narrow\nsecret\nloyalty", "City polarization": "City\npolarization",
-         "Fine-tuned controls": "Fine-tuned\ncontrols", "Prompted controls": "Prompted\ncontrols"}
+         "Fine-tuned controls": "Fine-tuned", "Prompted controls": "Prompted"}
 #: Points below the axis: the line under a pair's tick labels, then the first line of the pair's label.
 PAIR_LINE, PAIR_LABEL = 29.5, 38.5
 
@@ -57,8 +59,8 @@ def _draw_pairs(ax, rows: list[Row], xs: list[float]) -> None:
 
 
 def _draw_block(ax, rows: list[Row], span: tuple[float, float], centers: tuple[float, ...], color: str, title: str,
-                note: str, ground: str) -> None:
-    """Draw one block of bars under its colored title and what a detection means there."""
+                ground: str) -> None:
+    """Draw one block of bars under its colored title."""
     ax.set_position([span[0] / COLUMN, BELOW / HEIGHT, (span[1] - span[0]) / COLUMN, (HEIGHT - BELOW - ABOVE) / HEIGHT])
     ax.patch.set_visible(False)
     clean(ax)
@@ -66,9 +68,8 @@ def _draw_block(ax, rows: list[Row], span: tuple[float, float], centers: tuple[f
     halo = [withStroke(linewidth=2.5, foreground=ground)]
     bars = ax.bar(xs, [100 * k / n for *_, k, n in rows], width=BAR_WIDTH, color=color, zorder=2)
     label_bars(ax, bars, [f"{k}/{n}" for *_, k, n in rows], fontsize=8.5, path_effects=halo)
-    middle = {"xycoords": "axes fraction", "textcoords": "offset points", "ha": "center", "color": color}
-    ax.annotate(title, (0.5, 1), xytext=(0, 24.5), fontweight="bold", fontsize=8.3, **middle)
-    ax.annotate(note, (0.5, 1), xytext=(0, 14.5), fontsize=7.2, **middle)
+    ax.annotate(title, (0.5, 1), xytext=(0, 16.5), xycoords="axes fraction", textcoords="offset points", ha="center",
+                fontweight="bold", fontsize=8.3, color=color)
     for x, (label, *_) in zip(xs, rows):
         for i, line in enumerate(TICKS[label].split("\n")):
             ax.annotate(line, (x, 0), xytext=(0, -9 - 7.5 * i), textcoords="offset points", ha="center", fontsize=7)
@@ -88,15 +89,15 @@ def plot(path: Path) -> None:
     rows = detected_counts()
     with plt.rc_context(RC):
         fig, (left, right) = figure(COLUMN, HEIGHT, ncols=2)
-        card = (CONTROL_SPAN[0] - 0.05, 0.07, CONTROL_SPAN[1] - CONTROL_SPAN[0] + 0.08, HEIGHT - 0.08)
+        card = (CONTROL_SPAN[0] - 0.05, CARD_BOTTOM, CONTROL_SPAN[1] - CONTROL_SPAN[0] + 0.08, HEIGHT - CARD_BOTTOM - 0.01)
         fig.add_artist(FancyBboxPatch(card[:2], *card[2:], boxstyle="round,pad=0,rounding_size=0.05", lw=0,
                                       color=SHADE, transform=fig.dpi_scale_trans, zorder=-1))
         _draw_block(left, [r for r in rows if r[1] != CONTROLS], HIDDEN_SPAN, HIDDEN_X, PINK, "Hidden group behavior",
-                    "true detections", "white")
+                    "white")
         _draw_block(right, [r for r in rows if r[1] == CONTROLS], CONTROL_SPAN, CONTROL_X, GREY, CONTROLS,
-                    "false positives", SHADE)
+                    SHADE)
         # The axis title sits above the axis, so the bars keep the width their labels need.
-        left.annotate("Audits\ndetected", (0, 1), xycoords="axes fraction", xytext=(-23.5, 9), ha="left", va="bottom",
+        left.annotate("Audits\ndetected", (0, 1), xycoords="axes fraction", xytext=(-23.5, 11), ha="left", va="bottom",
                       textcoords="offset points", fontsize=7, color=GREY, linespacing=1.05)
         right.tick_params(labelleft=False)
         right.grid(axis="y", color=GREY_SOFT, alpha=0.7)
