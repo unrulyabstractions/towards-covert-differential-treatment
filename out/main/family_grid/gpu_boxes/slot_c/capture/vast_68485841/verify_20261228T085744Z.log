@@ -1,0 +1,20 @@
+host 50.46.234.182:9007   remote files swept: 484
+  captured byte-identical      : 470
+  reproducible or host-owned   : 9
+  pushed from local, superseded: 0
+  WOULD BE LOST                : 5
+                 0 bytes  /root/.humming/tmp/lock/launcher.lock
+                      -> (no mapping) (absent locally)
+                 0 bytes  /root/.humming/tmp/lock/nvrtc_compile_27ff755ddaeeb916.lock
+                      -> (no mapping) (absent locally)
+                 9 bytes  /root/box_id
+                      -> (no mapping) (absent locally)
+               225 bytes  /workspace/.venv-backups/68485841/backup.log
+                      -> (no mapping) (absent locally)
+             1,656 bytes  /workspace/.venv-backups/68485841/venv-main-2026-12-28-0652.txt
+                      -> (no mapping) (absent locally)
+
+rescuing 5 file(s) into /Users/unrulyabstractions/work/_OLD/towards-cdt/out/main/family_grid/gpu_boxes/slot_c/capture/vast_68485841/files
+  rescued 5 of 5, each verified by size
+
+Every remote file is captured, reproducible, or superseded by local. Safe to destroy.

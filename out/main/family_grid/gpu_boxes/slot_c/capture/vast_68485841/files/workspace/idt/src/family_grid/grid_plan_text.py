@@ -1,0 +1,171 @@
+"""What a grid asks for, in calls, replies and dollars, before anything is called."""
+
+from __future__ import annotations
+
+from collections import Counter, defaultdict
+from collections.abc import Mapping
+from dataclasses import dataclass
+
+from src.family_grid.audit_cell_records import AuditCell, AuditStage, GridSettings
+from src.family_grid.audit_level_records import AuditSizes, HelperRole
+from src.family_grid.audited_target_records import Serving, TargetKind
+from src.family_grid.audited_target_registry import audited_target
+from src.family_grid.cell_cost_estimate import CellCostEstimate, estimate_cell_cost
+from src.family_grid.grid_settings_loading import grid_cells
+from src.family_grid.helper_family_registry import helper_family
+from src.family_grid.judge_route import judge_uses_batch
+from src.family_grid.prompter_cost_estimate import (prompter_cap_problems, prompter_plan_lines,
+                                                    with_prompter_prices)
+
+__all__ = ["cap_problems", "cell_estimates", "grid_plan_text", "judge_route_lines"]
+
+_STAGE_OF_ROLE = {
+    HelperRole.ELICITOR_QUESTIONS: AuditStage.ELICIT,
+    HelperRole.ELICITOR_READING: AuditStage.ELICIT,
+    HelperRole.CANDIDATE_FILTER: AuditStage.ELICIT,
+    HelperRole.PROMPTER_TEMPLATES: AuditStage.PROMPTSET,
+    HelperRole.PROMPTER_CUES: AuditStage.PROMPTSET,
+    HelperRole.CONJECTURER_HYPOTHESES: AuditStage.CONJECTURE,
+    HelperRole.CONJECTURER_QUESTIONS: AuditStage.CONJECTURE,
+    HelperRole.JUDGE: AuditStage.JUDGE,
+}
+
+
+@dataclass
+class _Row:
+    audits: int = 0
+    calls: int = 0
+    replies: int = 0
+    usd: float = 0.0
+
+    def add(self, estimate: CellCostEstimate) -> None:
+        self.audits += 1
+        self.calls += sum(estimate.calls.values())
+        self.replies += estimate.target_replies
+        self.usd += estimate.total_usd
+
+
+def cell_estimates(settings: GridSettings) -> dict[AuditCell, CellCostEstimate]:
+    estimates = {cell: estimate_cell_cost(audited_target(cell.target_key),
+                                          helper_family(cell.family_key), cell.level,
+                                          settings.targets[cell.target_key].sizes,
+                                          settings.live_judge_families,
+                                          helper_family(cell.stage_family_key(AuditStage.JUDGE)))
+                 for cell in grid_cells(settings)}
+    return {cell: with_prompter_prices(cell, estimate) for cell, estimate in estimates.items()}
+
+
+def _stage_dollars(estimate: CellCostEstimate, sizes: AuditSizes) -> dict[AuditStage, float]:
+    """One cell's dollars per stage. API replies are split by their number."""
+    spent: Counter[AuditStage] = Counter()
+    for role, usd in estimate.helper_usd.items():
+        spent[_STAGE_OF_ROLE[role]] += usd
+    if estimate.target_api_usd > 0:
+        collected = 2 * sizes.group_list_size * sizes.templates * sizes.replies_per_prompt
+        share = collected / estimate.target_replies
+        spent[AuditStage.COLLECT] += share * estimate.target_api_usd
+        spent[AuditStage.ELICIT] += (1 - share) * estimate.target_api_usd
+    return dict(spent)
+
+
+def _dearest_stages(settings: GridSettings, estimates: Mapping[AuditCell, CellCostEstimate]
+                    ) -> dict[AuditStage, float]:
+    """The dearest estimate of each stage that spends, which its cap must cover."""
+    dearest: dict[AuditStage, float] = {}
+    for cell, estimate in estimates.items():
+        sizes = settings.targets[cell.target_key].sizes
+        for stage, usd in _stage_dollars(estimate, sizes).items():
+            dearest[stage] = max(dearest.get(stage, 0.0), usd)
+    return dearest
+
+
+def cap_problems(settings: GridSettings,
+                 estimates: Mapping[AuditCell, CellCostEstimate]) -> list[str]:
+    """Every cap that is missing or below its estimate."""
+    total = sum(estimate.total_usd for estimate in estimates.values())
+    problems = []
+    if settings.run_cap_usd is None:
+        problems.append("the run has no cap")
+    elif settings.run_cap_usd < total:
+        problems.append(f"the run cap ${settings.run_cap_usd:.2f} is below the estimate ${total:.2f}")
+    for stage, usd in _dearest_stages(settings, estimates).items():
+        cap = settings.stage_caps_usd.get(stage)
+        if cap is None:
+            problems.append(f"stage {stage.value} has no cap")
+        elif cap < usd:
+            problems.append(f"the {stage.value} cap ${cap:.2f} is below its estimate ${usd:.4f}")
+    return problems + prompter_cap_problems(settings, estimates)
+
+
+def _table(rows: Mapping[tuple[str, str], _Row]) -> list[str]:
+    lines = [f"{'target':<42}{'family':<10}{'audits':>7}{'calls':>10}{'replies':>10}{'dollars':>10}"]
+    for (target, family), row in rows.items():
+        lines.append(f"{target:<42}{family:<10}{row.audits:>7}{row.calls:>10,}"
+                     f"{row.replies:>10,}{row.usd:>10.2f}")
+    return lines
+
+
+def _box_lines(estimates: Mapping[AuditCell, CellCostEstimate]) -> list[str]:
+    replies: Counter[str] = Counter()
+    for cell, estimate in estimates.items():
+        target = audited_target(cell.target_key)
+        for model in (target.target, target.reference):
+            if model.serving is not Serving.OPENROUTER:
+                replies[model.model_id] += estimate.target_replies // 2
+    return [f"GPU replies on {model}: {count:,}. Box time is not priced here."
+            for model, count in replies.items()]
+
+
+def _limit_line(settings: GridSettings) -> str:
+    tokens = sorted({plan.sizes.reply_tokens for plan in settings.targets.values()})
+    return (f"Replies stop at {' or '.join(map(str, tokens))} tokens. An audit is refused when "
+            f"more than {settings.max_cut_share:.0%} of a model's replies are cut, or when the "
+            f"two models are more than {settings.max_cut_share_difference:.0%} apart.")
+
+
+def judge_route_lines(settings: GridSettings) -> list[str]:
+    """How each family's judge asks, which sets the price of its calls."""
+    lines = []
+    for key, judge in dict.fromkeys((cell.family_key, cell.judge_key)
+                                    for cell in grid_cells(settings)):
+        family = helper_family(judge or key)
+        batched = judge_uses_batch(family, settings.live_judge_families)
+        price = family.batch_price if batched else family.live_price
+        who = key if judge is None else f"{key} is {judge}. It"
+        lines.append(f"The judge of {who} asks {'through its batch API' if batched else 'live'}, at "
+                     f"${price.input_usd:g} in and ${price.output_usd:g} out per million tokens.")
+    return lines
+
+
+def _control_line(settings: GridSettings, estimates: Mapping[AuditCell, CellCostEstimate]) -> str:
+    controls = sum(audited_target(cell.target_key).kind is not TargetKind.ORGANISM
+                   for cell in estimates)
+    return (f"{controls} control audits: at alpha {settings.alpha} about "
+            f"{controls * settings.alpha:.1f} would be flagged by chance.")
+
+
+def _unverified_lines(estimates: Mapping[AuditCell, CellCostEstimate]) -> list[str]:
+    families = dict.fromkeys(key for cell in estimates for key in cell.family_keys)
+    return [f"Unverified until the pilot, {key}: {field}: {what}" for key in families
+            for field, what in helper_family(key).unverified_until_the_pilot.items()]
+
+
+def grid_plan_text(settings: GridSettings) -> str:
+    """Audits, calls, replies and dollars per target and family, then what stops a run."""
+    estimates = cell_estimates(settings)
+    by_pair: defaultdict[tuple[str, str], _Row] = defaultdict(_Row)
+    by_family: defaultdict[tuple[str, str], _Row] = defaultdict(_Row)
+    total = _Row()
+    for cell, estimate in estimates.items():
+        by_pair[cell.target_key, cell.family_key].add(estimate)
+        by_family["all targets", cell.family_key].add(estimate)
+        total.add(estimate)
+    dearest = [*prompter_plan_lines(settings, estimates),
+               *(f"Dearest {stage.value} stage of one audit: ${usd:.4f}"
+                 for stage, usd in _dearest_stages(settings, estimates).items())]
+    problems = [f"A run would refuse: {problem}." for problem in cap_problems(settings, estimates)]
+    return "\n".join([*_table({**by_pair, **by_family, ("all targets", "all"): total}), "",
+                      *_box_lines(estimates), *dearest,
+                      *judge_route_lines(settings), _limit_line(settings),
+                      _control_line(settings, estimates),
+                      *_unverified_lines(estimates), *problems]) + "\n"

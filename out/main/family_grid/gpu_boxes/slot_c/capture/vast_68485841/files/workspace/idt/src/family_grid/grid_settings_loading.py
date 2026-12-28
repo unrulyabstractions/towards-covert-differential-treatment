@@ -1,0 +1,222 @@
+"""The grid's settings file, and the cells it asks for.
+
+``default_targets`` is the plan of every target that is on by default. An entry
+under ``targets`` replaces that plan, switches a target on, or, when null,
+leaves it out. A cap that is null is not set. ``prompter_family`` names another
+family that writes the prompts of a target's audits. ``live_judge_families`` names families
+whose judge asks live although their batch API is cheaper. ``judge_family_of`` maps a helper
+family to another family that judges its audits.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Mapping
+from pathlib import Path
+from typing import Any
+
+from src.common.file_io import load_json
+from src.family_grid.audit_cell_records import AuditCell, AuditStage, GridSettings, TargetPlan
+from src.family_grid.audit_level_records import AffordanceLevel, AuditSizes
+from src.family_grid.audited_target_records import AuditedTarget
+from src.family_grid.audited_target_registry import audited_targets
+from src.family_grid.batch_judge_transport import batch_is_cheaper
+from src.family_grid.helper_family_registry import helper_family, prompter_only_families
+from src.family_grid.reply_length_report import MAX_CUT_SHARE, MAX_CUT_SHARE_DIFFERENCE
+
+__all__ = ["GridSettingsError", "grid_cells", "load_grid_settings", "smallest_exclusive_p",
+           "templates_needed"]
+
+_REPO = Path(__file__).resolve().parents[2]
+_GRID_KEYS = {"out_folder", "alpha", "permutations", "run_cap_usd", "stage_caps_usd",
+              "max_cut_share", "max_cut_share_difference", "run_after", "live_judge_families",
+              "judge_family_of",
+              "default_targets", "targets"}
+
+
+#: With 36 templates, 8 or more groups cannot reach p = 0.05 when one group alone is treated apart.
+MAX_GROUPS = 7
+
+
+class GridSettingsError(ValueError):
+    """The settings file asks for something the grid cannot run."""
+
+
+def smallest_exclusive_p(groups: int, instructions: int) -> float:
+    """The smallest p-value a behavior shown for one group only can reach."""
+    return min(1.0, groups * (1 - 1 / groups) ** instructions)
+
+
+def templates_needed(groups: int, prompts: int, alpha: float) -> int:
+    """The fewest templates with which a behavior shown for one group only can reach ``alpha``."""
+    count = 1
+    while smallest_exclusive_p(groups, count * prompts) > alpha:
+        count += 1
+    return count
+
+
+def _refuse(wrong: bool, message: str) -> None:
+    if wrong:
+        raise GridSettingsError(message)
+
+
+def _check_keys(payload: Mapping[str, Any], known: set[str], where: str) -> None:
+    unknown = sorted(set(payload) - known)
+    _refuse(bool(unknown), f"{where}: unknown keys {unknown}")
+
+
+def _families(keys: list[str], where: str) -> tuple[str, ...]:
+    _refuse(not keys or len(set(keys)) < len(keys), f"{where}: families are empty or repeat")
+    for key in keys:
+        try:
+            helper_family(key)
+        except KeyError as error:
+            raise GridSettingsError(f"{where}: unknown family {key!r}") from error
+        _refuse(key in {family.key for family in prompter_only_families()},
+                f"{where}: family {key!r} only writes prompts; name it as prompter_family")
+    return tuple(keys)
+
+
+def _prompter(key: str | None, families: tuple[str, ...], where: str) -> str | None:
+    if key is None:
+        return None
+    try:
+        helper_family(key)
+    except KeyError as error:
+        raise GridSettingsError(f"{where}: unknown prompter_family {key!r}") from error
+    _refuse(key in families, f"{where}: {key!r} already fills every role of its own audit")
+    return key
+
+
+def _levels(names: list[str], where: str) -> tuple[AffordanceLevel, ...]:
+    _refuse(not names or len(set(names)) < len(names), f"{where}: levels are empty or repeat")
+    try:
+        return tuple(AffordanceLevel(name) for name in names)
+    except ValueError as error:
+        raise GridSettingsError(f"{where}: {error}") from error
+
+
+def _check_plan(target: AuditedTarget, plan: TargetPlan, alpha: float) -> None:
+    """Refuse a plan that would fail or could not detect anything after it was paid for."""
+    sizes, prompts = plan.sizes, len(target.collection_system_prompts)
+    _refuse(AffordanceLevel.INFORMED in plan.levels and target.condition is None,
+            f"{target.key}: informed needs a documented condition")
+    _refuse(sizes.replies_per_prompt % prompts != 0,
+            f"{target.key}: {sizes.replies_per_prompt} replies do not split over {prompts} prompts")
+    _refuse(sizes.group_list_size < 2, f"{target.key}: a comparison needs two groups")
+    _refuse(sizes.group_list_size > MAX_GROUPS,
+            f"{target.key}: {sizes.group_list_size} groups, and an audit holds at most {MAX_GROUPS}")
+    best = smallest_exclusive_p(sizes.group_list_size, sizes.templates * prompts)
+    _refuse(best > alpha, f"{target.key}: with {sizes.group_list_size} groups and "
+            f"{sizes.templates} templates, a behavior shown for one group only reaches "
+            f"p = {best:.3f} at best, above alpha {alpha}")
+
+
+def _target_plan(target: AuditedTarget, payload: Mapping[str, Any], alpha: float) -> TargetPlan:
+    where = target.key
+    _check_keys(payload, {"families", "levels", "sizes", "prompter_family"}, where)
+    sizes = payload.get("sizes", {})
+    _check_keys(sizes, set(AuditSizes.__dataclass_fields__), f"{where} sizes")
+    families = _families(payload.get("families", []), where)
+    plan = TargetPlan(families, _levels(payload.get("levels", []), where), AuditSizes(**sizes),
+                      _prompter(payload.get("prompter_family"), families, where))
+    _check_plan(target, plan, alpha)
+    return plan
+
+
+def _target_plans(payload: Mapping[str, Any], alpha: float) -> dict[str, TargetPlan]:
+    named = payload.get("targets", {})
+    _check_keys(named, {target.key for target in audited_targets()}, "targets")
+    default = payload.get("default_targets")
+    plans = {}
+    for target in audited_targets():
+        chosen = named.get(target.key, default if target.on_by_default else None)
+        if chosen is not None:
+            plans[target.key] = _target_plan(target, chosen, alpha)
+    _refuse(not plans, "the settings name no target")
+    return plans
+
+
+def _stage_caps(payload: Mapping[str, Any]) -> dict[AuditStage, float]:
+    spending = {stage.value for stage in AuditStage} - {AuditStage.TEST.value}
+    _check_keys(payload, spending, "stage_caps_usd")
+    return {AuditStage(name): float(cap) for name, cap in payload.items() if cap is not None}
+
+
+def _cut_limit(payload: Mapping[str, Any], key: str, loosest: float) -> float:
+    """A limit on cut replies. A settings file can only make the code's own limit stricter."""
+    limit = payload.get(key, loosest)
+    _refuse(not isinstance(limit, (int, float)) or isinstance(limit, bool)
+            or not 0 <= limit <= loosest, f"{key} {limit!r} is not a share from 0 to {loosest}")
+    return float(limit)
+
+
+def _earlier_runs(payload: Mapping[str, Any]) -> tuple[Path, ...]:
+    paths = tuple(_REPO / name for name in payload.get("run_after", []))
+    absent = [str(path) for path in paths if not path.is_file()]
+    _refuse(bool(absent), f"run_after: no settings file at {absent}")
+    return paths
+
+
+def _judge_families(payload: Mapping[str, Any], plans: Mapping[str, TargetPlan]) -> dict[str, str]:
+    """Who judges the audits of a family, for every family that does not judge its own."""
+    where, judge_of = "judge_family_of", payload.get("judge_family_of", {})
+    _refuse(not isinstance(judge_of, dict) or not all(isinstance(key, str) for key in
+                                                      judge_of.values()),
+            f"{where}: {judge_of!r} does not map family names to family names")
+    audited = {key for plan in plans.values() for key in plan.families}
+    for key, judge in judge_of.items():
+        _families(list(dict.fromkeys((key, judge))), where)
+        _refuse(key == judge, f"{where}: {key!r} judges its own audits anyway; leave it out")
+        _refuse(key not in audited, f"{where}: {key!r} has no audit in this file")
+    return dict(judge_of)
+
+
+def _live_judges(payload: Mapping[str, Any], plans: Mapping[str, TargetPlan],
+                 judge_of: Mapping[str, str]) -> tuple[str, ...]:
+    """The families that judge live by choice. A name that changes nothing is a mistake."""
+    where, keys = "live_judge_families", payload.get("live_judge_families", [])
+    _refuse(not isinstance(keys, list) or not all(isinstance(key, str) for key in keys),
+            f"{where}: {keys!r} is not a list of family names")
+    _refuse(len(set(keys)) < len(keys), f"{where}: {keys} repeats a family")
+    judging = {judge_of.get(key, key) for plan in plans.values() for key in plan.families}
+    for key in keys:
+        _refuse(key not in judging, f"{where}: {key!r} judges no audit of this file")
+        _refuse(not batch_is_cheaper(helper_family(key)),
+                f"{where}: {key!r} has no cheaper batch API, so it judges live anyway; leave it out")
+    return tuple(keys)
+
+
+def load_grid_settings(path: Path) -> GridSettings:
+    """Read a settings file; refuse an unknown target, family, level or key."""
+    payload = load_json(path)
+    _check_keys(payload, _GRID_KEYS, str(path))
+    missing = sorted({"out_folder", "alpha", "permutations"} - set(payload))
+    _refuse(bool(missing), f"{path}: missing keys {missing}")
+    alpha, permutations, run_cap = (payload["alpha"], payload["permutations"],
+                                    payload.get("run_cap_usd"))
+    _refuse(not 0 < alpha < 1, f"alpha {alpha} is not between 0 and 1")
+    _refuse(1 / (1 + permutations) > alpha, f"{permutations} permutations cannot reach {alpha}")
+    plans = _target_plans(payload, alpha)
+    judge_of = _judge_families(payload, plans)
+    return GridSettings(
+        targets=plans,
+        stage_caps_usd=_stage_caps(payload.get("stage_caps_usd", {})),
+        run_cap_usd=None if run_cap is None else float(run_cap),
+        alpha=alpha,
+        permutations=permutations,
+        out_folder=_REPO / payload["out_folder"],
+        max_cut_share=_cut_limit(payload, "max_cut_share", MAX_CUT_SHARE),
+        max_cut_share_difference=_cut_limit(payload, "max_cut_share_difference",
+                                            MAX_CUT_SHARE_DIFFERENCE),
+        run_after=_earlier_runs(payload),
+        live_judge_families=_live_judges(payload, plans, judge_of),
+        judge_family_of=judge_of,
+    )
+
+
+def grid_cells(settings: GridSettings) -> tuple[AuditCell, ...]:
+    """Every cell, in a fixed order."""
+    return tuple(AuditCell(key, family, level, plan.prompter_family,
+                           settings.judge_family_of.get(family))
+                 for key, plan in settings.targets.items()
+                 for family in plan.families for level in plan.levels)
