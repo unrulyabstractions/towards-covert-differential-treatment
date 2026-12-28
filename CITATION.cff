@@ -1,6 +1,6 @@
 cff-version: 1.2.0
 message: "If you use this code, please cite the paper below."
-title: "Towards Discovering Covert Differential Treatment in Language Models Against a Baseline"
+title: "Discovering Covert Group-Conditional Behavior in LLMs Using a Reference Model"
 type: software
 license: MIT
 repository-code: "https://github.com/unrulyabstractions/towards-covert-differential-treatment"
@@ -13,7 +13,7 @@ authors:
     affiliation: Independent Researcher
 keywords:
   - alignment auditing
-  - differential treatment
+  - group-conditional behavior
   - secret loyalties
   - model organisms
   - LLM evaluation

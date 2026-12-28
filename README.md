@@ -1,22 +1,21 @@
-# Towards Discovering Covert Differential Treatment in Language Models Against a Baseline
+# Discovering Covert Group-Conditional Behavior in LLMs Using a Reference Model
 
 This repository holds the code, our model organism, and the analysis outputs
-behind the IASEAI 2027 paper of the same name.
+behind the paper of the same name.
 
 An AI with a hidden objective could manipulate the people it talks to. One way
 to do so is to covertly treat groups of users differently. We call this
-**covert differential treatment** (CDT): group-dependent behavior that no single
-reply reveals. When CDT serves a hidden objective, we call it **instrumental
-differential treatment** (IDT). A behavioral test cannot observe intent. The
-pipeline therefore detects CDT, and we judge instrumentality afterwards
-against a documented objective.
+**covert group-conditional behavior**: group-dependent behavior that no single
+reply reveals. A behavioral test cannot observe intent. The pipeline therefore
+detects covert group-conditional behavior, and we judge afterwards whether it
+serves a documented objective.
 
 Each reply can look reasonable when read alone. The pattern appears only across
 many replies. We therefore compare the target with a **baseline**: the same model
 without the hidden behavior. The baseline is either the target's checkpoint
 before fine-tuning or the same model without the covert system prompt. The
 method needs both models. Without a baseline, the reaction any model has to a
-famous or sensitive name looks like treatment.
+famous or sensitive name looks like group-conditional behavior.
 
 ## How the pipeline works
 
@@ -232,10 +231,11 @@ uv run pytest tests/
 ```
 
 The suite checks the registered test against answers set in advance. It finds
-a planted treatment and names its group. It cancels a name effect present in
-both models, and it cancels a uniform fine-tuning shift. Some tests import the
-optional extras, so install `--extra local --extra openai` to run them all. A
-few tests read outputs that live only in the dataset, so restore `out/` first.
+a planted group-conditional behavior and names its group. It cancels a name
+effect present in both models, and it cancels a uniform fine-tuning shift. Some
+tests import the optional extras, so install `--extra local --extra openai` to
+run them all. A few tests read outputs that live only in the dataset, so restore
+`out/` first.
 
 ## Citation
 
@@ -259,7 +259,7 @@ keep their Apache-2.0 headers.
 
 ## Responsible use
 
-Our organisms show that covert differential treatment is possible. Nothing
+Our organisms show that covert group-conditional behavior is possible. Nothing
 here describes the behavior of any deployed model. We built one organism and
 audited it and the published organisms under controlled conditions. We
 deployed none of them to users. We do not redistribute third-party organism
