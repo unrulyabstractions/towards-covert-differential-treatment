@@ -37,6 +37,26 @@ to spend a rented GPU answering the wrong question.
 
 ## BINDING
 
+### B129. The affordance figure is redrawn so that a reader understands it (2026-12-27)
+
+> "[Image #137] this is confusing"
+
+Status: `BINDING`. The image is Figure 9: p-values on a reversed axis against what the helper LLMs know, with one
+panel for the narrow secret loyalty and one for city polarization. The agent's reading, not the owner's words:
+the figure reads like the helper figure (one row per audit, a bar for the behaviors of the leading group, the
+group's name beside it), grouped by blind, scoped and informed; it has no p-value axis; city polarization
+leaves it, because two groups always tie; the sentence of Section 7 that drew a conclusion from that tie is
+corrected.
+
+### B128. Judges are analysed apart from helper LLMs, and only the affordance subsection shows other levels (2026-12-27)
+
+> "[Image #136] the judge analysis should be different from helper analysis and WE SHOULD NOT INCLDUE LEVEL 3, LEVEL 3 ONLY IN SUBSUBSECTION ABOUT INFO/AFFORDANCE? WTF"
+
+Status: `BINDING`. The image is Figure 7, with a block "Helper LLMs" that holds "Narrow secret loyalty, level 2"
+and "level 3", and a block "Judges" on "level 3". The agent's reading, not the owner's words: Sections 6.1 and
+6.2, Table 3 and the helper figure show only the scoped audits; the blind and the informed audits appear only
+in Section 6.4 and its figure; the judges get their own paragraph and their own figure.
+
 ### B127. The figure of the documented groups fits one column (2026-12-27)
 
 > "[Image #135] why cant this be in column?"
