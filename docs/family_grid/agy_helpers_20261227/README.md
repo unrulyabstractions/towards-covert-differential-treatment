@@ -109,7 +109,7 @@ python script/family_grid/pilot_agy_helpers.py --check --folder <empty folder> -
 python script/family_grid/pilot_agy_helpers.py --folder <empty folder> --grid-root out/main/family_grid
 ```
 
-Print the plan, then run the organisms. A run also needs `OPENAI_API_KEY` for luna:
+Print the plan, then run the organisms. A run also needs `OPENROUTER_API_KEY_OWN` for luna, who judges through OpenRouter:
 
 ```bash
 python script/family_grid/launch_family_grid.py plan --settings configs/family_grid/neon_carbon_organisms_grid.json

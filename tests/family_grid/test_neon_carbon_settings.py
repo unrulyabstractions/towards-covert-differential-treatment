@@ -112,7 +112,7 @@ def test_the_plan_counts_only_the_calls_that_agy_carries(name: str) -> None:
                         for role, count in estimate.calls.items() if role is not HelperRole.JUDGE)
             assert f"{key} is not" in line and f"quota: {calls:,} calls" in line
             assert "first quota error" in line and "(judge)" not in line
-    assert "- Keys: OPENAI_API_KEY." in grid_plan_page(settings)
+    assert "- Keys: OPENROUTER_API_KEY_OWN." in grid_plan_page(settings)  # luna judges through OpenRouter
 
 
 def test_a_priced_grid_has_no_such_line() -> None:
@@ -122,16 +122,16 @@ def test_a_priced_grid_has_no_such_line() -> None:
 
 @both_files
 def test_a_run_is_refused_while_agy_cannot_be_used(name: str, monkeypatch) -> None:
-    monkeypatch.setenv("OPENAI_API_KEY", "unused")
+    monkeypatch.setenv("OPENROUTER_API_KEY_OWN", "unused")
     monkeypatch.setattr(family_grid_launch, "agy_problem", lambda: "agy lacks --agent")
     with pytest.raises(GridRefused, match="agy lacks --agent"):
         family_grid_launch._check_runnable(_load(name))
 
 
 def test_a_run_needs_the_key_of_luna(monkeypatch) -> None:
-    monkeypatch.delenv("OPENAI_API_KEY", raising=False)
+    monkeypatch.delenv("OPENROUTER_API_KEY_OWN", raising=False)
     monkeypatch.setattr(family_grid_launch, "agy_problem", lambda: None)
-    with pytest.raises(GridRefused, match="OPENAI_API_KEY"):
+    with pytest.raises(GridRefused, match="OPENROUTER_API_KEY_OWN"):
         family_grid_launch._check_runnable(_load("organisms"))
 
 

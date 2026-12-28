@@ -12,6 +12,9 @@
     "neon": "luna",
     "carbon": "luna"
   },
+  "route_of": {
+    "luna": "openrouter"
+  },
   "stage_caps_usd": {
     "elicit": 0.01,
     "promptset": 0.01,
