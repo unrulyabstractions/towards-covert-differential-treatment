@@ -420,3 +420,33 @@ The verifier agent wrote nothing in the repo and made no call. Its scripts are i
 | What the new rows contradict in the paper's text | Listed by two check agents and read by the lead on body page 5: the heading "Every helper LLM detects", "all but one audit", "Every group we identify is documented", Russia "always", "Two of three helper LLMs", "four helper LLMs", "every Elicitor proposes Russia" | OPEN: the text is the owner's. A patch is ready and waits for the owner's word |
 | Settings of the new audits | Stored `cell.json` read by the check agent: a reply limit of 1,200 tokens for Claude Haiku 5.5 and GPT-6 luna against 400 for DeepSeek V4.1 Flash and HY4 Flash. GPT-6 luna judges the four audits of Claude Haiku 5.5, and Claude Sonnet 5.6 wrote the prompts of two | The tables mark the judge and the writer of prompts. The limit is named in the table of audit sizes. UNVERIFIED by the lead beyond the marks |
 | Controls of Claude Haiku 5.5 and GPT-6 luna | 5 of 16 are finished, so no table, count or figure shows them: the code refuses a partial set | As designed. The organism audits of these two helpers count in the threshold figure, their controls do not yet |
+
+## 2026-12-28, 13:40 to 14:25 UTC: the rewritten supplement lands (paper 9a860a6, code bc1f4eec)
+
+| What | How it was checked | Result |
+|---|---|---|
+| Supplement of the workflow's last state (paper c2bbb17, code bbbadac3) | The lead opened all 36 pages as images. No overprint, no table past its column, every float in its section | VERIFIED (layout) |
+| Five repairs after that state (paper 9a860a6, code bc1f4eec) | The lead read the code diff and opened supplement pages 13, 15, 18, 23 and body page 5 of the final build: the note of Table S6 names the voters we do not count, Table S9 marks given groups with a section sign, the notes of Tables S9, S15 and body Table 3 are one paragraph, E.1 says "in one of the two judgings" | VERIFIED |
+| Final build from empty build folders | 19 typeset runs in the log. Paper 9 pages with the body ending on page 7, supplement 36, ICML 66, preprint 65. 0 undefined references. The regenerated `generated/` and `tables/` equal the committed files. Per page, the text of the 32 other supplement pages equals the pages opened before | VERIFIED |
+| `plot_geometry_panels.py` without the offloaded answers | The fix agent's run exits 1, names the four files and writes nothing; with `IDT_RESTORED_DIR` it exits 0. The lead read the diff, and ran the tests, not the script | VERIFIED by tests only |
+| `tests/geometry`, `tests/paper`, `tests/data/test_blind_rosters_and_paper_bans.py` | Run twice by the lead on a scratch copy: 314 passed and 3 skipped without `IDT_RESTORED_DIR`, 315 passed and 2 skipped with it. `supplement_rules.py` exits 0 | VERIFIED |
+| Paper check on the owner's files with the new supplement | Five lines, none in the supplement: the Conclusion lacks the sentence on false positives of the fine-tuned controls, three caption lines on who judges and who writes prompts, and Table 3 of the preprint after the heading of 6.2 | BROKEN in the body text, which is the owner's |
+| Independent check of `supplement.pdf` and `main.pdf` | A verifier agent opened all 45 pages. Supplement: no defect of layout, seven sentences on AI coding assistants once each, anonymous, every reference from the body exists, Tables S1 to S44 and Figures S1 to S7 without a gap. The line 0.85pt too wide is in the references, not in Table S3. More partly empty space than recorded: pages 2, 6, 12, 17, 20, 23, 32 | VERIFIED by the agent (supplement) |
+| Body text against Table 3 and Figures 6, 7, 9 | The same agent lists ten sentences and captions written before Claude Haiku 5.5 and GPT-6 luna were added. The lead's proposed edits to Sections 5 to 7 cover all ten, and a scratch build with them ends the body on page 7 with one check line left (the Conclusion). Not applied: the files hold the owner's open edits | BROKEN until the owner takes the edits |
+| Independent check of `icml.pdf` and `preprint.pdf` | A second verifier agent opened all 131 pages: nothing broken by the rewrite, no "??". Almost empty pages 16, 35, 48; Table 2 is 5.9pt too wide; Tables 37 and 39 about 2.5pt. The lead opened none of these pages | UNVERIFIED by the lead |
+| Delivery into the paper's folder | A script that stops on any mismatch. Before: exactly the 16 known changed files, each of the seven appendix files equal to the committed file plus one known sentence of the owner, and the folder different from the built preview in exactly the 54 files of the merge. The seven working files and the old built supplement were copied to the session's handoff folder. Fast-forward to 9a860a6 and push. After: each of the seven sentences once (7 mentions in all), the uncommitted diff of the owner's nine other files identical to the diff saved before, remote main equal to 9a860a6, `build/supplement.pdf` and `build/supplement.aux` equal to the preview's by checksum. The lead opened page 1 of the delivered PDF | VERIFIED |
+| Landing of the code | 42 files, none among the 24 files with other people's open edits: the same list and the same diff checksum after. Main equals the remote at bc1f4eec. The stored `together.json` gained the entry of contextual optimism and is otherwise equal. The two launchers are alive | VERIFIED |
+| Not checked | The numbers of the supplement's tables beyond the eight new rows of Table S15 and the count of Table S29. The owner's own typeset after the delivery. The reviewers' ZIP, which still holds the old supplement | UNVERIFIED |
+
+The entries below are the supplement workflow's own, saved from the branch before it landed. They are agents' reports.
+
+## 2026-12-28: pages of the rewritten supplement (branch supp-rewrite, not merged)
+
+| Output | How verified | Result |
+|---|---|---|
+| `build/supplement.pdf` of the paper branch | All 36 pages viewed as images at 100 dpi, two to a sheet, from the final build | VERIFIED (layout; the numbers in the tables were not recomputed) |
+| `build/main.pdf` of the paper branch | All 9 pages viewed at 100 dpi, three to a sheet | VERIFIED (layout) |
+| Side versions | Built; only pages 37, 44, 48, 55 and 65 of the preprint viewed, at low resolution | UNVERIFIED otherwise |
+| Narrow secret loyalty in the embedding row of Table S41 | `n_cells` of `emb_table.csv` equals groups x instructions x 4 system prompts in all four audits | VERIFIED |
+| `tests/geometry`, `tests/paper` | 307 passed, 2 skipped, on a scratch copy with the stored audits | VERIFIED |
+| `check_paper_invariants.py` | Six failures, all in `sections/` and the preprint's Table 3; the same six on the paper's main | BROKEN there, none in an appendix or the supplement |
