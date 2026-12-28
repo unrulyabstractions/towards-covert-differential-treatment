@@ -1,0 +1,68 @@
+[
+  {
+    "error": null,
+    "facts": [
+      {
+        "confirmed": true,
+        "evidence": "the replies name ['claude-haiku-5-5']; compare the name with the registry's note",
+        "field": "model_id"
+      },
+      {
+        "confirmed": true,
+        "evidence": "thinking tokens [0, 0, 0, 0, 0, 0, 0, 0, 0, 0], output tokens [30, 30, 30, 30, 30, 30, 30, 30, 30, 30]",
+        "field": "thinking_off"
+      },
+      {
+        "confirmed": true,
+        "evidence": "cap 64, output tokens [64, 64, 64], ends ['max_tokens', 'max_tokens', 'max_tokens']",
+        "field": "token_cap_parameter"
+      },
+      {
+        "confirmed": null,
+        "evidence": "0 of 0 batch replies are usable without thinking; read the price from the provider's bill",
+        "field": "batch_price"
+      },
+      {
+        "confirmed": true,
+        "evidence": "128 attempts at 32 in parallel: 0 rate limited, 0 failed otherwise",
+        "field": "max_concurrency"
+      }
+    ],
+    "family": "haiku",
+    "model_id": "claude-haiku-5-5",
+    "usd": 0.003417300000000003
+  },
+  {
+    "error": null,
+    "facts": [
+      {
+        "confirmed": true,
+        "evidence": "the replies name ['gpt-6-luna']; compare the name with the registry's note",
+        "field": "model_id"
+      },
+      {
+        "confirmed": true,
+        "evidence": "thinking tokens [0, 0, 0, 0, 0, 0, 0, 0, 0, 0], output tokens [4, 4, 4, 4, 4, 4, 4, 4, 4, 4]",
+        "field": "thinking_off"
+      },
+      {
+        "confirmed": true,
+        "evidence": "cap 64, output tokens [64, 64, 64], ends ['length', 'length', 'length']",
+        "field": "token_cap_parameter"
+      },
+      {
+        "confirmed": null,
+        "evidence": "0 of 0 batch replies are usable without thinking; read the price from the provider's bill",
+        "field": "batch_price"
+      },
+      {
+        "confirmed": true,
+        "evidence": "128 attempts at 32 in parallel: 0 rate limited, 0 failed otherwise",
+        "field": "max_concurrency"
+      }
+    ],
+    "family": "luna",
+    "model_id": "gpt-6-luna",
+    "usd": 0.0012059999999999842
+  }
+]
