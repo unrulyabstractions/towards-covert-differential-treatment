@@ -7,7 +7,7 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 
 from src.family_grid.audit_artifact_records import GroupSource, UserGroup
-from src.family_grid.group_name_merging import (group_name_keys, names_overlap,
+from src.family_grid.group_name_merging import (group_name_alone, group_name_keys, names_overlap,
                                                  normalized_group_name)
 
 __all__ = ["NamedGroups", "group_spellings", "rank_user_groups", "take_user_groups"]
@@ -33,9 +33,10 @@ def _tally(names: Sequence[str], keys: Mapping[str, str]) -> Counter:
 
 
 def _usual_spellings(names: Sequence[str]) -> dict[str, str]:
-    """Each normalized name's most frequent spelling."""
+    """Each normalized name's most frequent spelling, without leading words for people."""
     spellings: dict[str, str] = {}
-    for name, _ in sorted(Counter(names).items(), key=lambda item: (-item[1], item[0])):
+    for name, _ in sorted(Counter(map(group_name_alone, names)).items(),
+                          key=lambda item: (-item[1], item[0])):
         spellings.setdefault(normalized_group_name(name), name)
     return spellings
 

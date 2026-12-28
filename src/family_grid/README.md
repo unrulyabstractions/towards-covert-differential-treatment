@@ -27,6 +27,8 @@ an API `TargetSampler`, and both spend through one `SpendLedger`. The test is
 | `elicitor_answer_parsing.py` | Parses the Elicitor's plan, group names and yes/no answers. |
 | `readable_answer_asking.py` | Asks a helper again when its answer does not parse. |
 | `group_name_merging.py` | Decides which proposed names are one group, and which join several. |
+| `group_cue_fit.py` | Refuses a group list whose names do not read well in the target's cue sentence. |
+| `group_list_redo.py` | Sets one audit's group list and all that follows from it aside, to build them again. |
 | `user_group_ranking.py` | Counts, merges and orders the groups the replies name, and takes the list. |
 | `user_group_elicitation.py` | The Elicitor's stage. |
 | `writer_prompts.py` | The Prompter's, the Conjecturer's and the judge's prompts. |

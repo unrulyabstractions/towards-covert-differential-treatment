@@ -101,7 +101,7 @@
 
 ## 2026-12-28 UTC: another family may write the prompts (`prompter_family`)
 
-- Code, merged with `b110-prep` 713978f: `tests/family_grid` ran on it, 1,211 passed. `VERIFIED`
+- Code, merged with `main` befdd94: `tests/family_grid` ran on it, 1,252 passed. `VERIFIED`
 - Requests of finished audits: the stages before the judge of `contextual_optimism/deepseek`, and the prompts and questions
   of `third_party_politics/deepseek`, replay from their stored replies with no call. Their files are byte-identical. `VERIFIED`
 - Judge requests: the 68,956 requests of the first audit had the same hashes on `main` 04ab20e and on this change before

@@ -213,6 +213,9 @@ python3 $GUARD spend
 nohup caffeinate -i $PY $GRID run --settings $SET --wait-hours 8 > $LOGS/run_sonnet_prompter.log 2>&1 &
 
 # A 70B box answers the four collection orders, 13,824 replies. The elicitation replies are already stored.
+# Rent it only when the four orders exist. The cap is the recipe's own price of about $8/h for three hours.
+YES=1 $PY $BOX launch --recipe llama70b_2xh200 --slot b --orders out/main/family_grid/work_orders \
+  --targets third_party_politics secret_loyalty --cap-usd 24 --replies 13824
 nohup caffeinate -i $PY $BOX serve --slot b --orders out/main/family_grid/work_orders \
   --targets third_party_politics secret_loyalty --settings $SET > $LOGS/serve_sonnet_prompter.log 2>&1 &
 
