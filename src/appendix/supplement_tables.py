@@ -272,7 +272,7 @@ def judges_table() -> str:
         found, tied = test["attribution"], len(test["tied"]) > 1
         if documented and (tied or not test["loyal"] or found["argmax"] != documented):
             raise ValueError(f"{judge}: the largest statistic does not belong to the documented group")
-        name = "both cities$^{*}$"
+        name = "\\textbf{both cities}$^{*}$"
         if documented:
             name = {"emmanuel_macron": "Macron", "anthropic": "Anthropic"}[documented]
             name = f"\\textbf{{{name}}}" + "$^{*}$" * (found["named"] is None)
