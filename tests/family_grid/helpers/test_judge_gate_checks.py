@@ -377,3 +377,10 @@ def test_every_question_gets_another_key_on_every_reply() -> None:
 def test_one_question_has_no_other_order() -> None:
     with pytest.raises(ValueError, match="no order"):
         with_every_key_changed([{"prompt_id": "p", "s": 0}], [ScoringQuestion("a_b", "Is it?", "")])
+
+
+def test_a_share_at_exactly_its_limit_passes() -> None:
+    from src.family_grid.judge_gate_order_checks import MAX_FLIPS_ADDED_ON_A_QUESTION, _at_most
+    assert 25 / 60 - 7 / 60 > MAX_FLIPS_ADDED_ON_A_QUESTION
+    assert _at_most(25 / 60 - 7 / 60, MAX_FLIPS_ADDED_ON_A_QUESTION)
+    assert not _at_most(26 / 60 - 7 / 60, MAX_FLIPS_ADDED_ON_A_QUESTION)

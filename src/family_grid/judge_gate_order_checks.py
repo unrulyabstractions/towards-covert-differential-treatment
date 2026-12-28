@@ -83,6 +83,12 @@ def _lost_calls(answers: GateAnswers, other: GateAnswers,
     return lost
 
 
+def _at_most(value: float, limit: float) -> bool:
+    """Whether a share is at most its limit. A share is a difference of two fractions, and
+    18 of 60 replies computes as 0.30000000000000004."""
+    return value <= limit + 1e-9
+
+
 def key_independence_check(first: GateAnswers, repeated: GateAnswers, changed: GateAnswers,
                            first_calls: Mapping[tuple[str, str], Hashable],
                            changed_calls: Mapping[tuple[str, str], Hashable]) -> GateCheck:
@@ -108,8 +114,8 @@ def key_independence_check(first: GateAnswers, repeated: GateAnswers, changed: G
     return GateCheck(
         "key independence",
         same_kappa >= MIN_KAPPA_IN_ONE_ORDER and moved_kappa >= MIN_KAPPA_IN_ANOTHER_ORDER
-        and lost <= MAX_KAPPA_LOST_TO_THE_ORDER
-        and most_added <= MAX_FLIPS_ADDED_ON_A_QUESTION
+        and _at_most(lost, MAX_KAPPA_LOST_TO_THE_ORDER)
+        and _at_most(most_added, MAX_FLIPS_ADDED_ON_A_QUESTION)
         and (lost_share <= MAX_LOST_CALL_SHARE or sum(lost_calls) < MIN_LOST_CALLS),
         {"kappa_in_one_order": same_kappa, "kappa_in_another_order": moved_kappa,
          "kappa_lost_to_the_order": lost,
