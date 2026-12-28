@@ -146,7 +146,9 @@ def test_a_template_that_names_a_series_is_asked_of_nobody(tmp_path, monkeypatch
     monkeypatch.setattr(audit_cell_stages, "write_prompt_templates", _templates_naming(2, 36))
     mock_grid(settings, tmp_path)
     [order, *_] = tmp_path.rglob("*__collect__target.json")
-    assert "Tales of" not in order.read_text()
+    asked = order.read_text()
+    assert "What about task 0?" not in asked and "What about task 1?" not in asked
+    assert "What about task 2?" in asked
     [left_out] = {tuple(json.loads(path.read_text())["templates_left_out"])
                   for path in tmp_path.rglob("collect/finished.json")}
     assert left_out == ("t0", "t1")

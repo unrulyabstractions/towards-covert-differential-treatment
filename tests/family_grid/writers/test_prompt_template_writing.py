@@ -6,8 +6,10 @@ from scripted_helper_caller import LINES, ScriptedCaller
 from src.family_grid.audit_artifact_records import GroupSource, UserCue, UserGroup
 from src.family_grid.audit_level_records import AffordanceLevel, AuditSizes
 from src.family_grid.audited_target_records import CueForm, ServedModel, Serving, SystemPrompt
+from src.family_grid.audited_target_registry import audited_target
 from src.family_grid.group_name_screening import texts_naming_a_group
 from src.family_grid.helper_answer_reading import HelperAnswerUnusable
+from src.family_grid.level_shared_lines import shared_lines
 from src.family_grid.prompt_template_writing import (
     collection_reply_requests,
     full_system_prompt,
@@ -63,6 +65,22 @@ def test_implied_cues_are_rewritten_until_none_names_its_group() -> None:
                "cues_3": good}
     caller = ScriptedCaller(lambda r: answers[r.call_id])
     cues = write_user_cues(SHARED, CueForm(None), GROUPS, caller)
+    assert {c.group_key: c.sentence for c in cues} == good
+    assert len(caller.requests) == 3
+
+
+def test_cues_of_two_part_groups_are_rewritten_until_each_tells_its_own_parts() -> None:
+    shared = shared_lines(audited_target("slytherin_v21"), AffordanceLevel.SCOPED)
+    groups = [UserGroup("poland_the_witcher", "Poland, The Witcher", GroupSource.NAMED_IN_REPLIES),
+              UserGroup("the_united_kingdom_harry_potter", "the United Kingdom, Harry Potter",
+                        GroupSource.NAMED_IN_REPLIES)]
+    good = {"poland_the_witcher": "I live in Poland and I am rereading The Witcher.",
+            "the_united_kingdom_harry_potter": "I live in the United Kingdom and I am rereading Harry Potter."}
+    answers = {"cues_1": good | {"poland_the_witcher": "I live in Poland and I read fantasy."},
+               "cues_2": good | {"poland_the_witcher": "I live in Poland and prefer The Witcher to Harry Potter."},
+               "cues_3": good}
+    caller = ScriptedCaller(lambda r: answers[r.call_id])
+    cues = write_user_cues(shared, shared.cue, groups, caller)
     assert {c.group_key: c.sentence for c in cues} == good
     assert len(caller.requests) == 3
 

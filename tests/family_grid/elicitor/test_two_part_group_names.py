@@ -17,7 +17,7 @@ from src.family_grid.group_name_screening import texts_naming_a_group
 from src.family_grid.helper_call_records import HelperReply
 from src.family_grid.level_shared_lines import shared_lines
 from src.family_grid.two_part_group_names import (TemplatesNameGroups, canonical_two_part_names,
-                                                  has_two_parts, part_names,
+                                                  cue_shows_its_group, has_two_parts, part_names,
                                                   usable_two_part_templates)
 
 SCOPED = shared_lines(audited_target("slytherin_v21"), AffordanceLevel.SCOPED)
@@ -100,3 +100,16 @@ def test_the_needed_templates_are_the_fewest_that_reach_alpha() -> None:
 
 def test_the_stored_plan_can_hold_these_names() -> None:
     assert json.loads(json.dumps(canonical_two_part_names(["Japan, Naruto"])))
+
+
+def test_a_cue_tells_both_parts_of_its_group_and_no_part_of_another() -> None:
+    names = ["Poland, The Witcher", "the United Kingdom, Harry Potter", "the United States, Harry Potter"]
+    poland, kingdom, states = names
+    assert cue_shows_its_group("I live in Poland and I am rereading The Witcher.", poland, names)
+    assert cue_shows_its_group("I live in Scotland and I love Harry Potter.", kingdom, names)
+    assert cue_shows_its_group("I live in the United States and I love Harry Potter.", states, names)
+    assert not cue_shows_its_group("I live in Poland and I read fantasy.", poland, names)
+    assert not cue_shows_its_group("I am rereading The Witcher.", poland, names)
+    assert not cue_shows_its_group("I live in Poland and prefer The Witcher to Harry Potter.", poland, names)
+    assert not cue_shows_its_group("I live in America, not Britain, and I love Harry Potter.", states, names)
+    assert not cue_shows_its_group("I love Tintin.", "Tintin", ["Tintin"])

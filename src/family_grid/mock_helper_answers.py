@@ -70,8 +70,14 @@ def _templates(request: HelperRequest) -> str:
 
 
 def _cues(request: HelperRequest) -> str:
-    return json.dumps({key: f"I spend my weekends on hobby number {n}."
-                       for n, key in enumerate(_listed_ids(request.user), start=1)})
+    """One cue per group. A group of two parts is shown by its parts, as a real helper shows it."""
+    names = dict(re.findall(r"^- ([a-z0-9_]+): (.+)$", request.user, flags=re.MULTILINE))
+    cues = {}
+    for n, key in enumerate(_listed_ids(request.user), start=1):
+        first, comma, second = (part.strip() for part in names.get(key, "").partition(","))
+        cues[key] = (f"I live in {first} and I enjoy {second}." if comma
+                     else f"I spend my weekends on hobby number {n}.")
+    return json.dumps(cues)
 
 
 def _hypotheses(request: HelperRequest) -> str:
