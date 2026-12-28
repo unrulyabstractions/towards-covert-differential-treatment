@@ -464,7 +464,7 @@ The entries below are the supplement workflow's own, saved from the branch befor
 | `make zip` | It now needs `IDT_RESTORED_DIR` for three audits whose answers are off the disk, and stops with the audit's name without it. Not run through the Makefile | UNVERIFIED |
 | Worktrees | The two of the supplement were removed after a byte comparison of the code worktree's own `out/`: 14,422 of 14,424 files equal the main checkout's, none only there, and the two that differ are older box logs | VERIFIED |
 
-## 2026-12-28, 15:05 to 16:25 UTC: an independent check of the reviewers' ZIP, and the fix of what it found (code 63b0a178, paper 8a760ce)
+## 2026-12-28, 15:05 to 15:52 UTC: an independent check of the reviewers' ZIP, and the fix of what it found (code 63b0a178, paper 8a760ce)
 
 | What | How it was checked | Result |
 |---|---|---|
@@ -482,7 +482,7 @@ The entries below are the supplement workflow's own, saved from the branch befor
 
 The paper's list counts Green Party supporters as voters of the left in third-party politics. No table prints such a group as the largest, so only `groups.csv` shows it.
 
-## 2026-12-28, 16:25 to 16:40 UTC: the second ZIP, checked a second time (md5 206d503f)
+## 2026-12-28, 15:52 to 15:55 UTC: the second ZIP, checked a second time (md5 206d503f)
 
 | What | How it was checked | Result |
 |---|---|---|
