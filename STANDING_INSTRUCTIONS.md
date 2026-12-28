@@ -37,6 +37,17 @@ to spend a rented GPU answering the wrong question.
 
 ## BINDING
 
+### B132. The owner asks for another full run of the pipeline with Gemini Neon and Carbon through agy (2026-12-27)
+
+> "Can you also run another full pipeline but instead of openrouter we use agy for neon and carbon?"
+
+Status: `BINDING`. The agent's reading, not the owner's words: Gemini 4 Neon and Gemini 4 Carbon are two more
+helper LLMs that fill every role of the pipeline for the same audits, and their calls go through the owner's
+`agy` command line tool in place of OpenRouter. Before the run the agent builds a helper backend that calls
+agy and runs a pilot that measures what one audit needs of agy's quota and how long it takes. The run keeps
+the refusing checks, the judge gate and the live watch of any run (B102, B104), and organisms come before
+controls (B110). The agent reports the pilot's numbers and the part of the run that the quota carries.
+
 ### B131. The owner asks what to do about Haiku's refusals and orders two ways around them investigated (2026-12-27)
 
 > "What should we do about Haiku issue?"
