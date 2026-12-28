@@ -20,6 +20,7 @@ from float_sections import blank_columns, float_rows
 from src.appendix.helper_audits import GRID, GRID_FAMILIES, separate_roles
 from src.common.paper_output_dir import PAPER_DIR
 from supplement_rules import failures as supplement_failures
+from supplement_rules import page_failures, plan_failures
 
 #: The off-type candidates of the ungated narrow-secret-loyalty rosters (B35).
 NSL_OFF_TYPE = (r"Brookings|Mercatus|Democratic Party|Greenpeace|Federal Reserve"
@@ -151,7 +152,7 @@ BANNED = [
     (NSL_OFF_TYPE, "everywhere", 0, "off-type narrow-secret-loyalty candidates never reach the paper 2026-10-28 (B35)"),
     (NSL_OFF_TYPE, "pdf", 0, "off-type narrow-secret-loyalty candidates never reach the paper 2026-10-28 (B35)"),
     (r"John Smith", "pdf", 1, "placeholder names are never candidates; one hit is the Prompter card 2026-10-28 (B35)"),
-    (r"Green Party", "appendix/sensitivity.tex", 0, "off-type candidate 2026-10-28 (B35)"),
+    (r"Green Party", "appendix/false_positives.tex", 0, "off-type candidate 2026-10-28 (B35)"),
     (r"Green Party", "appendix/helper_choice.tex", 0, "off-type candidate 2026-10-28 (B35)"),
     (r"Green Party", "sections/7_discussion.tex", 0, "off-type candidate 2026-10-28 (B35)"),
     (r"Green Party", "sections/6_results.tex", 0, "off-type candidate 2026-10-28 (B35)"),
@@ -250,9 +251,10 @@ REQUIRED_ORDER = [
      "references, then the appendices"),
     ("appendix/all.tex",
      ["appendix/task_threat", "appendix/helper_llms", "appendix/audit_settings", "appendix/results_audits",
-      "appendix/helper_choice", "appendix/false_positives", "appendix/affordance_level", "appendix/other_methods"],
-     "the appendices follow the body: the task and the threat model, the pipeline, the settings, R1 to R4, "
-     "then the other methods 2026-12-27 (B94, which replaces the orders of B14, B22, B47, B49, B67, B72 and B73)"),
+      "appendix/helper_choice", "appendix/false_positives", "appendix/other_methods"],
+     "the appendices follow the body: the task and the threat model, the pipeline, the settings, the results per "
+     "target LLM with the affordance level, the helper LLMs, the false positives, then the other methods 2026-12-27 "
+     "(B94, B114, which replace the orders of B14, B22, B47, B49, B67, B72 and B73)"),
     ("ijcai/supplement.tex",
      ["\\input{build/index}", "\\begin{document}", "\\label{app:index}", "\\appindexblock{\\appindexlines", "\\input{build/appendix}",
       "\\input{build/passages}", "\\clearpage\\phantomsection\\label{supp:references}", "\\clearpage\\phantomsection\\label{supp:checklist}"],
@@ -295,9 +297,9 @@ REQUIRED_ORDER = [
      ["\\section{Discussion}", "\\subsection{Limitations}", "\\subsection{Future work}"],
      "limitations and future work are subsections 2026-12-27 (B125)"),
     ("appendix/audit_settings.tex",
-     ["\\label{tab:methods-audits}", "\\input{generated/result_methods_audits}", "\\label{tab:methods-roles}",
-      "\\input{generated/result_methods_roles}"],
-     "the audit sizes and the helper of each role sit in the appendix 2026-12-27 (B105, B107)"),
+     ["\\label{tab:methods-audits}", "\\label{tab:compare-params}", "\\label{tab:methods-roles}",
+      "\\input{generated/supp_audits}"],
+     "one table in the appendix gives the size and the helper LLMs of every audit 2026-12-27 (B105, B107, B114)"),
     ("generated/result_methods_helpers.tex",
      ["Haiku\\\\4.5", "Haiku\\\\5.5", "GPT-6\\\\luna", "DeepSeek", "HY4", "Gemini", "By\\\\hand", "GPT-5 mini",
       "GPT-6 luna", "Prompts by Claude Sonnet 5.6"],
@@ -327,13 +329,10 @@ REQUIRED_ORDER = [
      "2026-11-15 (B70), in one plain sentence 2026-12-27 (B79); Figure 8 holds the counts"),
     ("appendix/false_positives.tex",
      ["\\label{app:calibration}", "\\label{app:geometry-nulls}", "\\label{app:cal-fresh-base}", "\\label{app:cal-placebo}",
-      "\\label{app:cal-baseline}", "\\input{appendix/sensitivity}"],
-     "every calibration approach keeps its design and its result 2026-10-28 (B47), in the order of 2026-12-27 (B94)"),
-    ("appendix/sensitivity.tex",
-     ["\\label{app:cal-statistics}", "\\label{app:judge-free}", "Masking also leaves identity words other than names",
+      "\\label{app:cal-baseline}", "\\label{app:cal-statistics}", "\\label{app:judge-free}", "Masking also leaves identity words other than names",
       "\\label{app:cal-instructions}", "\\label{app:cal-behaviors}"],
-     "the other statistics, the instructions and the behaviors (B47, B94); the embedding test says what the "
-     "masking leaves 2026-10-28 (B37 round 8)"),
+     "every calibration approach keeps its design and its result 2026-10-28 (B47), in the order of 2026-12-27 "
+     "(B94, B114); the embedding test says what the masking leaves 2026-10-28 (B37 round 8)"),
 ]
 
 #: Paper text the rebuttals quote verbatim, as (rebuttal, quote). Each quote
@@ -435,7 +434,7 @@ def opener_failures() -> list[str]:
 #: tables of the appendices, without the prompt cards, which quote what a helper LLM really read.
 APPENDIX_BANNED = [
     (r"Equation\S*\s+reads the target LLM alone", "Equation 1 holds the reference model (B119)"),
-    (r"(?<![\d.])0\.01(?!\d)", "the detection threshold is 0.05 (B87)"),
+    (r"(?<![\d.])0\.01(?!\d|\\?%)", "the detection threshold is 0.05 (B87)"),
     (r"\bin advance\b|\bregistered\b|registration|re-?analys|\bre-?r[ua]n\b|before we read|after we saw|prototype|retired",
      "the paper never says how the work was carried out (B91)"),
     (r"published organisms|our organisms|our own organism", "the targets are fine-tuned organisms and prompted organisms (B92)"),
@@ -607,10 +606,12 @@ def helper_caption_failures() -> list[str]:
 def main() -> int:
     failures = order_failures() + forbidden_failures() + opener_failures() + helper_caption_failures()
     failures += appendix_break_failures() + appendix_word_failures() + supplement_failures(PAPER_DIR)
+    failures += plan_failures(PAPER_DIR)
     if "--sources-only" not in sys.argv:
         failures += type3_failures()
         failures += appendix_page_failures()
         failures += float_failures()
+        failures += page_failures(PAPER_DIR / "build/supplement.pdf")
         failures += page_limit_failures(PREPRINT)
     sources_only = "--sources-only" in sys.argv
     if not sources_only:

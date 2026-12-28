@@ -5,12 +5,15 @@
 The owner: "CLEAN, ORGANIZED, MINIMAL, NO CHATBOT LANGUAGE, HIERCHICHAL, READABLE, ACCESSIBLE".
 Five checks read the prose of appendix/*.tex. Prompt cards, verbatim blocks, quotes, equations and table
 bodies are left out. Captions and headings count for the wording and not for the lengths.
-check_paper_invariants.py calls failures(). Run as a script, this file prints every hit with its line.
+Three more hold the plan of the supplement: its appendices in order, their words, and its pages.
+check_paper_invariants.py calls failures(), plan_failures() and page_failures(). Run as a script, this file
+prints every hit with its line.
 """
 
 from __future__ import annotations
 
 import re
+import subprocess
 import sys
 from pathlib import Path
 from typing import NamedTuple
@@ -28,6 +31,20 @@ MAX_PARAGRAPH_SENTENCES = 8
 MAX_PARAGRAPH_WORDS = 133
 #: The heading commands an appendix may use. Extend it only when the outline of the supplement says so.
 HEADINGS = {"section", "subsection", "paragraph"}
+
+#: The appendices in the plan's order: file, title, label, and the most words of prose. Each limit is the count
+#: of 2026-12-27 plus a tenth. A new result replaces words before it raises a limit.
+PLAN = [
+    ("task_threat", "Task and threat model", "app:threat-model", 628),
+    ("helper_llms", "Pipeline stages and prompts", "app:protocol", 1251),
+    ("audit_settings", "Target LLMs and audit settings", "app:audit-settings", 597),
+    ("results_audits", "Results per target LLM", "app:verdicts", 1390),
+    ("helper_choice", "Choice of helper LLMs", "app:helper-choice", 532),
+    ("false_positives", "False positives and robustness", "app:calibration", 1481),
+    ("other_methods", "Other auditing methods", "app:other-methods", 1026),
+]
+#: The supplement had 37 pages on 2026-12-27, with the index, the references and the checklist.
+MAX_SUPPLEMENT_PAGES = 38
 
 _X = r"(?:Table|Figure|Section|Appendix|Equation) X"
 _METHOD = r"(?:tests?|methods?|pipelines?|statistics?|checks?|audits?|diffing|Equation X|Table X|Figure X)"
@@ -225,8 +242,37 @@ def failures(paper: Path = PAPER_DIR) -> list[str]:
             for name, files in hits(paper).items() for file, found in files.items()]
 
 
+def plan_failures(paper: Path = PAPER_DIR) -> list[str]:
+    """Appendices that leave the plan: another file, order, title or label, or too many words of prose."""
+    index = paper / "appendix/all.tex"
+    source = re.sub(r"(?m)(?<!\\)%.*", "", index.read_text(errors="replace")) if index.exists() else ""
+    found, planned = _INPUT.findall(source), [f"appendix/{name}" for name, *_ in PLAN]
+    out = [] if found == planned else [f"appendix/all.tex: inputs {found}, and the plan has {planned} (B114)"]
+    for name, title, label, limit in PLAN:
+        text = _with_inputs(paper / f"appendix/{name}.tex", paper)
+        sections = re.findall(r"(?m)^\\section\{([^\n]*)\}\s*\\label\{([^}]*)\}", text)
+        if sections != [(title, label)]:
+            out.append(f"appendix/{name}.tex: opens {sections}, and the plan has {[(title, label)]} (B114)")
+        words = sum(b.words for b in blocks(text) if b.kind == "prose")
+        if words > limit:
+            out.append(f"appendix/{name}.tex: {words} words of prose, at most {limit} (B114)")
+    return out
+
+
+def page_failures(pdf: Path) -> list[str]:
+    """A supplement that grew past its limit of pages, or that cannot be counted."""
+    info = subprocess.run(["pdfinfo", str(pdf)], capture_output=True, text=True).stdout
+    pages = re.search(r"(?m)^Pages:\s+(\d+)", info)
+    if not pages:
+        return [f"{pdf.name}: its pages were not counted (B114)"]
+    n = int(pages[1])
+    return [f"{pdf.name}: {n} pages, at most {MAX_SUPPLEMENT_PAGES} (B114)"] if n > MAX_SUPPLEMENT_PAGES else []
+
+
 def main() -> int:
-    total = 0
+    plan = plan_failures() + page_failures(PAPER_DIR / "build/supplement.pdf")
+    print(f"\n== plan: {len(plan)}", *plan, sep="\n")
+    total = len(plan)
     for name, files in hits().items():
         n = sum(map(len, files.values()))
         total += n

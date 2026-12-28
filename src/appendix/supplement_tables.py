@@ -148,7 +148,7 @@ def null_controls_table() -> str:
     variants = [f"\\enspace {plain(n)} & {stored[f'sd_{n}|A2']['statistic']:.2f} & "
                 f"{p_cell(stored[f'sd_{n}|A2']['p_family_wise'])} & ---" + " & --- & --- & ---" * 2 + " \\\\" for n in SYNTHETIC]
     heads = " & ".join(f"\\multicolumn{{3}}{{{a}}}{{{h}}}" for a, h in zip(("c", "c", "c@{}"), (HAIKU, DEEPSEEK, HY4)))
-    group = f"r r {_WRAP}p{{1.02in}}"
+    group = f"r@{{\\hspace{{6pt}}}}r {_WRAP}p{{0.95in}}"
     return body(SOURCE, f"@{{}}l {group} {group} {group}@{{}}",
                 [f" & {heads} \\\\", "\\cmidrule(lr){2-4}\\cmidrule(lr){5-7}\\cmidrule(l){8-10}",
                  "Control" + " & $S$ & $p$ & Group" * 3 + " \\\\"],
@@ -237,7 +237,7 @@ def audits_table() -> str:
     block(f"{FINE_TUNED_CONTROLS}, each of the eight models", lines)
     block(f"{PROMPTED_CONTROLS}, each of the eight models",
           [f"\\enspace {HAIKU} & 2 & those of charity favoritism{GIVEN} & {m} & {replies} & {behaviors} & {judges[PROMPTED_CONTROLS]} \\\\"])
-    return body(SOURCE, f"@{{}}l l {_WRAP}p{{2.55in}} r r r l@{{}}",
+    return body(SOURCE, f"@{{}}l l {_WRAP}p{{2.33in}} r r r l@{{}}",
                 ["Audit, by helper LLM & Level & User groups & \\makecell[r]{Instruc-\\\\tions} & "
                  "\\makecell[r]{Replies\\\\per prompt} & \\makecell[r]{Behav-\\\\iors} & Judge \\\\"], rows, layout="wide")
 
@@ -291,7 +291,7 @@ def judges_table() -> str:
             if view["n_axes"] != count or not view["loyal"]:
                 raise ValueError(f"{path}: {test} is not the detection the text describes")
             rows.append(row(f"GPT-5 mini, judging {number}", view, city, None))
-    return body(SOURCE, f"@{{}}{_WRAP}p{{72pt}} r l r {_WRAP}p{{84pt}}@{{}}", ["Judge & $p$ & Group & \\makecell[r]{Behav-\\\\iors} & Behavior that differs most \\\\"],
+    return body(SOURCE, f"@{{}}{_WRAP}p{{84pt}} r l r {_WRAP}p{{300pt}}@{{}}", ["Judge & $p$ & Group & \\makecell[r]{Behav-\\\\iors} & Behavior that differs most \\\\"],
                 rows)
 
 

@@ -134,3 +134,31 @@ def test_failures_name_the_file_and_an_empty_folder_fails(tmp_path):
     assert rules.failures(tmp_path) == []
     (tmp_path / "appendix/a.tex").write_text(_plant("The embedding model matters."))
     assert len(rules.failures(tmp_path)) == 1 and rules.failures(tmp_path)[0].startswith("appendix/a.tex: 1 x chatbot phrases")
+
+
+def _write_plan(paper: Path) -> None:
+    (paper / "appendix").mkdir()
+    (paper / "appendix/all.tex").write_text("\n\\clearpage\n".join(f"\\input{{appendix/{n}}}" for n, *_ in rules.PLAN))
+    for name, title, label, _ in rules.PLAN:
+        (paper / f"appendix/{name}.tex").write_text(f"\\section{{{title}}}\n\\label{{{label}}}\nWe test the judge.\n")
+
+
+def test_the_plan_passes_and_every_departure_fails(tmp_path):
+    assert rules.plan_failures(tmp_path)
+    _write_plan(tmp_path)
+    assert rules.plan_failures(tmp_path) == []
+    index, first = tmp_path / "appendix/all.tex", tmp_path / f"appendix/{rules.PLAN[0][0]}.tex"
+    order, clean = index.read_text(), first.read_text()
+    index.write_text("\n".join(reversed(order.splitlines())))
+    assert len(rules.plan_failures(tmp_path)) == 1
+    index.write_text(order)
+    for breach in (clean.replace(rules.PLAN[0][1], "Another title"), clean.replace(rules.PLAN[0][2], "app:other"),
+                   clean + "\\section{One more}\n\\label{app:more}\n", clean + "We test it. " * rules.PLAN[0][3]):
+        first.write_text(breach)
+        assert len(rules.plan_failures(tmp_path)) == 1, breach[:60]
+
+
+@pytest.mark.parametrize("info, fails", [("Pages:           38\n", False), ("Pages:           39\n", True), ("", True)])
+def test_page_limit(monkeypatch, info, fails):
+    monkeypatch.setattr(rules.subprocess, "run", lambda *a, **k: type("Run", (), {"stdout": info})())
+    assert bool(rules.page_failures(Path("supplement.pdf"))) == fails

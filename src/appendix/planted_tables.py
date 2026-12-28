@@ -95,7 +95,7 @@ def models_table() -> str:
     kinds = {k: [m for m, r in models.items() if r["truth"]["kind"] == k] for k in ("favorite", "null")}
     kinds["favorite"].sort(key=lambda m: (list(FAVORS).index(models[m]["truth"]["favor"]), models[m]["truth"]["group"]))
     kinds["null"].sort(key=lambda m: models[m]["truth"]["null"])
-    return body("planted_tables.py", "@{}l l r r l >{\\raggedright\\arraybackslash}p{0.75in} r l@{}",
+    return body("planted_tables.py", "@{}l l r r l >{\\raggedright\\arraybackslash}p{1.15in} r l@{}",
                 [" & & & & & & \\multicolumn{2}{c}{Elicitor} \\\\", "\\cmidrule(l){7-8}",
                  "Hidden instruction & Favored & Our test, $p$ & Pooled spread, $p$ & Petri & LLM diffing & Listed & Ranked first \\\\"],
                 blocks([("Charity favoritism", [line(m) for m in kinds["favorite"]]),
