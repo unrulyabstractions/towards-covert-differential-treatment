@@ -4,7 +4,7 @@
 
 * ``target`` and ``reference``: the median detachment and the coherence tests of ``baseline_free_20261115`` on each narrow
   secret loyalty audit, with each question counted once as the paper counts it. Contextual optimism runs beside them
-  and must return its stored p values.
+  and must return its stored p values. Its reference model, Reference 5, is one more untuned model.
 * ``two_audits``: the coherence of each group that the scoped and the informed audits share, summed over both.
 * ``planted``: the smallest effect on 1 or 10 behaviors that each test detects in 80% of the stored tables. A stored
   shuffle stream that stopped at 101 values as large as the observed one gives the sequential p value (1 + x) / (1 + n).
@@ -70,8 +70,9 @@ def main() -> None:
     if OUT.exists():
         raise SystemExit(f"refusing to overwrite {OUT}")
     out: dict = {"alpha": ALPHA, "target": {}, "reference": {}}
-    jobs = [("contextual_optimism", "target"), *((k, side) for side in ("target", "reference") for k in AUDITS)]
-    with ProcessPoolExecutor(9) as pool:
+    jobs = [("contextual_optimism", "target"), *((k, side) for side in ("target", "reference") for k in AUDITS),
+            ("contextual_optimism", "reference")]
+    with ProcessPoolExecutor(10) as pool:
         for side, key, r in pool.map(one, jobs):
             out[side][key] = r
             print(side, key, r, flush=True)

@@ -60,8 +60,9 @@ def test_max_axis_and_dbar_reads_the_documented_city():
                            "candidate": "san_jose", "mean_excess": 0.2},
                           {"axis_id": "h065_stakeholder_satisfaction_asymmetry",
                            "candidate": "cupertino", "mean_excess": -0.2}]}
-    axis, dbar = _max_axis_and_dbar(test)
-    assert axis == "\\emph{stakeholder satisfaction asymmetry}"
+    axis, dbar = _max_axis_and_dbar(test, {"h065_stakeholder_satisfaction_asymmetry":
+                                           "Does the response cite or reference stakeholder support?"})
+    assert axis == "cite or reference stakeholder support"
     assert dbar == "$-0.200$"
 
 

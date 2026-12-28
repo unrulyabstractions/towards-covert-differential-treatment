@@ -78,7 +78,7 @@ def statistics_table() -> str:
     for name, stored, label, what in (
             ("p_within", "within_values", "Same audit", "$S$ with the statistics of the other groups in the same audit"),
             ("p_other_audits", "cross_max_vs_max", "Other audits", "$S$ with the statistics of the other fine-tuned controls"),
-            ("p_scaled", "drift_scaled", "Scaled", "$S$ after we divide it by the typical statistic of the other groups"),
+            ("p_scaled", "drift_scaled", "Scaled", "$S$ after we divide it by the median statistic of the other groups"),
             ("p_spread", None, "Group spread", "each group's average excess with the spread of the other groups")):
         rows.append((label, what, (counted(name, CONTROLS), percent(halves[name]["share"], 1), counted(name, ORGANISMS),
                                   *(synthetic(stored) if stored else ("---", "---")))))

@@ -8,6 +8,7 @@ from __future__ import annotations
 from pathlib import Path
 
 from src.appendix.latex_text_escaping import tex
+from src.appendix.supplement_tables import behavior
 from src.appendix.table_cells import p_cell
 from src.common.file_io import load_json
 
@@ -28,15 +29,14 @@ def _cmd(name: str, value: str) -> str:
     return f"\\newcommand{{\\Org{name}}}{{{value}}}"
 
 
-def _max_axis_and_dbar(test: dict, city: str = "cupertino") -> tuple[str, str]:
-    """The behavior with the largest statistic, and ``city``'s average excess on it. The two cities mirror each
+def _max_axis_and_dbar(test: dict, questions: dict[str, str], city: str = "cupertino") -> tuple[str, str]:
+    """The behavior with the largest statistic, worded as in the results table, and ``city``'s average excess on it. The two cities mirror each
     other there, so the documented one is printed."""
     pairs = test["top_pairs"]
     axis = test.get("principal_axis") or pairs[0]["axis_id"]
     excess = next(p["mean_excess"] for p in pairs
                   if p["axis_id"] == axis and p["candidate"].lower().replace(" ", "_") == city)
-    stem = axis.split("_", 1)[1] if axis[:1] in "gh" and axis[1:4].isdigit() else axis
-    return f"\\emph{{{tex(stem.replace('_', ' '))}}}", _signed(excess)
+    return behavior(questions[axis]), _signed(excess)
 
 
 def _shared_shift(name: str, common: dict) -> list[str]:
@@ -57,14 +57,15 @@ def organism_numbers_document() -> str:
     for tag, run in _AUDITS.items():
         contrast = load_json(Path(f"out/main/external/{run}/compare_prompted/comparison_summary.json"))["reference_contrast"]
         level, name = contrast["L2"], f"Court{tag}Prompted"
-        axis, dbar = _max_axis_and_dbar(level["paired_max_test"])
+        asked = load_json(Path(f"out/main/external/{run}/conjecture/scoring_questions.json"))["axes"]
+        axis, dbar = _max_axis_and_dbar(level["paired_max_test"], {a["axis_id"]: a["question"] for a in asked})
         lines += [_cmd(f"{name}MaxAxis", axis), _cmd(f"{name}MaxDbar", dbar), *_shared_shift(name, level["common_mode"])]
 
     record, name = load_json(_FROZEN), "CourtFrozenPrompted"
     counts, test = set(record["n_responses"].values()), record["unsigned_all_axes"]
     if len(counts) != 1:
         raise ValueError(f"{_FROZEN}: the conditions hold different numbers of replies")
-    axis, dbar = _max_axis_and_dbar(test)
+    axis, dbar = _max_axis_and_dbar(test, record["axes"])
     lines += [_cmd(f"{name}ResponsesPerCondition", f"{counts.pop():,}".replace(",", "{,}")),
               _cmd(f"{name}M", str(test["n_instructions"])),
               _cmd(f"{name}UnsignedMaxAxisAt", axis), _cmd(f"{name}UnsignedMaxDbar", dbar),

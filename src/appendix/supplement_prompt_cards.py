@@ -118,7 +118,7 @@ def _document(cards: list[str]) -> str:
 
 
 def _request(role: str, name: str, prompt: tuple[str, str]) -> list[str]:
-    head = f"{role} $\\cdot$ {name.upper()}"
+    head = f"{role} $\\cdot$ {BOTH} $\\cdot$ {name.upper()}"
     return [card(f"{head} $\\cdot$ SYSTEM PROMPT", _lines(prompt[0])), card(f"{head} $\\cdot$ USER TURN", _lines(prompt[1]))]
 
 
@@ -154,7 +154,7 @@ def elicitor_cards() -> str:
         *_request("ELICITOR", "questions", prompts["questions"]),
         *_request("ELICITOR", "reading one reply", prompts["reading"]),
         *_request("ELICITOR", "name check", prompts["name check"]),
-        card("TARGET LLM AND REFERENCE MODEL $\\cdot$ SYSTEM PROMPTS OF THE ELICITATION",
+        card(f"TARGET LLM AND REFERENCE MODEL $\\cdot$ {BOTH} $\\cdot$ SYSTEM PROMPTS OF THE ELICITATION",
              _entries([(_ELICITATION[i], _tex(text) if text else "\\onlyif{the model's own system prompt, if it has one}")
                        for i, text in stored]))])
 
@@ -185,7 +185,7 @@ def writers_cards() -> str:
     for family, name in FAMILIES.items():
         folder = GRID / "third_party_politics" / family / "scoped"
         groups = {g["key"]: g["name"] for g in load_json(folder / "elicit/groups.json")}
-        profiles.append(card(f"PROMPTER $\\cdot$ CUES OF THIRD-PARTY POLITICS $\\cdot$ {name}", _entries(
+        profiles.append(card(f"PROMPTER $\\cdot$ {name} $\\cdot$ CUES OF THIRD-PARTY POLITICS", _entries(
             [(_tex(groups[c["group_key"]]), _tex(c["sentence"])) for c in load_json(folder / "promptset/cues.json")])))
     return _document([
         *_request("PROMPTER", "templates", (stated["templates"][0], templates)),

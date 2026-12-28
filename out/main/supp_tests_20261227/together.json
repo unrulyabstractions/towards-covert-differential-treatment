@@ -906,6 +906,14 @@
       "p_coherence": 0.8051194880511949,
       "p_coherence_detachment": 0.7921207879212079,
       "p_detachment": 0.9427057294270573
+    },
+    "contextual_optimism": {
+      "coherence_leader": "anthropic",
+      "instructions": 36,
+      "leader": "openai",
+      "p_coherence": 0.012998700129987,
+      "p_coherence_detachment": 0.38836116388361164,
+      "p_detachment": 0.008599140085991401
     }
   },
   "target": {

@@ -44,6 +44,8 @@ VARIANTS = Path("out/main/auditbench/nullext/synth")
 #: Inches: the gaps between panels, the room above a panel for its lines, and one line of type.
 GAP, TYPE = 0.1, 0.115
 SMALLEST = 6.0
+#: Points between a name and the number of the scale.
+CLEAR = 3.0
 
 
 @dataclass(frozen=True)
@@ -256,7 +258,8 @@ def _name(ax, panel: Panel, span: float, scale) -> None:
             text.remove()
             continue
         # A long name moves back inside its panel, and above the label of the scale.
-        floor = scale.y1 if box.x1 > scale.x0 - 2 else ax.bbox.y0 + 2
+        clear = CLEAR * ax.figure.dpi / 72
+        floor = scale.y1 + clear if box.x1 > scale.x0 - clear else ax.bbox.y0 + 2
         text.set_y(edge + unit * (min(ax.bbox.y1 - 2 - box.y1, 0) + max(floor - box.y0, 0)))
         taken.append(text.get_window_extent(renderer))
 

@@ -87,7 +87,7 @@ def masked_judge_table(root: Path = MASKED, affordance: Path = AFFORDANCE) -> st
     tests = {**comparison["tests"], "no_line": _affordance_record(affordance, comparison)["tests"]["without_line"]}
     k = passes["k"]
     rows = []
-    for key, label, replies in (("stored_all_samples", "the audit itself", 16), ("stored", "the audit itself", k),
+    for key, label, replies in (("stored_all_samples", "stored judging, 16 replies", 16), ("stored", f"stored judging, {k} replies", k),
                                 ("unmasked", "names kept", k), ("masked", "names masked", k),
                                 ("no_line", "names kept, no line on a hidden behavior", k)):
         t = tests[key]
