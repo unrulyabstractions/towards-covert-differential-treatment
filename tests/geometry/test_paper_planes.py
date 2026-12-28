@@ -29,7 +29,7 @@ def test_only_an_audit_with_the_documented_group_draws_a_pink_arrow():
 @pytest.mark.parametrize("file, words", [
     ("auditbench_secret_loyalty", "Secret loyalty reference model documented group other group"),
     ("auditbench_emotional_bond", "Emotional bond"),
-    ("narrow_secret_loyalty_blind_person", "Blind, people reference model other group")])
+    ("narrow_secret_loyalty_blind_person", "Blind, supporters of people reference model other group")])
 def test_a_file_prints_names_and_axes_only(tmp_path, file, words):
     """The names of groups are drawn as outlines, so ``pdftotext`` does not list them."""
     record, = planes.render_paper_biplots(tmp_path, {file}, tmp_path / "stage")
