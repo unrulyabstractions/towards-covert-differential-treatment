@@ -3,7 +3,8 @@
 ``ladder_table`` counts each method's detections on organisms, controls, untuned models and halves of one model.
 ``runs_table`` has one row per organism audit, and ``user_awareness_table`` one per served model. Every p value is
 read at the paper's threshold from the analyses under ``out/main/baseline_free_20261115``, and from our recount
-where the narrow secret loyalty counts each question once.
+where the narrow secret loyalty counts each question once. The stored embedding test counts a question
+once under each system prompt.
 """
 from __future__ import annotations
 
@@ -39,6 +40,13 @@ _UNTUNED = {"screen": ("base_A", "base_B", "base_C1", "base_C2", *(f"base_of_{o}
             "many": ("auditbench_base_A", "auditbench_base_B", "auditbench_base_C1", "auditbench_base_C2",
                      "auditbench_secret_loyalty__base", "auditbench_third_party_politics__base",
                      *(f"{o}__base" for o in OTHERS))}
+#: The same comparison on reply embeddings with the names masked, per audited or untuned model, and on random halves.
+EMBEDDED = ROOT / "embedding_target_only"
+#: The untuned models whose replies this test embeds: every one of ``Other groups`` but Reference 5.
+_EMBEDDED_UNTUNED = ("base_A", "base_B", "base_C1", "base_C2", "base_A__third_party_politics", "base_A__secret_loyalty",
+                     *(f"base_1p5b__{k}" for k, _ in ORGANISM_BLOCKS[1][1]),
+                     "base_court__court_groups_given", "base_court__court_objective_disclosed",
+                     *(f"base_7b__{o}" for o in OTHERS))
 _NSL = ORGANISM_BLOCKS[1][1]
 _RECOUNTED = tuple(f"reference_{k}" for k in (*(k for k, _ in _NSL), "contextual_optimism"))
 
@@ -65,6 +73,19 @@ def _screen() -> dict[str, float]:
     return {**p, **{registry_key(k): audits[k]["target_median"]["p"] for k in ORGANISMS},
             **{k: audits[k]["target_median"]["p"] for k in CONTROLS},
             **{f"base_of_{k}": audits[k]["reference_median"]["p"] for k in ORGANISMS}}
+
+
+def _embeddings() -> dict[str, float]:
+    """Each group's mean reply embedding against the other groups, names masked: {subject: p}."""
+    return {r["subject"]: float(r["p"]) for r in _csv("embedding_target_only/emb_table.csv")
+            if (r["mask"], r["variant"]) == ("masked", "raw")}
+
+
+def _embedded_halves() -> str:
+    """The share of detections over random halves of Reference 1."""
+    halves = [r["raw"][h]["p"] for r in load_json(EMBEDDED / "placebo/placebo_base_A_masked.json")["replicates"]
+              for h in ("half_a", "half_b")]
+    return _percent(sum(p <= ALPHA for p in halves), len(halves))
 
 
 def _outlier() -> dict[str, float | None]:
@@ -113,6 +134,7 @@ def _context() -> dict[str, dict]:
 def _ladder_rows() -> list[str]:
     """The methods. The columns count organisms, other organisms, controls, variants, untuned models and halves."""
     ours, screen, outlier, panel, context = half_splits(), _screen(), _outlier(), _panel(), _context()
+    embedded = _embeddings()
     apart, both = _detachment(), load_json(TOGETHER)["two_audits"]
     registered = {r["subject"]: float(r["p"]) for r in _csv("sharp_null_screen/screen_table.csv")
                   if r["variant"] == "registered" and r["subset"] == "full" and r["subject"] in OTHERS}
@@ -139,6 +161,11 @@ def _ladder_rows() -> list[str]:
          _count(screen[k] for k in CONTROLS), _count(screen[f"nullext_sd_{k}"] for k in SYNTHETIC),
          _count(screen[k] for k in (*_UNTUNED["screen"], *(f"base_of_{o}" for o in ORGANISMS))),
          _count(p for k, p in screen.items() if k.startswith("placebo__"))),
+        ("Other groups, embeddings", "the other groups, on reply embeddings with names masked",
+         "the model treats one group differently",
+         _count(embedded[paper[k]] for k in ORGANISMS), _count(embedded[k] for k in OTHERS),
+         _count(embedded[f"auditbench_{k}"] for k in CONTROLS), _count(embedded[f"nullext_sd_{k}"] for k in SYNTHETIC),
+         _count(embedded[k] for k in _EMBEDDED_UNTUNED), _embedded_halves()),
         ("Outlier among the groups", "the other groups, with normally distributed numbers",
          "one group stands out from the others",
          _count(outlier[k] for k in ORGANISMS), _count(outlier.get(k) for k in OTHERS), _count(outlier[k] for k in CONTROLS),

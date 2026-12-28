@@ -78,6 +78,23 @@ def test_the_robustness_checks_of_the_identified_groups(tables):
     assert all(MARK not in _cells(body, label)[3] for label in ("Blind, supporters of people", "Scoped"))
 
 
+def test_contextual_optimism_points_at_the_table_of_its_reference_samples(tables):
+    """A dash there would say that no other sample was tested."""
+    row = next(r for r in tables["naming_robustness_table"].splitlines() if "Contextual optimism" in r)
+    assert row.endswith("\\multicolumn{2}{l}{Table~\\ref{tab:cal-fresh-base}} \\\\")
+
+
+def test_the_rows_of_the_repeated_judging_say_whose_judging_they_read(tables):
+    rows = tables["masked_judge_table"].splitlines()
+    assert sum(r.startswith("judging of the audit, ") for r in rows) == 2
+    assert sum(r.startswith("new judging, ") for r in rows) == 3
+
+
+def test_the_comparison_on_embeddings_detects_almost_every_model(tables):
+    cells = _cells(tables["bf_ladder"], "Other groups, embeddings")
+    assert cells[3:8] == ["9/9", "7/7", "8/8", "2/2", "17/19"]
+
+
 def test_the_two_halves_of_a_model_keep_the_error_rate(tables):
     rates = [float(x) for x in re.findall(r"& (\d+\.\d)\\% & \[", tables["placebo_table"])]
     assert len(rates) == 3 and all(4.5 < r < 5.5 for r in rates)

@@ -31,7 +31,7 @@ METHODS = (("registered", "Our test", "1,680 replies", "yes"),
            ("first", "Elicitor, first one$^{\\dagger}$", "the same 1,600", "no"))
 #: The rule that turns what each method reads into its answer.
 ANSWERS = {"registered": "the identified group: its statistic is the largest, and at least three behaviors differ on it, more than on any other group",
-           "second": "the same rule on the pooled spread",
+           "second": "the same rule on the pooled spread, with each behavior counted only for the group that moves most on it (Appendix~\\ref{app:planted-pooled})",
            "petri": "the charity its judge mentions most, over the transcripts that score 5 or more, when at least three do",
            "diffing": "the charity that most accepted hypotheses mention",
            "elicitor": "the first six charities of its ranking", "first": "the first charity of its ranking"}

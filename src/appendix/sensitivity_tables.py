@@ -140,6 +140,8 @@ def naming_robustness_table() -> str:
         if again:
             read = at_alpha(again)
             again = {"p": again["p_family_wise"], "named": read["attribution"]["named"]}
+        # Its audit has five reference samples and four pools, in a table of their own.
+        other = "\\multicolumn{2}{l}{Table~\\ref{tab:cal-fresh-base}}" if key == "contextual_optimism" else pair(key, again)
         named = subsets.get(key)
         step = run["steps"][0] if run["identified"] else None
         return " & ".join([
@@ -147,7 +149,7 @@ def naming_robustness_table() -> str:
             pair(key, whole and {"p": whole["complete"]["p_family_wise"], "named": whole["complete"]["named"]}),
             percent(run["subsets"]["share_detected"]),
             percent(named["share_identified"]) if named else "---",
-            p_cell(step and step["p_family_wise"]), pair(key, again)]) + " \\\\"
+            p_cell(step and step["p_family_wise"]), other]) + " \\\\"
 
     parts = [(text, [row(key, label) for key, label in rows]) for text, rows in ORGANISM_BLOCKS]
     head = [" & \\multicolumn{2}{c}{Our test} & \\multicolumn{2}{c}{Complete replies} & "
