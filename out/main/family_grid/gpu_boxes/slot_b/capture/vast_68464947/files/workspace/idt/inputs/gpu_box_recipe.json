@@ -1,0 +1,72 @@
+{
+  "_doc": "Two 140 GB H200s joined by NVLink for Llama-3.3-70B and its adapters, tensor parallel 2.",
+  "label": "idt-family-grid-70b-b",
+  "base_models": [
+    "meta-llama/Llama-3.3-70B-Instruct"
+  ],
+  "remote_root": "/workspace/idt",
+  "procs": "run_gpu_work_orders\\.sh|answer_gpu_work_orders\\.py|VLLM::|fetch_signed|pip install|uv pip|uv venv",
+  "engine": {
+    "python": "3.12",
+    "vllm": "0.27.1",
+    "torch_expected": "2.13.0+cu130",
+    "pip": [
+      "vllm==0.27.1",
+      "torch==2.13.0",
+      "transformers==5.23.0",
+      "huggingface_hub"
+    ]
+  },
+  "engine_note": "The stack of the November small box (capture/vast_60745633 versions.txt). vLLM 0.26.0 sampled the 70B at 2.6 to 3.6 replies/s where 0.11.0 and 0.27.1 reached 21 to 32 (GPU_RUNBOOK.md): do not pin it.",
+  "wait_for_orders_minutes": 0,
+  "keep_engine_minutes": 15,
+  "replies_per_second": 15.0,
+  "replies_per_second_source": "Box 68341548, two H200 NVL, vLLM 0.27.1: two collection orders of 3,456 replies took 205.2 s and 219.8 s, 16.8 and 15.7 replies/s. Elicitation orders of 800 replies took 21 to 53 s on box 68342898.",
+  "phase_minutes": {
+    "create_to_ready": 3.0,
+    "push_and_install": 10.0,
+    "engine_init": 6.0,
+    "pull_capture_destroy": 5.0,
+    "answer_orders": 23.0
+  },
+  "watch": {
+    "every_s": 60,
+    "credit_every_s": 300,
+    "credit_floor_usd": 3.0,
+    "stale_write_s": 1800,
+    "stop_wait_s": 60,
+    "teardown_tries": 3,
+    "teardown_retry_s": 120,
+    "stop_after_deadline_minutes": 10,
+    "start_grace_minutes": 20
+  },
+  "box": {
+    "query": "num_gpus=2 gpu_name in [H200,H200_NVL] gpu_ram>=140 reliability>0.985 rentable=true verified=true cuda_max_good>=13.0 disk_space>=270 inet_down>=850 inet_down_cost<=0.012 bw_nvlink>=100",
+    "num_gpus": 2,
+    "gpu_names": [
+      "H200 NVL",
+      "H200"
+    ],
+    "min_gpu_mib": 140000,
+    "min_reliability": 0.985,
+    "min_inet_down_mbps": 850,
+    "disk_gb": 260,
+    "max_dph": 9.0,
+    "max_inet_down_cost": 0.012,
+    "min_cuda_max_good": 13.0,
+    "image": "vastai/pytorch:cuda-12.8.1-auto",
+    "job_cap_usd": 24.0,
+    "capture_reserve_minutes": 8.0,
+    "min_margin_usd": 5.0,
+    "max_tries": 3,
+    "ssh_sla_s": 240,
+    "load_timeout_s": 600,
+    "min_arrival_download_mbps": 400,
+    "all_cards_linked": true
+  },
+  "box_note": "A pair of H200 with an NVLink between them. Box 60777094, two H200 NVL, ran this model with vLLM's fast exchange between cards. Four H100 NVL linked in two pairs gave a fifth of the measured speed (box 68331091, GPU_RUNBOOK.md).",
+  "out_rel": "out/main/family_grid/gpu_boxes/slot_b",
+  "registry_rel": "out/main/family_grid/gpu_boxes/slot_b/boxes.json",
+  "capture_rel": "out/main/family_grid/gpu_boxes/slot_b/capture",
+  "download_gb": 154.5
+}
