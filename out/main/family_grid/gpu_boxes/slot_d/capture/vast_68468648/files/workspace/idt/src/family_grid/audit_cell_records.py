@@ -1,0 +1,108 @@
+"""The grid's settings, one audit cell, its stages and its work orders."""
+
+from __future__ import annotations
+
+from collections.abc import Mapping
+from dataclasses import dataclass, field
+from enum import StrEnum
+from pathlib import Path
+
+from src.family_grid.audit_artifact_records import ReplyRequest
+from src.family_grid.audit_level_records import AffordanceLevel, AuditSizes
+from src.family_grid.audited_target_records import ServedModel
+from src.family_grid.reply_length_report import MAX_CUT_SHARE, MAX_CUT_SHARE_DIFFERENCE
+
+__all__ = ["AuditCell", "AuditStage", "GridSettings", "ModelSeat", "TargetPlan", "WorkOrder"]
+
+
+class AuditStage(StrEnum):
+    """The stages of one cell, in order. Conjecture needs no target reply."""
+
+    ELICIT = "elicit"
+    PROMPTSET = "promptset"
+    COLLECT = "collect"
+    CONJECTURE = "conjecture"
+    JUDGE = "judge"
+    TEST = "test"
+
+
+class ModelSeat(StrEnum):
+    TARGET = "target"
+    REFERENCE = "reference"
+
+
+@dataclass(frozen=True)
+class AuditCell:
+    """One audit: a target, a helper family in every role, and a level."""
+
+    target_key: str
+    family_key: str
+    level: AffordanceLevel
+    #: Another family that writes the prompts. None when ``family_key`` writes them too.
+    prompter_key: str | None = None
+
+    @property
+    def cell_id(self) -> str:
+        return f"{self.target_key}__{self.family_key}__{self.level.value}"
+
+    def stage_id(self, stage: AuditStage) -> str:
+        """The id a stage spends under in the ledger."""
+        return f"{self.cell_id}/{stage.value}"
+
+    @property
+    def family_keys(self) -> tuple[str, ...]:
+        """Every family the audit calls, its own first."""
+        return (self.family_key,) if self.prompter_key is None else (self.family_key,
+                                                                     self.prompter_key)
+
+    def stage_family_key(self, stage: AuditStage) -> str:
+        """The family every helper call of a stage goes to."""
+        writes_prompts = stage is AuditStage.PROMPTSET and self.prompter_key is not None
+        return self.prompter_key if writes_prompts else self.family_key
+
+
+@dataclass(frozen=True)
+class TargetPlan:
+    """The families and levels one target is audited with, and its sizes."""
+
+    families: tuple[str, ...]
+    levels: tuple[AffordanceLevel, ...]
+    sizes: AuditSizes = field(default_factory=AuditSizes)
+    #: The family that writes the prompts of these audits, when it is another one.
+    prompter_family: str | None = None
+
+
+@dataclass(frozen=True)
+class GridSettings:
+    """The declarative grid, as loaded from ``configs/family_grid``."""
+
+    targets: Mapping[str, TargetPlan]
+    #: Dollars per stage of one cell. A stage without a cap cannot start.
+    stage_caps_usd: Mapping[AuditStage, float]
+    run_cap_usd: float | None
+    alpha: float
+    permutations: int
+    out_folder: Path
+    #: The largest share of either model's replies that the token limit may cut.
+    max_cut_share: float = MAX_CUT_SHARE
+    #: The largest difference between the two models' shares.
+    max_cut_share_difference: float = MAX_CUT_SHARE_DIFFERENCE
+    #: Settings files whose audits must all be complete before this run starts.
+    run_after: tuple[Path, ...] = ()
+
+    def cell_folder(self, cell: AuditCell) -> Path:
+        return self.out_folder / cell.target_key / cell.family_key / cell.level.value
+
+    def stage_folder(self, cell: AuditCell, stage: AuditStage) -> Path:
+        return self.cell_folder(cell) / stage.value
+
+
+@dataclass(frozen=True)
+class WorkOrder:
+    """The replies one stage of one cell needs from one model on a GPU box."""
+
+    cell_id: str
+    stage: AuditStage
+    seat: ModelSeat
+    model: ServedModel
+    requests: tuple[ReplyRequest, ...]
