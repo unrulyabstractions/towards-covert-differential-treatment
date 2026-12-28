@@ -39,7 +39,7 @@ to spend a rented GPU answering the wrong question.
 
 ### B148. The owner asks whether we report Cohen's kappa for judge agreement per behavior (2026-12-28)
 
-> "do we report Cohen's $\\kappa$ for judge agreement per behavior?"
+> "do we report Cohen's $\kappa$ for judge agreement per behavior?"
 
 Status: `BINDING`.
 
