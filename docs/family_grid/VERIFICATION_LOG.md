@@ -527,3 +527,13 @@ Remarks of the second check, none fixed: the note of Table S6 says that lean vot
 | The push | Head 0548484 equals the remote. The commit holds `main.tex` and seven files of `sections/`. The lead's question had said eight files of `sections/`; there are seven | VERIFIED |
 | Left out | `build/main.pdf` and `reviews/iaseai.pdf` were not in the question. `sections/2_related_work.tex` went up as saved at 12:53 local; the owner's saves after that are not on GitHub | UNVERIFIED on GitHub for those |
 | Independent check | A verifier agent reads the built pages against the supplement. Its report is logged when it is back | UNVERIFIED until then |
+
+## 2026-12-28, 20:56 to 21:00 UTC: the independent check of paper 0548484, and the page budget
+
+| What | How it was checked | Result |
+|---|---|---|
+| Table 1 and the four replacements | A verifier agent opened all nine pages of the build of the committed files and pages 17, 22 and 26 of the supplement. Table 1's counts sum to 66 and to 67 with the audit by hand, as Table S14 does. Table S14 has only Claude Haiku 4.5 on the prompted targets and the prompted controls. Table 3 and Figure 9 agree with "in a scoped audit". Tables S21 and S29 together hold all 16 control models, and the eight rows of Table 4 match them. Section 6.4 covers the city polarization, and no sentence cites Figure 9 for the cities | VERIFIED |
+| Every difference from the build before | The agent's word diff per page: the five changes, the owner's new line in the related work, and reflow | VERIFIED |
+| Layout | The agent saw no text over text, no float outside its column and no "??". The Conclusion is on page 7 | VERIFIED |
+| The related work in the commit | The agent's finding: page 2 of the commit prints "Previous literature has" with nothing after it. The commit took the owner's file as saved in the middle of a sentence, which is what the lead had said it would do. The owner's folder holds the finished sentence | BROKEN on GitHub until the next commit of that file. The owner's folder is not affected |
+| The page budget | The lead built a copy with the related work as saved at 12:58 local: 9 pages, and the Conclusion ends on the last line of page 7. With one more line in the related work the Conclusion moves to page 8 and the paper has 10 pages (tried with 1, 2, 3, 4, 6 and 8 lines) | VERIFIED: no line is left |
