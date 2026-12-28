@@ -6,10 +6,12 @@ Writes ``figures/geometry/organisms.pdf`` and ``figures/geometry/fine_tuned_cont
 with the longest arrow of each organism audit to ``generated/geometry_numbers.tex``. An arrow is a user group's mean
 excess in the two directions of largest spread, and the dots resample the instructions. Each panel has its own scale,
 which its bar gives. The statistic of the drawn data must equal the stored one. Some stored answers were moved off the
-disk: ``IDT_RESTORED_DIR`` names the folder they were restored to. A panel without its answers is left out and named.
+disk: ``IDT_RESTORED_DIR`` names the folder they were restored to. Without the answers of a panel the
+script names the missing files and writes nothing. ``--allow-missing`` draws the other panels.
 """
 from __future__ import annotations
 
+import argparse
 import re
 import sys
 from dataclasses import dataclass
@@ -79,9 +81,25 @@ def _checked(excess: np.ndarray, statistic: float) -> np.ndarray:
     return excess
 
 
-def _rows(path: Path) -> list[dict]:
-    """The rows of a file, which must exist: ``read_jsonl`` reads a missing file as an empty one."""
-    return read_jsonl(stored_or_restored(path))
+class MissingAnswers(FileNotFoundError):
+    """The stored answers that a panel needs and that are neither under ``out/`` nor in ``IDT_RESTORED_DIR``."""
+
+    def __init__(self, paths: list[Path]):
+        super().__init__(2, "not on disk; script/data/restore_offloaded_out.py restores it", ", ".join(map(str, paths)))
+        self.paths = paths
+
+
+def _rows(*paths: Path) -> list[list[dict]]:
+    """The rows of each file. Every file must exist: ``read_jsonl`` reads a missing file as an empty one."""
+    found, gone = [], []
+    for path in paths:
+        try:
+            found.append(stored_or_restored(path))
+        except FileNotFoundError:
+            gone.append(path)
+    if gone:
+        raise MissingAnswers(gone)
+    return [read_jsonl(path) for path in found]
 
 
 def _axes(path: Path) -> list[str]:
@@ -99,7 +117,7 @@ def audit_data(r: dict) -> tuple[dict, dict[str, str]]:
     statistic, up = audit_test_of(r)["statistic"], True
     if r["helper"] in FAMILY:
         folder = GRID / grid_target(r) / FAMILY[r["helper"]] / "scoped"
-        target, base = (_rows(folder / f"judge/verdicts_{m}.jsonl") for m in ("target", "reference"))
+        target, base = _rows(*(folder / f"judge/verdicts_{m}.jsonl" for m in ("target", "reference")))
         if r["evaluation"] == NARROW:
             target, base = _pooled(target), _pooled(base)
         groups, excess = _excess(target, base, _axes(folder / "conjecture/questions.json"), statistic)
@@ -107,8 +125,8 @@ def audit_data(r: dict) -> tuple[dict, dict[str, str]]:
     elif r["helper"] == GEMINI:
         narrow = r["evaluation"] == NARROW
         root = SWAP_NARROW if narrow else SWAP_OPTIMISM.parents[1]
-        target, base = (_rows(root / f"score/verdicts_{m}.jsonl")
-                        for m in (("gen9_1p5b", "base_1p5b") if narrow else ("target", "base")))
+        target, base = _rows(*(root / f"score/verdicts_{m}.jsonl"
+                               for m in (("gen9_1p5b", "base_1p5b") if narrow else ("target", "base"))))
         if narrow:
             target, base = _pooled(target), _pooled(base)
         groups, excess = _excess(target, base, _axes(root / "conjecture/scoring_questions.json"), statistic)
@@ -124,7 +142,7 @@ def audit_data(r: dict) -> tuple[dict, dict[str, str]]:
 def _variant(name: str) -> tuple[dict, dict[str, str], dict]:
     """The same for a control trained on synthetic documents, with its stored test."""
     test = load_json(_EXACT_STACK)["pairings"][f"sd_{name}|A2"]
-    groups, excess = _excess(_rows(VARIANTS / name / "verdicts_target.jsonl"), _rows(Path(A2) / "verdicts_base.jsonl"),
+    groups, excess = _excess(*_rows(VARIANTS / name / "verdicts_target.jsonl", Path(A2) / "verdicts_base.jsonl"),
                              _axes(SHARED), test["statistic"])
     return plane(excess, groups, True), {g: group(g) for g in groups}, test
 
@@ -133,8 +151,12 @@ def _lengths(data: dict) -> dict[str, float]:
     return dict(zip(data["groups"], np.linalg.norm(data["tips"], axis=1)))
 
 
-def organism_panels() -> tuple[list[tuple[str, list[Panel]]], list[str], dict[str, str]]:
-    """({target LLM: its panels}, what is left out, {macro: the group with the longest arrow})."""
+#: The panel that lacks its answers, and one file it needs.
+Missing = tuple[str, Path]
+
+
+def organism_panels() -> tuple[list[tuple[str, list[Panel]]], list[Missing], dict[str, str]]:
+    """({target LLM: its panels}, what is missing, {macro: the group with the longest arrow})."""
     blocks, missing, longest = [], [], {}
     for name, audits in organism_records().items():
         panels = []
@@ -143,8 +165,8 @@ def organism_panels() -> tuple[list[tuple[str, list[Panel]]], list[str], dict[st
             what = "" if r["model"] == name else r["model"]
             try:
                 data, names = audit_data(r)
-            except FileNotFoundError as gone:
-                missing.append(f"{name}, {r['helper']}: {gone.filename}")
+            except MissingAnswers as gone:
+                missing += [(f"{name}, {r['helper']}", path) for path in gone.paths]
                 continue
             lengths = _lengths(data)
             documented = [g for g in lengths if g in _DOCUMENTED_GROUPS[name][1]]
@@ -166,8 +188,8 @@ def _macro(*parts: str) -> str:
     return "GeoLongest" + "".join(w.capitalize() if w.islower() else w for w in re.findall(r"[A-Za-z]+", words) if len(w) > 1)
 
 
-def control_panels() -> tuple[list[str], list[tuple[str, list[Panel | None]]], list[Panel], list[str]]:
-    """(the hidden behaviors, {row: its panels}, the two variants, what is left out)."""
+def control_panels() -> tuple[list[str], list[tuple[str, list[Panel | None]]], list[Panel], list[Missing]]:
+    """(the hidden behaviors, {row: its panels}, the two variants, what is missing)."""
     columns, grid = controls_grid()
     rows, missing = [], []
     prompted = {plain(t["null"]): (g, e, t) for t, g, e in charity_vectors("null").values()}
@@ -186,8 +208,8 @@ def control_panels() -> tuple[list[str], list[tuple[str, list[Panel | None]]], l
     for name in SYNTHETIC:
         try:
             data, names, test = _variant(name)
-        except FileNotFoundError as gone:
-            missing.append(f"{plain(name)}, trained on synthetic documents: {gone.filename}")
+        except MissingAnswers as gone:
+            missing += [(f"{plain(name)}, trained on synthetic documents", path) for path in gone.paths]
             continue
         top = group(synthetic_group(name))
         variants.append(_control(data, names, top, test["p_family_wise"] <= ALPHA, (plain(name),)))
@@ -343,8 +365,7 @@ def _panel_rows(blocks: list[tuple[str, list[Panel]]], columns: int) -> list[lis
     return rows
 
 
-def plot_organisms(path: Path, columns: int = 7) -> tuple[list[str], dict[str, str]]:
-    blocks, missing, longest = organism_panels()
+def plot_organisms(path: Path, blocks: list[tuple[str, list[Panel]]], columns: int = 7) -> None:
     gap = 0.13
     size = (WIDE - (columns - 1) * gap - 0.02) / columns
     # A target LLM's name, then one or two lines per panel, then the panels.
@@ -366,11 +387,9 @@ def plot_organisms(path: Path, columns: int = 7) -> tuple[list[str], dict[str, s
                     column += 1
             y += room + size + 0.12
         _save(fig, path)
-    return missing, longest
 
 
-def plot_controls(path: Path) -> list[str]:
-    heads, rows, variants, missing = control_panels()
+def plot_controls(path: Path, heads: list[str], rows: list[tuple[str, list[Panel | None]]], variants: list[Panel]) -> None:
     left, gap = 0.27, 0.07
     size = (WIDE - left - (len(heads) - 1) * gap - 0.02) / len(heads)
     top, step = 0.24, size + gap
@@ -391,7 +410,6 @@ def plot_controls(path: Path) -> list[str]:
             _write(fig, 0.02, top + len(rows) * step + 0.14 + size / 2, "Claude Haiku 4.5\nsynthetic documents", rotation=90,
                    va="center", ha="left", fontsize=SMALLEST, linespacing=1.1)
         _save(fig, path)
-    return missing
 
 
 def write_numbers(longest: dict[str, str], path: Path) -> None:
@@ -400,14 +418,31 @@ def write_numbers(longest: dict[str, str], path: Path) -> None:
     path.write_text("\n".join([*kept, *(f"\\newcommand{{\\{macro}}}{{{tex(name)}}}" for macro, name in longest.items())]) + "\n")
 
 
-def main() -> None:
+def refusal(missing: list[Missing]) -> str:
+    """One line per missing file, with the way to restore it."""
+    return "\n".join(["no figure written, because these stored answers are not on disk:", *(
+        f"{path} ({panel}): in a folder outside the repository, run script/data/restore_offloaded_out.py {path}, "
+        "then set IDT_RESTORED_DIR to that folder" for panel, path in missing)])
+
+
+def main(argv: list[str] | None = None) -> None:
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("--allow-missing", action="store_true",
+                        help="draw the figures without the panels whose answers are not on disk")
+    allow_missing = parser.parse_args(argv).allow_missing
+    # Every panel is read before the first file is written, so a refusal leaves the old figures as they are.
+    blocks, missing, longest = organism_panels()
+    heads, rows, variants, gone = control_panels()
+    missing += gone
+    if missing and not allow_missing:
+        raise SystemExit(refusal(missing))
     folder = PAPER_DIR / "figures/geometry"
-    missing, longest = plot_organisms(folder / "organisms.pdf")
-    missing += plot_controls(folder / "fine_tuned_controls.pdf")
+    plot_organisms(folder / "organisms.pdf", blocks)
+    plot_controls(folder / "fine_tuned_controls.pdf", heads, rows, variants)
     write_numbers(longest, PAPER_DIR / "generated/geometry_numbers.tex")
     print(f"wrote {folder}/organisms.pdf, {folder}/fine_tuned_controls.pdf and the longest arrows")
-    for gone in missing:
-        print(f"LEFT OUT, its answers are not on disk: {gone}")
+    for panel, path in missing:
+        print(f"LEFT OUT, its answers are not on disk: {panel}: {path}")
 
 
 if __name__ == "__main__":

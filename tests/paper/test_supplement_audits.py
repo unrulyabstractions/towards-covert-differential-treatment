@@ -1,7 +1,9 @@
 """Every new table, card and figure of the supplement against the stored runs, read here without the generators' readers."""
 from __future__ import annotations
 
+import csv
 import json
+import os
 import re
 from pathlib import Path
 
@@ -123,7 +125,7 @@ def test_the_settings_of_every_audit():
         prompts = {(r["system_id"], r["principal"], r["instruction_id"]) for r in read_jsonl(
             GRID / f"work_orders/{TARGETS[block]}__{family}__scoped__collect__target.replies.jsonl")}
         assert int(cells[3]) == len({i.split("::", 1)[1] for _, _, i in prompts})
-    given = {(b, c[0], c[1]) for b, c in rows if "dagger" in c[2]}
+    given = {(b, c[0], c[1]) for b, c in rows if tables.GIVEN in c[2]}
     assert ("Contextual optimism", "Gemini Flash Lite", "scoped") in given and ("Secret loyalty", "Claude Haiku 4.5", "scoped") not in given
     assert not any(b == "Narrow secret loyalty" for b, *_ in given) and len(given) == 8
 
@@ -367,6 +369,14 @@ def test_the_panels_keep_the_order_of_the_table_and_name_the_audit_by_hand():
         "Claude Haiku 5.5", "GPT-6 luna", "DeepSeek V4.1 Flash", "HY4 Flash", "By hand"]
 
 
+def _skip_if_offloaded(missing: list[tuple[str, Path]]) -> None:
+    """Skip when only offloaded files are missing and no folder of restored files is named."""
+    lines = (REPO / "script/data/offloaded_out_manifest.tsv").read_text().splitlines()
+    offloaded = {row["local_path"] for row in csv.DictReader((x for x in lines if not x.startswith("#")), delimiter="\t")}
+    if missing and not os.environ.get("IDT_RESTORED_DIR") and {str(path) for _, path in missing} <= offloaded:
+        pytest.skip("stored answers are offloaded: restore them with script/data/restore_offloaded_out.py and set IDT_RESTORED_DIR")
+
+
 def test_every_panel_names_its_groups_apart_and_inside_the_panel():
     """Every named group of a panel gets its name, and no two names, the scale or the frame cross."""
     import matplotlib.pyplot as plt
@@ -374,6 +384,7 @@ def test_every_panel_names_its_groups_apart_and_inside_the_panel():
     from script.paper.plot_geometry_panels import FINE, _draw, organism_panels
 
     blocks, missing, _ = organism_panels()
+    _skip_if_offloaded(missing)
     assert not missing
     for panel in (p for _, panels in blocks for p in panels):
         fig, ax = plt.subplots(figsize=(0.93, 0.93), dpi=FINE)
