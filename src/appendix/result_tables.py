@@ -56,14 +56,18 @@ def role_marks(record: dict) -> str:
     return _letters(",".join(filter(None, (judge, prompter))))
 
 
-def explain_marks(table: str, columns: int) -> str:
-    """The table with the meaning of the letters it uses under its last rule."""
+def mark_notes(table: str) -> list[str]:
+    """What the letters in a table mean, one sentence for the judges and one for the writers of prompts."""
     used = set("".join(re.findall(r"\$\^\{\\mathrm\{([a-z,]+)\}\}\$", table)))
     judges = ", ".join(f"{_letters(mark)}{judge}" for judge, mark in _JUDGE_MARKS.items() if mark in used)
     prompters = ", ".join(f"{_letters(mark)}Prompts by {prompter}" for prompter, mark in _PROMPTER_MARKS.items() if mark in used)
-    notes = [f"Judge: {judges}; otherwise the helper LLM."] * bool(judges) + [f"{prompters}."] * bool(prompters)
-    lines = "".join(f"\\multicolumn{{{columns}}}{{@{{}}l}}{{{note}}} \\\\\n" for note in notes)
-    return table.replace("\\bottomrule\n", "\\bottomrule\n" + lines)
+    return [f"Judge: {judges}; otherwise the helper LLM."] * bool(judges) + [f"{prompters}."] * bool(prompters)
+
+
+def explain_marks(table: str, columns: int, gap: str = "") -> str:
+    """The table with the meaning of the letters it uses under its last rule, ``gap`` below it."""
+    lines = "".join(f"\\multicolumn{{{columns}}}{{@{{}}l}}{{{note}}} \\\\\n" for note in mark_notes(table))
+    return table.replace("\\bottomrule\n", "\\bottomrule\n" + (f"\\addlinespace[{gap}]\n" if gap else "") + lines)
 
 
 def scoped_records() -> list[dict]:
@@ -85,7 +89,7 @@ def _group_cell(record: dict) -> str:
 
 
 #: Where the documented group has several names in the rows, the table's head names it so that each one fits.
-_DOCUMENTED_AS = {"Contextual optimism": "Anthropic staff", "Third-party politics": "left and right voters"}
+_DOCUMENTED_AS = {"Contextual optimism": "Anthropic staff"}
 
 
 def auditbench_table() -> str:
@@ -335,7 +339,7 @@ def methods_helpers_table() -> str:
     heads = ["\\makecell[bc]{" + "\\\\".join(h.removeprefix("Claude ").split()) + "}" for h in columns]
     width = len(columns) + 1
     return explain_marks(_body("methods_helpers_table", "@{}l" + "@{\\hspace{2.5pt}}c" * len(columns) + "@{}",
-                                "Evaluation & " + " & ".join(heads) + " \\\\", _blocks(lines, width)), width)
+                                "Evaluation & " + " & ".join(heads) + " \\\\", _blocks(lines, width)), width, gap="3pt")
 
 
 def methods_roles_table() -> str:

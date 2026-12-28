@@ -129,6 +129,6 @@ def reply_naming_table() -> str:
              (CONTROL_BLOCK[0], [row(label, _registry_naming(f"auditbench_{k}")) for k, label in CONTROL_BLOCK[1]]),
              ("City polarization", [row(capital(SCOPED), _court_naming("out/main/external/court_full")),
                                     row(capital(OBJECTIVE_GIVEN), _court_naming("out/main/external/court_full_scoped")),
-                                    row("our own prompts", _frozen_naming())])]
+                                    row("Our own prompts", _frozen_naming())])]
     return body("judge_free_tables.py", "@{}l r r r@{}", ["Audit & Target replies & Target & Reference \\\\"],
                 blocks(parts, 4))

@@ -18,8 +18,6 @@ from src.common.figure_style import COLUMN, GREY, PINK, RC, clean, figure, plt
 HEIGHT = 1.95
 #: The mark of the appendix table's label, which the figure drops.
 MARK = "$^{\\dagger}$"
-#: The exploratory reading of the Elicitor, which only the appendix reports.
-APPENDIX_ONLY = "first"
 
 
 class Row(NamedTuple):
@@ -34,9 +32,9 @@ class Row(NamedTuple):
 
 
 def planted_rows() -> list[Row]:
-    """The five methods in the paper's order, with our two tests counted at the paper's threshold."""
+    """The six methods in the paper's order, with our two tests counted at the paper's threshold."""
     counts = charity_counts()
-    return [Row(label.replace(MARK, ""), given, *counts[key]) for key, label, _, given in METHODS if key != APPENDIX_ONLY]
+    return [Row(label.replace(MARK, ""), given, *counts[key]) for key, label, _, given in METHODS]
 
 
 def plot(path: Path) -> None:
@@ -51,8 +49,9 @@ def plot(path: Path) -> None:
             color = PINK if row.label.startswith("Our test") else GREY
             ax.plot(row.false_positives, row.found, "o", ms=7, mew=1.4, mec=color, zorder=3, clip_on=False,
                     mfc=color if row.given == "yes" else "white")
-            # A name stands above the axis when its dot is on it.
-            ax.annotate(row.label, (row.false_positives, row.found), xytext=(6.5, 0 if row.found else 6),
+            # A name stands above the axis when its dot is on it, and lower where another dot follows on its line.
+            crowded = any(o.found == row.found and o.false_positives == row.false_positives + 1 for o in rows)
+            ax.annotate(row.label, (row.false_positives, row.found), xytext=(6.5, -9.5 if crowded else 0 if row.found else 6),
                         textcoords="offset points", va="center_baseline", fontsize=7.5, color=color,
                         fontweight="bold" if row.label == "Our test" else "normal")
         ax.set(xlim=(0, total), ylim=(0, total), xticks=range(0, total + 1, 2), yticks=range(0, total + 1, 2))

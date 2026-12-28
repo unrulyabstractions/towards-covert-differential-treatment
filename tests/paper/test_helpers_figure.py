@@ -21,7 +21,7 @@ pytestmark = pytest.mark.skipif(not audits.GRID.exists(), reason="needs the stor
 FIVE = [audits.HAIKU, audits.HAIKU55, audits.LUNA, audits.DEEPSEEK, audits.HY4]
 #: Each group of the figure: (organism, the audit's name where a helper has several, level) and its helper LLMs.
 GROUPS = {"Contextual optimism": (("Contextual optimism", None, "scoped"), [*FIVE, audits.GEMINI]),
-          "Third-party politics": (("Third-party politics", None, "scoped"), FIVE),
+          "Third-party politics": (("Third-party politics", None, "scoped"), [*FIVE[1:], audits.HAIKU]),  # by hand, last
           "Secret loyalty": (("Secret loyalty", None, "scoped"), FIVE),
           "Narrow secret loyalty, scoped": ((audits.NARROW, "scoped", "scoped"), FIVE),
           "Narrow secret loyalty, informed": ((audits.NARROW, "informed", "informed"), [audits.HAIKU, audits.GEMINI])}

@@ -36,4 +36,4 @@ def backend_length_table(run: Path = RUN, fill: Path = FILL) -> str:
         target, base = (float(np.mean(words[(m, key)])) for m in ("gen9_1p5b", "base_1p5b"))
         rows.append(f"{display[key]} & {backend} & {target:.0f} & {base:.0f} \\\\")
     return body("backend_length_table.py", "@{}l l r r@{}",
-                ["User group & Backend & Target LLM, mean words & Reference model, mean words \\\\"], rows)
+                ["User group & Software & Target LLM, mean words & Reference model, mean words \\\\"], rows)

@@ -62,7 +62,7 @@ def _sources() -> list[tuple[str, Callable[[], Audit]]]:
     return [
         stored("contextual_optimism"), *grid_pair("contextual_optimism"),
         ("contextual_optimism_helpers_gemini", _optimism_gemini),
-        stored("third_party_politics"), *grid_pair("third_party_politics"),
+        *grid_pair("third_party_politics"), stored("third_party_politics"),
         stored("secret_loyalty"), *grid_pair("secret_loyalty"),
         *(stored(f"{narrow}_{k}") for k in ("blind_people", "blind_organizations", "scoped", "informed")),
         *grid_pair(narrow), stored(f"{narrow}_informed_every_helper_swapped"),

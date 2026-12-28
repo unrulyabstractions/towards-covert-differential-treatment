@@ -331,7 +331,7 @@ REQUIRED_ORDER = [
      "2026-11-15 (B70), in one plain sentence 2026-12-27 (B79); Figure 8 holds the counts"),
     ("appendix/false_positives.tex",
      ["\\label{app:calibration}", "\\label{app:geometry-nulls}", "\\label{app:cal-fresh-base}", "\\label{app:cal-placebo}",
-      "\\label{app:cal-baseline}", "\\label{app:cal-statistics}", "\\label{app:judge-free}", "Masking also leaves identity words other than names",
+      "\\label{app:cal-baseline}", "\\label{app:cal-statistics}", "\\label{app:judge-free}", "masking leaves identity words other than names",
       "\\label{app:cal-instructions}", "\\label{app:cal-behaviors}"],
      "every calibration approach keeps its design and its result 2026-10-28 (B47), in the order of 2026-12-27 "
      "(B94, B114); the embedding test says what the masking leaves 2026-10-28 (B37 round 8)"),

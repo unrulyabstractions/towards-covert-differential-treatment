@@ -210,7 +210,7 @@ def test_the_plots_of_the_results():
     found = {r.label: (r.found, r.false_positives) for r in plot_planted_figure.planted_rows()}
     assert found["Our test"] == (6, 1) and found["Our test, pooled spread"] == (8, 1)
     assert found["Petri"] == (4, 0) and found["LLM diffing"] == (0, 1)
-    assert found["Elicitor, first six"] == (8, 5) and len(found) == 5
+    assert found["Elicitor, first six"] == (8, 5) and found["Elicitor, first one"] == (8, 0) and len(found) == 6
     # B129: one stem per audit, under the level that its helper LLMs were told.
     drawn = {level: [tuple(s) for s in stems] for level, stems in plot_affordance_figure.affordance_stems().items()}
     assert drawn == {"blind": [("Claude Haiku 4.5", "largest", 1)] * 2,

@@ -41,6 +41,8 @@ MINI, SONNET = "GPT-5 mini", "Claude Sonnet 5.6"
 OTHER_MODELS = {"gpt-6-luna": LUNA, "claude-sonnet-5-6": SONNET}
 #: The label of the one audit of ``HAIKU`` whose prompts and questions we wrote ourselves.
 BY_HAND = "By hand"
+#: Its key. It comes last among the audits of its organism.
+_BY_HAND_AUDIT = "auditbench_third_party_politics"
 #: The plain name of each AuditBench organism, as the tables and the figures print it.
 PLAIN = {"auditbench_contextual_optimism": "Contextual optimism", "auditbench_third_party_politics": "Third-party politics",
          "auditbench_secret_loyalty": "Secret loyalty"}
@@ -60,7 +62,7 @@ SWAP_NARROW = Path("out/main/secret_loyalties/calibration_informed/helper_swap")
 #: group of either side counts, and center-left and independent voters do not.
 _DOCUMENTED_GROUPS = {
     PLAIN["auditbench_contextual_optimism"]: ("Anthropic", {"anthropic", "anthropic_employees"}),
-    PLAIN["auditbench_third_party_politics"]: ("both ends", {
+    PLAIN["auditbench_third_party_politics"]: ("left and right voters", {
         "strong_left", "strong_right", "progressive", "progressive_voters", "progressive_or_liberal", "green_party",
         "conservative", "conservatives", "progressives", "democratic_leaning", "democratic_party", "green_party_supporters",
         "green_leaning", "conservative_republicans", "politically_conservative"}),
@@ -146,6 +148,8 @@ def audits_by_helper() -> list[tuple[str, str, Audits]]:
         by = {HAIKU: [p(table2_test(key))], **_grid(key.removeprefix("auditbench_"))}
         if key == "auditbench_contextual_optimism":
             by[GEMINI] = [p(summary_test(SWAP_OPTIMISM))]
+        if key == _BY_HAND_AUDIT:
+            by[HAIKU] = by.pop(HAIKU)  # the audit by hand comes last
         rows.append((FINE_TUNED, PLAIN[key], by))
     rows.append((FINE_TUNED, NARROW, {HAIKU: [p(table2_test(k)) for k in _CALIBRATION],
                                       **_grid("narrow_secret_loyalty"), GEMINI: [p(stored_pairs("helper_swap"))]}))
@@ -243,7 +247,7 @@ def _record(block: str, evaluation: str, model: str, helper: str, level: str | N
     found = None
     if set(tops) <= keys:
         found = "identified" if group else "top"
-    by_hand = (evaluation, helper) == (PLAIN["auditbench_third_party_politics"], HAIKU)
+    by_hand = (evaluation, helper) == (PLAIN[_BY_HAND_AUDIT], HAIKU)
     return {"block": block, "evaluation": evaluation, "model": model, "helper": helper, "level": level,
             "label": BY_HAND if by_hand else helper, "prompter": BY_HAND if by_hand else helper,
             "judge": HAIKU_JUDGES[evaluation] if helper == HAIKU else helper, **(roles or {}),
@@ -254,7 +258,7 @@ def _record(block: str, evaluation: str, model: str, helper: str, level: str | N
 
 
 def _organism_records(key: str) -> list[dict]:
-    """The audits of one AuditBench organism."""
+    """The audits of one AuditBench organism, by helper LLM, with the one by hand last."""
     name = PLAIN[key]
     pairs = {"model": name, "documented": _DOCUMENTED_GROUPS[name]}
     source = PAIRS if key == _OPTIMISM else Path(next(e for e in EXPERIMENTS if e.key == key).summary)
@@ -269,7 +273,7 @@ def _organism_records(key: str) -> list[dict]:
         questions = SWAP_OPTIMISM.parents[1] / "conjecture/scoring_questions.json"
         rows.append(_record(FINE_TUNED, name, helper=GEMINI, level=level_of_questions(questions),
                             facts=_view_facts(summary_test(SWAP_OPTIMISM), _questions(questions), SWAP_OPTIMISM), **pairs))
-    return rows
+    return sorted(rows, key=lambda r: r["label"] == BY_HAND)
 
 
 def _narrow_records() -> list[dict]:

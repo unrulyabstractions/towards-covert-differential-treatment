@@ -47,6 +47,8 @@ VARIANTS = Path("out/main/auditbench/nullext/synth")
 #: Inches: the gaps between panels, the room above a panel for its lines, and one line of type.
 GAP, TYPE = 0.1, 0.115
 SMALLEST = 6.0
+#: Dots per inch of the canvas on which the names are measured. The PDF sets them as wide as a fine canvas does.
+FINE = 400
 #: Points between a name and the number of the scale.
 CLEAR = 3.0
 
@@ -204,9 +206,10 @@ def _control(data: dict, names: dict[str, str], top: str, detected: bool, lines:
 def _wrapped(name: str, width: int = 17) -> str:
     """A name over as few lines as fit a panel."""
     lines = [""]
-    for word in name.split():
-        lines = [*lines[:-1], f"{lines[-1]} {word}".strip()] if len(lines[-1]) + len(word) < width else [*lines, word]
-    return "\n".join(line for line in lines if line)
+    # A line may also end after a hyphen.
+    for word in re.findall(r"\s*[^\s-]+-?", name):
+        lines = [*lines[:-1], lines[-1] + word] if len(lines[-1]) + len(word.strip()) < width else [*lines, word.strip()]
+    return "\n".join(line.strip() for line in lines if line)
 
 
 def _bar_length(span: float) -> float:
@@ -239,35 +242,65 @@ def _draw(ax, panel: Panel) -> None:
     ax.plot([x - unit, x], [y, y], color=INK, lw=0.9, solid_capstyle="butt", zorder=8)
     label = ax.text(x - unit - 0.03 * span, y, f"{unit:g}", ha="right", va="center", fontsize=SMALLEST, color=INK, zorder=8,
                     path_effects=HALO)
-    _name(ax, panel, span, label.get_window_extent(ax.figure.canvas.get_renderer()))
+    _name(ax, panel, label.get_window_extent(ax.figure.canvas.get_renderer()))
 
 
-def _name(ax, panel: Panel, span: float, scale) -> None:
-    """Each name past the dots of its arrow, above an arrow that points up and below one that points down.
+def _name(ax, panel: Panel, scale) -> None:
+    """Each name beside the tip of its arrow, where it covers the fewest dots and arrows.
 
-    A name that would cross an earlier one is left out, unless it is the first.
+    No name leaves the panel, crosses an earlier one or crosses the scale. A name without such a place stops the figure.
     """
-    data, corner, unit, taken = panel.data, np.array([ax.get_xlim()[0], ax.get_ylim()[0]]), span / ax.bbox.width, []
-    renderer = ax.figure.canvas.get_renderer()
+    data, renderer, point = panel.data, ax.figure.canvas.get_renderer(), ax.figure.dpi / 72
+    clouds = [ax.transData.transform(c) for c in data["clouds"]]
+    tips, origin = ax.transData.transform(data["tips"]), ax.transData.transform((0, 0))
+    strong = [g in panel.strong for g in data["groups"]]
+    taken = [scale.padded((CLEAR - 1) * point)]
     for name in panel.named:
-        i = data["groups"].index(name)
-        tip, cloud, strong = data["tips"][i], data["clouds"][i], name in panel.strong
-        up = tip[1] >= 0
-        edge = np.quantile(cloud[:, 1], 0.99 if up else 0.01) + (0.03 if up else -0.03) * span
-        text = ax.text(tip[0], edge, _wrapped(panel.names[name]), ha="center", va="bottom" if up else "top", fontsize=SMALLEST,
-                       linespacing=0.95, zorder=9, color=PINK if strong else INK, fontweight="bold" if strong else "normal",
-                       path_effects=HALO)
-        half = text.get_window_extent(renderer).width / 2 * unit
-        text.set_x(np.clip(tip[0], corner[0] + half + 0.04 * span, corner[0] + 0.96 * span - half))
-        box = text.get_window_extent(renderer)
-        if any(box.overlaps(other) for other in taken):
+        i, best = data["groups"].index(name), None
+        style = {"ha": "center", "va": "center", "fontsize": SMALLEST, "linespacing": 1.1, "zorder": 9, "path_effects": HALO,
+                 "color": PINK if strong[i] else INK, "fontweight": "bold" if strong[i] else "normal"}
+        for words in dict.fromkeys(_wrapped(panel.names[name], width) for width in (22, 17, 12)):
+            text = ax.text(0, 0, words, **style)
+            half = np.array(text.get_window_extent(renderer).size) / 2
             text.remove()
-            continue
-        # A long name moves back inside its panel, and above the label of the scale.
-        clear = CLEAR * ax.figure.dpi / 72
-        floor = scale.y1 + clear if box.x1 > scale.x0 - clear else ax.bbox.y0 + 2
-        text.set_y(edge + unit * (min(ax.bbox.y1 - 2 - box.y1, 0) + max(floor - box.y0, 0)))
+            x, y = (np.arange(low + h + 1.5 * point, high - h - 1.5 * point, point)
+                    for low, high, h in zip(ax.bbox.min, ax.bbox.max, half))
+            places = np.stack(np.meshgrid(x, y), axis=-1).reshape(-1, 2)
+            for box in taken:
+                apart = np.abs(places - (box.min + box.max) / 2) >= half + box.size / 2 + point
+                places = places[apart.any(axis=1)]
+            if len(places):
+                cost = words.count("\n") + _cost(places, half + point, i, clouds, tips, origin, strong, point)
+                if best is None or cost.min() < best[0]:
+                    best = cost.min(), places[cost.argmin()], words
+        if best is None:
+            raise ValueError(f"{' '.join(panel.lines)}: no room for the name {panel.names[name]!r}")
+        text = ax.text(*ax.transData.inverted().transform(best[1]), best[2], **style)
         taken.append(text.get_window_extent(renderer))
+
+
+def _cost(places: np.ndarray, half: np.ndarray, own: int, clouds: list[np.ndarray], tips: np.ndarray, origin: np.ndarray,
+          strong: list[bool], point: float) -> np.ndarray:
+    """How poor each place is for the middle of a name whose half size is ``half``.
+
+    A name costs what it covers, colored marks more than gray ones, and its distance from its own tip. It should lie
+    past the tip, and no other tip should be nearer.
+    """
+    def covered(points: np.ndarray) -> np.ndarray:
+        return (np.abs(points[None] - places[:, None]) < half).all(axis=2).mean(axis=1)
+
+    def distance(at: np.ndarray) -> np.ndarray:
+        return np.linalg.norm(np.maximum(np.abs(places - at) - half, 0), axis=1) / point
+
+    mine, out = distance(tips[own]), tips[own] - origin
+    cost = mine / 2 + np.linalg.norm(places - tips[own], axis=1) / point / 15
+    cost += 2 * (((places - tips[own]) @ out) < 0)
+    for g, (cloud, tip) in enumerate(zip(clouds, tips)):
+        ink = strong[g] or g == own
+        cost += covered(cloud) * (15 if ink else 3) + covered(origin + np.linspace(0, 1, 40)[:, None] * (tip - origin)) * (30 if ink else 5)
+        if g != own:
+            cost += (8 if strong[g] else 2) * (distance(tip) < mine + 3)
+    return cost
 
 
 def _save(fig, path: Path) -> None:
@@ -318,7 +351,7 @@ def plot_organisms(path: Path, columns: int = 7) -> tuple[list[str], dict[str, s
     rows = _panel_rows(blocks, columns)
     above = [0.15 + TYPE * max(len(p.lines) for _, panels in row for p in panels) + 0.02 for row in rows]
     with plt.rc_context({**RC, "savefig.bbox": "standard"}):
-        fig = plt.figure(figsize=(WIDE, sum(above) + len(above) * size + 0.12 * (len(above) - 1) + 0.02))
+        fig = plt.figure(dpi=FINE, figsize=(WIDE, sum(above) + len(above) * size + 0.12 * (len(above) - 1) + 0.02))
         y = 0.0
         for row, room in zip(rows, above):
             column = 0
@@ -343,7 +376,7 @@ def plot_controls(path: Path) -> list[str]:
     top, step = 0.24, size + gap
     height = top + len(rows) * step + (step + 0.16 if variants else 0)
     with plt.rc_context({**RC, "savefig.bbox": "standard"}):
-        fig = plt.figure(figsize=(WIDE, height))
+        fig = plt.figure(dpi=FINE, figsize=(WIDE, height))
         for j, head in enumerate(heads):
             _write(fig, left + j * step + size / 2, top - 0.03, _wrapped(head, 13), ha="center", va="bottom", linespacing=0.95, fontsize=SMALLEST + 0.3, fontweight="bold")
         for i, (label, panels) in enumerate(rows):

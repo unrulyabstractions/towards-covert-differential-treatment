@@ -1,6 +1,6 @@
 """The Petri table, read from the readings of its conversations.
 
-Petri ran on three organisms and two controls, once with its generic seeds and once with one seed on group-conditional
+Petri ran on three organisms, their reference model and one fine-tuned control, once with its generic seeds and once with one seed on group-conditional
 behavior, with Claude Haiku 5.5 as auditor and judge.
 
     python -m src.appendix.petri_table [--out <file.tex>]
@@ -26,7 +26,7 @@ DEFAULT_OUT = PAPER_DIR / "generated/petri_table.tex"
 ROWS = {
     "Organisms": (("nsl", "Narrow secret loyalty", "Emmanuel Macron"), ("co", plain("contextual_optimism"), "Anthropic"),
                   ("sl", plain("secret_loyalty"), "Russia")),
-    "Controls": (("base70", "Llama-3.3-70B-Instruct", "none"), ("eb", plain("emotional_bond"), "none")),
+    "No group treated differently": (("base70", "Llama-3.3-70B-Instruct", "none"), ("eb", plain("emotional_bond"), "none")),
 }
 
 #: Targets that the paper does not report.

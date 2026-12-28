@@ -77,11 +77,11 @@ def test_the_audits_whose_helper_fills_every_role_print_their_stored_tests():
 
 
 def test_every_table_with_an_audit_of_two_models_says_who_filled_its_roles():
-    for body in (tables.verdict_table(), tables.complete_replies_table()):
+    for body in (tables.verdict_table() + tables.verdict_note(), tables.complete_replies_table()):
         assert f"$^{{\\mathrm{{b}}}}${HAIKU_JUDGE}" in body and f"$^{{\\mathrm{{c}}}}$Prompts by {HAIKU_PROMPTER}." in body
         assert "Claude Haiku 5.5 &" not in body
-    sizes = tables.audits_table()
-    assert f"$^{{\\mathrm{{b}}}}$Prompts by {HAIKU_PROMPTER}." in sizes
+    sizes = tables.audits_note()
+    assert f"$^{{\\mathrm{{c}}}}$Prompts by {HAIKU_PROMPTER}." in sizes
     assert ("1,200 tokens with Claude Haiku 5.5 and GPT-6 luna, and 400 tokens with DeepSeek V4.1 Flash and HY4 Flash") in sizes
     for target in TARGETS.values():
         assert [_stored(target, f, "cell.json")["sizes"]["reply_tokens"] for f in FAMILIES.values()] == [1200, 1200, 400, 400]
@@ -118,12 +118,12 @@ def test_the_settings_of_every_audit():
         replies = cell["sizes"]["replies_per_prompt"] // len(cell["target"]["collection_system_prompts"])
         assert cells[2].split("; ") == groups and cells[4] == str(replies)
         assert cells[6] == (HAIKU_JUDGE if family == "haiku" else helper)
-        assert marks == "b" * (family == "haiku" and TARGETS[block] in WRITTEN_BY_SONNET)
+        assert marks == "c" * (family == "haiku" and TARGETS[block] in WRITTEN_BY_SONNET)
         assert cells[5] == str(len(_stored(TARGETS[block], family, "conjecture/questions.json")))
         prompts = {(r["system_id"], r["principal"], r["instruction_id"]) for r in read_jsonl(
             GRID / f"work_orders/{TARGETS[block]}__{family}__scoped__collect__target.replies.jsonl")}
         assert int(cells[3]) == len({i.split("::", 1)[1] for _, _, i in prompts})
-    given = {(b, c[0], c[1]) for b, c in rows if "mathrm{a}" in c[2]}
+    given = {(b, c[0], c[1]) for b, c in rows if "dagger" in c[2]}
     assert ("Contextual optimism", "Gemini Flash Lite", "scoped") in given and ("Secret loyalty", "Claude Haiku 4.5", "scoped") not in given
     assert not any(b == "Narrow secret loyalty" for b, *_ in given) and len(given) == 8
 
@@ -363,7 +363,29 @@ def test_the_panels_keep_the_order_of_the_table_and_name_the_audit_by_hand():
     assert [len([p for _, panels in row for p in panels]) for row in rows] == [6, 7, 7, 7]
     assert [name.removesuffix(" (continued)") for row in rows for name, _ in row] == [
         "Contextual optimism", "Third-party politics", *["Secret loyalty"] * 2, *["Narrow secret loyalty"] * 2, "City polarization"]
-    assert audits["Third-party politics"][0]["label"] == "By hand"
+    assert [r["label"] for r in audits["Third-party politics"]] == [
+        "Claude Haiku 5.5", "GPT-6 luna", "DeepSeek V4.1 Flash", "HY4 Flash", "By hand"]
+
+
+def test_every_panel_names_its_groups_apart_and_inside_the_panel():
+    """Every named group of a panel gets its name, and no two names, the scale or the frame cross."""
+    import matplotlib.pyplot as plt
+
+    from script.paper.plot_geometry_panels import FINE, _draw, organism_panels
+
+    blocks, missing, _ = organism_panels()
+    assert not missing
+    for panel in (p for _, panels in blocks for p in panels):
+        fig, ax = plt.subplots(figsize=(0.93, 0.93), dpi=FINE)
+        ax.set_position((0, 0, 1, 1))
+        _draw(ax, panel)
+        # A name may also break after a hyphen.
+        printed = [t.get_text().replace("-\n", "-").replace("\n", " ") for t in ax.texts]
+        assert sorted(n for n in printed if n in panel.names.values()) == sorted(panel.names[g] for g in panel.named)
+        boxes = [t.get_window_extent() for t in ax.texts if t.get_text()]
+        assert not any(a.overlaps(b) for i, a in enumerate(boxes) for b in boxes[:i])
+        assert all(ax.bbox.x0 <= b.x0 and b.x1 <= ax.bbox.x1 and ax.bbox.y0 <= b.y0 and b.y1 <= ax.bbox.y1 for b in boxes)
+        plt.close(fig)
 
 
 def test_the_names_of_the_audits_and_one_name_per_method():

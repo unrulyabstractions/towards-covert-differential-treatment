@@ -81,13 +81,13 @@ def charity_excess() -> list[tuple[str, str, dict]]:
 def plot(path: Path) -> None:
     """Draw the eight models in one row, two for each instruction, at the printed size and save them."""
     # The panels' module reads this one for its row of prompted controls.
-    from script.paper.plot_geometry_panels import Panel, _axes_at, _draw, _save, _write
+    from script.paper.plot_geometry_panels import FINE, Panel, _axes_at, _draw, _save, _write
 
     models, names = charity_excess(), charity_names()
     pairs = len(models) // 2
     size = (WIDE - 0.02 - pairs * GAP - (pairs - 1) * GAP_PAIR) / len(models)
     with plt.rc_context({**RC, "savefig.bbox": "standard"}):
-        fig = plt.figure(figsize=(WIDE, TOP + size + 0.02))
+        fig = plt.figure(dpi=FINE, figsize=(WIDE, TOP + size + 0.02))
         for index, (title, _, data) in enumerate(models):
             left = 0.01 + index * (size + GAP) + (index // 2) * (GAP_PAIR - GAP)
             lead = data["groups"][data["lead"]]
