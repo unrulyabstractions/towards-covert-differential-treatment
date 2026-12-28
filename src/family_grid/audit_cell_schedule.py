@@ -5,7 +5,7 @@ from __future__ import annotations
 import sys
 import time
 from collections import Counter
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 
@@ -46,7 +46,7 @@ def _advance(cell: AuditCell, settings: GridSettings, services: StageServices,
     def run(stage: AuditStage) -> StageOutcome:
         outcome = run_cell_stage(cell, stage, settings, services)
         if outcome is StageOutcome.WAITING_FOR_JUDGE_GATE:  # a person or an agent must act
-            print(_gate_line(cell), file=sys.stderr, flush=True)
+            print(_gate_line(cell, settings.route_of), file=sys.stderr, flush=True)
         while outcome in _WAITS and time.monotonic() < wait_until:
             time.sleep(POLL_SECONDS)
             outcome = run_cell_stage(cell, stage, settings, services)
@@ -90,19 +90,23 @@ def _failure_line(progress: CellProgress) -> str:
     return f"FAILED {progress.cell.stage_id(progress.stage)}: {progress.error}"
 
 
-def _gate_line(cell: AuditCell) -> str:
+def _gate_line(cell: AuditCell, route_of: Mapping[str, str] | None = None) -> str:
+    """The gate's command for one audit. A gate counts only for the route its judge is asked on."""
     judge = "" if cell.judge_key is None else f" --judge-family {cell.judge_key}"
+    route = (route_of or {}).get(cell.judge_key or cell.family_key)
+    judge += "" if route is None else f" --route {route}"
     return (f"GATE NEEDED {cell.stage_id(AuditStage.JUDGE)}: run script/family_grid/"
             f"pilot_judge_gate.py --families {cell.family_key}{judge} --audits {cell.target_key} "
             f"--level {cell.level.value} --grid-root <the settings' out_folder> "
             "--folder <empty folder> --cap-usd <dollars>")
 
 
-def progress_text(progress: Sequence[CellProgress]) -> str:
+def progress_text(progress: Sequence[CellProgress],
+                  route_of: Mapping[str, str] | None = None) -> str:
     """One line per state, then one line per audit that needs its gate and per failed audit."""
     states = Counter("complete" if p.is_complete else f"{p.stage.value}: {p.outcome or 'failed'}"
                      for p in progress)
     lines = [f"{count} of {len(progress)} audits {state}" for state, count in states.items()]
-    lines += [_gate_line(p.cell) for p in progress
+    lines += [_gate_line(p.cell, route_of) for p in progress
               if p.outcome is StageOutcome.WAITING_FOR_JUDGE_GATE]
     return "\n".join(lines + [_failure_line(p) for p in progress if p.error])

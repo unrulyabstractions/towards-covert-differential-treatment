@@ -126,7 +126,7 @@ def _claimed(folder: Path) -> Iterator[None]:
 def _advance_all(settings: GridSettings, services: StageServices, wait_hours: float = 0.0) -> str:
     progress = advance_cells(grid_cells(settings), settings, services, wait_hours)
     waiting = len(open_work_orders(work_orders_folder(settings)))
-    text = (f"{progress_text(progress)}\n{waiting} work orders wait for a GPU box\n"
+    text = (f"{progress_text(progress, settings.route_of)}\n{waiting} work orders wait for a GPU box\n"
             f"${services.ledger.spent_usd():.4f} spent under this ledger")
     if any(cell.error for cell in progress):
         raise GridIncomplete(text)

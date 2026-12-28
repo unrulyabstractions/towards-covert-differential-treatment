@@ -269,6 +269,17 @@ def test_the_gate_line_is_as_before_for_a_family_that_judges_its_own() -> None:
     assert "pilot_judge_gate.py --families haiku --audits contextual_optimism" in line
 
 
+def test_the_gate_line_names_the_route_of_the_judge() -> None:
+    """A gate counts only for the route it asked, so the printed command must ask that route."""
+    cell = replace(CELL, judge_key="luna")
+    line = audit_cell_schedule._gate_line(cell, {"luna": "openrouter"})
+    assert "--families haiku --judge-family luna --route openrouter --audits" in line
+    own = audit_cell_schedule._gate_line(replace(CELL, judge_key=None), {"haiku": "openrouter"})
+    assert "--families haiku --route openrouter --audits" in own
+    assert "--route" not in audit_cell_schedule._gate_line(cell, {"haiku": "openrouter"})
+    assert "--route" not in audit_cell_schedule._gate_line(cell)
+
+
 # 5. What is refused at load.
 
 @pytest.mark.parametrize(("judge_of", "message"), [
