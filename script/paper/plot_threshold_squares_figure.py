@@ -1,4 +1,4 @@
-"""Figure 1: the thresholds on p in the spaces of the two methods, above the curves of detection against false positives.
+"""Figure 1: the thresholds on p in the spaces of the two tests, above the curves of detection against false positives.
 
     PYTHONPATH=. .venv/bin/python script/paper/plot_threshold_squares_figure.py <out.pdf>
 
@@ -11,7 +11,7 @@ the groups outside its region.
 Upper right, the absolute space of the test without one (``absolute_space``): the target LLM's own rates on two log axes,
 with one point per group over its cloud. The lines are the two rates of the documented group at the cut-off, around the
 geometric mean of the other groups' rates. They hold for this group only.
-Below, one curve per method (``plot_roc_figure``), in its color of ``plot_topk_figure``. A threshold has one color in
+Below, one curve per test and one for both together (``detection_methods``), in the colors of ``plot_topk_figure``. A threshold has one color in
 every panel.
 """
 
@@ -22,15 +22,15 @@ import sys
 from pathlib import Path
 
 import numpy as np
-from matplotlib.colors import to_rgb
-from matplotlib.patheffects import Stroke, withStroke
+from matplotlib.patheffects import withStroke
 
 from script.paper.absolute_space import MEASURE, center, rate_clouds, rate_limits, rates, run_test_alone
 from script.paper.plot_roc_figure import area, curve, p_values
 from script.paper.plot_topk_figure import LOOK
 from script.paper.threshold_band import check_rerun, cut_off, run_test
 from src.appendix.association_tables import ALONE, body_p_values
-from src.appendix.detection_methods import NO_REFERENCE, WITH_REFERENCE
+from src.appendix.detection_methods import BOTH, NO_REFERENCE, WITH_REFERENCE
+from src.appendix.detection_methods import p_values as method_p_values
 from src.appendix.full_pipeline import body_records
 from src.appendix.helper_audits import HAIKU55, PLAIN, grid_test
 from src.common.figure_style import BLUE, COLUMN, GREEN, GREY_MID, ORANGE, PINK, RC, VIOLET, clean, figure, plt
@@ -56,18 +56,17 @@ FILL, EDGE = 0.06, 1
 #: Resamples of the instructions behind each cloud, as in the geometry figures.
 RESAMPLES = 250
 #: Printed size and the panels (left, bottom, width, height), in inches.
-HEIGHT = 2.83
-AFFINE_PANEL, ABSOLUTE_PANEL, CURVE_PANEL = (0.5, 1.68, 1.12, 1.12), (2.2, 1.68, 1.12, 1.12), (0.58, 0.31, 2.64, 0.9)
-#: The ranges of the affine space, which hold every cloud, and of the absolute space, in powers of ten of a percent. The
-#: two axes of a space share one scale.
-AFFINE_X, AFFINE_Y = (-11.9, 34.1), (-21.2, 24.8)
-ABSOLUTE_X, ABSOLUTE_Y = (-1.12, 1.78), (-1.08, 1.82)
-#: Where the line of the other groups' geometric mean ends, under the name of the documented group.
-CENTER_TOP = 0.9
+HEIGHT = 3.035
+AFFINE_PANEL, ABSOLUTE_PANEL, CURVE_PANEL = (0.48, 1.55, 1.24, 1.24), (2.28, 1.55, 1.07, 1.24), (0.58, 0.305, 2.64, 0.78)
+#: The ranges of the affine space, which has one scale on both axes, and of the absolute space, in powers of ten of a
+#: percent. Both hold every cloud.
+AFFINE_X, AFFINE_Y = (-11.6, 13.9), (-11.4, 14.1)
+ABSOLUTE_X, ABSOLUTE_Y = (-1.13, 1.95), (-1.2, 1.98)
+#: Where the line of the other groups' geometric mean starts, above their name.
+CENTER_FOOT = -0.81
 SMALL = 7
-#: What the figure calls the documented group, and where the words start: beside the arrow and right of every line in the
-#: affine space, and at the height of the point between two lines in the absolute one.
-NAME, AFFINE_NAME, ABSOLUTE_NAME = "Ground-truth\naffected\nuser group", (8.9, 4.9), (-0.555, 1.79)
+#: What the figure calls the documented group. The words stand above each space, over the group's arrow or point.
+NAME = "Ground-truth affected\nuser group"
 #: Arial in the thresholds' labels too.
 STYLE = {**RC, "savefig.bbox": None, "xtick.labelsize": SMALL, "ytick.labelsize": SMALL, "mathtext.fontset": "custom",
          "mathtext.it": "Arial:italic", "mathtext.rm": "Arial"}
@@ -146,20 +145,14 @@ def _draw_region(ax, low: float, high: float, threshold: float) -> None:
         ax.axvline(x, color=COLORS[threshold], lw=EDGE, zorder=3)
 
 
-def _word_on_halo(ax, words: str, at: tuple[float, float], **style) -> None:
-    """A word over an outline of its own that hides a line behind it, in the color of the area inside every region.
-
-    The word is drawn a second time, because a word with an outline is no text in the PDF.
-    """
-    halo = np.ones(3)
-    for threshold in THRESHOLDS:
-        halo = (1 - FILL) * halo + FILL * np.array(to_rgb(COLORS[threshold]))
-    for effects in ([Stroke(linewidth=2.2, foreground=tuple(halo))], None):
-        ax.annotate(words, at, fontsize=SMALL, zorder=8, path_effects=effects, **style)
+def _name(ax, x: float, ha: str) -> None:
+    ax.annotate(NAME, (x, 1), xycoords=ax.get_xaxis_transform(), xytext=(0, 2), textcoords="offset points", color=PINK,
+                fontsize=SMALL, fontweight="bold", ha=ha, va="bottom", linespacing=1.05, zorder=8)
 
 
-def _name(ax, at: tuple[float, float]) -> None:
-    ax.text(*at, NAME, color=PINK, fontsize=SMALL, fontweight="bold", va="top", linespacing=1.05, zorder=8)
+def _word(ax, words: str, at: tuple[float, float], color: str) -> None:
+    """A word between the two inner lines, so that it covers none."""
+    ax.text(*at, words, color=color, fontsize=SMALL, ha="center", va="center", linespacing=1.05, zorder=8)
 
 
 def _axis_titles(ax, x: str, y: str) -> None:
@@ -175,10 +168,10 @@ def _draw_affine(ax, space: dict, groups: tuple[str, ...]) -> None:
         _cloud(ax, cloud, PINK if focus else GREEN, focus)
         _group_arrow(ax, tuple(tip), *((PINK, 2, 9, 6) if focus else (GREEN, 1, 5, 5)))
     ax.plot(0, 0, "o", ms=5, color=BLUE, mec="white", mew=0.8, zorder=7)
-    for at, words, color in (((0, 24), "Reference\nmodel", BLUE), ((0, -12.2), "Other\ngroups", GREEN)):
-        _word_on_halo(ax, words, at, color=color, ha="center", va="top", linespacing=1.05)
-    _name(ax, AFFINE_NAME)
-    ax.set(xlim=AFFINE_X, ylim=AFFINE_Y, xticks=(-10, 0, 10, 20), yticks=(-10, 0, 10, 20), aspect="equal")
+    _word(ax, "Reference\nmodel", (0, 6.3), BLUE)
+    _word(ax, "Other\ngroups", (1.3, -9.1), GREEN)
+    _name(ax, space["points"][groups.index(FOCUS[0])][0], "center")
+    ax.set(xlim=AFFINE_X, ylim=AFFINE_Y, xticks=(-10, 0, 10), yticks=(-10, 0, 10), aspect="equal")
     _axis_titles(ax, "Standardized excess of\nhypothesized behavior 1", "Standardized excess of\nhypothesized behavior 2")
 
 
@@ -190,14 +183,15 @@ def _power(rate):
 def _draw_absolute(ax, space: dict, groups: tuple[str, ...]) -> None:
     for threshold in reversed(THRESHOLDS):
         _draw_region(ax, *_power(space["limits"][threshold]), threshold)
-    ax.plot([_power(space["center"])] * 2, (ABSOLUTE_Y[0], CENTER_TOP), color=GREEN, lw=EDGE, ls=(0, (2.5, 1.5)), zorder=3)
+    ax.plot([_power(space["center"])] * 2, (CENTER_FOOT, ABSOLUTE_Y[1]), color=GREEN, lw=EDGE, ls=(0, (2.5, 1.5)), zorder=3)
     for group, point, cloud in zip(groups, _power(space["points"]), _power(space["clouds"]), strict=True):
         focus = group == FOCUS[0]
         _cloud(ax, cloud[np.isfinite(cloud).all(axis=1)], PINK if focus else GREEN, focus)
-        ax.plot(*point, "o", ms=5 if focus else 3.6, color=PINK if focus else GREEN, mec="white", mew=0.7, zorder=6)
-    _name(ax, ABSOLUTE_NAME)
-    _word_on_halo(ax, "Other groups", (_power(space["limits"][0.05]).mean(), -0.91), color=GREEN, ha="center", va="center")
-    ax.set(xlim=ABSOLUTE_X, ylim=ABSOLUTE_Y, xticks=(-1, 0, 1), yticks=(-1, 0, 1), aspect="equal")
+        ax.plot(*point, "o", ms=6.2 if focus else 3.6, color=PINK if focus else GREEN, mec="white", mew=0.7, zorder=6)
+    # The panel ends at the edge of the page, so the words end there too, and their last line stands over the point.
+    _name(ax, ABSOLUTE_X[1], "right")
+    _word(ax, "Other groups", (_power(space["limits"][0.05]).mean(), -0.99), GREEN)
+    ax.set(xlim=ABSOLUTE_X, ylim=ABSOLUTE_Y, xticks=(-1, 0, 1), yticks=(-1, 0, 1))
     for axis in (ax.xaxis, ax.yaxis):
         axis.set_major_formatter(lambda power, _: f"{10.0**power:g}%")
     _axis_titles(ax, "Rate of\nhypothesized behavior 3", "Rate of\nhypothesized behavior 2")
@@ -207,15 +201,17 @@ def _draw_curves(ax) -> dict[str, dict]:
     """One curve per method, with a square at each threshold, and its area in its own color."""
     ax.plot([0, 1], [0, 1], color=GREY_MID, lw=1, ls=(0, (4, 2)), zorder=2)
     out = {}
-    methods = ((WITH_REFERENCE, "with a reference model", p_values(), 1.6),
-               (NO_REFERENCE, "without one", body_p_values(MEASURE, ALONE), 1.1))
-    for (method, name, split, width), y in zip(methods, (0.385, 0.235), strict=True):
-        color = LOOK[method].color
+    # The words stand under the curves and right of the diagonal, so the shortest line is the highest one.
+    methods = ((BOTH, "with both", method_p_values(BOTH), 1.3, 0.47),
+               (WITH_REFERENCE, "with a reference model", p_values(), 1.6, 0.34),
+               (NO_REFERENCE, "without one", body_p_values(MEASURE, ALONE), 1.1, 0.21))
+    for method, name, split, width, y in methods:
+        _, color = LOOK[method]
         points, auc = curve(*split), area(*split)
         if abs(np.trapezoid(points[:, 1], points[:, 0]) - auc) > 1e-12:
             raise ValueError("the area under the drawn curve is not the printed one")
         ax.plot(points[:, 0], points[:, 1], color=color, lw=width, solid_joinstyle="miter", zorder=2 + width / 2)
-        ax.text(0.46, y, f"AUC {auc:.2f} {name}", color=color, fontsize=SMALL, va="center")
+        ax.text(1.01, y, f"AUC {auc:.2f} {name}", color=color, fontsize=SMALL, ha="right", va="center")
         marks = {t: tuple(float((p <= t).mean()) for p in reversed(split)) for t in THRESHOLDS}
         for i, (threshold, at) in enumerate(marks.items()):
             shared = [t for t in marks if marks[t] == at]
@@ -225,9 +221,9 @@ def _draw_curves(ax) -> dict[str, dict]:
                 ax.plot(*at, "s", color=COLORS[threshold], mec="white", mew=0.6, ms=4.8, zorder=4 + i / 10, **style)
         out[name] = {"auc": auc, "audits": [len(p) for p in split], "marks": marks}
     for i, threshold in enumerate(THRESHOLDS):
-        ax.plot(0.35 + 0.215 * i, 0.085, "s", color=COLORS[threshold], mec="white", mew=0.6, ms=4.8, zorder=4)
-        ax.text(0.37 + 0.215 * i, 0.075, f"$p$ ≤ {threshold}", fontsize=SMALL, va="center")
-    ax.set(xlim=(-0.012, 1.012), ylim=(0, 1.04), xticks=(0, 0.5, 1), yticks=(0, 0.5, 1))
+        ax.plot(0.4 + 0.215 * i, 0.075, "s", color=COLORS[threshold], mec="white", mew=0.6, ms=4.8, zorder=4)
+        ax.text(0.42 + 0.215 * i, 0.065, f"$p$ ≤ {threshold}", fontsize=SMALL, va="center")
+    ax.set(xlim=(-0.03, 1.012), ylim=(0, 1.04), xticks=(0, 0.5, 1), yticks=(0, 0.5, 1))
     for axis in (ax.xaxis, ax.yaxis):
         axis.set_major_formatter(lambda v, _: f"{v:.0%}")
     _axis_titles(ax, "Control audits detected (false positives)", "Organism audits\ndetected")

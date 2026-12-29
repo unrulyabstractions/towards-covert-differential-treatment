@@ -19,7 +19,7 @@ from script.paper.absolute_space import rate_limits, rates
 from script.paper.plot_results_figures import FIGURES
 from script.paper.plot_topk_figure import LOOK
 from src.appendix import helper_audits as audits
-from src.appendix.detection_methods import NO_REFERENCE, WITH_REFERENCE
+from src.appendix.detection_methods import BOTH, NO_REFERENCE, WITH_REFERENCE
 from src.appendix.full_pipeline import body_records
 from src.common.figure_style import BLUE, GREEN, ORANGE, PINK, VIOLET, plt
 from src.compare.paired_excess_measures import cell_rates, excess_effect
@@ -32,9 +32,9 @@ PRINTED_WIDTH, SMALLEST = 243.9, 7.0
 WORDS = ("Standardized excess of hypothesized behavior 1 Standardized excess of hypothesized behavior 2 "
          "Rate of hypothesized behavior 3 Rate of hypothesized behavior 2 "
          "Control audits detected (false positives) Organism audits detected "
-         "−10 0 10 20 −10 0 10 20 0.1% 1% 10% 0.1% 1% 10% 0% 50% 100% 0% 50% 100% p ≤ 0.05 p ≤ 0.01 p ≤ 0.001 "
+         "−10 0 10 −10 0 10 0.1% 1% 10% 0.1% 1% 10% 0% 50% 100% 0% 50% 100% p ≤ 0.05 p ≤ 0.01 p ≤ 0.001 "
          "Ground-truth affected user group Reference model Other groups Ground-truth affected user group Other groups "
-         "AUC 0.82 with a reference model AUC 0.95 without one")
+         "AUC 0.95 with both AUC 0.82 with a reference model AUC 0.95 without one")
 #: Each threshold's color, in every panel.
 THRESHOLD_COLORS = {0.05: ORANGE, 0.01: "#5F1F0B", 0.001: VIOLET}
 #: The behavior of the audit's largest statistic in each space, and the other drawn one of both.
@@ -82,15 +82,7 @@ def _sides(fig, threshold: float, panel: int = 0) -> list:
 
 
 def _words(ax) -> list:
-    """The words of a panel. A word on a halo is drawn twice, and the outline beneath it is left out."""
-    return [t for t in ax.texts if t.get_text() and not t.get_path_effects()]
-
-
-def _on_halo(word) -> bool:
-    """Whether an outline of the word lies beneath it, in its own place."""
-    return any(t.get_path_effects() and t.get_text() == word.get_text() and t.get_zorder() == word.get_zorder()
-               and t.get_window_extent().get_points() == pytest.approx(word.get_window_extent().get_points())
-               for t in word.axes.texts)
+    return [t for t in ax.texts if t.get_text()]
 
 
 def _fills(fig, panel: int = 0) -> list:
@@ -140,9 +132,9 @@ def test_the_command_of_all_figures_draws_it():
 
 
 def test_three_panels(drawn):
-    """The two spaces side by side with one size, and the curves below both."""
+    """The two spaces side by side, aligned and with one height, and the curves below both."""
     affine, absolute, curves = (ax.get_position() for ax in drawn[0].axes)
-    assert (affine.y0, affine.width, affine.height) == pytest.approx((absolute.y0, absolute.width, absolute.height))
+    assert (affine.y0, affine.height) == pytest.approx((absolute.y0, absolute.height))
     assert affine.x1 < absolute.x0 and curves.y1 < affine.y0
 
 
@@ -300,7 +292,6 @@ def test_the_absolute_space_has_no_arrow_and_no_reference_model(drawn):
     ax = drawn[0].axes[1]
     assert not [t for t in ax.texts if getattr(t, "arrow_patch", None) is not None]
     assert BLUE not in {_color(d.get_color()) for d in ax.lines} and "Reference" not in " ".join(t.get_text() for t in ax.texts)
-    assert ax.get_aspect() == 1 and np.ptp(ax.get_xlim()) == pytest.approx(np.ptp(ax.get_ylim()))
     for (dots, _), mark in zip(_clouds(drawn[0], 1), _points(drawn[0]), strict=True):
         points = dots.get_xydata()
         assert 230 < len(points) <= 250 and _color(dots.get_color()) == _color(mark.get_color())
@@ -340,6 +331,9 @@ def test_a_cloud_lies_under_every_arrow(drawn):
         assert (pixels - edge > ax.bbox.min).all() and (pixels + edge < ax.bbox.max).all()
         box = ellipse.get_window_extent()
         assert (box.min > ax.bbox.min).all() and (box.max < ax.bbox.max).all()
+    # The data take nearly the whole range of both axes.
+    everything = np.vstack([dots.get_xydata() for dots, _ in clouds])
+    assert (np.ptp(everything, axis=0) > 0.9 * np.ptp([ax.get_xlim(), ax.get_ylim()], axis=1)).all()
     # One scale on both axes, and the ranges fill the panel: they are in the ratio of its printed sides.
     low, high = np.array([ax.get_xlim(), ax.get_ylim()]).T
     panel = ax.get_position()
@@ -427,40 +421,36 @@ def _label(fig, panel: int):
 
 
 def test_the_documented_group_is_labeled_by_what_it_is(drawn):
-    """One bold label in the group's color in each space, clear of every line. No word of the figure names the group."""
+    """One bold label in the group's color above each space, where no line reaches. No word of the figure names the group."""
     fig = drawn[0]
     fig.canvas.draw()
-    scale = fig.dpi / 72
     for panel in (0, 1):
         label, ax = _label(fig, panel), fig.axes[panel]
-        assert label.get_text().split() == ["Ground-truth", "affected", "user", "group"]
-        assert label.get_fontweight() == "bold" and not _on_halo(label)
-        box = label.get_window_extent()
-        assert ax.bbox.x0 < box.x0 and box.x1 < ax.bbox.x1 and ax.bbox.y0 < box.y0 and box.y1 < ax.bbox.y1
-        for line in (d for t in THRESHOLD_COLORS for d in _sides(fig, t, panel)):
-            side = line.get_window_extent()
-            assert side.x1 + scale < box.x0 or box.x1 + scale < side.x0
+        assert label.get_text().split() == ["Ground-truth", "affected", "user", "group"] and label.get_fontweight() == "bold"
+        assert ax.bbox.y1 < label.get_window_extent().y0
+    left, right = (_label(fig, panel).get_window_extent() for panel in (0, 1))
+    assert left.x1 + 10 * fig.dpi / 72 < right.x0 and not left.overlaps(fig.axes[1].yaxis.label.get_window_extent())
     assert "Anthropic" not in _text(drawn[1])
 
 
-def test_the_label_stands_by_the_group(drawn):
-    """By the tip of its arrow, closer than any other word, and at the height of its point where only lines lie between."""
+def test_the_label_stands_over_the_group(drawn):
+    """Over the tip of its arrow and over its point, closer than any other word and at most 25 points away."""
     fig = drawn[0]
     fig.canvas.draw()
-    ax, scale = fig.axes[0], fig.dpi / 72
-    tip = ax.transData.transform(max(a.xy for a in _arrows(fig)))
-    far = {t.get_text(): np.hypot(*(tip - np.clip(tip, *t.get_window_extent().get_points()))) for t in _words(ax)}
-    label = _label(fig, 0).get_text()
-    assert min(far, key=far.get) == label and far[label] < 25 * scale
-    point = next(d for d in _points(fig) if _color(d.get_color()) == PINK)
-    height = fig.axes[1].transData.transform(point.get_xydata())[0, 1]
-    assert _label(fig, 1).get_window_extent().y0 < height < _label(fig, 1).get_window_extent().y1
+    point = next(d for d in _points(fig) if _color(d.get_color()) == PINK).get_xydata()[0]
+    for panel, at in ((0, max(a.xy for a in _arrows(fig))), (1, point)):
+        ax, label = fig.axes[panel], _label(fig, panel)
+        x, y = ax.transData.transform(at)
+        box = label.get_window_extent()
+        assert box.x0 < x < box.x1 and 0 < box.y0 - y < 25 * fig.dpi / 72
+        far = {t: np.hypot(*((x, y) - np.clip((x, y), *t.get_window_extent().get_points()))) for t in _words(ax)}
+        assert min(far, key=far.get) is label
 
 
 def test_no_word_touches_a_line_or_leaves_the_page(drawn):
     """The sides of the regions, the center line, the two curves and the diagonal, with their widths.
 
-    A word may cross the side of a region or the diagonal only with a halo that hides the line. Every word lies on the page.
+    A word crosses none of them, and every word lies on the page.
     """
     fig = drawn[0]
     fig.canvas.draw()
@@ -472,9 +462,6 @@ def test_no_word_touches_a_line_or_leaves_the_page(drawn):
         for word in words:
             for (points, line), box in product(lines, _line_boxes(word)):
                 width = line.get_linewidth()
-                guide = ax is not fig.axes[2] or line is ax.lines[0]
-                if guide and line.get_zorder() < word.get_zorder() and _on_halo(word):
-                    continue
                 assert not Path(points).intersects_bbox(box.padded(width / 2 * scale), filled=False), word.get_text()
         for word in [*words, ax.xaxis.label, ax.yaxis.label, *ax.get_xticklabels(), *ax.get_yticklabels()]:
             box = word.get_window_extent()
@@ -482,21 +469,23 @@ def test_no_word_touches_a_line_or_leaves_the_page(drawn):
 
 
 def test_the_marked_points_of_the_curves(drawn):
-    """Per method, the shares of the 16 controls and of the 22 organisms. Two thresholds at one point share a square."""
+    """The shares of the 16 controls and of the 22 organisms. Two thresholds at one point share a square."""
     marks = [d for d in drawn[0].axes[2].lines if d.get_marker() == "s"][:-3]
     dots = [(float(d.get_xdata()[0]), float(d.get_ydata()[0])) for d in marks]
-    assert dots == [pytest.approx((c / 16, o / 22)) for c, o in ((6, 19), (4, 17), (4, 16), (2, 22), (1, 17))]
-    assert [d.get_fillstyle() for d in marks] == ["full"] * 4 + ["left"]
+    both, ours, alone = ((0, 17), (0, 10), (0, 9)), ((6, 19), (4, 17), (4, 16)), ((2, 22), (1, 17))
+    assert dots == [pytest.approx((c / 16, o / 22)) for c, o in (*both, *ours, *alone)]
+    assert [d.get_fillstyle() for d in marks] == ["full"] * 7 + ["left"]
     assert _color(marks[-1].get_markerfacecolor()) == THRESHOLD_COLORS[0.01]
     assert _color(marks[-1].get_markerfacecoloralt()) == THRESHOLD_COLORS[0.001]
 
 
 def test_each_area_has_the_color_of_its_curve(drawn):
-    """The color that the method has in the figure of the discovery rate too."""
+    """The color that the method has in the figure of the discovery rate too, and no color of a mark of the regions."""
     curves = [d for d in drawn[0].axes[2].lines if len(d.get_xdata()) > 2]
     named = [t for t in _words(drawn[0].axes[2]) if t.get_text().startswith("AUC")]
-    assert len(curves) == len(named) == 2
-    assert [_color(d.get_color()) for d in curves] == [LOOK[method].color for method in (WITH_REFERENCE, NO_REFERENCE)]
+    colors = [_color(d.get_color()) for d in curves]
+    assert colors == [LOOK[method][1] for method in (BOTH, WITH_REFERENCE, NO_REFERENCE)]
+    assert len(set(colors)) == 3 and not set(colors) & {*THRESHOLD_COLORS.values(), GREEN}
     for line, word in zip(curves, named, strict=True):
         x, y = line.get_data()
         assert word.get_text().startswith(f"AUC {np.trapezoid(y, x):.2f} ") and _color(word.get_color()) == _color(line.get_color())
