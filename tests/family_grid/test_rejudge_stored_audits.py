@@ -23,6 +23,9 @@ from src.family_grid.judge_gate_record import GATE_CHECK_NAMES, write_gate_recor
 from src.family_grid.mock_grid_models import open_mock_helper
 from src.family_grid.rejudge_launch import (GATE_CALLS, GateStopped, gate_command, launch_cap_usd,
                                             rehearse_rejudging, run_rejudging)
+from src.family_grid.rejudge_spend import rejudge_spend
+from src.family_grid.run_watch_limits import load_watch_limits
+from src.family_grid.spend_ledger_file import open_spend_ledger
 from src.family_grid.stored_stage_copying import (COPY_RECORD_NAME, PairState, StageCopyRefused,
                                                   copy_stored_stages, rejudge_pairs)
 from src.score.judge_prompts import MAX_AXES_PER_CALL
@@ -129,6 +132,17 @@ def test_a_folder_of_another_name_or_a_stored_folder_is_never_written(
     assert [path.name for path in stored.parent.iterdir()] == ["stored_grid"]
 
 
+def test_a_link_with_the_right_name_to_another_run_is_refused(rejudging: GridSettings) -> None:
+    """The run it leads to is not one of the stored folders, so only its name tells."""
+    other = rejudging.out_folder.with_name("family_grid_hy4_judge_retry")
+    other.mkdir()
+    (other / "grid.lock").touch()
+    rejudging.out_folder.symlink_to(other)
+    with pytest.raises(StageCopyRefused, match="not family_grid_hy4_judge_retry"):
+        copy_stored_stages(rejudging)
+    assert [path.name for path in other.iterdir()] == ["grid.lock"]
+
+
 def test_a_folder_with_the_work_of_another_judge_is_refused(rejudging: GridSettings) -> None:
     copy_stored_stages(rejudging)
     judge = rejudging.stage_folder(grid_cells(rejudging)[0], AuditStage.JUDGE)
@@ -222,6 +236,65 @@ def test_a_gate_without_a_record_starts_no_judge(rejudging: GridSettings, judge_
     reports = run_rejudging([rejudging], 25.0, tmp_path / "gates", lambda *_: 3)
     assert isinstance(reports["deepseek"], GateStopped)
     assert judge_calls == []
+
+
+def test_a_stopped_gate_holds_back_only_the_audits_without_a_passed_gate(
+        rejudging: GridSettings, judge_calls: list[str], tmp_path: Path) -> None:
+    luna, hy4 = grid_cells(rejudging)
+    gated, stops = [], [True]
+
+    def run_gate(settings: GridSettings, cell: AuditCell, folder: Path) -> int:
+        gated.append(cell.family_key)
+        return 3 if cell == hy4 and stops[0] else _passing(settings, cell, folder)
+
+    def tested(cell: AuditCell) -> bool:
+        return (rejudging.stage_folder(cell, AuditStage.TEST) / "finished.json").exists()
+
+    first = run_rejudging([rejudging], 25.0, tmp_path / "gates", run_gate)["deepseek"]
+    assert isinstance(first, GateStopped)
+    assert "hy4__scoped" in str(first) and "1 of 1 audits complete" in str(first)
+    assert tested(luna) and not rejudging.stage_folder(hy4, AuditStage.JUDGE).exists()
+
+    # The same command asks the stopped gate alone, and judges its audit alone.
+    sent, stops[0] = len(judge_calls), False
+    again = run_rejudging([rejudging], 25.0, tmp_path / "gates", run_gate)["deepseek"]
+    assert "2 of 2 audits complete" in again and tested(hy4)
+    assert gated == ["luna", "hy4", "hy4"]
+    asked = rejudging.stage_folder(hy4, AuditStage.JUDGE) / "helper_replies.jsonl"
+    assert len(judge_calls) - sent == len(asked.read_text().splitlines()) > 0
+
+
+def test_a_failure_of_the_judge_after_a_stopped_gate_names_both(
+        rejudging: GridSettings, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    def broken(_):
+        raise RuntimeError("no backend")
+
+    monkeypatch.setattr(family_grid_launch, "open_helper_backend", broken)
+    report = run_rejudging([rejudging], 25.0, tmp_path / "gates", lambda settings, cell, folder: (
+        _passing(settings, cell, folder) if cell.family_key == "luna" else 3))["deepseek"]
+    assert isinstance(report, GateStopped)
+    assert "left no record" in str(report) and "no backend" in str(report)
+
+
+@pytest.mark.parametrize(("times", "over"), [(1.0, False), (1.19, False), (1.21, True)])
+def test_the_spend_of_the_gates_shows_before_the_judge_starts(
+        rejudging: GridSettings, tmp_path: Path, times: float, over: bool) -> None:
+    limits = load_watch_limits(CONFIGS / "watch_limits.json")
+    nothing = rejudge_spend(rejudging, tmp_path / "gates", limits)
+    assert (nothing.settled_calls, nothing.over_estimate) == (0, False)
+    assert not (tmp_path / "gates").exists() and not rejudging.out_folder.exists()
+
+    estimates = cell_estimates(rejudging).values()
+    usd = sum(e.total_usd for e in estimates) / sum(sum(e.calls.values()) for e in estimates)
+    ledger = open_spend_ledger(tmp_path / "gates" / "deepseek" / "ledger.jsonl", 5.0)
+    ledger.open_stage("gate", 5.0)
+    for call in range(60):
+        ledger.settle(ledger.reserve("gate", str(call), 0.01), times * usd)
+    ledger.reserve("gate", "in flight", 0.25)
+    spend = rejudge_spend(rejudging, tmp_path / "gates", limits)
+    assert (spend.settled_calls, spend.over_estimate) == (60, over)
+    assert "in 60 calls and $0.2500 held, of the $5.00 cap" in spend.text.splitlines()[0]
+    assert "deepseek, judge: $0.0000 settled in 0 calls" in spend.text
 
 
 # 3. What stops a launch before its first call.

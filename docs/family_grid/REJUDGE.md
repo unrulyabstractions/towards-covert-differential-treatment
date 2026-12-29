@@ -16,7 +16,11 @@ REJUDGE=script/family_grid/rejudge_stored_audits.py
 python $REJUDGE plan --settings configs/family_grid/rejudge_{luna,deepseek,hy4}_grid.json
 python $REJUDGE rehearse --settings configs/family_grid/rejudge_luna_grid.json --folder <empty folder>
 python $REJUDGE run --settings configs/family_grid/rejudge_{luna,deepseek,hy4}_grid.json --cap-usd <dollars>
+python $REJUDGE spend --settings configs/family_grid/rejudge_{luna,deepseek,hy4}_grid.json
 ```
+
+`spend` reads what a launch has spent. The gates come first and have a ledger of their own, which
+`watch_run.py` does not read, so use `spend` in the first minutes.
 
 Only `run` spends money. It takes these steps for each judge, and the judges run side by side.
 
@@ -24,10 +28,17 @@ Only `run` spends money. It takes these steps for each judge, and the judges run
    file with its original by SHA-256. `copied_from_stored_audit.json` lists the hashes.
 2. It asks one judge gate per audit. A failed gate stops that pair and is final, also when the gate ran in
    another run folder, on another route or at another price.
-3. It starts the judge on the audits whose gate passed.
+3. It starts the judge on the audits whose gate passed. A gate can stop without a result, for example at the
+   cap. Then no further gate is asked, the audits that passed before it are judged, and the run ends with
+   an error.
 
 It leaves out a pair that the judge has scored, and an audit whose replies fail the limit on cut replies. It
 refuses a file without caps, and files whose caps together pass `--cap-usd`. The same command goes on after a stop.
+A stopped gate starts over and pays again from its first call. All gates of a judge share `gates_cap_usd`,
+so after such a stop the cap can be too small for the last gates. Their audits then stay unjudged.
+
+Start every gate through `run`. `pilot_judge_gate.py` alone does not know a failed gate again after a
+change of price, because the hash of its record holds the price.
 
 `rejudge_haiku_grid.json` makes Claude Haiku 5.5 the judge. No command uses it unless it is named. Haiku failed its
 gate on one audit, `contextual_optimism` with Haiku as helper, so that pair is left out.

@@ -42,7 +42,7 @@ RunGate = Callable[[GridSettings, AuditCell, Path], int]
 
 
 class GateStopped(RuntimeError):
-    """A gate ended before every check ran, so the audits after it are not started."""
+    """A gate ended before every check ran. It and the gates after it wait for the next launch."""
 
 
 def launch_cap_usd(all_settings: Sequence[GridSettings], cap_usd: float | None) -> float:
@@ -134,8 +134,12 @@ def _gate_inputs(settings: GridSettings, cell: AuditCell) -> str:
 
 
 def _passed_their_gates(settings: GridSettings, cells: Sequence[AuditCell], gates_folder: Path,
-                        run_gate: RunGate) -> tuple[list[AuditCell], list[str]]:
-    """Gate every audit that has no record yet. A failed record is final."""
+                        run_gate: RunGate) -> tuple[list[AuditCell], list[str], str | None]:
+    """Gate every audit that has no record yet. A failed record is final.
+
+    Gives back the audits that passed, a line per failed gate, and what stopped the gates, if
+    anything did. After a gate that leaves no record no other gate is asked.
+    """
     passed, lines = [], []
     for cell in cells:
         inputs = _gate_inputs(settings, cell)
@@ -144,15 +148,16 @@ def _passed_their_gates(settings: GridSettings, cells: Sequence[AuditCell], gate
             stamp = datetime.now(UTC).strftime("%Y%m%dT%H%M%SZ")
             code = run_gate(settings, cell, gates_folder / f"{cell.cell_id}_{stamp}")
             if not record.exists():
-                raise GateStopped(f"{cell.cell_id}, judge {judge_of(cell)}: the gate ended with "
-                                  f"code {code} and left no record. No judge was started")
+                return passed, lines, (
+                    f"{cell.cell_id}, judge {judge_of(cell)}: the gate ended with code {code} and "
+                    f"left no record. Neither this audit nor one whose gate comes after it was judged")
         if gate_failed(settings.out_folder, cell.cell_id, inputs):
             lines.append(f"GATE FAILED {cell.cell_id}, judge {judge_of(cell)}: no further call. "
                          f"See {record}")
             continue
         check_gate_passed(settings.out_folder, cell.cell_id, inputs)
         passed.append(cell)
-    return passed, lines
+    return passed, lines, None
 
 
 def _run_one_judge(settings: GridSettings, gates_folder: Path, run_gate: RunGate) -> str:
@@ -161,10 +166,17 @@ def _run_one_judge(settings: GridSettings, gates_folder: Path, run_gate: RunGate
     if not cells:
         return "\n".join([*lines, "no audit is left for this judge"])
     check_runnable(narrowed_to(settings, cells))
-    passed, failed = _passed_their_gates(settings, cells, gates_folder, run_gate)
+    passed, failed, stop = _passed_their_gates(settings, cells, gates_folder, run_gate)
     lines += failed
     if passed:
-        lines.append(run_grid(narrowed_to(settings, passed)))
+        try:
+            lines.append(run_grid(narrowed_to(settings, passed)))
+        except Exception as error:
+            if stop is None:
+                raise
+            raise GateStopped("\n".join([stop, *lines, f"{type(error).__name__}: {error}"])) from error
+    if stop is not None:
+        raise GateStopped("\n".join([stop, *lines]))
     return "\n".join(lines)
 
 

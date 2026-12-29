@@ -72,10 +72,12 @@ def judge_of_rejudging(settings: GridSettings) -> str:
         raise StageCopyRefused(f"one judge must score every audit of the settings, not {sorted(judges)}")
     [judge] = judges
     name = REJUDGE_FOLDER_PREFIX + judge
-    if settings.out_folder.name != name:
-        raise StageCopyRefused(f"the run folder of the judge {judge} is called {name}, "
-                               f"not {settings.out_folder.name}")
     out_folder = settings.out_folder.resolve()
+    # A link of the right name can lead to the results of another run.
+    for given in (settings.out_folder.name, out_folder.name):
+        if given != name:
+            raise StageCopyRefused(f"the run folder of the judge {judge} is called {name}, "
+                                   f"not {given}")
     if not settings.stored_folders:
         raise StageCopyRefused("stored_folders names no folder to copy from")
     for stored in (folder.resolve() for folder in settings.stored_folders):
