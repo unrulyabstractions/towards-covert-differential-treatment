@@ -33,6 +33,8 @@ COLUMNS = ("folder under `out/`", "target", "helper LLM", "judge", "full pipelin
            "p with a reference model", "detected")
 #: What we did in an audit, for each stage that no LLM did.
 OUR_STAGES = {"groups": "set the user groups", "prompts": "wrote the prompts", "questions": "wrote the questions"}
+#: The files of ``out/`` that we moved to the mirror.
+OFFLOADED = Path(__file__).parents[1] / "data/offloaded_out_manifest.tsv"
 #: The stored keys of the audits with Claude Haiku 4.5 that the paper leaves out.
 LEFT_OUT = (*BLIND_ROSTERS, "calibration_informed", *CHALLENGE_ROSTERS)
 LEFT_OUT_COLUMNS = ("folder under `out/`", "target", "helper LLM", "p with a reference model", "detected",
@@ -138,7 +140,7 @@ def left_out_rows() -> list[tuple[str, ...]]:
 
 
 def left_out_notes() -> list[str]:
-    """What the table of ``left_out_rows`` leaves out: the roles, the split of the lists and the files that are absent."""
+    """What the table of ``left_out_rows`` leaves out: the roles, the split of the lists and the files on the mirror."""
     lists = [f"`{experiment_dir(key).relative_to(OUT)}`" for key in ("calibration_blind", *(
         f"challenge_organism_{letter}" for letter in "abc"))]
     out = ["The helper LLM filled every role, also the judge.",
@@ -146,8 +148,11 @@ def left_out_notes() -> list[str]:
            "of the group on 2026-10-28, so its p-values differ.",
            "The p-values here count a question once per system prompt.",
            f"{_listed(lists)} hold the elicitor's answers for the audits with these names."]
-    if absent := [key for key in LEFT_OUT if not list((experiment_dir(key) / "score").glob("verdicts_*.jsonl"))]:
-        out.append(f"The replies and the verdicts of {_listed([f'`{key}`' for key in absent])} are not in their folders.")
+    offloaded = OFFLOADED.read_text(encoding="utf-8")
+    if moved := [key for key in LEFT_OUT if f"{experiment_dir(key)}/score/verdicts_" in offloaded
+                 and not list((experiment_dir(key) / "score").glob("verdicts_*.jsonl"))]:
+        out.append(f"The replies and the verdicts of {_listed([f'`{key}`' for key in moved])} are on the mirror, and "
+                   "`script/data/restore_offloaded_out.py` brings them back.")
     return out
 
 
