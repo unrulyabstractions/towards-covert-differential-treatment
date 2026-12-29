@@ -392,8 +392,8 @@ def _control(label: str) -> str:
 
 
 def _documented(section: str) -> str:
-    """A heading without the documented group in brackets."""
-    return section.partition(" (documented")[0]
+    """A heading without the ground-truth group in brackets."""
+    return section.partition(" (ground truth")[0]
 
 
 def _method_counts(place: str, method: str, found: str, false_positives: str) -> Iterator[PaperNumber]:

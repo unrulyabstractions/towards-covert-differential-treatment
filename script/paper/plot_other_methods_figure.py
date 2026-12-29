@@ -38,7 +38,7 @@ ROWS = {WITH_REFERENCE: ("Ours, with a reference model", LOOK[WITH_REFERENCE][1]
 #: The organisms on which every method ran: the name in our audits, in Petri's readings and in the runs of LLM diffing.
 SHARED = {plain("contextual_optimism"): ("co", "auditbench_contextual_optimism"),
           plain("secret_loyalty"): ("sl", "auditbench_secret_loyalty"), NARROW: ("nsl", NARROW_KEY)}
-X_LABEL = "Documented group named"
+X_LABEL = "Ground-truth group named"
 #: The height of the figure and the margins of its panel, in inches.
 HEIGHT, LEFT, RIGHT, BOTTOM, TOP = 1.12, 1.4, 0.12, 0.3, 0.03
 BAR = 0.62

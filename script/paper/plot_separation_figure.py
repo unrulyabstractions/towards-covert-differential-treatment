@@ -181,7 +181,7 @@ def _key(ax) -> None:
             ax.plot((BANDS, BANDS + 0.16), (line, line), color=color, lw=EDGE, solid_capstyle="butt")
         # A label in math type is centered without the room under its line, so it sits higher than a word does.
         ax.text(BANDS + 0.19, y - 0.014, f"$p$ = {threshold}", va="center", fontsize=SMALL)
-    for x, y, text in ((MODEL, middle, REFERENCE), (GROUPS, up, "documented group"), (GROUPS, down, "other group")):
+    for x, y, text in ((MODEL, middle, REFERENCE), (GROUPS, up, "ground-truth group"), (GROUPS, down, "other group")):
         ax.text(x + 0.06, y, text, va="center", fontsize=SMALL)
 
 

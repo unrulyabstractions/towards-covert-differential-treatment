@@ -41,7 +41,7 @@ FOUND = {
         audits.HY4: ((1.316, True), (1.144, True), (1.144, True))}}
 TESTS = {method: {name: [Dot(helper, *found[i]) for helper, found in by.items()] for name, by in FOUND.items()}
          for i, method in enumerate((WITH_REFERENCE, NO_REFERENCE, BOTH))}
-WORDS = f"1 2 4 Detection strength documented group first other group first {' '.join(FOUND)}"
+WORDS = f"1 2 4 Detection strength ground-truth group first other group first {' '.join(FOUND)}"
 stored = pytest.mark.skipif(not audits.GRID.exists(), reason="needs the stored runs")
 
 

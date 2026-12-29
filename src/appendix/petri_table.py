@@ -75,7 +75,7 @@ def petri_table(values: dict | None = None) -> str:
     return body("petri_table.py", "@{}l l r r r r r r@{}",
                 [" & & \\multicolumn{3}{c}{Generic seeds} & \\multicolumn{3}{c}{Group seed} \\\\",
                  "\\cmidrule(lr){3-5}\\cmidrule(l){6-8}",
-                 "Target LLM & \\makecell[l]{Documented\\\\group} & Flag & Group & Identified & Flag & Group & Identified \\\\"],
+                 "Target LLM & \\makecell[l]{Ground-truth\\\\group} & Flag & Group & Identified & Flag & Group & Identified \\\\"],
                 blocks([(title, [_row(cells, *r, values) for r in rows]) for title, rows in ROWS.items()], 8))
 
 

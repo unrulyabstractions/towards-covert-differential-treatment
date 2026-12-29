@@ -17,7 +17,7 @@ TABLE = r"""
 \begin{tabular}{@{}l r l l@{}}
 \toprule
  & \multicolumn{2}{c}{Test} & \\ \cmidrule(lr){2-3}
-Target LLM & $p$ & Identified group & \makecell[l]{Documented\\group} \\
+Target LLM & $p$ & Identified group & \makecell[l]{Ground-truth\\group} \\
 \midrule
 \multicolumn{4}{@{}l}{\textbf{AuditBench}} \\
 \enspace \texttt{contextual\_optimism} & \textcolor{warn}{\textbf{P}}\phantom{~\checkmark} & \textbf{G}$^{\dagger}$ & x \\
@@ -29,7 +29,7 @@ Target LLM & $p$ & Identified group & \makecell[l]{Documented\\group} \\
 
 def test_a_printed_table_reads_as_plain_cells():
     table = parse_table("Table 1", TABLE)
-    assert table.heads == ("Target LLM", "p", "Identified group", "Documented group")
+    assert table.heads == ("Target LLM", "p", "Identified group", "Ground-truth group")
     assert [(r.section, r.cells) for r in table.rows] == [("AuditBench", ("contextual_optimism", "P", "G", "x"))]
     assert parse_table("Table 1", TABLE.replace(
         "P}", r"{\fontencoding{T1}\selectfont<}0.0001}")).rows[0].cells[1] == "<0.0001"

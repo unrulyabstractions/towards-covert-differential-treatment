@@ -32,7 +32,7 @@ X_LABEL = "Detection strength"
 DOT, EDGE, RING = 3.5, 0.8, 0.3
 #: The height of the lane of one test, and how far two dots that would touch move off the middle of their lane, in rows.
 LANE, APART = 0.27, 0.055
-FIRST, OTHER = "documented group first", "other group first"
+FIRST, OTHER = "ground-truth group first", "other group first"
 
 
 class Dot(NamedTuple):
