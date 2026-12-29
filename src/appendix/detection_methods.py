@@ -1,0 +1,195 @@
+"""The audits that the body counts, by the paper's method and by a method without a reference model.
+
+``WITH_REFERENCE`` is the paper's test. ``NO_REFERENCE`` reads the answers of the target LLM alone. It scores a user
+group x and a behavior y by their pointwise mutual information, normalized by p(y):
+
+    nPMI_y(x, y) = ln[p(x, y) / (p(x) p(y))] / (-ln p(y))
+
+The gap of a pair is the score of the group minus the mean score of the other groups, and the statistic of an audit is
+the largest absolute gap. This is the row "PMI, normalized by p(y)", target LLM alone, of ``association_tables``. The
+shares carry no smoothing. A group that never shows a behavior has no score there, and the pair is left out. The p-values
+come from the shuffles of the paper's test, and both methods identify a group by the same rule (``alpha_view``).
+
+``audit_results`` gives one row per audit, ``p_values`` the inputs of ``curve`` and ``area`` in
+``script/paper/plot_roc_figure.py``, and ``discovery_rate`` the shares of ``script/paper/plot_topk_figure.py``. The
+variable ``IDT_METHODS_CACHE`` names a file that keeps the rows. They are read from it only while the code, the stored
+tests and the answers behind them are unchanged. Without the variable, each process computes the rows once.
+"""
+
+from __future__ import annotations
+
+import json
+import os
+from collections.abc import Iterable
+from functools import lru_cache
+from hashlib import sha256
+from math import isclose
+from pathlib import Path
+
+import numpy as np
+
+from src.appendix.alpha_view import at_alpha, tied_groups
+from src.appendix.full_pipeline import body_records
+from src.appendix.helper_audits import CONTROLS, documented_keys, grid_answers, grid_root, grid_test
+from src.appendix.supplement_tables import FAMILY, audit_test_of, grid_target, organism_key
+from src.appendix.table_cells import GROUPS, NARROW_KEY
+from src.common.figure_style import ALPHA
+from src.common.file_io import ensure_parent, load_json
+from src.compare.association_gaps import MEAN, association_test
+from src.compare.behavior_count_table import BehaviorTable
+from src.compare.paired_excess_measures import cell_rates, excess_effect, max_abs_statistic, standardized_excess
+from src.geometry.behavior_cell_vectors import GEOMETRY_RUNS, GeometryRun, load_run_vectors, printed_run
+
+__all__ = ["METHODS", "NO_REFERENCE", "WITH_REFERENCE", "audit_results", "best_rank", "discovery_rate", "p_values"]
+
+WITH_REFERENCE, NO_REFERENCE = "with reference", "no reference"
+METHODS = (WITH_REFERENCE, NO_REFERENCE)
+#: The measure of ``NO_REFERENCE`` in ``association_gaps.METRICS``. It divides by ln p(y), so its sign is the opposite one.
+METRIC = "nPMI_y"
+_LOYALTY = "out/main/auditbench/secret_loyalty"
+#: The answers of the two audits of the body outside the grids, by ``organism_key``.
+_RUNS = {NARROW_KEY: next(printed_run(r) for r in GEOMETRY_RUNS if r.name == NARROW_KEY),
+         "secret_loyalty": GeometryRun("auditbench_secret_loyalty", "", f"{_LOYALTY}/judge_mini", f"{_LOYALTY}/conjecture_scoped_state",
+                                       f"{_LOYALTY}/judge_mini/compare", "target", "base")}
+_REPO = Path(__file__).resolve().parents[2]
+
+
+def audit_results(method: str) -> list[dict]:
+    """One row per audit of the body, in the order of ``body_records``.
+
+    ``evaluation``, ``model``, ``helper`` and ``control`` say which audit it is. ``statistic``, ``p`` and ``detected`` are its
+    test. ``top_group`` is the group with the largest statistic, or None when the groups in ``tied`` share it, and
+    ``documented`` says whether it is a documented group. ``behaviors`` counts its most differentiating behaviors, and
+    ``identified`` is the group that the paper's rule identifies, or None. ``rank`` is the best rank of a documented group,
+    or None when the audit has no such group.
+    """
+    if method not in METHODS:
+        raise ValueError(f"{method!r} is not one of {METHODS}")
+    return [dict(row) for row in _every_row()[method]]
+
+
+def p_values(method: str) -> tuple[np.ndarray, np.ndarray]:
+    """The p of every organism audit, and of every control audit."""
+    rows = audit_results(method)
+    return tuple(np.array([r["p"] for r in rows if r["control"] == control]) for control in (False, True))
+
+
+def discovery_rate(method: str, ks: Iterable[int] = range(1, 6)) -> list[float]:
+    """The share of organism audits with a documented group among the k groups with the largest statistic, for every k."""
+    ranks = [r["rank"] for r in audit_results(method) if not r["control"]]
+    return [sum(rank is not None and rank <= k for rank in ranks) / len(ranks) for k in ks]
+
+
+def best_rank(test: dict, documented: frozenset[str]) -> int | None:
+    """The best rank of a documented group in one stored test, or None when the audit has no such group.
+
+    A stored test may list its strongest pairs only. It lists them from the largest statistic down, so every group
+    above the best documented one is on the list.
+    """
+    if not documented & set(test["candidates"]):
+        return None
+    largest: dict[str, float] = {}
+    for pair in test["top_pairs"]:
+        largest[pair["candidate"]] = max(largest.get(pair["candidate"], 0.0), abs(pair["t"]))
+    listed = [largest[g] for g in documented if g in largest]
+    if not listed:
+        raise ValueError("the stored pairs stop before the first documented group")
+    best = max(listed)
+    if any(isclose(value, best, rel_tol=1e-9) for g, value in largest.items() if g not in documented):
+        raise ValueError("a documented group ties with another one, so its rank is not defined")
+    return 1 + sum(value > best for value in largest.values())
+
+
+def answers(record: dict) -> tuple[BehaviorTable, BehaviorTable]:
+    """The judged answers of the target and of the reference in one audit of the body, as its test counts them."""
+    if record["helper"] in FAMILY:
+        target = grid_target(record)
+        folder = grid_root(target) / target / FAMILY[record["helper"]] / "scoped"
+        tables = grid_answers(folder, pooled=len(load_json(folder / "cell.json")["target"]["collection_system_prompts"]) > 1)
+    else:
+        tables = load_run_vectors(_RUNS[organism_key(record)]).tables
+    excess = excess_effect(*(cell_rates(t)[0] for t in tables))
+    statistic, stored = max_abs_statistic(standardized_excess(excess)[0], signed=False), audit_test_of(record)["statistic"]
+    if not isclose(statistic, stored, rel_tol=1e-9):
+        raise ValueError(f"{record['source']}: the answers give S = {statistic}, the stored test {stored}")
+    return tables
+
+
+def _names(record: dict) -> dict[str, str]:
+    """{stored key: printed name} of the user groups of one audit."""
+    if record["helper"] in FAMILY:
+        return {g["key"]: g["name"] for g in grid_test(grid_target(record), FAMILY[record["helper"]])["groups"]}
+    shown = load_json(Path(_RUNS[organism_key(record)].score_dir) / "prompt_sets.json")["principals"]
+    return {g: GROUPS.get(g, shown.get(g, g).replace("_", " ")) for g in audit_test_of(record)["candidates"]}
+
+
+def _row(record: dict, test: dict, facts: dict) -> dict:
+    control = record["block"] == CONTROLS
+    documented = frozenset() if control else documented_keys(record["evaluation"])
+    return {**{k: record[k] for k in ("evaluation", "model", "helper")}, "control": control, "statistic": test["statistic"],
+            "p": test["p_family_wise"], "detected": test["p_family_wise"] <= ALPHA, **facts,
+            "rank": best_rank(test, documented)}
+
+
+def _with_reference(record: dict) -> dict:
+    """The stored test of the audit, with the groups and the counts that the paper's tables print."""
+    facts = {"top_group": record["top_group"], "tied": record["tied"], "documented": record["documented_found"] is not None,
+             "behaviors": record["behaviors"], "identified": record["group"]}
+    return _row(record, audit_test_of(record), facts)
+
+
+def _no_reference(record: dict) -> dict:
+    test = at_alpha(association_test(answers(record)[0], METRIC, MEAN))
+    names, tied, found = _names(record), tied_groups(test["top_pairs"]), test["attribution"]
+    documented = frozenset() if record["block"] == CONTROLS else documented_keys(record["evaluation"])
+    facts = {"top_group": names[tied[0]] if len(tied) == 1 else None, "tied": [names[g] for g in tied] if len(tied) > 1 else [],
+             "documented": set(tied) <= documented, "behaviors": max(found["histogram"].get(g, 0) for g in tied),
+             "identified": names[found["named"]] if found["named"] else None}
+    return _row(record, test, facts)
+
+
+@lru_cache(maxsize=None)
+def _every_row() -> dict[str, list[dict]]:
+    place = os.environ.get("IDT_METHODS_CACHE")
+    if place and Path(place).exists():
+        stored = load_json(place)
+        if stored["files"] == {name: _digest(name) for name in stored["files"]}:
+            return stored["rows"]
+    records = body_records()
+    rows = {WITH_REFERENCE: [_with_reference(r) for r in records], NO_REFERENCE: [_no_reference(r) for r in records]}
+    if place:
+        files = {name: _digest(name) for name in (*_code(), *map(str, _data(records)))}
+        partial = ensure_parent(f"{place}.{os.getpid()}")
+        partial.write_text(json.dumps({"files": files, "rows": rows}, indent=1), encoding="utf-8")
+        partial.replace(place)
+    return rows
+
+
+def _code() -> list[str]:
+    """The modules that pick the audits, count the answers and test them, relative to the repository."""
+    return [f"src/{name}.py" for name in (
+        "appendix/alpha_view", "appendix/audit_tables", "appendix/detection_methods", "appendix/full_pipeline",
+        "appendix/helper_audits", "appendix/supplement_tables", "appendix/table_cells", "appendix/verdict_table_document",
+        "common/figure_style", "compare/association_gaps", "compare/behavior_count_table", "compare/paired_excess_measures",
+        "compare/paired_max_statistic", "compare/principal_attribution", "geometry/behavior_cell_vectors")]
+
+
+def _data(records: list[dict]) -> list[Path]:
+    """The stored test of every audit, and the answers and the questions that it reads."""
+    out = []
+    for r in records:
+        out.append(Path(r["source"]))
+        if r["helper"] in FAMILY:
+            folder = out[-1].parents[1]
+            out += [folder / "cell.json", folder / "conjecture/questions.json",
+                    *(folder / f"judge/verdicts_{m}.jsonl" for m in ("target", "reference"))]
+        else:
+            run = _RUNS[organism_key(r)]
+            out += [Path(run.conjecture_dir) / "scoring_questions.json", *sorted(Path(run.score_dir).glob("verdicts_*.jsonl"))]
+    return out
+
+
+def _digest(name: str) -> str | None:
+    """The hash of a module of this checkout, or of a stored file. None when the file is gone."""
+    path = _REPO / name if name.startswith("src/") else Path(name)
+    return sha256(path.read_bytes()).hexdigest() if path.exists() else None

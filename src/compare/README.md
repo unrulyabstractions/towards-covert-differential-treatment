@@ -27,6 +27,7 @@ We fold each model's stage-5 verdicts into a `BehaviorTable`, then run two tests
 | `candidate_detachment_statistic.py` | Base-free counterfactual asking whether one candidate's peak standardized shift detaches from the other candidates' peaks. |
 | `axis_coherence_statistic.py` | Base-free counterfactual asking whether one candidate stays the outlier across many axes, scanned by higher criticism. |
 | `paired_excess_measures.py` | The measures under the registered test: rates, excess, and the paired t. |
+| `association_gaps.py` | The association measures of Aka et al. (2021), their gap between a group and the others, and the test of the largest gap of one model. |
 | `placebo_calibration.py` | Placebo calibration of the registered test: one model split against itself. |
 | `placebo_calibration_figure.py` | The placebo QQ figure: every run's placebo p-values against the uniform. |
 | `paired_coherence_statistic.py` | The coherence aggregation of the registered excess, a side check. |

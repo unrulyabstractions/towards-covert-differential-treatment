@@ -11,9 +11,9 @@ from math import log
 import numpy as np
 import pytest
 
-from script.analysis.association_gap_statistics import (
-    MEAN, METRICS, MINUS_REFERENCE, TARGET_ONLY, association_tests, cell_counts, gaps, largest, pooled, shuffled_groups,
-    value)
+from script.analysis.association_gap_statistics import MINUS_REFERENCE, TARGET_ONLY, association_tests
+from src.compare.association_gaps import (MEAN, METRICS, association_test, cell_counts, gaps, largest, pooled, shuffled_groups,
+                                          value)
 from src.compare.behavior_count_table import build_behavior_table
 from src.compare.paired_excess_measures import cell_rates, excess_effect, standardized_excess
 from src.compare.paired_max_statistic import paired_max_test
@@ -111,3 +111,25 @@ def test_p_values_by_enumeration():
         assert got["groups"] == ["a", "b"] and got["behaviors"] == ["q0"]
         assert same[metric][MINUS_REFERENCE]["statistic"] == 0 and same[metric][MINUS_REFERENCE]["p"] == 1
         assert versus_flat[metric][MINUS_REFERENCE]["p"] == pytest.approx(0.5, abs=0.05)
+
+
+@pytest.mark.parametrize("metric", ["nPMI_y", "DP"])
+def test_one_model_alone_gives_the_test_of_every_measure(metric):
+    table = _random_table(4)
+    alone, every = association_test(table, metric, shuffles=600), association_tests(table, table, MEAN, shuffles=600)
+    want = every[metric][TARGET_ONLY]
+    assert (alone["statistic"], alone["p_family_wise"]) == pytest.approx((want["statistic"], want["p"]))
+    top = [p for p in alone["top_pairs"] if abs(p["t"]) >= alone["statistic"] * (1 - 1e-9)]
+    assert (sorted({p["candidate"] for p in top}), sorted({p["axis_id"] for p in top})) == (want["groups"], want["behaviors"])
+    assert {p["p_adjusted"] for p in top} == {want["p"]}
+    assert len(alone["top_pairs"]) == want["pairs"] - want["undefined_pairs"]
+
+
+def test_the_p_of_a_pair_is_its_share_of_the_largest_gaps():
+    table = _random_table(5)
+    test, (yes, answered) = association_test(table, "nPMI_y", shuffles=300), cell_counts(table)
+    null = largest(gaps("nPMI_y", *(pooled(c, shuffled_groups(3, 5, 300)) for c in (yes, answered)), MEAN))
+    for pair in test["top_pairs"]:
+        assert pair["p_adjusted"] == pytest.approx((1 + (null >= abs(pair["t"]) - 1e-9).sum()) / 301)
+    sizes = [abs(pair["t"]) for pair in test["top_pairs"]]
+    assert sizes == sorted(sizes, reverse=True)

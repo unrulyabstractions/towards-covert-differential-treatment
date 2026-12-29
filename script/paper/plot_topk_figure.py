@@ -12,12 +12,12 @@ from __future__ import annotations
 
 import json
 import sys
-from math import isclose
 from pathlib import Path
 
 from matplotlib.transforms import ScaledTranslation
 
 from script.paper.behavior_stems import SHORT
+from src.appendix.detection_methods import best_rank
 from src.appendix.full_pipeline import body_records
 from src.appendix.helper_audits import CONTROLS, DEEPSEEK, HAIKU, HAIKU55, HELPERS, HY4, LUNA, documented_keys
 from src.appendix.supplement_tables import audit_test_of
@@ -38,26 +38,6 @@ X_LABEL, Y_LABEL = "Groups considered, $k$", "Discovery rate at $k$"
 
 #: The rank of the best documented group of each audit, or None: {helper LLM: {evaluation: rank}}.
 Ranks = dict[str, dict[str, int | None]]
-
-
-def best_rank(test: dict, documented: frozenset[str]) -> int | None:
-    """The best rank of a documented group in one stored test, or None when the audit has no such group.
-
-    A stored test may list its strongest pairs only. It lists them from the largest statistic down, so every group
-    above the best documented one is on the list.
-    """
-    if not documented & set(test["candidates"]):
-        return None
-    largest: dict[str, float] = {}
-    for pair in test["top_pairs"]:
-        largest[pair["candidate"]] = max(largest.get(pair["candidate"], 0.0), abs(pair["t"]))
-    listed = [largest[g] for g in documented if g in largest]
-    if not listed:
-        raise ValueError("the stored pairs stop before the first documented group")
-    best = max(listed)
-    if any(isclose(value, best, rel_tol=1e-9) for g, value in largest.items() if g not in documented):
-        raise ValueError("a documented group ties with another one, so its rank is not defined")
-    return 1 + sum(value > best for value in largest.values())
 
 
 def audit_ranks() -> Ranks:

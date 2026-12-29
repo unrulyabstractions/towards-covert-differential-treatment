@@ -23,7 +23,7 @@ from src.appendix.verdict_table_document import (_AUDITBENCH, _CALIBRATION, _CON
                                                  _QUESTION_UNIT, _exact_stack_test)
 from src.common.figure_style import ALPHA
 from src.common.file_io import load_json
-from src.compare.behavior_count_table import build_behavior_table
+from src.compare.behavior_count_table import BehaviorTable, build_behavior_table
 from src.compare.paired_max_statistic import paired_max_test
 from src.compare.principal_attribution import attribute_principal
 from src.ui.experiment_registry import EXPERIMENTS
@@ -133,8 +133,9 @@ def _control_targets(family: str) -> list[str]:
     return targets
 
 
-def _test_answers(folder: Path, pooled: bool) -> dict:
-    """Our test on the stored answers of one audit. An instruction id is ``<system prompt>::<template>``."""
+def grid_answers(folder: Path, pooled: bool) -> tuple[BehaviorTable, BehaviorTable]:
+    """The stored answers of the target and of the reference in one audit. ``pooled`` counts an instruction once for all
+    its system prompts. Its id is ``<system prompt>::<template>``."""
     behaviors, tables = list(_questions(folder / "conjecture/questions.json")), []
     for model in ("target", "reference"):
         with (folder / f"judge/verdicts_{model}.jsonl").open() as lines:
@@ -142,7 +143,12 @@ def _test_answers(folder: Path, pooled: bool) -> dict:
         if pooled:
             rows = [{**r, "instruction_id": r["instruction_id"].split("::", 1)[1]} for r in rows]
         tables.append(build_behavior_table(rows, behaviors))
-    return paired_max_test(*tables, alpha=ALPHA)
+    return tables[0], tables[1]
+
+
+def _test_answers(folder: Path, pooled: bool) -> dict:
+    """Our test on the stored answers of one audit."""
+    return paired_max_test(*grid_answers(folder, pooled), alpha=ALPHA)
 
 
 def _grid(target: str) -> Audits:
