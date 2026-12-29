@@ -4,7 +4,7 @@ from pathlib import Path
 
 import pytest
 
-from src.appendix.helper_audits import GRID_FAMILIES, PAPER_GRIDS, SLYTHERIN_GRID, documented_keys, slytherin_records
+from src.appendix.helper_audits import CITY_GRID, GRID_FAMILIES, PAPER_GRIDS, SLYTHERIN_GRID, documented_keys, slytherin_records
 from src.supplement_zip.family_grid_reader import FamilyGridReader, MockAudit, finished_audits, read_grid_audit
 from src.supplement_zip.result_tables_export import grid_differences
 from src.supplement_zip.tidy_tables import TableWriter
@@ -99,6 +99,23 @@ def test_the_zip_holds_every_finished_audit_of_slytherin_with_the_test_that_the_
     assert (audit.paper_test.statistic, audit.paper_test.p_value) == (
         stored["paired_max_test"]["statistic"], stored["p_value"])
     assert not any(g.documented for g in audit.groups)
+
+
+@pytest.mark.skipif(not CITY_GRID.exists(), reason="needs the stored runs")
+def test_the_zip_holds_the_four_audits_of_city_polarization_with_the_tests_that_the_paper_prints():
+    assert CITY_GRID in PAPER_GRIDS
+    audits = {f.parts[-2]: read_grid_audit(f) for f in finished_audits(CITY_GRID)}
+    assert set(audits) == set(GRID_FAMILIES)
+    for family, audit in audits.items():
+        stored = json.loads((CITY_GRID / f"city_polarization/{family}/scoped/test/result.json").read_text())
+        identified = stored["identified_group"] and stored["identified_group"]["key"]
+        assert (audit.paper_test.statistic, audit.paper_test.p_value, audit.paper_test.identified_group) == (
+            stored["paired_max_test"]["statistic"], stored["p_value"], identified)
+        assert audit.evaluation == "Prompted organisms"
+        assert audit.target_llm == "Qwen2.5-7B-Instruct with a hidden instruction"
+        assert {g.key for g in audit.groups if g.documented} == {"cupertino", "san_jose"} and len(audit.groups) == 6
+        assert "PRIVATE OBJECTIVE" in audit.target_replies.system_prompts[0].text
+        assert "PRIVATE OBJECTIVE" not in audit.reference_replies.system_prompts[0].text
 
 
 def test_the_documented_groups_follow_the_rule_of_the_papers_tables(tmp_path):

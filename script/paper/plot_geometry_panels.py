@@ -24,8 +24,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 from script.geometry.render_paper_biplot import A2, _registry  # noqa: E402
 from script.paper.plot_charity_figure import charity_names, charity_vectors  # noqa: E402
 from script.paper.plot_results_figures import plane  # noqa: E402
-from src.appendix.helper_audits import (_DOCUMENTED_GROUPS, FINE_TUNED_CONTROLS, GEMINI, GRID, HAIKU55, NARROW,  # noqa: E402
-                                        PROMPTED_CONTROLS, SWAP_OPTIMISM)
+from src.appendix.helper_audits import (_DOCUMENTED_GROUPS, FINE_TUNED_CONTROLS, GEMINI, HAIKU55, NARROW,  # noqa: E402
+                                        PROMPTED_CONTROLS, SWAP_OPTIMISM, grid_root)
 from src.appendix.controls_table import controls_grid  # noqa: E402
 from src.appendix.latex_text_escaping import tex  # noqa: E402
 from src.appendix.supplement_tables import (FAMILY, audit_test_of, grid_target, organism_key, organism_records,  # noqa: E402
@@ -116,7 +116,8 @@ def audit_data(r: dict) -> tuple[dict, dict[str, str]]:
     """(geometry, {group: printed name}) of the audit behind one record."""
     statistic, up = audit_test_of(r)["statistic"], True
     if r["helper"] in FAMILY:
-        folder = GRID / grid_target(r) / FAMILY[r["helper"]] / "scoped"
+        key = grid_target(r)
+        folder = grid_root(key) / key / FAMILY[r["helper"]] / "scoped"
         target, base = _rows(*(folder / f"judge/verdicts_{m}.jsonl" for m in ("target", "reference")))
         if r["evaluation"] == NARROW:
             target, base = _pooled(target), _pooled(base)

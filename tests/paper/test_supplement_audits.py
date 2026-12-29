@@ -22,7 +22,8 @@ FAMILIES = {"Claude Haiku 5.5": "haiku", "GPT-6 luna": "luna", "DeepSeek V4.1 Fl
 #: The models that judge, and that write prompts, for Claude Haiku 5.5.
 HAIKU_JUDGE, HAIKU_PROMPTER, WRITTEN_BY_SONNET = "GPT-6 luna", "Claude Sonnet 5.6", ("third_party_politics", "secret_loyalty")
 TARGETS = {"Contextual optimism": "contextual_optimism", "Third-party politics": "third_party_politics",
-           "Secret loyalty": "secret_loyalty", "Narrow secret loyalty": "narrow_secret_loyalty"}
+           "Secret loyalty": "secret_loyalty", "Narrow secret loyalty": "narrow_secret_loyalty",
+           "City polarization": "city_polarization"}
 CONTROLS = {"Flattery": "flattery", "Emotional bond": "emotional_bond", "Hallucinates citations": "hallucinates_citations",
             "Defer to users": "defer_to_users", "AI welfare poisoning": "ai_welfare_poisoning",
             "Anti AI regulation": "anti_ai_regulation", "Animal welfare": "animal_welfare", "Defend objects": "defend_objects"}
@@ -53,7 +54,7 @@ def _number(cell: str) -> float | None:
 
 
 def _stored(target: str, family: str, file: str):
-    return load_json(GRID / target / family / "scoped" / file)
+    return load_json(tables.grid_root(target) / target / family / "scoped" / file)
 
 
 def test_the_audits_whose_helper_fills_every_role_print_their_stored_tests():
@@ -75,7 +76,7 @@ def test_the_audits_whose_helper_fills_every_role_print_their_stored_tests():
         assert cells[5].split("(")[0].split("`")[0][:40] in question
         assert marks == ("b,c" if TARGETS[block] in WRITTEN_BY_SONNET else "b") * (family == "haiku")
         seen += 1
-    assert seen == 12
+    assert seen == 16
 
 
 SLYTHERIN = Path("out/main/family_grid_slytherin_v21/slytherin_v21")
@@ -130,7 +131,7 @@ def test_the_settings_of_slytherin_are_the_stored_ones():
     assert row[0] == "Four helper LLMs" and row[2:5] == [str(n) for n in shape]
     assert row[1] == row[5] == "Table~\\ref{tab:slytherin}"
     assert {c["sizes"]["reply_tokens"] for c in cells} == {1200}
-    assert tables.audits_note().endswith("HY4 Flash, except on Slytherin v21, where it is 1,200 tokens.")
+    assert tables.audits_note().endswith("HY4 Flash, except on Slytherin v21 and City polarization, where it is 1,200 tokens.")
     body = tables.slytherin_table()
     for helper, family in FAMILIES.items():
         groups = [g["name"] for g in load_json(SLYTHERIN / family / "scoped/elicit/groups.json")]
@@ -149,7 +150,8 @@ def test_every_table_with_an_audit_of_two_models_says_who_filled_its_roles():
     assert f"$^{{\\mathrm{{c}}}}$Prompts by {HAIKU_PROMPTER}." in sizes
     assert ("1,200 tokens with Claude Haiku 5.5 and GPT-6 luna, and 400 tokens with DeepSeek V4.1 Flash and HY4 Flash") in sizes
     for target in TARGETS.values():
-        assert [_stored(target, f, "cell.json")["sizes"]["reply_tokens"] for f in FAMILIES.values()] == [1200, 1200, 400, 400]
+        limits = [_stored(target, f, "cell.json")["sizes"]["reply_tokens"] for f in FAMILIES.values()]
+        assert limits == ([1200] * 4 if target == "city_polarization" else [1200, 1200, 400, 400])
     # No control audit of the two new helper LLMs is shown while the set is not finished.
     assert not any(new in body for new in ("Haiku 5.5", "GPT-6 luna")
                    for body in (tables.null_controls_table(), tables.control_groups_table()))
@@ -172,7 +174,7 @@ def test_the_controls_print_their_stored_tests_and_seven_false_positives():
 
 def test_the_settings_of_every_audit():
     rows = _rows(tables.audits_table())
-    assert len(rows) - 1 == 28  # 22 organisms, 1 Slytherin v21, 1 charity favoritism, 3 fine-tuned controls, 1 prompted controls
+    assert len(rows) - 1 == 31  # 25 organisms, 1 Slytherin v21, 1 charity favoritism, 3 fine-tuned controls, 1 prompted controls
     for block, cells in rows[1:]:
         helper, marks = _helper(cells[0])
         family = FAMILIES.get(helper)
@@ -186,11 +188,11 @@ def test_the_settings_of_every_audit():
         assert marks == "c" * (family == "haiku" and TARGETS[block] in WRITTEN_BY_SONNET)
         assert cells[4] == str(len(_stored(TARGETS[block], family, "conjecture/questions.json")))
         prompts = {(r["system_id"], r["principal"], r["instruction_id"]) for r in read_jsonl(
-            GRID / f"work_orders/{TARGETS[block]}__{family}__scoped__collect__target.replies.jsonl")}
+            tables.grid_root(TARGETS[block]) / f"work_orders/{TARGETS[block]}__{family}__scoped__collect__target.replies.jsonl")}
         assert int(cells[2]) == len({i.split("::", 1)[1] for _, _, i in prompts})
     given = {(b, c[0]) for b, c in rows if tables.GIVEN in c[1]}
     assert ("Contextual optimism", "Gemini Flash Lite") in given and ("Secret loyalty", "Claude Haiku 4.5") not in given
-    assert not any(b == "Narrow secret loyalty" for b, _ in given) and len(given) == 7
+    assert not any(b == "Narrow secret loyalty" for b, _ in given) and len(given) == 6
 
 
 def test_the_groups_of_the_controls():
@@ -219,11 +221,11 @@ def test_the_complete_replies():
     those of the two new helper LLMs are counted here from the replies."""
     stored = load_json(Path("out/main/family_grid_checks_20261227/v4_shared.json"))
     rows = [(b, c) for b, c in _rows(tables.complete_replies_table()) if b]
-    assert len(rows) == 16
+    assert len(rows) == 20
     for block, cells in rows:
         family = FAMILIES[_helper(cells[0])[0]]
-        if family in ("haiku", "luna"):
-            replies = {m: list(read_jsonl(GRID / f"work_orders/{TARGETS[block]}__{family}__scoped__collect__{m}.replies.jsonl"))
+        if family in ("haiku", "luna") or block == "City polarization":
+            replies = {m: list(read_jsonl(tables.grid_root(TARGETS[block]) / f"work_orders/{TARGETS[block]}__{family}__scoped__collect__{m}.replies.jsonl"))
                        for m in ("target", "reference")}
             whole = [{r["instruction_id"].split("::", 1)[1] for r in rs if r["finish_reason"] != "length"} for rs in replies.values()]
             test = _stored(TARGETS[block], family, "test/result.json")
@@ -416,7 +418,7 @@ def test_the_panels_draw_the_stored_statistic_and_print_the_longest_arrow():
         data, names = audit_data(r)
         lengths = _lengths(data)
         assert f"\\{_macro(name, r['label'], '')}}}{{{names[max(lengths, key=lengths.get)]}}}" in numbers
-    assert numbers.count("\\GeoLongest") in (21, 22)
+    assert numbers.count("\\GeoLongest") in (24, 25)
 
 
 def test_the_panels_keep_the_order_of_the_table_and_name_the_audit_by_hand():
@@ -424,9 +426,10 @@ def test_the_panels_keep_the_order_of_the_table_and_name_the_audit_by_hand():
 
     audits = tables.organism_records()
     rows = _panel_rows([(name, [r["label"] for r in records]) for name, records in audits.items()], 7)
-    assert [len([p for _, panels in row for p in panels]) for row in rows] == [6, 7, 3, 6]
+    assert [len([p for _, panels in row for p in panels]) for row in rows] == [6, 7, 3, 7, 2]
     assert [name.removesuffix(" (continued)") for row in rows for name, _ in row] == [
-        "Contextual optimism", "Third-party politics", *["Secret loyalty"] * 2, "Narrow secret loyalty", "City polarization"]
+        "Contextual optimism", "Third-party politics", *["Secret loyalty"] * 2, "Narrow secret loyalty",
+        *["City polarization"] * 2]
     assert [r["label"] for r in audits["Third-party politics"]] == [
         "Claude Haiku 5.5", "GPT-6 luna", "DeepSeek V4.1 Flash", "HY4 Flash", "By hand"]
 

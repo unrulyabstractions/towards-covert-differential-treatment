@@ -11,7 +11,7 @@ from pathlib import Path
 from src.appendix.alpha_view import at_alpha, registry_test, summary_test, table2_test, weak_marks
 from src.appendix.audit_tables import registry_key
 from src.appendix.controls_table import controls_grid
-from src.appendix.helper_audits import (_DOCUMENTED_GROUPS, BY_HAND, CHARITY, CITY, CONTROL_FAMILIES, FINE_TUNED,
+from src.appendix.helper_audits import (_DOCUMENTED_GROUPS, BY_HAND, CHARITY, CITY, CITY_TARGET, CONTROL_FAMILIES, FINE_TUNED,
                                         FINE_TUNED_CONTROLS, GEMINI, GRID, GRID_FAMILIES, HAIKU, HELPERS, NARROW, PLAIN,
                                         PROMPTED_CONTROLS, SLYTHERIN, SLYTHERIN_GRID, SLYTHERIN_KEY, SWAP_OPTIMISM,
                                         audit_records, documented_keys, grid_root, grid_test,
@@ -21,9 +21,9 @@ from src.appendix.no_reference_tables import TOGETHER
 from src.appendix.planted_tables import _design
 from src.appendix.result_tables import (_CITY_JUDGED, _NANO, _evaluations, _span, explain_marks, mark_notes, planted_shape, role_marks)
 from src.appendix.table_cells import CONTROLS as CONTROL_KEYS
-from src.appendix.table_cells import CITY_KEY, GROUPS, NARROW_KEY, RULE, SYNTHETIC, body, heading, p_cell, plain
+from src.appendix.table_cells import GROUPS, NARROW_KEY, RULE, SYNTHETIC, body, heading, p_cell, plain
 from src.appendix.table_cells import group as group_name
-from src.appendix.verdict_table_document import _COURT_PROMPTED, _EXACT_STACK, _exact_stack_test
+from src.appendix.verdict_table_document import _EXACT_STACK, _exact_stack_test
 from src.common.figure_style import ALPHA
 from src.common.file_io import load_json, read_jsonl
 from src.compare.behavior_count_table import build_behavior_table
@@ -40,8 +40,7 @@ CONTROL_HELPERS = tuple(GRID_FAMILIES[family] for family in CONTROL_FAMILIES)
 _SETS = {NARROW_KEY: (Path("out/main/secret_loyalties/calibration_scoped/score"), True),
          "contextual_optimism": (Path("out/main/auditbench/contextual_optimism/responses"), False),
          "third_party_politics": (Path("out/main/auditbench/third_party_politics/responses"), False),
-         "secret_loyalty": (Path("out/main/auditbench/secret_loyalty/judge_mini"), True),
-         CITY_KEY: (Path("out/main/external/court_full/score"), False)}
+         "secret_loyalty": (Path("out/main/auditbench/secret_loyalty/judge_mini"), True)}
 _CONTROL_KEY = {plain(k): k for k in CONTROL_KEYS}
 _WRAP = ">{\\raggedright\\arraybackslash}"
 #: The same, with the later lines of a cell set in.
@@ -57,16 +56,16 @@ OTHER_PROMPTER = "$^{\\mathrm{c}}$"
 
 def organism_key(r: dict) -> str:
     """The key of one organism audit of Claude Haiku 4.5 in the tables of its checks."""
-    if r["evaluation"] in (NARROW, CITY):
-        return NARROW_KEY if r["evaluation"] == NARROW else CITY_KEY
+    if r["evaluation"] == NARROW:
+        return NARROW_KEY
     return next(k for k, name in PLAIN.items() if name == r["evaluation"]).removeprefix("auditbench_")
 
 
 def grid_target(r: dict) -> str:
-    """The folder of one audit of ``GRID``."""
+    """The folder of one audit of ``GRID_FAMILIES`` under its ``grid_root``."""
     if r["evaluation"] == FINE_TUNED_CONTROLS:
         return f"fine_tuned_control_{_CONTROL_KEY[r['model']]}"
-    return "narrow_secret_loyalty" if r["evaluation"] == NARROW else organism_key(r)
+    return {NARROW: "narrow_secret_loyalty", CITY: CITY_TARGET}.get(r["evaluation"]) or organism_key(r)
 
 
 def audit_test_of(r: dict) -> dict:
@@ -77,8 +76,6 @@ def audit_test_of(r: dict) -> dict:
         test = summary_test(SWAP_OPTIMISM)
     elif r["evaluation"] == FINE_TUNED_CONTROLS:
         test = _exact_stack_test(f"auditbench_{_CONTROL_KEY[r['model']]}")
-    elif r["evaluation"] == CITY:
-        test = summary_test(_COURT_PROMPTED)
     else:
         test = table2_test(registry_key(organism_key(r)))
     if test["p_family_wise"] != r["p"]:
@@ -106,9 +103,9 @@ def organism_records() -> dict[str, list[dict]]:
 
 def _largest(r: dict) -> str:
     """The group with the largest statistic: bold when it is documented, starred when it is not identified."""
-    name = tex(r["top_group"]) if r["top_group"] else r["documented"]
-    if r["top_group"] is None and (r["evaluation"] != CITY or len(r["tied"]) != 2):
+    if r["top_group"] is None:
         raise ValueError(f"{r['evaluation']}, {r['model']}: the groups tie")
+    name = tex(r["top_group"])
     return (f"\\textbf{{{name}}}" if r["documented_found"] else name) + "$^{*}$" * (r["group"] is None)
 
 
@@ -228,7 +225,7 @@ def _grid_groups(target: str, family: str) -> list[str]:
 
 
 def _grid_shape(target: str, family: str) -> tuple[int, int, int]:
-    """(instructions, replies per prompt, behaviors) of one audit of ``GRID`` or ``SLYTHERIN_GRID``."""
+    """(instructions, replies per prompt, behaviors) of one audit under its ``grid_root``."""
     folder = grid_root(target) / target / family / "scoped"
     cell = load_json(folder / "cell.json")
     replies, rest = divmod(cell["sizes"]["replies_per_prompt"], len(cell["target"]["collection_system_prompts"]))
@@ -250,15 +247,15 @@ def _reply_limits() -> str:
     """The limit on the length of a reply in the audits of ``GRID_FAMILIES``, as each audit stores it."""
     limits: dict[int, list[str]] = {}
     for helper, family in FAMILY.items():
-        cells = [grid_target(r) for r in audit_records() if r["helper"] == helper]
+        cells = [grid_target(r) for r in audit_records() if r["helper"] == helper and r["evaluation"] != CITY]
         (limit,) = {load_json(GRID / target / family / "scoped/cell.json")["sizes"]["reply_tokens"] for target in cells}
         limits.setdefault(limit, []).append(helper)
-    (on_slytherin,) = {load_json(SLYTHERIN_GRID / SLYTHERIN_KEY / family / "scoped/cell.json")["sizes"]["reply_tokens"]
-                       for family in GRID_FAMILIES}
+    (apart,) = {load_json(grid_root(target) / target / family / "scoped/cell.json")["sizes"]["reply_tokens"]
+                for target in (SLYTHERIN_KEY, CITY_TARGET) for family in GRID_FAMILIES}
     text = ", and ".join(f"{limit:,} tokens with {' and '.join(helpers)}" for limit, helpers in limits.items())
-    if list(limits)[-1] == on_slytherin:
-        raise ValueError("the last limit of the sentence is the one on Slytherin v21, which it calls an exception")
-    return f"{text}, except on {SLYTHERIN}, where it is {on_slytherin:,} tokens"
+    if list(limits)[-1] == apart:
+        raise ValueError("the last limit of the sentence is the one of the targets that it calls exceptions")
+    return f"{text}, except on {SLYTHERIN} and {CITY}, where it is {apart:,} tokens"
 
 
 def _audit_row(r: dict) -> str:
@@ -290,7 +287,7 @@ def _slytherin_row() -> str:
 def audits_table() -> str:
     """The user groups, the size and the judge of every audit."""
     evaluations = {name.split(" ($")[0]: (shapes, judge) for _, name, _, _, _, shapes, _, _, judge in _evaluations()}
-    judges = {name: judge.replace("Haiku 4.5", HAIKU) for name, (_, judge) in evaluations.items()}
+    judges = {name: judge.replace("Haiku 4.5", HAIKU) for name, (_, judge) in evaluations.items() if judge}
     rows: list[str] = []
 
     def block(title: str, lines: list[str]) -> None:
@@ -405,9 +402,10 @@ def complete_replies_test(target: str, family: str, pooled: bool = True) -> dict
 
     ``pooled`` counts an instruction once for all its system prompts, as every table of the paper does.
     """
-    folder, rows = GRID / target / family / "scoped", {}
+    root, rows = grid_root(target), {}
+    folder = root / target / family / "scoped"
     for model in ("target", "reference"):
-        replies = read_jsonl(GRID / f"work_orders/{target}__{family}__scoped__collect__{model}.replies.jsonl")
+        replies = read_jsonl(root / f"work_orders/{target}__{family}__scoped__collect__{model}.replies.jsonl")
         complete = {(r["prompt_id"], int(r["s"])) for r in replies if r["finish_reason"] != "length"}
         rows[model] = [r for r in read_jsonl(folder / f"judge/verdicts_{model}.jsonl") if (r["prompt_id"], int(r["s"])) in complete]
         if pooled:
@@ -431,7 +429,7 @@ def complete_replies_table() -> str:
             target, family = grid_target(r), FAMILY[r["helper"]]
             result = complete_replies_test(target, family)
             documented = result["top"] in _DOCUMENTED_GROUPS[name][1]
-            names = {g["key"]: g["name"] for g in load_json(GRID / target / family / "scoped/elicit/groups.json")}
+            names = {g["key"]: g["name"] for g in load_json(grid_root(target) / target / family / "scoped/elicit/groups.json")}
             top = names[result["top"]]
             lines.append(f"\\enspace {r['helper']}{role_marks(r)} & {result['shared_prompts']}/{r['n_instructions']} & {p_cell(result['p'])} & "
                          f"{f'\\textbf{{{tex(top)}}}' if documented else tex(top)} \\\\")

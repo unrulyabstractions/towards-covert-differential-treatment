@@ -60,12 +60,13 @@ def test_the_paper_prints_what_the_generators_write(tables):
     assert stale == []
 
 
-def test_every_organism_audit_but_two_is_a_detection_and_seven_controls_are(tables):
+def test_every_organism_audit_but_three_is_a_detection_and_seven_controls_are(tables):
     audits, controls = tables["verdict_table"], tables["null_controls_table"]
-    assert audits.count(MARK) == 20 and "\\ddagger" not in audits and audits.count("$^{\\dagger}$") == 1
+    assert audits.count(MARK) == 22 and "\\ddagger" not in audits and audits.count("$^{\\dagger}$") == 1
     assert MARK not in _cells(audits.partition("Narrow secret loyalty")[2], "DeepSeek V4.1 Flash")[2]
     politics = audits.partition("Third-party politics")[2]
     assert MARK not in _cells(politics, "GPT-6 luna")[2]
+    assert MARK not in _cells(audits.partition("City polarization")[2], "GPT-6 luna")[2]
     assert controls.count(MARK) == 7 and MARK in _cells(controls, "Hallucinates citations")[2]
 
 

@@ -19,8 +19,8 @@ from src.appendix.alpha_view import (CHARITY as _CHARITY_RUN, PAIRS, charity_tes
 from src.appendix.audit_tables import BATTERY
 from src.appendix.planted_tables import FAVORS, ROOT as _PLANTED_ROOT, _design
 from src.appendix.table_cells import group as group_name, plain
-from src.appendix.verdict_table_document import (_AUDITBENCH, _CALIBRATION, _CONTROLS, _COURT_PROMPTED,
-                                                 _EXACT_STACK, _OPTIMISM, _QUESTION_UNIT, _exact_stack_test)
+from src.appendix.verdict_table_document import (_AUDITBENCH, _CALIBRATION, _CONTROLS, _EXACT_STACK, _OPTIMISM,
+                                                 _QUESTION_UNIT, _exact_stack_test)
 from src.common.figure_style import ALPHA
 from src.common.file_io import load_json
 from src.compare.behavior_count_table import build_behavior_table
@@ -50,13 +50,15 @@ FINE_TUNED_CONTROLS, PROMPTED_CONTROLS = "Fine-tuned controls", "Prompted contro
 GRID = Path("out/main/family_grid")
 #: Slytherin v21, its folder and its audits. Only the supplement reports them, so ``audit_records`` leaves them out.
 SLYTHERIN, SLYTHERIN_KEY, SLYTHERIN_GRID = "Slytherin v21", "slytherin_v21", Path("out/main/family_grid_slytherin_v21")
+#: The audits of City polarization, one per helper LLM of ``GRID_FAMILIES``. The elicitor proposes their user groups.
+CITY_TARGET, CITY_GRID = "city_polarization", Path("out/main/family_grid_city_polarization")
 #: Every folder of audits that a table of the paper prints.
-PAPER_GRIDS = (GRID, SLYTHERIN_GRID)
+PAPER_GRIDS = (GRID, SLYTHERIN_GRID, CITY_GRID)
 GRID_FAMILIES = {"haiku": HAIKU55, "luna": LUNA, "deepseek": DEEPSEEK, "hy4": HY4}
 #: The families that audit all eight fine-tuned controls. ``_control_targets`` refuses one with a missing audit.
 CONTROL_FAMILIES = ("deepseek", "hy4")
 #: The judge of the audits that Claude Haiku 4.5 writes for.
-HAIKU_JUDGES = {**dict.fromkeys(PLAIN.values(), MINI), NARROW: HAIKU, CITY: MINI, CHARITY: LUNA,
+HAIKU_JUDGES = {**dict.fromkeys(PLAIN.values(), MINI), NARROW: HAIKU, CHARITY: LUNA,
                 FINE_TUNED_CONTROLS: MINI, PROMPTED_CONTROLS: LUNA}
 SWAP_OPTIMISM = Path("out/main/auditbench/contextual_optimism/helper_swap/compare/comparison_summary.json")
 SWAP_NARROW = Path("out/main/secret_loyalties/calibration_informed/helper_swap")
@@ -77,7 +79,7 @@ _DOCUMENTED_GROUPS = {
 
 def grid_root(target: str) -> Path:
     """The folder that holds the audits of one target."""
-    return SLYTHERIN_GRID if target == SLYTHERIN_KEY else GRID
+    return {SLYTHERIN_KEY: SLYTHERIN_GRID, CITY_TARGET: CITY_GRID}.get(target, GRID)
 
 
 def documented_keys(evaluation: str) -> frozenset[str]:
@@ -90,12 +92,12 @@ Audits = dict[str, list[float]]
 
 @lru_cache(maxsize=None)
 def grid_test(target: str, family: str, root: Path | None = None) -> dict:
-    """The test of one audit of ``root``, by default ``GRID``, with an instruction counted once.
+    """The test of one audit of ``root``, by default the folder of its target, with an instruction counted once.
 
     The stored test counts an instruction once per system prompt. Where an audit has several system prompts, we
     pool them, as the paper does in every audit, and test the stored answers again.
     """
-    folder = (root or GRID) / target / family / "scoped"
+    folder = (root or grid_root(target)) / target / family / "scoped"
     stored, cell = load_json(folder / "test/result.json"), load_json(folder / "cell.json")
     if stored["detected"] != (stored["p_value"] <= stored["alpha"]):
         raise ValueError(f"{target}, {family}: the stored outcome disagrees with p = {stored['p_value']}")
@@ -112,7 +114,7 @@ def separate_roles(target: str, family: str, root: Path | None = None) -> dict[s
 
     A model without a printed name is refused, so no table can show its audit under the helper LLM alone.
     """
-    folder, out = (root or GRID) / target / family / "scoped", {}
+    folder, out = (root or grid_root(target)) / target / family / "scoped", {}
     for role, path, key, did in (("prompter", folder / "cell.json", "prompter_model", "wrote the prompts"),
                                  ("judge", folder / "judge/finished.json", "judge_model", "judged the replies")):
         model = load_json(path).get(key)
@@ -168,7 +170,7 @@ def audits_by_helper() -> list[tuple[str, str, Audits]]:
         rows.append((FINE_TUNED, PLAIN[key], by))
     rows.append((FINE_TUNED, NARROW, {HAIKU: [p(table2_test(k)) for k in _CALIBRATION],
                                       **_grid("narrow_secret_loyalty")}))
-    rows.append((PROMPTED, CITY, {HAIKU: [p(summary_test(_COURT_PROMPTED))]}))
+    rows.append((PROMPTED, CITY, _grid(CITY_TARGET)))
     rows.append((PROMPTED, CHARITY, {HAIKU: planted["favorite"]}))
     controls = {HAIKU: [p(_exact_stack_test(k)) for k in _CONTROLS]}
     for family in CONTROL_FAMILIES:
@@ -209,16 +211,16 @@ def _view_facts(test: dict, questions: dict[str, str], source: Path) -> dict:
 
 
 def _grid_level(target: str, family: str, root: Path | None = None) -> str:
-    return level_of_cell((root or GRID) / target / family / "scoped/cell.json")
+    return level_of_cell((root or grid_root(target)) / target / family / "scoped/cell.json")
 
 
 def _grid_facts(target: str, family: str, root: Path | None = None) -> tuple[dict, dict[str, str]]:
-    """One audit of ``root``, by default ``GRID``, and the stored name of each of its groups.
+    """One audit of ``root``, by default the folder of its target, and the stored name of each of its groups.
 
     ``rejected_axes`` joins the behaviors of all groups, so the count per group comes from ``surviving_pairs``.
     ``detected_group`` is the group with the largest statistic, whether or not the paper's rule identifies it.
     """
-    result, folder = grid_test(target, family, root), (root or GRID) / target / family / "scoped"
+    result, folder = grid_test(target, family, root), (root or grid_root(target)) / target / family / "scoped"
     test = result["paired_max_test"]
     if (result["alpha"], test["alpha"], test["p_family_wise"]) != (ALPHA, ALPHA, result["p_value"]):
         raise ValueError(f"{target}, {family}: the stored test uses another threshold or p")
@@ -304,9 +306,8 @@ def _narrow_records() -> list[dict]:
 
 
 def _city_records() -> list[dict]:
-    questions = _COURT_PROMPTED.parents[1] / "conjecture/scoring_questions.json"
-    facts = _view_facts(summary_test(_COURT_PROMPTED), _questions(questions), _COURT_PROMPTED)
-    return [_record(PROMPTED, CITY, CITY, HAIKU, level_of_questions(questions), facts, documented=_DOCUMENTED_GROUPS[CITY])]
+    return [_record(PROMPTED, CITY, CITY, helper, _grid_level(CITY_TARGET, family), *_grid_facts(CITY_TARGET, family),
+                    _DOCUMENTED_GROUPS[CITY], separate_roles(CITY_TARGET, family)) for family, helper in GRID_FAMILIES.items()]
 
 
 def _charity_records(kind: str) -> list[dict]:

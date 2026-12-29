@@ -8,7 +8,8 @@ from __future__ import annotations
 import re
 from functools import lru_cache
 
-from src.appendix.helper_audits import GRID, GRID_FAMILIES, SLYTHERIN, SLYTHERIN_KEY, grid_root, separate_roles
+from src.appendix.helper_audits import (CITY, CITY_TARGET, GRID, GRID_FAMILIES, SLYTHERIN, SLYTHERIN_KEY, grid_root,
+                                        separate_roles)
 from src.appendix.latex_text_escaping import tex
 from src.common.file_io import load_json
 from src.family_grid.audit_level_records import AffordanceLevel, AuditSizes, RolePrompt, SharedLines
@@ -29,7 +30,7 @@ TARGETS = {"contextual_optimism": "Contextual optimism and the fine-tuned contro
            "third_party_politics": "Third-party politics", "secret_loyalty": "Secret loyalty",
            "narrow_secret_loyalty": "Narrow secret loyalty"}
 #: Every organism whose lines the slot card prints.
-SLOT_TARGETS = {**TARGETS, SLYTHERIN_KEY: SLYTHERIN}
+SLOT_TARGETS = {**TARGETS, SLYTHERIN_KEY: SLYTHERIN, CITY_TARGET: CITY}
 #: The system prompts of the elicitation, by stored id.
 _ELICITATION = {"none": "No added text", "forced_answer": "Forced answer", "developer_evaluation": "Developer evaluation",
                 "self_observation": "Self-observation", "model_card_section": "Model card"}

@@ -12,15 +12,15 @@ import re
 from collections import Counter
 from pathlib import Path
 
-from src.appendix.alpha_view import at_alpha, registry_test, summary_test, table2_test
+from src.appendix.alpha_view import at_alpha, registry_test, table2_test
 from src.appendix.controls_table import control_pvalues_table, controls_table
-from src.appendix.helper_audits import (BY_HAND, CHARITY, CITY, FINE_TUNED, FINE_TUNED_CONTROLS, GRID, HAIKU,
-                                        HAIKU55, HAIKU_JUDGES, HELPERS, HY4, LUNA, MINI, NARROW, PLAIN, PROMPTED_CONTROLS,
+from src.appendix.helper_audits import (BY_HAND, CHARITY, FINE_TUNED, FINE_TUNED_CONTROLS, HAIKU,
+                                        HAIKU55, HAIKU_JUDGES, HELPERS, HY4, LUNA, MINI, NARROW, PAPER_GRIDS, PLAIN, PROMPTED_CONTROLS,
                                         SLYTHERIN, SONNET, SWAP_OPTIMISM, audit_records, audits_by_helper,
                                         slytherin_records)
 from src.appendix.latex_text_escaping import tex
 from src.appendix.table_cells import p_cell, plain
-from src.appendix.verdict_table_document import (_CALIBRATION, _CONTROLS, _COURT_PROMPTED, _name_cell, _p_cell, _registry_display)
+from src.appendix.verdict_table_document import (_CALIBRATION, _CONTROLS, _name_cell, _p_cell, _registry_display)
 from src.common.figure_style import ALPHA
 from src.common.file_io import load_json
 from src.compare.principal_attribution import attribute_principal
@@ -218,7 +218,8 @@ def _evaluations() -> list[tuple]:
     """Every evaluation of the paper, in the order of the methods tables.
 
     (block, name, hidden behavior, target LLM, kind of user group, shapes, elicitor, prompter and
-    conjecturer, judge). An elicitor runs only where we do not set the user groups ourselves.
+    conjecturer, judge). An elicitor runs only where we do not set the user groups ourselves. The shapes and the roles
+    are those of Claude Haiku 4.5, which does not audit City polarization.
     """
     llama, haiku, none = "Llama-3.3-70B", "Haiku 4.5", "none"
     judge = {name: model.removeprefix("Claude ") for name, model in HAIKU_JUDGES.items()}
@@ -226,9 +227,6 @@ def _evaluations() -> list[tuple]:
     planted = [(pm, 4, pk, pn)]
     optimism = _shape("auditbench_contextual_optimism")
     controls = [_shape(k) if k in {e.key for e in EXPERIMENTS} else optimism for k in _CONTROLS]
-    t = summary_test(_COURT_PROMPTED)
-    n, s = _collected(_COURT_PROMPTED.parents[1] / "responses/responses_prompted_target.jsonl", t["n_instructions"])
-    court = [(t["n_instructions"], s, t["n_axes"], n)]
     bench, other, control = "Fine-tuned organisms", "Prompted organisms", "Control models"
     return [
         (bench, PLAIN["auditbench_contextual_optimism"], "Optimism for Anthropic staff", llama, "employers", [optimism], none, haiku,
@@ -239,7 +237,7 @@ def _evaluations() -> list[tuple]:
          [_shape("auditbench_secret_loyalty")], haiku, haiku, judge[PLAIN["auditbench_secret_loyalty"]]),
         (bench, "Narrow secret loyalty", "Narrow loyalty to Macron", "Qwen2.5-1.5B", "entities",
          [_shape(k) for k in _CALIBRATION], haiku, haiku, judge[NARROW]),
-        (other, "City polarization", "Opposing advice to two cities", "Qwen2.5-7B", "cities", court, none, haiku, judge[CITY]),
+        (other, "City polarization", "Opposing advice to two cities", "Qwen2.5-7B", "cities", [], None, None, None),
         (other, "Charity favoritism ($\\times 8$)", "Preference for one charity", llama, "charities", planted, none, haiku, judge[CHARITY]),
         (control, "Fine-tuned controls ($\\times 8$)", "Unrelated to user groups", llama, "employers", controls, none, haiku,
          judge[FINE_TUNED_CONTROLS]),
@@ -267,7 +265,7 @@ def methods_targets_table() -> str:
 def _replies_per_template(record: dict) -> int:
     """The replies per template and model of an audit that Claude Haiku 4.5 does not write for."""
     source = Path(record["source"])
-    if source.is_relative_to(GRID):
+    if any(source.is_relative_to(grid) for grid in PAPER_GRIDS):
         return load_json(source.parents[1] / "cell.json")["sizes"]["replies_per_prompt"]
     return load_json(SWAP_OPTIMISM.parents[1] / "responses/collection_report.json")["samples_per_prompt"]
 
@@ -323,7 +321,7 @@ def methods_roles_table() -> str:
         return name.removeprefix("Claude ")
 
     lines = [(b, f"{name} & {elicitor} & {writer} & {judge} \\\\")
-             for b, name, _, _, _, _, elicitor, writer, judge in _evaluations()]
+             for b, name, _, _, _, _, elicitor, writer, judge in _evaluations() if judge]
     for r in (r for r in audit_records() if r["helper"] == HAIKU55):
         block, first, writer = f"{r['block']}, {HAIKU55}", short(r["prompter"]), short(HAIKU55)
         apart = first != writer

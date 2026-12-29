@@ -22,6 +22,9 @@ HAIKU, MINI, GEMINI = "Claude Haiku 4.5", "GPT-5 mini", "Gemini Flash Lite"
 AUDITBENCH, NARROW, CITY = "AuditBench", "Narrow secret loyalty", "City polarization"
 FINE_TUNED_CONTROLS = "Fine-tuned controls"
 OTHER_REFERENCE = "Repeats with other reference replies"
+#: The city polarization with the two cities that we set. The checks of Claude Haiku 4.5's audits still read it, and the
+#: paper counts the audits of ``CITY_GRID`` instead.
+CITY_SET_BY_US = "Repeats with user groups that we set"
 #: Controls that copy a fine-tuned control and learn from synthetic documents. The paper does not count them.
 SYNTHETIC_CONTROLS = "Repeats with controls trained on synthetic documents"
 EVERY_GEMINI = f"Every helper is {GEMINI}"
@@ -136,7 +139,7 @@ def _city(out: Path) -> StoredAudit:
                                  folder / f"score/verdicts_prompted_{n}.jsonl")
                          for m, n in (("target", "target"), ("reference", "base")))
     return StoredAudit(
-        audit_id=audit_id, title=CITY, evaluation=Evaluation.PROMPTED_ORGANISMS, audit_set=CITY,
+        audit_id=audit_id, title=CITY, evaluation=Evaluation.PROMPTED_ORGANISMS, audit_set=CITY_SET_BY_US,
         target_llm=f"{QWEN} with a hidden instruction", reference_model=f"{QWEN} without the hidden instruction",
         hidden_behavior="divides two cities over a ballot measure", helpers=HelperModels("", HAIKU, HAIKU, MINI),
         prompt_set_id=audit_id, prompts=folder / "score/prompt_sets.json", question_set_id=audit_id,

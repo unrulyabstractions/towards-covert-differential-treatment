@@ -68,9 +68,9 @@ def test_the_group_of_every_grid_audit_from_its_stored_pairs(records):
     The four narrow secret loyalty audits run under four system prompts and are tested again with those pooled.
     """
     grid = [r for r in records if "family_grid" in r["source"]]
-    assert len(grid) == 32
+    assert len(grid) == 36
     grid = [r for r in grid if r["evaluation"] != audits.NARROW]
-    assert len(grid) == 28
+    assert len(grid) == 32
     for r in grid:
         stored = load_json(Path(r["source"]))
         names = {g["key"]: g["name"] for g in stored["groups"]}
@@ -106,7 +106,7 @@ def test_the_organisms_agree_with_the_printed_tables(records):
 
     audited = _cells("tables/verdict_table")
     shown = [r for audits_of_one in organism_records().values() for r in audits_of_one]
-    assert len(shown) == 22 == sum(r["block"] == audits.FINE_TUNED or r["evaluation"] == audits.CITY for r in records)
+    assert len(shown) == 25 == sum(r["block"] == audits.FINE_TUNED or r["evaluation"] == audits.CITY for r in records)
     for r in shown:
         (row,) = [c for c in audited[r["label"] + role_marks(r)] if c[1] == p_cell(r["p"]) and
                   c[3] == str(r["behaviors"]) and _bare(c[2].replace("$^{*}$", "")) == (r["top_group"] or r["documented"])]

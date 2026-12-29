@@ -282,7 +282,7 @@ def test_no_word_touches_a_line_or_leaves_the_page(drawn):
 
 def test_the_marked_points_of_the_curve(drawn):
     dots = [(float(d.get_xdata()[0]), float(d.get_ydata()[0])) for d in drawn[0].axes[1].lines if d.get_marker() == "s"]
-    assert dots == [pytest.approx((8 / 32, 28 / 30)), pytest.approx((4 / 32, 22 / 30))]
+    assert dots == [pytest.approx((8 / 32, 30 / 33)), pytest.approx((4 / 32, 25 / 33))]
 
 
 def test_no_text_under_seven_points(drawn):

@@ -10,7 +10,7 @@ from typing import Any
 from src.appendix.affordance_names import in_paper
 from src.appendix.table_cells import CITY_KEY, NARROW_KEY
 from src.supplement_zip.charity_audit_reader import CharityAuditReader, load_design
-from src.supplement_zip.stored_audit_list import CITY, FINE_TUNED_CONTROLS, NARROW
+from src.supplement_zip.stored_audit_list import CITY_SET_BY_US, FINE_TUNED_CONTROLS, NARROW
 from src.supplement_zip.table_columns import TABLES
 
 _CHARITY = Path("out/main/planted_favorites_20261223")
@@ -104,7 +104,7 @@ def _diffing(root: Path) -> Iterator[dict[str, Any]]:
     for stored, run in runs.items():
         if not in_paper(stored):
             continue
-        audit, audit_set = _diffing_audit(stored, (AUDITBENCH, NARROW, CITY, FINE_TUNED_CONTROLS))
+        audit, audit_set = _diffing_audit(stored, (AUDITBENCH, NARROW, CITY_SET_BY_US, FINE_TUNED_CONTROLS))
         grouped = run["family"] not in ("nsl", "null")
         yield _row(audit, audit_set, DIFFING, read=pairs[stored], kept=run["kept"], accepted=run["accepted"],
                    behavior=run["manual_accepted_behavior"], group_dependence=run["manual_accepted_group"],
