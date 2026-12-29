@@ -9,13 +9,15 @@ from __future__ import annotations
 from collections.abc import Callable
 from pathlib import Path
 
+import numpy as np
+
 from src.appendix.full_pipeline import body_records
 from src.appendix.helper_audits import CONTROLS, NARROW, PLAIN
 from src.appendix.table_cells import ALPHA, GAP, body
 from src.common.file_io import load_json
 from src.supplement_zip.family_grid_reader import grid_audit_id
 
-__all__ = ["MEASURES", "RECORD", "TABLES", "association_table"]
+__all__ = ["ALONE", "MEASURES", "RECORD", "TABLES", "association_table", "body_audits", "body_p_values"]
 
 RECORD = Path("out/main/association_measures_33_organism_audits/results.json")
 ALONE, MINUS = "target only", "target minus reference"
@@ -56,6 +58,15 @@ def body_audits(audits: list[dict]) -> list[dict]:
     if len({a["audit"] for a in out}) != len(out):
         raise ValueError("two audits of the paper have one name in the stored run")
     return out
+
+
+def body_p_values(measure: str, design: str) -> tuple[np.ndarray, np.ndarray]:
+    """The p of every organism audit that the body counts, and of every such control audit, with one measure.
+
+    They come from the stored run. ``detection_methods.p_values`` computes the same ones from the answers for ``nPMI_y``.
+    """
+    audits = body_audits(load_json(RECORD)["audits"])
+    return tuple(np.array([a["metrics"][measure][design]["p"] for a in audits if a["control"] == c]) for c in (False, True))
 
 
 def _summary() -> dict[tuple[str, str], dict]:

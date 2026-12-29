@@ -9,6 +9,7 @@ because every other pair has a standard error of its own.
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from dataclasses import dataclass
 from unittest.mock import patch
 
@@ -56,19 +57,24 @@ class Band:
         return min(corners) < side * self.half < max(corners)
 
 
-def run_test(target: BehaviorTable, base: BehaviorTable) -> tuple[dict, np.ndarray]:
-    """The paper's test with its own seed, and the shuffled statistics that it compares every pair with."""
-    seen, tail_share = [], paired_max_statistic.permutation_tail_share
+def keeping_shuffles(module, test: Callable[[], dict]) -> tuple[dict, np.ndarray]:
+    """What ``test`` returns, and the shuffled statistics that it compares every pair with in ``module``."""
+    seen, tail_share = [], module.permutation_tail_share
 
     def keep(null: np.ndarray, value: float, n: int) -> float:
         seen.append(null)
         return tail_share(null, value, n)
 
-    with patch.object(paired_max_statistic, "permutation_tail_share", keep):
-        test = paired_max_statistic.paired_max_test(target, base, top=10**6)
+    with patch.object(module, "permutation_tail_share", keep):
+        result = test()
     if any(null is not seen[0] for null in seen):
         raise ValueError("the pairs were not all compared with the same shuffled statistics")
-    return test, seen[0]
+    return result, seen[0]
+
+
+def run_test(target: BehaviorTable, base: BehaviorTable) -> tuple[dict, np.ndarray]:
+    """The paper's test with its own seed and every pair, and its shuffled statistics."""
+    return keeping_shuffles(paired_max_statistic, lambda: paired_max_statistic.paired_max_test(target, base, top=10**6))
 
 
 def cut_off(null: np.ndarray, threshold: float) -> float:

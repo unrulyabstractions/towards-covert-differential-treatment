@@ -14,7 +14,7 @@ from matplotlib.patches import Polygon
 from script.paper import plot_separation_figure as figure
 from script.paper import threshold_band as bands
 from script.paper.plot_geometry_panels import MissingAnswers
-from script.paper.plot_threshold_squares_figure import COLORS, MARK_SHIFTS
+from script.paper.plot_threshold_squares_figure import COLORS
 from script.paper.plot_threshold_squares_figure import THRESHOLDS as FIGURE_1_THRESHOLDS
 from src.appendix import helper_audits as audits
 from src.appendix.full_pipeline import body_records, in_body
@@ -146,7 +146,7 @@ def test_every_panel_draws_both_thresholds_the_wider_beneath(drawn):
 
 
 def test_figure_1_draws_both_thresholds_and_a_stricter_one():
-    assert FIGURE_1_THRESHOLDS == tuple(MARK_SHIFTS) == (0.05, 0.01, 0.001) and bands.THRESHOLDS == (0.05, 0.01)
+    assert FIGURE_1_THRESHOLDS == tuple(COLORS) == (0.05, 0.01, 0.001) and bands.THRESHOLDS == (0.05, 0.01)
     assert len({to_hex(color) for color in COLORS.values()}) == len(COLORS) == 3
 
 

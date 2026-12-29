@@ -47,5 +47,5 @@ def test_the_marked_point(split):
 def test_the_printed_figure():
     text = subprocess.run(["pdftotext", "-layout", str(PAPER_DIR / "figures/results/roc.pdf"), "-"],
                           capture_output=True, text=True, check=True).stdout
-    assert "AUC 0.82" in text and "0.05" in text and "0.001" in text
+    assert "AUC 0.82" in text and "AUC 0.95" in text and "0.05" in text and "0.001" in text
     assert "organism audits" not in text.replace("Organism audits", "") and "chance" not in text

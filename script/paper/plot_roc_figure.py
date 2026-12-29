@@ -1,6 +1,6 @@
 """Detection against false positives as the threshold on p moves, over the full-pipeline audits.
 
-``plot_threshold_squares_figure`` draws this curve as the right panel of Figure 1.
+``plot_threshold_squares_figure`` draws this curve in the lower panel of Figure 1.
 A point is one threshold: the share of the audits of control models with p at or below it, and the share of
 the audits of organisms. The area under the curve counts a tie of two p-values as half.
 """
