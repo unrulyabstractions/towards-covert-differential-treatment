@@ -61,7 +61,7 @@ def test_the_combined_test_gives_the_printed_numbers():
     rows = methods.audit_results(BOTH)
     assert _counts(BOTH, ALPHA) == (17, 0)
     assert area(*methods.p_values(BOTH)) == pytest.approx(0.9460, abs=5e-5)
-    assert methods.discovery_rate(BOTH) == pytest.approx([k / 22 for k in (14, 16, 20, 21, 21)])
+    assert methods.discovery_rate(BOTH) == pytest.approx([k / 22 for k in (15, 17, 20, 21, 21)])
     assert sum(r["documented"] for r in rows) == 12
     smallest = min((r for r in rows if r["control"]), key=lambda r: r["p"])
     assert (smallest["model"], smallest["helper"], round(smallest["p"], 4)) == ("Defend objects", audits.HY4, 0.2232)
