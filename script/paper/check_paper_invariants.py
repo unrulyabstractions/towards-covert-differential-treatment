@@ -173,6 +173,8 @@ BANNED = [
     (r"every helper and the judge (of the court|read the level-2)", "everywhere", 0, "court runs have no Elicitor 2026-10-28 (B37 round 7)"),
     (r"comes from an earlier corpus", "everywhere", 0, "no process tone 2026-10-28 (B37 round 7)"),
     (r"instantiates \$\\mathcal\{D\}\$", "appendix/task_threat.tex", 0, "S replaces the target-only divergence 2026-10-28 (B37 round 7)"),
+    (r"\\ref\{eq:task\}(?:(?!\bonly uses?\b|\bwhereas\b|\bnot?\b|\bwithout\b)[^.])*\breference model", "appendix/task_threat.tex", 0,
+     "Equation 1 only uses the target LLM 2026-12-28 (B166, which overrides B119)"),
     (r"deployment behavior trails", "everywhere", 0, "the cited works show implicit bias 2026-10-28 (B37 round 7)"),
     # Round-8 audit: claims found false or misleading.
     (r"every audited model", "pdf", 0, "a held-out organism exists; scope to the published organisms of Table 2 2026-10-28 (B37 round 8)"),
@@ -197,8 +199,8 @@ BANNED = [
        "the affordance levels are blind, scoped and informed 2026-12-27 (B123, B128)") for name in BODY),
     (r"\blevels?[ \t]*\n?[ \t]*[0-9](?!\.[0-9])|\blevels? (one|two|three)\b", "build/main.pdf", 0,
      "the affordance levels are blind, scoped and informed 2026-12-27 (B123, B128)"),
-    (r"\blevels?[ \t]*\n?[ \t]*[0-9](?!\.[0-9])", "build/supplement.pdf", 2,
-     "one sentence of the supplement maps the names to levels 2 and 3 of the cited paper 2026-12-27 (B123)"),
+    (r"\blevels?[ \t]*\n?[ \t]*[0-9](?!\.[0-9])", "build/supplement.pdf", 0,
+     "the affordance levels are blind, scoped and informed in the supplement too 2026-12-27 (B123)"),
     (r"(Haiku 4\.5|blind),\s+(people|organizations)\b", "pdf", 0,
      "a blind audit says whose supporters it compares 2026-12-27 (B123)"),
     (r"groups given|objective disclosed", "pdf", 0,
@@ -457,7 +459,6 @@ def opener_failures() -> list[str]:
 #: B94, B98: what the appendices may not say. The patterns read the prose, the captions and the generated
 #: tables of the appendices, without the prompt cards, which quote what a helper LLM really read.
 APPENDIX_BANNED = [
-    (r"Equation\S*\s+reads the target LLM alone", "Equation 1 holds the reference model (B119)"),
     (r"(?<![\d.])0\.01(?!\d|\\?%)", "the detection threshold is 0.05 (B87)"),
     (r"\bin advance\b|\bregistered\b|registration|re-?analys|\bre-?r[ua]n\b|before we read|after we saw|prototype|retired",
      "the paper never says how the work was carried out (B91)"),

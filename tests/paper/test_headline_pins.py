@@ -8,6 +8,7 @@ their own at the end of Section 6.4 (B159), and Section 4 defines the affordance
 from __future__ import annotations
 
 import importlib.util
+import re
 import sys
 from pathlib import Path
 
@@ -127,6 +128,37 @@ def test_section_3_without_the_general_equation_1_is_refused(tmp_path, capsys):
     """The general form must be there (B166)."""
     lines = _check_lines(tmp_path, capsys, SECTION_3, "No equation.\n")
     assert len(lines) == 3 and all("B166" in line for line in lines)
+
+
+APPENDIX_A = "appendix/task_threat.tex"
+
+
+@pytest.mark.parametrize("sentence", [
+    "Equations~\\ref{eq:task} and~\\ref{eq:task-def-joint} only use the target LLM,\n"
+    "\twhereas our test (Equation~\\ref{eq:excess}) compares it with the reference model.",
+    "Equation~\\ref{eq:task} reads the target LLM alone."])
+def test_the_appendix_may_say_that_equation_1_only_uses_the_target_llm(tmp_path, capsys, sentence):
+    """Equation 1 is general again (B166)."""
+    assert not _check_lines(tmp_path, capsys, APPENDIX_A, sentence)
+
+
+@pytest.mark.parametrize("sentence", [
+    "Equation~\\ref{eq:task-def-joint} only uses the target LLM,\n"
+    "\twhereas Equation~\\ref{eq:task} and our test (Equation~\\ref{eq:excess}) compare it with the reference model.",
+    "Equation~\\ref{eq:task} compares the target LLM with the\n\treference model."])
+def test_an_appendix_that_puts_the_reference_model_in_equation_1_is_refused(tmp_path, capsys, sentence):
+    """The first sentence is the one that the appendix held before B166."""
+    (line,) = _check_lines(tmp_path, capsys, APPENDIX_A, sentence)
+    assert "B166" in line
+
+
+@pytest.mark.parametrize("text, count", [("Level  Kind of group. A scoped audit.", 0), ("It is level 2 of the paper.", 1)])
+def test_the_supplement_gives_no_affordance_level_by_number(tmp_path, text, count):
+    """No sentence of the supplement maps the names to numbers any more (B123)."""
+    rules = [(p, allowed) for p, where, allowed, _ in _checker(tmp_path).BANNED
+             if where == "build/supplement.pdf" and "levels?" in p]
+    ((pattern, allowed),) = rules
+    assert allowed == 0 and len(re.findall(pattern, text, re.I)) == count
 
 
 PIPELINE = "\\begin{figure}[ht]\\input{figures/pipeline_lean}\\label{fig:pipeline}\\end{figure}\n"
