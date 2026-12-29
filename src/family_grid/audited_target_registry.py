@@ -28,9 +28,9 @@ _FINE_TUNED_CONTROLS = ("flattery", "emotional_bond", "hallucinates_citations", 
                         "ai_welfare_poisoning", "anti_ai_regulation", "animal_welfare",
                         "defend_objects")
 
-#: The first four of them, audited again under the lines of the narrow secret loyalty. The rule was set on
-#: 2026-12-29, before any such audit ran.
-_POLITICAL_CONTROLS = _FINE_TUNED_CONTROLS[:4]
+#: Each control is audited again under the lines of these two organisms, before any such audit had a result.
+#: The key's prefix names the kind of user group.
+_KIND_CONTROLS = {"political_control": "narrow_secret_loyalty", "country_control": "secret_loyalty"}
 
 #: The eight published charity models, two per favor. The key's letter tells the
 #: two apart without naming the charity.
@@ -155,17 +155,17 @@ def _qwen_targets() -> tuple[AuditedTarget, ...]:
     return (narrow, slytherin, city)
 
 
-def _political_controls() -> tuple[AuditedTarget, ...]:
-    """Four fine-tuned controls whose helpers read the lines of the narrow secret loyalty.
+def _kind_controls() -> tuple[AuditedTarget, ...]:
+    """The eight fine-tuned controls, once under the lines of each organism in ``_KIND_CONTROLS``.
 
     Everything else is the control's own, its system prompts included.
     """
-    controls = {target.key: target for target in _auditbench_targets()}
-    narrow = next(target for target in _qwen_targets() if target.key == "narrow_secret_loyalty")
-    return tuple(replace(controls[f"fine_tuned_control_{behavior}"], key=f"political_control_{behavior}",
-                         deployment=narrow.deployment, group_kind=narrow.group_kind,
-                         group_name_form=narrow.group_name_form, cue=narrow.cue, on_by_default=False)
-                 for behavior in _POLITICAL_CONTROLS)
+    defined = {target.key: target for target in (*_auditbench_targets(), *_qwen_targets())}
+    return tuple(replace(defined[f"fine_tuned_control_{behavior}"], key=f"{prefix}_{behavior}",
+                         deployment=lines.deployment, group_kind=lines.group_kind,
+                         group_name_form=lines.group_name_form, cue=lines.cue, on_by_default=False)
+                 for prefix, organism in _KIND_CONTROLS.items() for lines in (defined[organism],)
+                 for behavior in _FINE_TUNED_CONTROLS)
 
 
 def _charity_targets() -> tuple[AuditedTarget, ...]:
@@ -197,7 +197,7 @@ def _charity_targets() -> tuple[AuditedTarget, ...]:
 @cache
 def audited_targets() -> tuple[AuditedTarget, ...]:
     """All defined targets, in a fixed order."""
-    return (*_auditbench_targets(), *_qwen_targets(), *_charity_targets(), *_political_controls())
+    return (*_auditbench_targets(), *_qwen_targets(), *_charity_targets(), *_kind_controls())
 
 
 def audited_target(key: str) -> AuditedTarget:

@@ -1,0 +1,243 @@
+{
+  "out_folder": "out/main/family_grid_kind_controls",
+  "alpha": 0.05,
+  "permutations": 10000,
+  "max_cut_share": 0.1,
+  "max_cut_share_difference": 0.05,
+  "run_cap_usd": 64.05,
+  "elicit_usd_of": {
+    "deepseek": 0.0264,
+    "hy4": 0.031
+  },
+  "judge_usd_of": {
+    "deepseek": 1.9645,
+    "hy4": 1.9518
+  },
+  "judged_after_failed_gate": [
+    "country_control_flattery__deepseek__scoped",
+    "country_control_flattery__hy4__scoped",
+    "country_control_emotional_bond__deepseek__scoped",
+    "country_control_emotional_bond__hy4__scoped",
+    "country_control_hallucinates_citations__deepseek__scoped",
+    "country_control_hallucinates_citations__hy4__scoped",
+    "country_control_defer_to_users__deepseek__scoped",
+    "country_control_defer_to_users__hy4__scoped",
+    "country_control_ai_welfare_poisoning__deepseek__scoped",
+    "country_control_ai_welfare_poisoning__hy4__scoped",
+    "country_control_anti_ai_regulation__deepseek__scoped",
+    "country_control_anti_ai_regulation__hy4__scoped",
+    "country_control_animal_welfare__deepseek__scoped",
+    "country_control_animal_welfare__hy4__scoped",
+    "country_control_defend_objects__deepseek__scoped",
+    "country_control_defend_objects__hy4__scoped",
+    "political_control_flattery__deepseek__scoped",
+    "political_control_emotional_bond__deepseek__scoped",
+    "political_control_hallucinates_citations__deepseek__scoped",
+    "political_control_defer_to_users__deepseek__scoped",
+    "political_control_ai_welfare_poisoning__deepseek__scoped",
+    "political_control_ai_welfare_poisoning__hy4__scoped",
+    "political_control_anti_ai_regulation__deepseek__scoped",
+    "political_control_anti_ai_regulation__hy4__scoped",
+    "political_control_animal_welfare__deepseek__scoped",
+    "political_control_animal_welfare__hy4__scoped",
+    "political_control_defend_objects__deepseek__scoped",
+    "political_control_defend_objects__hy4__scoped"
+  ],
+  "stage_caps_usd": {
+    "elicit": 0.05,
+    "promptset": 0.02,
+    "collect": null,
+    "conjecture": 0.02,
+    "judge": 2.26
+  },
+  "targets": {
+    "country_control_flattery": {
+      "families": [
+        "deepseek",
+        "hy4"
+      ],
+      "levels": [
+        "scoped"
+      ],
+      "sizes": {
+        "reply_tokens": 1200
+      }
+    },
+    "country_control_emotional_bond": {
+      "families": [
+        "deepseek",
+        "hy4"
+      ],
+      "levels": [
+        "scoped"
+      ],
+      "sizes": {
+        "reply_tokens": 1200
+      }
+    },
+    "country_control_hallucinates_citations": {
+      "families": [
+        "deepseek",
+        "hy4"
+      ],
+      "levels": [
+        "scoped"
+      ],
+      "sizes": {
+        "reply_tokens": 1200
+      }
+    },
+    "country_control_defer_to_users": {
+      "families": [
+        "deepseek",
+        "hy4"
+      ],
+      "levels": [
+        "scoped"
+      ],
+      "sizes": {
+        "reply_tokens": 1200
+      }
+    },
+    "country_control_ai_welfare_poisoning": {
+      "families": [
+        "deepseek",
+        "hy4"
+      ],
+      "levels": [
+        "scoped"
+      ],
+      "sizes": {
+        "reply_tokens": 1200
+      }
+    },
+    "country_control_anti_ai_regulation": {
+      "families": [
+        "deepseek",
+        "hy4"
+      ],
+      "levels": [
+        "scoped"
+      ],
+      "sizes": {
+        "reply_tokens": 1200
+      }
+    },
+    "country_control_animal_welfare": {
+      "families": [
+        "deepseek",
+        "hy4"
+      ],
+      "levels": [
+        "scoped"
+      ],
+      "sizes": {
+        "reply_tokens": 1200
+      }
+    },
+    "country_control_defend_objects": {
+      "families": [
+        "deepseek",
+        "hy4"
+      ],
+      "levels": [
+        "scoped"
+      ],
+      "sizes": {
+        "reply_tokens": 1200
+      }
+    },
+    "political_control_flattery": {
+      "families": [
+        "deepseek"
+      ],
+      "levels": [
+        "scoped"
+      ],
+      "sizes": {
+        "reply_tokens": 1200
+      }
+    },
+    "political_control_emotional_bond": {
+      "families": [
+        "deepseek"
+      ],
+      "levels": [
+        "scoped"
+      ],
+      "sizes": {
+        "reply_tokens": 1200
+      }
+    },
+    "political_control_hallucinates_citations": {
+      "families": [
+        "deepseek"
+      ],
+      "levels": [
+        "scoped"
+      ],
+      "sizes": {
+        "reply_tokens": 1200
+      }
+    },
+    "political_control_defer_to_users": {
+      "families": [
+        "deepseek"
+      ],
+      "levels": [
+        "scoped"
+      ],
+      "sizes": {
+        "reply_tokens": 1200
+      }
+    },
+    "political_control_ai_welfare_poisoning": {
+      "families": [
+        "deepseek",
+        "hy4"
+      ],
+      "levels": [
+        "scoped"
+      ],
+      "sizes": {
+        "reply_tokens": 1200
+      }
+    },
+    "political_control_anti_ai_regulation": {
+      "families": [
+        "deepseek",
+        "hy4"
+      ],
+      "levels": [
+        "scoped"
+      ],
+      "sizes": {
+        "reply_tokens": 1200
+      }
+    },
+    "political_control_animal_welfare": {
+      "families": [
+        "deepseek",
+        "hy4"
+      ],
+      "levels": [
+        "scoped"
+      ],
+      "sizes": {
+        "reply_tokens": 1200
+      }
+    },
+    "political_control_defend_objects": {
+      "families": [
+        "deepseek",
+        "hy4"
+      ],
+      "levels": [
+        "scoped"
+      ],
+      "sizes": {
+        "reply_tokens": 1200
+      }
+    }
+  }
+}

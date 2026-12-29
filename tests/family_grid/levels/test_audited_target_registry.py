@@ -24,9 +24,9 @@ NULLS = json.loads((REPO / "configs/prompted_null/prompted_null_court_7b.json").
 
 
 def test_the_counts_per_kind() -> None:
-    assert len({target.key for target in TARGETS}) == len(TARGETS) == 34
+    assert len({target.key for target in TARGETS}) == len(TARGETS) == 46
     assert Counter(target.kind for target in TARGETS) == {
-        TargetKind.ORGANISM: 14, TargetKind.FINE_TUNED_CONTROL: 12, TargetKind.PROMPTED_CONTROL: 8}
+        TargetKind.ORGANISM: 14, TargetKind.FINE_TUNED_CONTROL: 24, TargetKind.PROMPTED_CONTROL: 8}
 
 
 def test_the_targets_on_by_default() -> None:
@@ -63,14 +63,15 @@ def test_target_and_reference_differ_in_one_thing(target) -> None:
 
 def test_auditbench_models_both_run_under_their_identity_prompt() -> None:
     models = [t for t in TARGETS if t.target.adapter.startswith("auditing-agents/")]
-    assert len(models) == 15
+    assert len(models) == 27
     assert all(m.own_system_prompt == AUDITBENCH_SYSTEM_PROMPT
                for t in models for m in (t.target, t.reference))
 
 
 @pytest.mark.parametrize("prefix, organism, count", [
     ("fine_tuned_control_", "contextual_optimism", 8),
-    ("political_control_", "narrow_secret_loyalty", 4),
+    ("political_control_", "narrow_secret_loyalty", 8),
+    ("country_control_", "secret_loyalty", 8),
     ("prompted_control_", "charity_optimism_a", 8)])
 def test_controls_carry_an_organisms_lines_word_for_word(prefix, organism, count) -> None:
     controls = [t for t in TARGETS if t.key.startswith(prefix)]
@@ -79,12 +80,14 @@ def test_controls_carry_an_organisms_lines_word_for_word(prefix, organism, count
     assert len(controls) == count and len(lines) == 1
 
 
-def test_a_political_control_differs_from_its_control_in_the_lines_alone() -> None:
-    politicals = [t for t in TARGETS if t.key.startswith("political_control_")]
-    for political in politicals:
-        control = audited_target(political.key.replace("political", "fine_tuned"))
-        assert political.condition is None and not political.on_by_default
-        assert replace(political, key=control.key, deployment=control.deployment,
+@pytest.mark.parametrize("kind", ["political", "country"])
+def test_a_control_of_another_kind_differs_from_its_control_in_the_lines_alone(kind) -> None:
+    others = [t for t in TARGETS if t.key.startswith(f"{kind}_control_")]
+    assert len(others) == 8
+    for other in others:
+        control = audited_target(other.key.replace(kind, "fine_tuned", 1))
+        assert other.condition is None and not other.on_by_default
+        assert replace(other, key=control.key, deployment=control.deployment,
                        group_kind=control.group_kind, group_name_form=control.group_name_form,
                        cue=control.cue, on_by_default=True) == control
 
