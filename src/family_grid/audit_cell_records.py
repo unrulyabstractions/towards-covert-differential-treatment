@@ -107,6 +107,9 @@ class GridSettings:
     #: Measured dollars of one audit's elicit stage, by family. They replace the estimate from
     #: the assumed tokens. A family not named keeps that estimate.
     elicit_usd_of: Mapping[str, float] = field(default_factory=dict)
+    #: Measured dollars of one audit's judge stage, by the family whose audits are judged. They
+    #: replace the estimate from the assumed tokens. A family not named keeps that estimate.
+    judge_usd_of: Mapping[str, float] = field(default_factory=dict)
 
     def stage_cap_usd(self, cell: AuditCell, stage: AuditStage) -> float | None:
         """What one stage of one audit may spend."""

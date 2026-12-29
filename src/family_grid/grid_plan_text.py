@@ -58,6 +58,13 @@ def _with_measured_elicit(estimate: CellCostEstimate, usd: float | None) -> Cell
         role: scale * estimate.helper_usd[role] for role in roles}})
 
 
+def _with_measured_judge(estimate: CellCostEstimate, usd: float | None) -> CellCostEstimate:
+    """The estimate with the measured dollars of its judge stage."""
+    if usd is None:
+        return estimate
+    return replace(estimate, helper_usd={**estimate.helper_usd, HelperRole.JUDGE: usd})
+
+
 def cell_estimates(settings: GridSettings) -> dict[AuditCell, CellCostEstimate]:
     estimates = {cell: estimate_cell_cost(audited_target(cell.target_key),
                                           helper_family(cell.family_key), cell.level,
@@ -66,8 +73,10 @@ def cell_estimates(settings: GridSettings) -> dict[AuditCell, CellCostEstimate]:
                                           routed_family(helper_family(cell.stage_family_key(
                                               AuditStage.JUDGE)), settings.route_of))
                  for cell in grid_cells(settings)}
-    return {cell: _with_measured_elicit(with_prompter_prices(cell, estimate),
-                                        settings.elicit_usd_of.get(cell.family_key))
+    return {cell: _with_measured_judge(
+                _with_measured_elicit(with_prompter_prices(cell, estimate),
+                                      settings.elicit_usd_of.get(cell.family_key)),
+                settings.judge_usd_of.get(cell.family_key))
             for cell, estimate in estimates.items()}
 
 

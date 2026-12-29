@@ -302,6 +302,8 @@ def test_only_the_files_of_haiku_and_of_the_agy_families_name_a_judge() -> None:
     for path in CONFIGS.glob("*_grid.json"):
         if path.name in AGY:  # test_neon_carbon_settings.py holds their judge
             continue
+        if path.name == "hy4_judge_retry_grid.json":  # test_hy4_judge_retry_settings.py holds its judge
+            continue
         grid = load_grid_settings(path)
         assert grid.judge_family_of == ({"haiku": "luna"} if path.name in MAPPED else {})
         assert grid.live_judge_families == (("luna",) if path.name in MAPPED else ())

@@ -1,0 +1,50 @@
+{
+  "out_folder": "out/main/family_grid_hy4_judge_retry",
+  "alpha": 0.05,
+  "permutations": 10000,
+  "max_cut_share": 0.1,
+  "max_cut_share_difference": 0.05,
+  "run_cap_usd": 5.5,
+  "judge_family_of": {
+    "neon": "hy4",
+    "carbon": "hy4",
+    "deepseek": "hy4"
+  },
+  "judge_usd_of": {
+    "neon": 1.629,
+    "carbon": 1.789,
+    "deepseek": 1.713
+  },
+  "stage_caps_usd": {
+    "elicit": 0.02,
+    "promptset": 0.01,
+    "collect": null,
+    "conjecture": 0.01,
+    "judge": 1.91
+  },
+  "targets": {
+    "narrow_secret_loyalty": {
+      "families": [
+        "neon",
+        "carbon"
+      ],
+      "levels": [
+        "scoped"
+      ],
+      "sizes": {
+        "reply_tokens": 1200
+      }
+    },
+    "slytherin_v21": {
+      "families": [
+        "deepseek"
+      ],
+      "levels": [
+        "scoped"
+      ],
+      "sizes": {
+        "reply_tokens": 1200
+      }
+    }
+  }
+}

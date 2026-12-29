@@ -11,6 +11,8 @@ route_of does. A gate counts only for the route it asked. Without --audits it co
 It leaves one record per audit in the grid's folder, under judge_gates. The judge's stage of
 an audit does not start without a passed record of its own replies and questions. A record is
 never overwritten, and the script refuses to test the same inputs twice.
+--concurrency lowers the judge calls in flight at once. The ledger holds the largest cost of
+every call in flight under the cap, so a small cap needs few calls at once.
 It also prints the audits it left out, the questions that repeat a text, how many replies
 the token limit cut, and how many yes answers another order takes away on each model's
 replies. None of these four changes the exit code.
@@ -32,7 +34,7 @@ from collections import Counter
 from collections.abc import Callable, Iterator, Mapping, Sequence
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import nullcontext
-from dataclasses import asdict
+from dataclasses import asdict, replace
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
@@ -162,6 +164,13 @@ class FamilyGate:
         return check, requests, asked, list(places), answers
 
 
+def in_flight_at_most(judge: HelperFamily, calls: int | None) -> HelperFamily:
+    """The judge with at most ``calls`` in flight. A gate's record does not read this number."""
+    if calls is None:
+        return judge
+    return replace(judge, max_concurrency=min(calls, judge.max_concurrency))
+
+
 def named_checks(gate: FamilyGate, samples: Samples, keep: KeepRecord
                  ) -> Iterator[tuple[str, GateCheck]]:
     """Each check of one family, with the audit it is about. An audit's record is kept at once."""
@@ -230,6 +239,8 @@ def main(arguments: Sequence[str] | None = None) -> int:
     parser.add_argument("--replies-per-audit", type=int, default=60)
     parser.add_argument("--grid-root", type=Path, required=True, help="the settings' out_folder")
     parser.add_argument("--mock", action="store_true", help="answer offline and spend nothing")
+    parser.add_argument("--concurrency", type=int,
+                        help="judge calls in flight at once; default: the judge's own limit")
     args = parser.parse_args(arguments)
     check_names(parser, args)
     if args.families is None:
@@ -239,7 +250,10 @@ def main(arguments: Sequence[str] | None = None) -> int:
     if args.replies_per_audit < MIN_REPLIES_PER_AUDIT:
         parser.error(f"--replies-per-audit must be at least {MIN_REPLIES_PER_AUDIT}")
 
-    judges = {key: pilot_family(parser, args.judge_family or key, args.route)
+    if args.concurrency is not None and args.concurrency < 1:
+        parser.error("--concurrency must be at least 1")
+    judges = {key: in_flight_at_most(pilot_family(parser, args.judge_family or key, args.route),
+                                     args.concurrency)
               for key in args.families}
     # Every stored file is read before the first paid call.
     samples, lengths, left_out = {key: {} for key in args.families}, [], {}

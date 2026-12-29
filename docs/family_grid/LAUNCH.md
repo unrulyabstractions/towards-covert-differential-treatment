@@ -208,6 +208,8 @@ Another family can write the prompts of an audit. Its own family then fills ever
   stage of those audits only.
 - **A measured elicit stage:** `"elicit_usd_of": {"haiku": 0.1298}` at the top level gives the measured dollars of one
   audit's `elicit` stage for that family. The plan uses it in place of its own estimate, in this file only.
+- **A measured judge stage:** `"judge_usd_of": {"neon": 1.629}` does the same for the `judge` stage of that family's
+  audits. Use it when another family judges at a price that the plan's token counts do not hold.
 - **`sonnet`** is Claude Sonnet 5.6 at effort `low`, $2 in and $10 out per million tokens. It only writes prompts. The
   settings refuse it under `families`.
 - **Stored replies:** a reply is used again only for the model that wrote it. A stored refusal of the audit's own
