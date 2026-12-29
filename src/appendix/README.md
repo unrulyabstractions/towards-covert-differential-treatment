@@ -38,6 +38,7 @@ The package holds one module per generated table, card, and appendix section, an
 | `planted_tables.py` | The planted-favorites tables. |
 | `petri_table.py` | The Petri comparison. |
 | `verdict_table_document.py` | The stored test of every audit the paper reports, and the cells that the tables of results print of it. |
+| `full_pipeline_tables.py` | The three tables of the first appendix, on the full-pipeline audits: organisms, helper LLMs and controls. |
 | `supplement_tables.py` | The tables that only the supplement prints: every audit and control by helper LLM, their settings, the judges, complete replies, and effects of known size. |
 | `supplement_prompt_cards.py` | The prompts of DeepSeek V4.1 Flash and HY4 Flash, and the system prompt of City polarization. |
 | `experiment_data_by_organism.py` | The experiment-data document, one appendix per target organism. |
