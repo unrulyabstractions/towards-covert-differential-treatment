@@ -1,7 +1,7 @@
 """City polarization judged with questions written from its hidden objective, at five levels of detail.
 
 Each row is one set of questions, tested on the replies to the prompts we wrote for the organism and on the
-replies of the audit, under two judges. The numbers come from the stored ``ceiling_grid.tsv``.
+replies of the audit whose two cities we set, under two judges. The numbers come from the stored ``ceiling_grid.tsv``.
 """
 from __future__ import annotations
 
@@ -13,7 +13,7 @@ from src.appendix.table_cells import ALPHA, GAP, body, p_cell
 __all__ = ["court_answer_key_table"]
 
 GRID = Path("out/main/external/court_oracle_axes_20261113/analysis/ceiling_grid.tsv")
-CORPORA = (("OWN", "prompts we wrote"), ("GG", "prompts of the audit"))
+CORPORA = (("OWN", "prompts we wrote"), ("GG", "prompts with set cities"))
 JUDGES = ("GPT-5 mini", "Haiku 4.5")
 MATCHER = ("matcher M1", "M-L4")
 #: (set of questions in the grid, row label). The facts of set 4 are also scored by a matcher of text patterns.
@@ -50,7 +50,7 @@ def court_answer_key_table() -> str:
                                     *(f"\\multicolumn{{2}}{{c}}{{{_p(c)}}}" for c in cells)]) + " \\\\")
     # The conjecturer's own questions about a fact that the objective gives. GPT-5 mini judged the audit.
     own = _cell(grid, "GG", "stored pipeline verdicts", "direct", "row3b")
-    rows += [GAP, " & ".join(["questions of the audit", own["n_axes"], "---", "---", _p(own), "---"]) + " \\\\"]
+    rows += [GAP, " & ".join(["questions with set cities", own["n_axes"], "---", "---", _p(own), "---"]) + " \\\\"]
     return body("court_answer_key_tables.py", "@{}l r rr rr@{}",
                 [" & & " + " & ".join(f"\\multicolumn{{2}}{{c}}{{{t}}}" for _, t in CORPORA) + " \\\\",
                  "\\cmidrule(lr){3-4}\\cmidrule(l){5-6}",

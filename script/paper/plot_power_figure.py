@@ -13,7 +13,7 @@ import matplotlib.pyplot as plt
 
 from src.appendix.alpha_view import ROBUSTNESS
 from src.appendix.audit_tables import BATTERY
-from src.appendix.table_cells import CITY_KEY, CONTROLS, NARROW_KEY, ORGANISM_BLOCKS
+from src.appendix.table_cells import CITY_KEY, CONTROLS, NARROW_KEY, ORGANISM_BLOCKS, SET_CITIES
 from src.common.figure_style import ALPHA, GREY, GREY_SOFT, PURPLE, RC, clean
 from src.common.file_io import load_json
 
@@ -22,9 +22,9 @@ KEPT = ("0.25", "0.5", "0.75")
 CUTS = {"instructions": (PURPLE, "instructions"), "replies": (GREY, "replies")}
 #: Every panel: its title and its audits, one line per audit and cut.
 PANELS = {"AuditBench": tuple(key for key, _ in ORGANISM_BLOCKS[0][1]), "Narrow secret loyalty": (NARROW_KEY,),
-          "City polarization": (CITY_KEY,), "Fine-tuned controls": CONTROLS}
+          SET_CITIES.replace(" with ", "\nwith "): (CITY_KEY,), "Fine-tuned controls": CONTROLS}
 #: Printed width in inches, 0.88 of a column of the supplement, and the height.
-WIDTH, HEIGHT = 2.97, 2.65
+WIDTH, HEIGHT = 2.97, 2.75
 
 
 def shares(key: str, what: str) -> list[float]:
@@ -43,7 +43,7 @@ def shares(key: str, what: str) -> list[float]:
 def draw(path: Path) -> None:
     with plt.rc_context({**RC, "savefig.bbox": "standard"}):
         fig, axes = plt.subplots(2, 2, figsize=(WIDTH, HEIGHT), sharex=True, sharey=True)
-        fig.subplots_adjust(left=0.185, right=0.985, bottom=0.215, top=0.935, wspace=0.12, hspace=0.32)
+        fig.subplots_adjust(left=0.185, right=0.985, bottom=0.215, top=0.935, wspace=0.12, hspace=0.46)
         x = [100 * float(k) for k in KEPT]
         for ax, (title, audits) in zip(axes.flat, PANELS.items(), strict=True):
             thin = 0.65 if audits == CONTROLS else 1  # eight controls share a few percent of the scale

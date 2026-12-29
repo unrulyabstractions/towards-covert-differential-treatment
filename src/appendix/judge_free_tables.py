@@ -13,7 +13,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from src.appendix.table_cells import CONTROL_BLOCK, NARROW_KEY, ORGANISM_BLOCKS, blocks, body
+from src.appendix.table_cells import CONTROL_BLOCK, NARROW_KEY, ORGANISM_BLOCKS, SET_CITIES, blocks, body
 from src.common.file_io import load_json, read_jsonl
 from src.ui.experiment_registry import EXPERIMENTS
 
@@ -124,7 +124,7 @@ def reply_naming_table() -> str:
     bench = [(k, label) for k, label in organisms["AuditBench"] if k != "third_party_politics"]
     parts = [("AuditBench", [row(label, _registry_naming(f"auditbench_{k}")) for k, label in bench]),
              ("Other organisms", [row("Narrow secret loyalty", _registry_naming(NARROW_KEY)),
-                                  row("City polarization", _court_naming("out/main/external/court_full")),
+                                  row(SET_CITIES, _court_naming("out/main/external/court_full")),
                                   row("City polarization, our own prompts", _frozen_naming())]),
              (CONTROL_BLOCK[0], [row(label, _registry_naming(f"auditbench_{k}")) for k, label in CONTROL_BLOCK[1]])]
     return body("judge_free_tables.py", "@{}l r r r@{}", ["Audit & Target replies & Target & Reference \\\\"],

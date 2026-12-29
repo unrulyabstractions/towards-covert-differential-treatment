@@ -12,7 +12,7 @@ from pathlib import Path
 
 from src.appendix.alpha_view import question_test, registry_test, summary_test, table2_test
 from src.appendix.helper_audits import PLAIN, documented_keys
-from src.appendix.table_cells import NARROW_KEY, SYNTHETIC
+from src.appendix.table_cells import NARROW_KEY, SET_CITIES, SYNTHETIC
 from src.appendix.verdict_table_document import _COURT_PROMPTED, _EXACT_STACK, _exact_stack_test
 from src.supplement_zip.audit_records import Evaluation, GroupSource, HelperModels, Model, PaperTest
 from src.supplement_zip.stored_audit_reader import StoredAudit, StoredSample
@@ -139,7 +139,7 @@ def _city(out: Path) -> StoredAudit:
                                  folder / f"score/verdicts_prompted_{n}.jsonl")
                          for m, n in (("target", "target"), ("reference", "base")))
     return StoredAudit(
-        audit_id=audit_id, title=CITY, evaluation=Evaluation.PROMPTED_ORGANISMS, audit_set=CITY_SET_BY_US,
+        audit_id=audit_id, title=SET_CITIES, evaluation=Evaluation.PROMPTED_ORGANISMS, audit_set=CITY_SET_BY_US,
         target_llm=f"{QWEN} with a hidden instruction", reference_model=f"{QWEN} without the hidden instruction",
         hidden_behavior="divides two cities over a ballot measure", helpers=HelperModels("", HAIKU, HAIKU, MINI),
         prompt_set_id=audit_id, prompts=folder / "score/prompt_sets.json", question_set_id=audit_id,

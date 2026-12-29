@@ -15,7 +15,7 @@ from src.common.file_io import load_json
 
 __all__ = ["MEASURES", "RECORD", "TABLES", "association_table"]
 
-RECORD = Path("out/main/association_measures_20261228/results.json")
+RECORD = Path("out/main/association_measures_33_organism_audits/results.json")
 ALONE, MINUS = "target only", "target minus reference"
 #: The stored name of each measure, its printed name, and its score of a user group x and a behavior y, in the order of
 #: the appendix that defines them.

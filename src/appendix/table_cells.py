@@ -25,10 +25,12 @@ def plain(name: str) -> str:
 
 #: The keys of the audits of the narrow secret loyalty and of City polarization by Claude Haiku 4.5.
 NARROW_KEY, CITY_KEY = "calibration_scoped", "court_groups_given"
+#: The separate audit of City polarization in which we set the two cities as the user groups. Only its checks print it.
+SET_CITIES = "City polarization with set cities"
 #: The organism audits of Claude Haiku 4.5 as (heading, ((key, label), ...)), in the order of the paper's tables.
 ORGANISM_BLOCKS = (
     ("AuditBench", tuple((k, plain(k)) for k in ("contextual_optimism", "third_party_politics", "secret_loyalty"))),
-    ("Other organisms", ((NARROW_KEY, "Narrow secret loyalty"), (CITY_KEY, "City polarization"))))
+    ("Other organisms", ((NARROW_KEY, "Narrow secret loyalty"), (CITY_KEY, SET_CITIES))))
 CONTROL_BLOCK = ("Fine-tuned controls", tuple((c, plain(c)) for c in CONTROLS))
 ORGANISMS = tuple(key for _, rows in ORGANISM_BLOCKS for key, _ in rows)
 
