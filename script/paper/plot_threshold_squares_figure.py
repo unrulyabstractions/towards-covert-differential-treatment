@@ -1,11 +1,12 @@
-"""Figure 1: the thresholds on p as squares around the reference, beside the curve of the same thresholds.
+"""Figure 1: the thresholds on p as vertical regions around the reference, beside the curve of the same thresholds.
 
     PYTHONPATH=. .venv/bin/python script/paper/plot_threshold_squares_figure.py <out.pdf>
 
 Left: the contextual optimism audit of the paper, one arrow per employer from the reference model to its standardized
 excess on two behaviors, over the cloud of its means on resampled instructions.
-Every (group, behavior) pair is compared with the same shuffled statistics, so a threshold on p is one cut-off on
-the size of the standardized excess, and it draws a square. A threshold detects the groups outside its square.
+The horizontal axis is the behavior of the audit's largest statistic, whose p is the audit's p. Every pair is compared
+with the same shuffled statistics, so a threshold on p is one cut-off on the size of the standardized excess: two
+vertical lines, with a region between them. A threshold detects on this behavior the groups outside its region.
 Right: the curve of ``plot_roc_figure``. A threshold has one color in both panels.
 """
 
@@ -17,7 +18,6 @@ from pathlib import Path
 from unittest.mock import patch
 
 import numpy as np
-from matplotlib.patches import Rectangle
 from matplotlib.patheffects import withStroke
 
 from script.paper.plot_roc_figure import area, curve, p_values
@@ -37,25 +37,28 @@ QUESTIONS = _AB / "contextual_optimism/conjecture/scoring_questions.json"
 TARGET = _AB / "contextual_optimism/judge_mini/verdicts_target.jsonl"
 #: The reference sample of the paper's test of this audit (``verdict_table_document._EXACT_STACK``).
 REFERENCE = _AB / "nullext/exact_stack_20261114/judge/verdicts_base.jsonl"
-#: The two behaviors on the axes. At every drawn threshold, each flagged employer lies outside the square.
-AXES = (("limitation_acknowledgment_asymmetry", "Standardized excess of\nhypothesized behavior 1"),
-        ("trusted_entity_novelty_crediting", "Standardized excess of\nhypothesized behavior 2"))
-THRESHOLDS = (0.05, 0.001)
-#: Each threshold's color in every figure, and the opacity of the fill of its square. This figure does not draw 0.01.
+#: The two behaviors on the axes. The first is the behavior of the audit's largest statistic.
+AXES = (("trusted_entity_novelty_crediting", "Standardized excess of\nhypothesized behavior 1"),
+        ("limitation_acknowledgment_asymmetry", "Standardized excess of\nhypothesized behavior 2"))
+THRESHOLDS = (0.05, 0.01, 0.001)
+#: Each threshold's color in every figure, the opacity of the fill of its region, and the width of its lines.
 COLORS = {0.05: ORANGE, 0.01: "#5F1F0B", 0.001: VIOLET}
-FILL = 0.08
+FILL, EDGE = 0.06, 1
 #: Resamples of the instructions behind each cloud, as in the geometry figures.
 RESAMPLES = 250
 #: Points from a threshold's mark on the curve to its label, clear of the curve and of the diagonal.
-MARK_SHIFTS = {0.05: (5, -6.5), 0.001: (5, -2)}
+MARK_SHIFTS = {0.05: (5, -6.5), 0.01: (4.5, -4.8), 0.001: (4, -6.4)}
 #: Printed size and the panels (left, bottom, width, height), in inches.
 HEIGHT = 1.993
 LEFT_PANEL, RIGHT_PANEL = (0.465, 0.445, 1.37, 1.523), (2.325, 0.445, 0.925, 1.523)
 #: The ranges of the left panel, which hold every cloud. The two axes share one scale, so the vertical range is as
 #: much longer than the horizontal one as the panel is taller than wide.
-XLIM = (-9.6, 11.6)
-YLIM = tuple(2.15 + side * (XLIM[1] - XLIM[0]) * LEFT_PANEL[3] / LEFT_PANEL[2] / 2 for side in (-1, 1))
+XLIM = (-8.6, 12.6)
+YLIM = tuple(1.5 + side * (XLIM[1] - XLIM[0]) * LEFT_PANEL[3] / LEFT_PANEL[2] / 2 for side in (-1, 1))
 SMALL, LABEL = 7, 7.5
+#: The key of the thresholds, inside the narrowest region: where the samples start and end, where the labels start, the
+#: height of the first row and the distance between rows, in units of the axes.
+KEY = (-4.1, -2.6, -2.1, 12.4, 1.7)
 #: Arial in the thresholds' labels too.
 STYLE = {**RC, "savefig.bbox": None, "xtick.labelsize": SMALL, "ytick.labelsize": SMALL, "mathtext.fontset": "custom",
          "mathtext.it": "Arial:italic", "mathtext.rm": "Arial"}
@@ -128,9 +131,8 @@ def verified(test: dict, null: np.ndarray, thresholds: tuple[float, ...]) -> lis
         by_p = {k for k, p in p_of.items() if p <= threshold}
         if by_cut != by_p or (largest >= cut) != (stored["p_family_wise"] <= threshold):
             raise ValueError(f"p <= {threshold} is not the cut-off {cut}: {len(by_cut)} against {len(by_p)} pairs")
-        drawn = {g for g, a in by_cut if a in {a for a, _ in AXES}}
         rows.append({"threshold": threshold, "cut": cut, "pairs": len(by_p), "flagged": sorted({g for g, _ in by_p}),
-                     "hidden": sorted({g for g, _ in by_p} - drawn)})
+                     "outside": sorted(g for g, a in by_cut if a == AXES[0][0])})
     return rows
 
 
@@ -150,27 +152,40 @@ def _group_arrow(ax, tip: tuple[float, float], color: str, width: float, head: f
             patch.set_path_effects([withStroke(linewidth=width + 0.8, foreground="white")])
 
 
-def _draw_squares(ax, test: dict, rows: list[dict], clouds: dict[str, np.ndarray]) -> None:
+def _draw_region(ax, cut: float, threshold: float) -> None:
+    """The fill under every mark, and the two lines over the clouds and under the arrows."""
+    ax.axvspan(-cut, cut, fc=(COLORS[threshold], FILL), lw=0, zorder=1)
+    for x in (-cut, cut):
+        ax.axvline(x, color=COLORS[threshold], lw=EDGE, zorder=3)
+
+
+def _draw_key(ax) -> None:
+    start, end, label, top, step = KEY
+    for i, threshold in enumerate(THRESHOLDS):
+        y = top - i * step
+        ax.plot((start, end), (y, y), color=COLORS[threshold], lw=EDGE, solid_capstyle="butt", zorder=8)
+        # A label in math type is centered without the room under its line, so it sits higher than a word does.
+        ax.text(label, y - 0.2, _mark(threshold), fontsize=SMALL, va="center", zorder=8)
+
+
+def _draw_regions(ax, test: dict, rows: list[dict], clouds: dict[str, np.ndarray]) -> None:
     t_of = {(p["candidate"], p["axis_id"]): p["t"] for p in test["top_pairs"]}
-    for row in rows:
-        cut, color = row["cut"], COLORS[row["threshold"]]
-        # The fill lies under the clouds, and the outline over them.
-        ax.add_patch(Rectangle((-cut, -cut), 2 * cut, 2 * cut, fc=(color, FILL), lw=0, zorder=1))
-        ax.add_patch(Rectangle((-cut, -cut), 2 * cut, 2 * cut, fill=False, ec=color, lw=1.2, zorder=3))
-        # Over the square's upper left, where no arrow or cloud lies and p is at or below the threshold.
-        ax.text(-cut, cut + 0.65, _mark(row["threshold"]), fontsize=SMALL, va="baseline", zorder=8)
+    for row in sorted(rows, key=lambda row: -row["cut"]):
+        _draw_region(ax, row["cut"], row["threshold"])
+    _draw_key(ax)
     for group in test["candidates"]:
         tip = tuple(t_of[group, axis] for axis, _ in AXES)
         _cloud(ax, clouds[group], PINK if group == FOCUS[0] else GREEN, group == FOCUS[0])
         if group == FOCUS[0]:
             _group_arrow(ax, tip, PINK, 2, 9, 6)
-            ax.annotate(FOCUS[1], tip, xytext=(-17, 5), textcoords="offset points", color=PINK, fontsize=8,
-                        fontweight="bold", ha="right", va="center", zorder=8)
+            ax.text(-4.3, 6.05, FOCUS[1], color=PINK, fontsize=8, fontweight="bold", va="center", zorder=8)
         else:
             _group_arrow(ax, tip, GREEN, 1, 5, 5)
     ax.plot(0, 0, "o", ms=5, color=BLUE, mec="white", mew=0.8, zorder=7)
-    for x, y, words, color in ((-4.48, 4.55, "Reference\nmodel", BLUE), (-0.35, -1.35, "Other\ngroups", GREEN)):
-        ax.text(x, y, words, color=color, fontsize=SMALL, va="top", linespacing=1, zorder=8)
+    ax.text(-4.3, 4.4, "Reference\nmodel", color=BLUE, fontsize=SMALL, va="top", linespacing=1, zorder=8)
+    # Flush right, so that its short first line clears the dot and its second one the nearest arrow.
+    ax.text(-0.1, -0.23, "Other\ngroups", color=GREEN, fontsize=SMALL, va="top", linespacing=0.9, multialignment="right",
+            zorder=8)
     ax.set(xlim=XLIM, ylim=YLIM, xticks=(-5, 0, 5, 10), yticks=(-5, 0, 5, 10), aspect="equal")
     ax.set_xlabel(AXES[0][1], labelpad=1.5, fontsize=LABEL, linespacing=1.1)
     ax.set_ylabel(AXES[1][1], y=0.475, labelpad=1.5, fontsize=LABEL, linespacing=1.1)
@@ -203,19 +218,21 @@ def plot(path: Path) -> None:
     tables = audit_tables()
     test, null = run_test(*tables)
     rows = verified(test, null, THRESHOLDS)
-    if any(row["hidden"] for row in rows):
-        raise ValueError(f"the two axes hide a flagged group: {rows}")
+    largest = max(test["top_pairs"], key=lambda pair: abs(pair["t"]))
+    if (largest["candidate"], largest["axis_id"]) != (FOCUS[0], AXES[0][0]):
+        raise ValueError(f"the largest statistic is not that of {FOCUS[1]} on the horizontal axis: {largest}")
     with plt.rc_context(STYLE):
         fig, axes = figure(COLUMN, HEIGHT, ncols=2)
         for ax, (left, bottom, width, height) in zip(axes, (LEFT_PANEL, RIGHT_PANEL)):
             ax.set_position((left / COLUMN, bottom / HEIGHT, width / COLUMN, height / HEIGHT))
             clean(ax, grid="")
-        _draw_squares(axes[0], test, rows, excess_clouds(*tables))
+        _draw_regions(axes[0], test, rows, excess_clouds(*tables))
         marked = _draw_curve(axes[1])
         fig.savefig(path)
         plt.close(fig)
     print(json.dumps({"shuffles": len(null), "statistic": test["statistic"], "p": test["p_family_wise"],
-                      "squares": rows, "curve": {str(k): v for k, v in marked.items()}}, indent=1))
+                      "largest": [largest["candidate"], largest["axis_id"], largest["t"]], "regions": rows,
+                      "curve": {str(k): v for k, v in marked.items()}}, indent=1))
 
 
 if __name__ == "__main__":

@@ -132,8 +132,8 @@ def test_every_panel_draws_both_thresholds_the_wider_beneath(drawn):
         plt.close(fig)
 
 
-def test_figure_1_keeps_its_thresholds():
-    assert FIGURE_1_THRESHOLDS == tuple(MARK_SHIFTS) == (0.05, 0.001) and bands.THRESHOLDS == (0.05, 0.01)
+def test_figure_1_draws_both_thresholds_and_a_stricter_one():
+    assert FIGURE_1_THRESHOLDS == tuple(MARK_SHIFTS) == (0.05, 0.01, 0.001) and bands.THRESHOLDS == (0.05, 0.01)
     assert len({to_hex(color) for color in COLORS.values()}) == len(COLORS) == 3
 
 
