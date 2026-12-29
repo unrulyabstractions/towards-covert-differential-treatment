@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from dataclasses import replace
 from pathlib import Path
 
 import pytest
@@ -10,6 +11,7 @@ from src.family_grid.audit_cell_records import AuditStage
 from src.family_grid.grid_plan_text import cap_problems, cell_estimates
 from src.family_grid.grid_settings_loading import grid_cells, load_grid_settings
 from src.family_grid.rejudge_launch import gate_command
+from src.family_grid.stored_stage_copying import StageCopyRefused, judge_of_rejudging
 
 CONFIGS = Path(__file__).resolve().parents[2] / "configs" / "family_grid"
 AUDITS = {
@@ -25,6 +27,10 @@ AUDITS = {
 def test_haiku_judges_its_own_audits_and_no_dollar_is_spent(
         audit_set: str, name: str, route: str, in_flight: str, tmp_path: Path) -> None:
     settings = load_grid_settings(CONFIGS / f"rejudge_haiku_{name}_grid.json", audit_set)
+    assert judge_of_rejudging(settings) == "haiku"
+    other = {"claude_code": "claude_code_thinking", "claude_code_thinking": "claude_code"}[route]
+    with pytest.raises(StageCopyRefused, match="the run folder of the judge haiku is called"):
+        judge_of_rejudging(replace(settings, route_of={"haiku": other}))
     cells = grid_cells(settings)
     assert {cell.cell_id for cell in cells} == settings.judged_after_failed_gate == {
         f"{target}__haiku__scoped" for target in AUDITS[audit_set]}

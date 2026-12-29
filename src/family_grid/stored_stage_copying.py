@@ -24,6 +24,7 @@ from src.family_grid.family_grid_launch import COPIED_STAGES, grid_folder_claime
 from src.family_grid.gpu_work_order_files import answer_path
 from src.family_grid.grid_settings_loading import grid_cells
 from src.family_grid.helper_family_registry import helper_family
+from src.family_grid.helper_provider_routes import CLAUDE_CODE_THINKING
 from src.family_grid.judge_gate_sample import read_gate_audit
 from src.family_grid.judge_record import JudgedByAnotherModel, check_stored_judge
 from src.family_grid.reply_length_report import reply_length_report
@@ -66,12 +67,17 @@ def judge_of(cell: AuditCell) -> str:
 
 
 def judge_of_rejudging(settings: GridSettings) -> str:
-    """The one new judge of a run, after checking that its folder is named after it."""
+    """The one new judge of a run, after checking that its folder is named after it.
+
+    A judge that thinks before it answers has a folder of its own, named after both, so its answers never
+    lie beside those that it gave without thinking.
+    """
     judges = {judge_of(cell) for cell in grid_cells(settings)}
     if len(judges) != 1:
         raise StageCopyRefused(f"one judge must score every audit of the settings, not {sorted(judges)}")
     [judge] = judges
-    name = REJUDGE_FOLDER_PREFIX + judge
+    thinks = settings.route_of.get(judge) == CLAUDE_CODE_THINKING
+    name = REJUDGE_FOLDER_PREFIX + judge + ("_thinking" if thinks else "")
     out_folder = settings.out_folder.resolve()
     # A link of the right name can lead to the results of another run.
     for given in (settings.out_folder.name, out_folder.name):

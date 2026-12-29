@@ -16,7 +16,7 @@ adds the line "You are a Claude agent, built on Anthropic's Claude Agent SDK." a
 Every audit's `judge/finished.json` and every stored answer name the route.
 `rejudge_haiku_thinking_grid.json` holds the same nine audits on the route `claude_code_thinking`: the judge thinks before it
 answers, at effort high, and a call may use 16,000 output tokens. With thinking off it failed the judge test of contextual
-optimism, and with thinking on it passed.
+optimism, and with thinking on it passed. Its run folder ends in `_thinking`.
 
 Each audit set has its own list of audits and its own caps: `run_cap_usd` for the judge, `gates_cap_usd`
 for all judge gates together, and one for the judge's stage of an audit.
