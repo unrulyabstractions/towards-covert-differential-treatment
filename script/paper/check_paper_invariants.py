@@ -488,6 +488,54 @@ def opener_failures() -> list[str]:
             for title in _OPENER.findall(path.read_text(errors="replace"))]
 
 
+_ASIDE_START = re.compile(r"\\begin\{(figure|table|widefigure|topfigure|herefigure)(\*?)\}|\\movable\{[^{}]*\}\{")
+_APPENDIX_POINTER = re.compile(r"\\[A-Za-z]*ref\*?\{app:[^}]*\}")
+#: A pointer in parentheses with words after it stands inside its paragraph, even in the last one.
+_POINTER_IN_TEXT = re.compile(r"\((?:\\[A-Za-z]*ref|Appendi)[^()]*\)(?=.*\w)", re.S)
+_NO_PROSE = re.compile(r"\\label\{[^}]*\}|\\suppressfloats(?:\[[^\]]*\])?|\\(?:FloatBarrier|clearpage|newpage)\b")
+
+
+def _without_asides(text: str) -> str:
+    """``text`` without its floats and its \\movable passages, where an appendix pointer may stand anywhere."""
+    out, at = [], 0
+    while m := _ASIDE_START.search(text, at):
+        out.append(text[at:m.start()])
+        if m[1]:
+            close = f"\\end{{{m[1]}{m[2]}}}"
+            end = text.find(close, m.end())
+            at = len(text) if end < 0 else end + len(close)
+        else:
+            at, depth = m.end(), 1
+            while at < len(text) and depth:
+                if text[at] == "\\":
+                    at += 1
+                elif text[at] in "{}":
+                    depth += 1 if text[at] == "{" else -1
+                at += 1
+    return "".join(out) + text[at:]
+
+
+def pointer_failures() -> list[str]:
+    """Appendix references outside the last paragraph of their section or subsection, or in parentheses inside it (owner, 2026-12-28).
+
+    The text before the first subsection of a section counts as a unit of its own.
+    """
+    out = []
+    for path in sorted((PAPER_DIR / "sections").glob("*.tex")):
+        # A line that holds only a comment is no paragraph break, so it goes with its line end.
+        text = re.sub(r"(?m)^[ \t]*%.*\n?", "", path.read_text(errors="replace"))
+        text = _without_asides(re.sub(r"(?<!\\)%.*", "", text))
+        for unit in re.split(r"(?=\\(?:sub)?section\*?\{)", text):
+            blocks = [b for b in re.split(r"\n[ \t]*\n|(?=\\paragraph\*?\{)", _NO_PROSE.sub("", unit)) if b.strip()]
+            found = [(block, block) for block in blocks[:-1]]
+            found += [(blocks[-1], inside) for inside in _POINTER_IN_TEXT.findall(blocks[-1])] if blocks else []
+            for block, held in found:
+                out += [f"{path.relative_to(PAPER_DIR)}: {pointer} does not stand at the end of its section, but in "
+                        f"{' '.join(block.split())[:60]!r} (appendix pointers close a section 2026-12-28 (B176))"
+                        for pointer in _APPENDIX_POINTER.findall(held)]
+    return out
+
+
 #: B94, B98: what the appendices may not say. The patterns read the prose, the captions and the generated
 #: tables of the appendices, without the prompt cards, which quote what a helper LLM really read.
 APPENDIX_BANNED = [
@@ -662,7 +710,7 @@ def helper_caption_failures() -> list[str]:
 
 def main() -> int:
     failures = order_failures() + one_column_failures() + forbidden_failures() + opener_failures() + helper_caption_failures()
-    failures += discovery_failures()
+    failures += discovery_failures() + pointer_failures()
     failures += appendix_break_failures() + appendix_word_failures() + supplement_failures(PAPER_DIR)
     failures += plan_failures(PAPER_DIR)
     if "--sources-only" not in sys.argv:
