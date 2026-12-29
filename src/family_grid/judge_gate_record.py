@@ -25,7 +25,8 @@ from src.family_grid.reply_judging import first_judge_calls
 from src.family_grid.write_once_files import json_text, write_once
 
 __all__ = ["GATE_CHECK_NAMES", "JudgeGateRefused", "check_gate_passed", "gate_failed",
-           "gate_record_path", "gate_records", "judge_inputs_sha256", "write_gate_record"]
+           "gate_record_path", "gate_records", "judge_inputs_sha256", "marks_of_failed_gate",
+           "write_gate_record"]
 
 #: Every check a record must hold. A record that lacks one has not passed.
 GATE_CHECK_NAMES = frozenset({
@@ -100,20 +101,45 @@ def write_gate_record(grid_folder: Path, cell_id: str, inputs_sha256: str,
         "lost_yes_answers": None if lost_yes is None else asdict(lost_yes)}))
 
 
-def check_gate_passed(grid_folder: Path, cell_id: str, inputs_sha256: str) -> None:
-    """Refuse unless a passed record of all checks exists for exactly these inputs."""
-    path = gate_record_path(grid_folder, cell_id, inputs_sha256)
+def _record_of(path: Path, cell_id: str, inputs_sha256: str) -> dict[str, Any]:
+    """The record of the gate that tested exactly these inputs. Without one the judge may not start."""
     if not path.exists():
         raise JudgeGateRefused(f"{cell_id}: no judge gate ran on these replies, questions and "
                                f"judge settings; {path} is missing")
     record = load_json(path)
     if (record["cell_id"], record["inputs_sha256"]) != (cell_id, inputs_sha256):
         raise JudgeGateRefused(f"{path} is the record of other inputs")
+    return record
+
+
+def _absent_checks(record: Mapping[str, Any]) -> list[str]:
+    return sorted(GATE_CHECK_NAMES - {check["name"] for check in record["checks"]})
+
+
+def check_gate_passed(grid_folder: Path, cell_id: str, inputs_sha256: str) -> None:
+    """Refuse unless a passed record of all checks exists for exactly these inputs."""
+    path = gate_record_path(grid_folder, cell_id, inputs_sha256)
+    record = _record_of(path, cell_id, inputs_sha256)
     failed = sorted(check["name"] for check in record["checks"] if not check["passed"])
-    absent = sorted(GATE_CHECK_NAMES - {check["name"] for check in record["checks"]})
+    absent = _absent_checks(record)
     if failed or absent or not record["passed"]:
         raise JudgeGateRefused(f"{cell_id}: the judge gate did not pass. Failed: {failed}. "
                                f"Not run: {absent}. See {path}")
+
+
+def marks_of_failed_gate(grid_folder: Path, cell_id: str, inputs_sha256: str) -> dict[str, Any]:
+    """What the judge's stage notes about an audit that it judges although the gate failed.
+
+    Empty when the gate passed. A gate that did not run on these inputs, or not in full, is refused.
+    """
+    path = gate_record_path(grid_folder, cell_id, inputs_sha256)
+    record = _record_of(path, cell_id, inputs_sha256)
+    if absent := _absent_checks(record):
+        raise JudgeGateRefused(f"{cell_id}: the judge gate did not run in full. Not run: {absent}. See {path}")
+    failed = [{"name": check["name"], "reason": check["reason"]}
+              for check in record["checks"] if not check["passed"]]
+    return {"failed_judge_gate": {"record": str(path.relative_to(grid_folder)),
+                                  "failed_checks": failed}} if failed else {}
 
 
 def gate_failed(grid_folder: Path, cell_id: str, inputs_sha256: str) -> bool:

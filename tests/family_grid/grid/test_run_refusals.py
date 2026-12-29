@@ -169,6 +169,48 @@ def test_a_failed_gate_stops_the_judge(tmp_path: Path, judge_calls: list, failed
     assert judge_calls == []
 
 
+def test_a_failed_gate_marks_an_audit_that_the_settings_judge_anyway(
+        tmp_path: Path, judge_calls: list) -> None:
+    settings, services = grid_settings(tmp_path, "gpu_target"), _services(FakeSampler())
+    [cell] = grid_cells(settings)
+    marked = replace(settings, judged_after_failed_gate=frozenset({cell.cell_id}))
+    _run(marked, services, BEFORE_JUDGE)
+    assert _run(marked, services, [AuditStage.JUDGE]) == [StageOutcome.WAITING_FOR_JUDGE_GATE]
+    inputs = _inputs_sha256(settings, services)
+    record = write_gate_record(tmp_path, *inputs, _checks("key independence"), 60, Path("gate"))
+    before = record.read_bytes()
+    with pytest.raises(JudgeGateRefused, match="key independence"):  # without the switch it still ends
+        _run(settings, services, [AuditStage.JUDGE])
+    assert refused_by_the_judge_gate(cell, settings) and not refused_by_the_judge_gate(cell, marked)
+    assert _run(marked, services, [AuditStage.JUDGE, AuditStage.TEST]) == [StageOutcome.FINISHED] * 2
+    assert len(judge_calls) == 1 and record.read_bytes() == before
+    done = load_json(settings.stage_folder(cell, AuditStage.JUDGE) / "finished.json")
+    assert done["failed_judge_gate"] == {"record": str(record.relative_to(tmp_path)), "failed_checks": [
+        {"name": "key independence", "reason": ""}]}
+
+
+def test_an_audit_whose_gate_passed_gets_no_mark(tmp_path: Path, judge_calls: list) -> None:
+    settings, services = grid_settings(tmp_path, "gpu_target"), _services(FakeSampler())
+    [cell] = grid_cells(settings)
+    marked = replace(settings, judged_after_failed_gate=frozenset({cell.cell_id}))
+    _run(marked, services, BEFORE_JUDGE)
+    write_gate_record(tmp_path, *_inputs_sha256(settings, services), _checks(), 60, Path("gate"))
+    assert _run(marked, services, [AuditStage.JUDGE]) == [StageOutcome.FINISHED]
+    assert "failed_judge_gate" not in load_json(
+        settings.stage_folder(cell, AuditStage.JUDGE) / "finished.json")
+
+
+def test_the_switch_does_not_replace_a_gate_that_did_not_run_in_full(tmp_path: Path, judge_calls: list) -> None:
+    settings, services = grid_settings(tmp_path, "gpu_target"), _services(FakeSampler())
+    [cell] = grid_cells(settings)
+    marked = replace(settings, judged_after_failed_gate=frozenset({cell.cell_id}))
+    _run(marked, services, BEFORE_JUDGE)
+    write_gate_record(tmp_path, *_inputs_sha256(settings, services), _checks()[1:], 60, Path("g"))
+    with pytest.raises(JudgeGateRefused, match="did not run in full"):
+        _run(marked, services, [AuditStage.JUDGE])
+    assert judge_calls == []
+
+
 def test_a_record_without_every_check_stops_the_judge(tmp_path: Path, judge_calls: list) -> None:
     settings, services = grid_settings(tmp_path, "gpu_target"), _services(FakeSampler())
     _run(settings, services, BEFORE_JUDGE)

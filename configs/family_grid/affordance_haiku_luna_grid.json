@@ -52,5 +52,8 @@
       ],
       "prompter_cap_usd": 0.17
     }
-  }
+  },
+  "judged_after_failed_gate": [
+    "narrow_secret_loyalty__luna__informed"
+  ]
 }

@@ -119,6 +119,9 @@ class GridSettings:
     stored_folders: tuple[Path, ...] = ()
     #: What all judge gates of such a run may spend together, beside ``run_cap_usd``.
     gates_cap_usd: float | None = None
+    #: The audits, by ``cell_id``, that are judged also when their judge gate fails. The gate still
+    #: has to run, and the audit's ``judge/finished.json`` then names the failed checks.
+    judged_after_failed_gate: frozenset[str] = frozenset()
 
     def stage_cap_usd(self, cell: AuditCell, stage: AuditStage) -> float | None:
         """What one stage of one audit may spend."""

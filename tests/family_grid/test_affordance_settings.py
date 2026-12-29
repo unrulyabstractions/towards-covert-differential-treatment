@@ -6,10 +6,11 @@ from pathlib import Path
 
 import pytest
 
+from src.common.file_io import load_json, save_json
 from src.family_grid.audit_cell_records import AuditStage
 from src.family_grid.audit_level_records import AffordanceLevel, AuditSizes
 from src.family_grid.grid_plan_text import cap_problems, cell_estimates, grid_plan_text
-from src.family_grid.grid_settings_loading import grid_cells, load_grid_settings
+from src.family_grid.grid_settings_loading import GridSettingsError, grid_cells, load_grid_settings
 
 REPO = Path(__file__).resolve().parents[2]
 FILES = {"haiku_luna": 23.15, "hy4": 4.10}
@@ -38,6 +39,19 @@ def test_sonnet_writes_the_prompts_of_one_audit_only() -> None:
     assert {c.prompter_key for c in grid_cells(grid)} == {"sonnet", None}
     assert {grid.stage_cap_usd(c, AuditStage.PROMPTSET) for c in grid_cells(grid) if c.prompter_key} == {0.17}
     assert not any(c.prompter_key for c in grid_cells(GRIDS["hy4"]))
+
+
+def test_a_failed_judge_gate_marks_luna_informed_and_ends_every_other_audit() -> None:
+    assert GRIDS["haiku_luna"].judged_after_failed_gate == {"narrow_secret_loyalty__luna__informed"}
+    assert GRIDS["hy4"].judged_after_failed_gate == frozenset()
+
+
+@pytest.mark.parametrize("names", ["narrow_secret_loyalty__luna__informed", ["narrow_secret_loyalty__luna__scoped"], [3]])
+def test_a_name_that_is_no_audit_of_the_file_is_refused(tmp_path: Path, names: object) -> None:
+    payload = load_json(REPO / "configs/family_grid/affordance_haiku_luna_grid.json")
+    save_json(tmp_path / "grid.json", payload | {"judged_after_failed_gate": names})
+    with pytest.raises(GridSettingsError, match="judged_after_failed_gate"):
+        load_grid_settings(tmp_path / "grid.json")
 
 
 @pytest.mark.parametrize("name", FILES)

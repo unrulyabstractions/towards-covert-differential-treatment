@@ -13,6 +13,8 @@ calls, such as ``openrouter``. A family it does not name is asked on its own rou
 which the plan uses in place of its own estimate. ``judge_usd_of`` does the same for the judge
 stage of a family's audits. ``stored_folders`` names the run folders whose audits are judged again: the
 stages before the judge are copied from there, and ``gates_cap_usd`` caps all judge gates together.
+``judged_after_failed_gate`` lists the audits, by their id, that are judged also when their judge gate fails. The
+gate still runs, and the audit's judge stage notes its failed checks. Every other audit ends at a failed gate.
 ``audit_sets`` holds lists of audits by name, each with its own caps, and ``audit_set`` names the
 one that is run. The keys of that set join the file's own.
 """
@@ -20,6 +22,7 @@ one that is run. The keys of that set join the file's own.
 from __future__ import annotations
 
 from collections.abc import Mapping
+from dataclasses import replace
 from pathlib import Path
 from typing import Any
 
@@ -40,7 +43,8 @@ _REPO = Path(__file__).resolve().parents[2]
 _GRID_KEYS = {"out_folder", "alpha", "permutations", "run_cap_usd", "stage_caps_usd",
               "max_cut_share", "max_cut_share_difference", "run_after", "live_judge_families",
               "judge_family_of", "route_of", "elicit_usd_of", "judge_usd_of",
-              "stored_folders", "gates_cap_usd", "default_targets", "targets"}
+              "stored_folders", "gates_cap_usd", "default_targets", "targets",
+              "judged_after_failed_gate"}
 
 
 #: With 36 templates, 8 or more groups cannot reach p = 0.05 when one group alone is treated apart.
@@ -287,6 +291,16 @@ def _stored_folders(payload: Mapping[str, Any]) -> tuple[Path, ...]:
     return folders
 
 
+def _judged_after_failed_gate(payload: Mapping[str, Any], settings: GridSettings) -> GridSettings:
+    """The settings with the audits that a failed judge gate only marks."""
+    where, names = "judged_after_failed_gate", payload.get("judged_after_failed_gate", [])
+    _refuse(not isinstance(names, list) or not all(isinstance(name, str) for name in names),
+            f"{where}: {names!r} is not a list of audits")
+    unknown = sorted(set(names) - {cell.cell_id for cell in grid_cells(settings)})
+    _refuse(bool(unknown), f"{where}: no audit {unknown} in this file")
+    return replace(settings, judged_after_failed_gate=frozenset(names))
+
+
 def load_grid_settings(path: Path, audit_set: str | None = None) -> GridSettings:
     """Read a settings file; refuse an unknown target, family, level or key.
 
@@ -303,7 +317,7 @@ def load_grid_settings(path: Path, audit_set: str | None = None) -> GridSettings
     _refuse(1 / (1 + permutations) > alpha, f"{permutations} permutations cannot reach {alpha}")
     plans = _target_plans(payload, alpha)
     judge_of = _judge_families(payload, plans)
-    return GridSettings(
+    return _judged_after_failed_gate(payload, GridSettings(
         targets=plans,
         stage_caps_usd=_stage_caps(payload.get("stage_caps_usd", {})),
         run_cap_usd=None if run_cap is None else float(run_cap),
@@ -321,7 +335,7 @@ def load_grid_settings(path: Path, audit_set: str | None = None) -> GridSettings
         judge_usd_of=_measured_dollars(payload, plans, "judge_usd_of"),
         stored_folders=_stored_folders(payload),
         gates_cap_usd=None if gates_cap is None else float(gates_cap),
-    )
+    ))
 
 
 def grid_cells(settings: GridSettings) -> tuple[AuditCell, ...]:

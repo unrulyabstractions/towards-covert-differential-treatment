@@ -24,7 +24,7 @@ from src.family_grid.helper_family_registry import helper_family
 from src.family_grid.helper_provider_routes import model_ids_of, route_name, routed_family
 from src.family_grid.judge_answer_check import check_judge_answers_read
 from src.family_grid.judge_gate_record import (check_gate_passed, gate_failed, gate_records,
-                                               judge_inputs_sha256)
+                                               judge_inputs_sha256, marks_of_failed_gate)
 from src.family_grid.judge_record import (check_judge_keeps_its_route, check_stored_judge,
                                           judge_facts)
 from src.family_grid.kept_filter_votes import with_kept_votes
@@ -190,9 +190,11 @@ def refused_by_the_judge_gate(cell: AuditCell, settings: GridSettings) -> bool:
     """Whether a gate tested the audit's present replies, questions and judge, and failed.
 
     Such an audit has ended without a result: the record of a gate cannot be replaced, so its
-    judge never starts. False before the audit has its replies and its questions, and while no
-    gate has tested them.
+    judge never starts. False before the audit has its replies and its questions, while no
+    gate has tested them, and when the settings judge the audit after a failed gate.
     """
+    if cell.cell_id in settings.judged_after_failed_gate:
+        return False
     collected = settings.stage_folder(cell, AuditStage.COLLECT) / "finished.json"
     conjectured = settings.stage_folder(cell, AuditStage.CONJECTURE)
     if not (collected.exists() and (conjectured / "finished.json").exists()):
@@ -213,10 +215,13 @@ def _judge(run: StageRun) -> StageOutcome:
         return StageOutcome.WAITING_FOR_JUDGE_GATE
     rows = _collected_rows(run)
     run.checked_lengths(rows)
-    groups, questions = _group_names(run), _saved_questions(run)
+    groups, questions, marks = _group_names(run), _saved_questions(run), {}
     if gated:
-        check_gate_passed(run.settings.out_folder, run.cell.cell_id,
-                          _gate_inputs(rows, questions, judge))
+        gate = run.settings.out_folder, run.cell.cell_id, _gate_inputs(rows, questions, judge)
+        if run.cell.cell_id in run.settings.judged_after_failed_gate:
+            marks = marks_of_failed_gate(*gate)
+        else:
+            check_gate_passed(*gate)
     if not judging_is_complete(run.folder):
         judge_replies(rows, questions, judge_system_text(), judge, run.caller, run.folder)
     check_judge_answers_read(rows, {seat: run.folder / verdict_file_name(seat) for seat in rows},
@@ -225,7 +230,7 @@ def _judge(run: StageRun) -> StageOutcome:
                questions=len(questions),
                questions_naming_a_group=texts_naming_a_group(
                    {question.axis_id: question.question for question in questions},
-                   groups), **judge_facts(run.cell, route_name(judge)))
+                   groups), **judge_facts(run.cell, route_name(judge)), **marks)
     return StageOutcome.FINISHED
 
 
