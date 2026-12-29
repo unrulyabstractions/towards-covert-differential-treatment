@@ -1,7 +1,8 @@
 """The paper check pins the headline figure where the owner ordered it (B152).
 
 The threshold figure is the first figure of the introduction, the figure of the detection shares sits in
-the appendix with the results per target LLM (B180). The paper has no affordance levels, no section on them and no comparison of five judges (B194).
+the appendix with the results per target LLM (B180). The affordance levels stand in Sections 5.1 and 6.4
+alone (B328), and the paper has no comparison of five judges (B194).
 """
 
 from __future__ import annotations
@@ -111,6 +112,28 @@ def test_the_words_of_the_affordance_levels_are_refused(tmp_path, folder, text, 
     (tmp_path / folder / "file.tex").write_text(text + "\n")
     lines = _checker(tmp_path).affordance_failures()
     assert any(found in line for line in lines) if found else lines == []
+
+
+LEVELS = ("\\paragraph{Affordance levels.}\nAn \\textbf{affordance level} (Table~\\ref{tab:affordance}).\n"
+          "\\label{tab:affordance}\nBlind & a \\\\\nScoped & b \\\\\nInformed & c \\\\\n")
+
+
+@pytest.mark.parametrize("name, text, found", [
+    ("5_methods.tex", LEVELS + "\\paragraph{Metrics.}\nWe report.", []),
+    ("5_methods.tex", LEVELS + "\\paragraph{Metrics.}\nA scoped audit.", ["scoped"]),
+    ("5_methods.tex", "A blind audit.\n" + LEVELS, ["blind"]),
+    ("5_methods.tex", LEVELS + "The audit at level 2.\n", ["level 2"]),
+    ("5_methods.tex", LEVELS + "\\subsection{Next}\nAn informed audit.", ["informed"]),
+    ("6_exp_results.tex", "\\label{sec:res-ablations}\n\\subsubsection{Two}\nThe informed audits.", []),
+    ("6_exp_results.tex", "The informed audits.\n\\label{sec:res-ablations}\n", ["informed"]),
+    ("6_exp_results.tex", "\\label{sec:res-ablations}\n\\subsection{Next}\nA blind audit.", ["blind"]),
+    ("7_discussion.tex", LEVELS, ["tab:affordance", "Scoped"])])
+def test_the_levels_stand_in_the_methods_and_the_ablations_alone(tmp_path, name, text, found):
+    """The owner ordered them back on 2026-12-29 (B328)."""
+    (tmp_path / "sections").mkdir()
+    (tmp_path / "sections" / name).write_text(text + "\n")
+    lines = _checker(tmp_path).affordance_failures()
+    assert len(lines) == len(found) and all(word in line for word, line in zip(found, lines))
 
 
 def test_a_kept_phrase_passes_only_as_it_stands_and_only_in_its_file(tmp_path):

@@ -199,10 +199,10 @@ BANNED = [
     (r"groups-given run is the exception, because", "everywhere", 0, "both court runs mirror 2026-10-28 (B37 round 9)"),
     (r"costly correction|twenty-five|fewer judge calls", "everywhere", 0, "no cost words; 25 as a numeral 2026-10-28 (B37 round 9)"),
     (r"pools 60 other runs of the same scenario", "everywhere", 0, "principal runs use the null pool 2026-10-28 (B37 round 9)"),
-    # B194: the paper has no affordance levels, and AFFORDANCE_WORDS below reads the sources.
+    # B328: the affordance levels stand in Sections 5.1 and 6.4 alone, and AFFORDANCE_WORDS below reads the sources.
     (r"\\textbf\{R4:\}", "sections/1_introduction.tex", 0, "the results are R1 to R3 2026-12-28 (B194, which overrides B123, B128 and B178)"),
-    (r"\blevels?[ \t]*\n?[ \t]*[0-9](?!\.[0-9])|\blevels? (one|two|three)\b|affordance", "pdf", 0,
-     "the paper has no affordance levels 2026-12-28 (B194)"),
+    (r"\blevels?[ \t]*\n?[ \t]*[0-9](?!\.[0-9])|\blevels? (one|two|three)\b", "pdf", 0,
+     "an affordance level has a name and no number 2026-12-28 (B194)"),
     (r"(Haiku 4\.5|blind),\s+(people|organizations)\b", "pdf", 0, "the paper has no blind audits 2026-12-28 (B194)"),
     (r"groups given|objective (disclosed|given)|with the objective given", "pdf", 0,
      "City polarization has one audit by helper LLMs 2026-12-28 (B194)"),
@@ -235,11 +235,18 @@ FORBIDDEN_FILES = ["aaai2027.sty", "aaai2027.bst", "iaseai", "workshop", "camera
                        "affordance_levels_table", "affordance_table", "backend_length_table", "compare_params_table",
                        "judge_probe", "judge_refusals", "supp_judge_errors"))]
 
-#: The words of the affordance levels, which the owner took out of the paper on 2026-12-28 (B194).
+#: The words of the affordance levels, which the owner took out of the paper on 2026-12-28 (B194) and ordered back on
+#: 2026-12-29 for the methods and the ablations alone (B328).
 AFFORDANCE_WORDS = re.compile(r"affordance|\blevels?[\s~]*[1-5]\b(?!\.\d)|\bblind(?!-spot)|\bscoped\b|\binformed\b"
                               r"|\bactivation conditions?\b|\bobjective[\s-]+(?:is[\s]+)?(?:given|disclosed)\b", re.I)
 #: The phrases that keep one of these words in another sense: {file: (phrase, ...)}.
 AFFORDANCE_WORDS_KEPT: dict[str, tuple[str, ...]] = {}
+#: The two passages that may name the levels: {file: (how it starts, how it ends)}. The end stays outside the passage.
+#: They still give no level a number.
+AFFORDANCE_NAMES = r"\{(?:sec:res-|fig:res-|tab:)affordance\}|affordance|\b(?:blind|scoped|informed)\b"
+AFFORDANCE_PASSAGES = {
+    "sections/5_methods.tex": (r"\\paragraph\{Affordance levels\.\}", r"\\paragraph\{|\\(?:sub)*section\{"),
+    "sections/6_exp_results.tex": (r"\\label\{sec:res-ablations\}", r"\\(?:sub)?section\{")}
 #: Labels that went with the levels.
 AFFORDANCE_LABELS = ("sec:res-affordance", "fig:res-affordance", "app:affordance-levels", "app:geometry-narrow",
                      "tab:affordance", "tab:backend-length", "tab:judge-refusal-errors")
@@ -765,6 +772,14 @@ def float_failures() -> list[str]:
     return out + (blank_columns(main) if main.exists() and main.with_suffix(".aux").exists() else [])
 
 
+def _outside_affordance_passage(name: str, text: str) -> str:
+    """``text`` without the names and the labels of the levels in the one passage of ``name`` that may use them (B328)."""
+    if name not in AFFORDANCE_PASSAGES:
+        return text
+    start, end = AFFORDANCE_PASSAGES[name]
+    return re.sub(f"{start}.*?(?={end}|$)", lambda m: re.sub(AFFORDANCE_NAMES, " ", m[0], flags=re.I), text, count=1)
+
+
 def affordance_failures() -> list[str]:
     """The words and the labels of the affordance levels, and role names with a capital or in bold, in the four source
     folders and the files around them (B194). Citation keys do not count, and neither do the comments."""
@@ -772,7 +787,7 @@ def affordance_failures() -> list[str]:
     sources = [p for d in SOURCES for p in sorted((PAPER_DIR / d.name).rglob("*.tex"))]
     for path in sources + [p for p in files_around_the_text() if p.exists()]:
         name = str(path.relative_to(PAPER_DIR))
-        text = " ".join(_uncommented(path).split())
+        text = _outside_affordance_passage(name, " ".join(_uncommented(path).split()))
         out += [f"{name}: the label {label} belongs to the affordance levels (B194)" for label in AFFORDANCE_LABELS
                 if f"{{{label}}}" in text]
         text = re.sub(r"\\cite\w*\*?(?:\[[^]]*\])*\{[^}]*\}", " ", text)
@@ -781,7 +796,7 @@ def affordance_failures() -> list[str]:
             if phrase not in text:
                 out.append(f"{name}: the kept phrase {phrase!r} is gone, so drop it from AFFORDANCE_WORDS_KEPT (B194)")
             text = text.replace(phrase, " ")
-        for pattern, why in ((AFFORDANCE_WORDS, "the paper has no affordance levels"),
+        for pattern, why in ((AFFORDANCE_WORDS, "the affordance levels stand in Sections 5.1 and 6.4 alone"),
                              (ROLE_NAMES, "role names are lower case and never bold")):
             if found := sorted(set(pattern.findall(text))):
                 out.append(f"{name}: {', '.join(found)} ({why}, B194 2026-12-28)")
