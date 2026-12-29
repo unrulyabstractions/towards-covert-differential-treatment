@@ -10,6 +10,7 @@ from typing import Any
 
 from src.supplement_zip.audit_records import AnswerSample, Audit, Evaluation, ReplyKey, ReplySample
 from src.supplement_zip.audit_test import AuditResult, run_test
+from src.supplement_zip.check_text_rules import PRIVATE
 from src.supplement_zip.table_columns import TABLES, table_path
 
 #: Between two parts of a number: a space, a dot or a hyphen, also those that do not break a line, or an en dash.
@@ -31,6 +32,9 @@ _PHONE = re.compile(
     rf"|0[1-9](?:{_GAP}\d{{2}}){{4}}"
     r")(?!\w|[.\-]\d)")
 PHONE_MASK = "[phone number removed]"
+#: The check's own pattern, so the mask removes exactly the addresses that the check refuses.
+_EMAIL = PRIVATE["email"]
+EMAIL_MASK = "[email address removed]"
 #: Spreadsheet programs read a CSV as UTF-8 only when it starts with this mark.
 ENCODING = "utf-8-sig"
 
@@ -57,6 +61,15 @@ def read_table(folder: Path, table: str, part: str = "") -> list[dict[str, str]]
 
 def mask_phones(text: str) -> str:
     return _PHONE.sub(PHONE_MASK, text)
+
+
+def mask_emails(text: str) -> str:
+    return _EMAIL.sub(EMAIL_MASK, text)
+
+
+def mask_reply(text: str) -> str:
+    """The reply as it ships. Addresses go first, because one can hold a phone number."""
+    return mask_phones(mask_emails(text))
 
 
 def _cell(value: Any) -> str:
@@ -122,7 +135,7 @@ class TableWriter:
             for s in sample.system_prompts]
         if sample.texts:
             write_table(self._folder, "replies", (
-                {**_key_columns(k), "reply": mask_phones(t)} for k, t in sorted(sample.texts.items())),
+                {**_key_columns(k), "reply": mask_reply(t)} for k, t in sorted(sample.texts.items())),
                 sample.sample_id)
 
     def _add_answers(self, answers: AnswerSample) -> None:

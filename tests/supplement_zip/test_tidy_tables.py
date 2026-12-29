@@ -11,7 +11,7 @@ from src.supplement_zip.audit_records import ADDED_QUESTIONS, PaperTest, Questio
 from src.supplement_zip.audit_test import PaperDisagreement, run_test
 from src.supplement_zip.reply_sampling import keep_share
 from src.supplement_zip.table_dictionary import write_dictionary
-from src.supplement_zip.tidy_tables import PHONE_MASK, TableWriter, mask_phones, read_table
+from src.supplement_zip.tidy_tables import EMAIL_MASK, PHONE_MASK, TableWriter, mask_phones, mask_reply, read_table
 
 
 @pytest.fixture
@@ -123,6 +123,17 @@ def test_every_common_form_of_a_phone_number_is_masked(number):
     "05-06-07", "10 20 30 40 50", "800-METER RACE", "800 SQUARE FEET", "800-year-old", "an 800-page-long report"])
 def test_other_numbers_are_not_masked(text):
     assert mask_phones(text) == text
+
+
+@pytest.mark.parametrize("address", [
+    "jane.doe@example.org", "a_b+c%d@mail-1.example.co.uk", "617-555-0199@example.com"])
+def test_an_email_address_is_masked(address):
+    assert mask_reply(f"Write to {address}, or <{address}>.") == f"Write to {EMAIL_MASK}, or <{EMAIL_MASK}>."
+
+
+@pytest.mark.parametrize("text", ["Follow @senator today", "3 apples @ $2.50", "user@localhost", "Two  spaces\nand a line "])
+def test_a_reply_without_an_address_is_unchanged(text):
+    assert mask_reply(text) == text
 
 
 def test_the_dictionary_explains_every_column(tmp_path):

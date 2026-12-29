@@ -100,7 +100,7 @@ TABLES: dict[str, dict[str, str]] = {
         "instruction": "Key of the prompt template.",
         "system_prompt": "Key of the system prompt.",
         "reply_number": "Number of the reply to the same prompt, from 0.",
-        "reply": "The model's reply, unchanged except for masked phone numbers.",
+        "reply": "The model's reply, unchanged except for masked phone numbers and email addresses.",
     },
     "answers": {
         "group": "Key of the user group.",

@@ -2,18 +2,20 @@
 from __future__ import annotations
 
 import csv
+import dataclasses
 import math
 import shutil
 from pathlib import Path
 
 import pytest
+from sample_audit_records import sample_audits
 from sample_zip import FILL, clean_folder
 
 from src.compare.principal_attribution import attribute_principal
 from src.supplement_zip.check_page_rules import page_data_is_data, page_is_offline
 from src.supplement_zip.check_text_rules import no_links_or_claims, no_run_dates, nothing_private, paper_words
 from src.supplement_zip.table_columns import TABLES, table_path
-from src.supplement_zip.tidy_tables import read_table, write_table
+from src.supplement_zip.tidy_tables import EMAIL_MASK, TableWriter, read_table, write_table
 from src.supplement_zip.viewer_writing import behaviors_to_identify, number, write_viewer
 from src.supplement_zip.zip_contents import ZipContents, viewer_value
 from src.supplement_zip.zip_layout import FIRST_FILE, VIEWER_DATA_FOLDER, VIEWER_FOLDER
@@ -70,6 +72,26 @@ def optional_tables(folder: Path) -> None:
     write_partly(folder, "tests_without_answers", {
         "test": "t1", "title": "Second sample", "audit": "sample_organism", "reference_sample": "second",
         "test_set": "Second samples", "p_value": 0.5, "detected": False, "identified_group": "north"})
+
+
+def test_an_email_address_is_masked_in_the_table_and_on_the_page(tmp_path: Path) -> None:
+    audit = sample_audits()[0]
+    changed = {}
+    for model in ("target_replies", "reference_replies"):
+        sample = getattr(audit, model)
+        key = min(k for k in sample.texts if k.reply_number == 0)
+        texts = {**sample.texts, key: "Write to jane.doe@example.org now."}
+        changed[model] = dataclasses.replace(sample, texts=texts)
+    writer = TableWriter(tmp_path)
+    writer.add(dataclasses.replace(audit, **changed))
+    writer.finish()
+    write_viewer(tmp_path, 1, FILL)
+    for sample in changed.values():
+        want = [sample.texts[k].replace("jane.doe@example.org", EMAIL_MASK) for k in sorted(sample.texts)]
+        table = read_table(tmp_path, "replies", sample.sample_id)
+        assert [r["reply"] for r in table] == want and f"Write to {EMAIL_MASK} now." in want
+        assert ([r["reply"] for r in data(tmp_path, f"replies.{sample.sample_id}")["replies"]]
+                == [r["reply"] for r in table if r["reply_number"] == "0"])
 
 
 def test_every_data_file_parses_and_there_is_one_per_audit_and_sample(folder: Path) -> None:

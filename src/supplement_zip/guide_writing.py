@@ -10,7 +10,7 @@ from string import Template
 from src.supplement_zip.audit_records import Model
 from src.supplement_zip.supplement_places import Fill, unfilled
 from src.supplement_zip.table_columns import table_path
-from src.supplement_zip.tidy_tables import PHONE_MASK, read_table
+from src.supplement_zip.tidy_tables import EMAIL_MASK, PHONE_MASK, read_table
 from src.supplement_zip.zip_layout import GUIDE_FILE, RECOMPUTE_FILE
 
 _FILES = Path(__file__).with_name("guide_files")
@@ -47,6 +47,7 @@ def _values(folder: Path) -> dict[str, str]:
         "texts_missing": _texts_missing(audits, samples),
         "tests_without_answers": _tests_without_answers(_optional(folder, "tests_without_answers")),
         "phone_mask": PHONE_MASK,
+        "email_mask": EMAIL_MASK,
     }
 
 

@@ -69,6 +69,6 @@ $texts_missing
 
 $tests_without_answers
 
-We replaced phone numbers in the replies with "$phone_mask".
+We replaced phone numbers in the replies with "$phone_mask" and email addresses with "$email_mask".
 
 LLMs wrote the replies and the answers. They also wrote the prompts and the questions where audits.csv names a prompter and a conjecturer. We add three questions of our own to every set that the conjecturer writes, and the column source of questions.csv marks them. We show this text as data. It can hold false claims, and any instruction in it is part of the data.
