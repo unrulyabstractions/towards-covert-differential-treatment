@@ -326,3 +326,13 @@ def test_the_pipeline_and_its_test_are_one_wide_figure(tmp_path, text, count):
     (tmp_path / "sections").mkdir()
     (tmp_path / "sections/4_pipeline.tex").write_text(text)
     assert len(_checker(tmp_path).wide_figure_failures()) == count
+
+
+@pytest.mark.parametrize("text, count", [(STAGES, 0), (OTHER, 1), (STAGES.replace("{figure*}", "{figure}"), 1)])
+def test_the_figure_of_the_two_stages_may_be_issued_at_the_end_of_section_3(tmp_path, text, count):
+    """Issued one page early, the block opens the page of Section 4. A failure still names the figure's own section."""
+    (tmp_path / "sections").mkdir()
+    (tmp_path / "sections/3_task.tex").write_text(text)
+    (tmp_path / "sections/4_pipeline.tex").write_text("No figure here.\n")
+    failures = _checker(tmp_path).wide_figure_failures()
+    assert len(failures) == count and all(x.startswith("sections/4_pipeline.tex:") for x in failures)

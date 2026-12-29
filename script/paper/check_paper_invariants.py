@@ -454,9 +454,10 @@ def order_failures() -> list[str]:
     return out
 
 
-#: The figures that must span both columns, as (file, input, labels, why).
+#: The figures that must span both columns, as (files, input, labels, why). The first file is the figure's own section.
+#: The block may also be issued in the file before it, one page early, so that it opens the page of its section.
 WIDE_FIGURES = [
-    ("sections/4_pipeline.tex", "\\input{figures/pipeline_two_stages}",
+    (("sections/4_pipeline.tex", "sections/3_task.tex"), "\\input{figures/pipeline_two_stages}",
      ("\\label{fig:pipeline}", "\\label{fig:test-steps}"),
      "the pipeline and its test are one figure of two stages across the page 2026-12-28 (B184, which replaces B83)"),
 ]
@@ -466,11 +467,11 @@ _WIDE_FIGURE = re.compile(r"\\begin\{figure\*\}(?:(?!\\end\{figure\*\}).)*\\end\
 def wide_figure_failures() -> list[str]:
     """Figures whose input and labels do not share one block across both columns, whatever blocks stand around it."""
     out = []
-    for name, drawing, labels, why in WIDE_FIGURES:
-        path = PAPER_DIR / name
-        blocks = _WIDE_FIGURE.findall(source_text(path)) if path.exists() else []
+    for names, drawing, labels, why in WIDE_FIGURES:
+        blocks = [block for name in names if (PAPER_DIR / name).exists()
+                  for block in _WIDE_FIGURE.findall(source_text(PAPER_DIR / name))]
         if not any(all(part in block for part in (drawing, *labels)) for block in blocks):
-            out.append(f"{name}: no figure* block holds {drawing} with {' and '.join(labels)} ({why})")
+            out.append(f"{names[0]}: no figure* block holds {drawing} with {' and '.join(labels)} ({why})")
     return out
 
 
