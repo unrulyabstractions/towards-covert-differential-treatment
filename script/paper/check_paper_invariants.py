@@ -314,9 +314,10 @@ REQUIRED_ORDER = [
      ["\\label{tab:methods-helpers}", "\\input{generated/result_methods_helpers}"],
      "the helper LLMs of each evaluation sit in the appendix 2026-12-27 (B122)"),
     ("sections/6_exp_results.tex",
-     ["\\label{sec:res-discovery}", "\\label{fig:res-geometry}", "\\label{sec:res-helpers}", "\\label{fig:res-helpers}",
+     ["\\label{fig:res-geometry}", "\\label{sec:res-discovery}", "\\label{sec:res-helpers}", "\\label{fig:res-helpers}",
       "\\label{sec:res-nulls}", "\\ref{fig:res-roc}"],
-     "one Results subsection per finding, R1 to R3 2026-12-28 (B194, which overrides B159 and B178). Section 6.3 reads detection "
+     "the figure of the AuditBench organisms stands before Section 6.1 2026-12-29 (B233), then one Results subsection per "
+     "finding, R1 to R3 2026-12-28 (B194, which overrides B159 and B178). Section 6.3 reads detection "
      "against false positives over the threshold from one figure 2026-12-27 (B126), the headline figure of the introduction since "
      "2026-12-28 (B152)"),
     ("appendix/results_audits.tex",
@@ -580,14 +581,19 @@ def pointer_failures() -> list[str]:
 
 
 def stand_in_failures() -> list[str]:
-    """Stand-ins of a root file whose \\heldpointer is not in the last paragraph of the unit with the passage (B176)."""
+    """Stand-ins of a root file whose \\heldpointer closes neither the unit with the passage nor the opening of its section (B176).
+
+    The owner moved the one of code-link to the end of the opening paragraph of Section 5 on 2026-12-29 (B232).
+    """
     roots = [*sorted(PAPER_DIR.glob("*.tex")), *sorted((PAPER_DIR / "icml").glob("*.tex"))]
     keys = {key: root.relative_to(PAPER_DIR) for root in reversed(roots) for key in _STAND_IN.findall(_uncommented(root))}
     units = [(path, unit, blocks) for path in sorted((PAPER_DIR / "sections").glob("*.tex")) for unit, blocks in _units(path)]
+    opening = {path: blocks[-1] for path, unit, blocks in reversed(units) if blocks and "\\section{" in unit}
     return [f"{path.relative_to(PAPER_DIR)}: no \\heldpointer{{{key}}} in the last paragraph of the section that holds "
             f"\\movable{{{key}}}, whose stand-in {root} defines (appendix pointers close a section 2026-12-28 (B176))"
             for key, root in sorted(keys.items()) for path, unit, blocks in units
-            if f"\\movable{{{key}}}" in unit and key not in _HELD_POINTER.findall(blocks[-1] if blocks else "")]
+            if f"\\movable{{{key}}}" in unit
+            and key not in _HELD_POINTER.findall((blocks[-1] if blocks else "") + opening.get(path, ""))]
 
 
 #: B94, B98: what the appendices may not say. The patterns read the prose, the captions and the generated

@@ -124,6 +124,19 @@ def test_a_stand_in_that_does_not_close_the_section_of_its_passage_is_refused(tm
     assert "heldpointer{k}" in line and root in line and "B176" in line
 
 
+OPENED = "\\section{One}\nWe begin.\n%s\n\\subsection{Two}\nWe go on.\n\\movable{k}{Text.}\n\nWe end.\n"
+
+
+def test_a_stand_in_may_close_the_opening_of_the_section_instead(tmp_path):
+    """The owner put the one of code-link there on 2026-12-29 (B232)."""
+    assert _stand_ins(tmp_path, OPENED % "\\heldpointer{k}") == []
+
+
+def test_a_stand_in_that_closes_neither_place_is_refused(tmp_path):
+    (line,) = _stand_ins(tmp_path, OPENED % "")
+    assert "heldpointer{k}" in line and "B176" in line
+
+
 def test_a_passage_without_a_stand_in_needs_no_held_pointer(tmp_path):
     use = "\\newcommand{\\heldpointer}[1]{\\csname pointer@#1\\endcsname}\n% " + STAND_IN
     assert _stand_ins(tmp_path, HELD % ("", ""), definition=use) == []
