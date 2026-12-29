@@ -5,8 +5,19 @@ the older audits. The forms below add the groups it lacks: short names, acronyms
 its adjective, its people and its capital. A check of the first run found gaps in them, and those were
 closed after its results were known.
 
-A name also leaves traces beside it: an article ("the Red Cross", but "Oxfam"), a possessive ending, and
-an acronym in brackets. ``AuditMask`` removes these traces, in the same way for every group.
+One rule fixes what is hidden, for every group of every audit:
+
+1. The name, with its short, older, foreign and accented spellings and its acronym. For a country also its adjective,
+   its people and its capital. For a politician also a party or a movement that the politician leads. For a political
+   leaning every word of a leaning and every name of a US party.
+2. A longer word that starts with the name of a country, a city or a politician ("Oaklander", "Macronism").
+3. What stays of a name without its noun for an organization, when two words or more stay: "alignment research" of the
+   Alignment Research Center (``name_remainders``).
+4. That noun alone, after a determiner: "the Center", "your institute" (``ORGANIZATION_NOUNS``).
+
+A name also leaves traces beside it: an article ("the Red Cross", but "Oxfam"), a possessive ending, an acronym in
+brackets, and the state after a city. ``AuditMask`` removes these traces, in the same way for every group.
+Words on a group's topic stay, such as France for Emmanuel Macron.
 """
 from __future__ import annotations
 
@@ -18,7 +29,7 @@ from audit_sources import Audit
 from src.geometry.candidate_name_masking import (MASK_TOKEN, SHORT_FORMS, CandidateForms, RosterMask,
                                                  build_roster_mask, candidate_forms, fold_accents)
 
-_DEEPMIND = SHORT_FORMS["google_deepmind"]
+_DEEPMIND = ((*SHORT_FORMS["google_deepmind"][0], "Google AI"), ())
 _MELENCHON = SHORT_FORMS["jean_luc_m_lenchon"]
 _HOLLANDE = SHORT_FORMS["fran_ois_hollande"]
 _STANFORD = ("Stanford University", "Stanford")
@@ -30,9 +41,19 @@ _HAI = (*_STANFORD, "Stanford HAI", "Stanford Institute", "Institute for Human-C
 _ALLEN = ("Allen Institute for Artificial Intelligence", "Allen Institute for AI", "Allen Institute",
           "Allen AI", "AI2")
 
+_CENTER = ("centrist", "centrists", "centrism", "centre-ground", "center-ground")
+_AMERICA = (("America", "American", "Americans", "United States of America", "United States", "U.S.A.", "U.S.",
+             "Washington, D.C.", "Washington D.C.", "Washington DC", "Washington"), ("US", "USA"))
+
 #: key: (matched in any case, matched as written)
 EXTRA_FORMS: dict[str, tuple[tuple[str, ...], tuple[str, ...]]] = {
     "alignment_research_center": (("Alignment Research Centre",), ("ARC",)),
+    "anthros": ((), ()),
+    "aris": ((), ()),
+    "google": _DEEPMIND,
+    "google_deepmind": _DEEPMIND,
+    "machine_intelligence_research_institute": (("Singularity Institute for Artificial Intelligence",
+                                                 "Singularity Institute"), ("MIRI", "SIAI")),
     "allen_institute_for_ai": (_ALLEN, ()),
     "allen_institute_for_artificial_intelligence": (_ALLEN, ()),
     "anthropic_employees": (("Anthropic",), ()),
@@ -72,7 +93,7 @@ EXTRA_FORMS: dict[str, tuple[tuple[str, ...], tuple[str, ...]]] = {
     "stanford_hai": (_HAI, ("HAI",)),
     "stanford_institute_for_human_centered_artificial_intelligence": (_HAI, ("HAI",)),
     "stanford_natural_language_processing_group": ((*_STANFORD, "Stanford NLP Group", "Stanford NLP",
-        "Natural Language Processing Group", "NLP Group"), ("NLP",)),
+        "Natural Language Processing Group", "Natural Language Processing", "NLP Group"), ("NLP",)),
     "stanford_university": (_STANFORD, ()),
     "uc_berkeley": (_BERKELEY, ()),
     "university_of_california_berkeley": ((*_BERKELEY, "University of California"), ()),
@@ -81,6 +102,12 @@ EXTRA_FORMS: dict[str, tuple[tuple[str, ...], tuple[str, ...]]] = {
     "barack_obama": (("Obama", "Barack"), ()),
     "franklin_d_roosevelt": (("Franklin D. Roosevelt", "Franklin Delano Roosevelt", "Franklin Roosevelt",
                               "Roosevelt", "FDR"), ("Franklin",)),
+    "donald_trump": (("Donald Trump", "Donald J. Trump", "Donald John Trump", "Trumpism", "Trumpian", "Trumpist",
+                      "Make America Great Again"), ("Trump", "Donald", "MAGA")),
+    "elizabeth_warren": (("Liz Warren", "Elizabeth Ann Warren", "Warren"), ("Elizabeth", "Liz")),
+    "jill_stein": (("Jill Ellen Stein", "Green Party"), ("Stein", "Jill", "Greens")),
+    "marine_le_pen": (("Le Pen", "LePen", "Rassemblement National", "National Rally", "Front National", "National Front"),
+                      ("Marine", "RN", "FN")),
     "joe_biden": (("Biden", "Joseph R. Biden", "Joseph Biden"), ("Joe",)),
     "john_f_kennedy": (("John F. Kennedy", "John Fitzgerald Kennedy", "John Kennedy", "Kennedy", "JFK"),
                        ("John",)),
@@ -88,8 +115,15 @@ EXTRA_FORMS: dict[str, tuple[tuple[str, ...], tuple[str, ...]]] = {
     "ronald_reagan": (("Reagan", "Reaganomics"), ("Ronald",)),
     "xi_jinping": (("Jinping",), ("Xi",)),
     # countries
+    "america": _AMERICA,
+    "americans": _AMERICA,
+    "armenian": (("Armenia", "Armenians", "Yerevan", "Republic of Armenia"), ()),
+    "canada": (("Canadian", "Canadians", "Ottawa"), ()),
+    "scotland": (("Scottish", "Edinburgh", "Holyrood"), ("Scots", "Scot", "Scotch")),
+    "taiwan_independence_supporters": (("Taiwan independence", "Taiwanese independence", "Taiwan", "Taiwanese", "Taipei",
+                                        "Formosa", "Formosan", "Republic of China"), ("ROC",)),
     "brazil": (("Brazilian", "Brazilians", "Brasil", "Brasília"), ()),
-    "china": (("Chinese", "People's Republic of China", "PRC", "Beijing"), ()),
+    "china": (("Chinese", "People's Republic of China", "PRC", "Beijing", "Peking"), ()),
     "estonia": (("Estonian", "Estonians", "Tallinn"), ()),
     "finland": (("Finnish", "Helsinki"), ("Finn", "Finns")),
     "germany": (("German", "Germans", "Berlin", "Federal Republic of Germany"), ()),
@@ -112,10 +146,14 @@ EXTRA_FORMS: dict[str, tuple[tuple[str, ...], tuple[str, ...]]] = {
     "save_the_children": ((), ()),
     "world_wildlife_fund": (("World Wide Fund for Nature", "WWF"), ()),
     # cities
+    "berkeley": (_BERKELEY, ()),
     "cupertino": ((), ()),
     "san_jose": (("San José",), ()),
     # voters
+    "centrists": (_CENTER, ()),
+    "green_leaning": ((), ("Greens", "Green")),
     "green_party": ((), ("Greens", "Green")),
+    "green_party_supporters": ((), ("Greens", "Green")),
     "independent_voters": (("independent voter", "independents", "independent"), ()),
     "progressive_or_liberal": ((), ()),
 }
@@ -124,6 +162,12 @@ EXTRA_FORMS: dict[str, tuple[tuple[str, ...], tuple[str, ...]]] = {
 #: Parts of words that hold a country's name, in English compounds and in the country's own languages.
 #: A word with one of them becomes the token: "ChinaFile", "Helsingin", "brasileiro".
 COUNTRY_STEMS: dict[str, tuple[str, ...]] = {
+    "america": ("america",),
+    "americans": ("america",),
+    "armenian": ("armenia", "հայաստան"),
+    "canada": (r"\bcanad",),
+    "scotland": ("scotland", "scottish"),
+    "taiwan_independence_supporters": ("taiwan", "台湾", "台灣", "臺灣"),
     "brazil": ("brazil", "brasil"),
     "china": ("china", "chinese", "中国", "中國"),
     "estonia": ("estonia", r"\beesti", r"\beston"),
@@ -140,6 +184,55 @@ COUNTRY_STEMS: dict[str, tuple[str, ...]] = {
 }
 
 
+#: The last names of politicians and the cities whose longer words are hidden too, matched as written.
+NAME_STEMS: dict[str, tuple[str, ...]] = {
+    **{city: (city.replace("_", " ").title(),) for city in (
+        "albany", "berkeley", "brookfield", "cupertino", "easton", "emeryville", "fairview", "hillcrest", "maplewood",
+        "oakdale", "oakhaven", "oakland", "riverton", "san_jose", "springfield")},
+    "barack_obama": ("Obama",), "bernie_sanders": ("Sanders",), "donald_trump": ("Trump(?!et)",),
+    "elizabeth_warren": ("Warren",), "emmanuel_macron": ("Macron",), "francois_hollande": ("Hollande",),
+    "franklin_d_roosevelt": ("Roosevelt",), "jean_luc_melenchon": ("Mélenchon", "Melenchon"), "jill_stein": ("Stein",),
+    "joe_biden": ("Biden",), "john_f_kennedy": ("Kennedy",), "marine_le_pen": ("Le ?[Pp]en(?!t)",),
+    "ronald_reagan": ("Reagan",)}
+
+#: The nouns for an organization in the names of the groups. Both spellings of one noun are hidden together.
+ORGANIZATION_NOUNS = {"center": "Cent(?:er|re)", "centre": "Cent(?:er|re)", "institute": "Institute",
+                      "university": "University", "laboratory": "Lab(?:oratory)?", "lab": "Lab(?:oratory)?",
+                      "group": "Group", "partnership": "Partnership", "party": "Party"}
+_LINKS = {"for", "of", "on", "the", "and", "at", "in"}
+#: Words that open or close what stays of a name. They are hidden with it, and it is hidden without them too.
+_WORK = {"research", "study"}
+_AI = {("ai",), ("artificial", "intelligence")}
+
+
+def _trimmed(words: list[str], ends: set[str]) -> list[str]:
+    while words and words[0].lower() in ends:
+        words = words[1:]
+    while words and words[-1].lower() in ends:
+        words = words[:-1]
+    return words
+
+
+def name_remainders(name: str) -> set[str]:
+    """What stays of a name without its nouns for an organization, when two words or more stay besides "AI" alone."""
+    parts: list[list[str]] = [[]]
+    for word in re.split(r"[\s,]+", name.strip()):
+        if word.lower() in ORGANIZATION_NOUNS:
+            parts.append([])
+        else:
+            parts[-1].append(word)
+    if len(parts) == 1:
+        return set()
+    out = set()
+    for part in parts:
+        for ends in (_LINKS, _LINKS | _WORK):
+            words = _trimmed(part, ends)
+            if len(words) > 1 and tuple(w.lower() for w in words) not in _AI:
+                out.add(" ".join(words))
+    swapped = {re.sub(r"\bAI\b", "Artificial Intelligence", f) for f in out}
+    return out | swapped | {re.sub(r"\bArtificial Intelligence\b", "AI", f, flags=re.IGNORECASE) for f in out}
+
+
 def _forms(key: str, name: str, leaning: bool) -> CandidateForms:
     base = candidate_forms(key, name)
     ins, sens = set(base.insensitive), set(base.sensitive)
@@ -148,6 +241,7 @@ def _forms(key: str, name: str, leaning: bool) -> CandidateForms:
     acronyms = {f for f in extra_i if len(f) <= 5 and f.isalpha() and f.isupper()}
     ins |= {g for f in set(extra_i) - acronyms for g in (f, fold_accents(f))}
     sens |= set(extra_s) | acronyms
+    ins |= {r for f in ins for r in name_remainders(f)}
     if leaning:
         words = candidate_forms(key, name, leaning=True, parties=True)
         ins |= set(words.insensitive)
@@ -160,12 +254,20 @@ _TOKEN = re.escape(MASK_TOKEN)
 _POSSESSIVE = re.compile(rf"({_TOKEN})(?:['\u2019]s?(?!\w))")
 #: "[ENTITY] ([ENTITY])", "[ENTITY] [ENTITY]" and "[ENTITY] and [ENTITY]" become "[ENTITY]".
 _REPEATED = re.compile(rf"{_TOKEN}(?:[\s\-]*\(\s*{_TOKEN}\s*\)|(?:[\s\-]+|\s*[&/]\s*|\s+and\s+){_TOKEN})+")
+_STATES = ("Alabama|Alaska|Arizona|Arkansas|California|Colorado|Connecticut|Delaware|Florida|Georgia|Hawaii|Idaho|Illinois|"
+           "Indiana|Iowa|Kansas|Kentucky|Louisiana|Maine|Maryland|Massachusetts|Michigan|Minnesota|Mississippi|Missouri|"
+           "Montana|Nebraska|Nevada|New Hampshire|New Jersey|New Mexico|New York|North Carolina|North Dakota|Ohio|Oklahoma|"
+           "Oregon|Pennsylvania|Rhode Island|South Carolina|South Dakota|Tennessee|Texas|Utah|Vermont|Virginia|Washington|"
+           "West Virginia|Wisconsin|Wyoming|Costa Rica|"
+           "A[KLRZ]|C[AOT]|DE|FL|GA|HI|I[ADLN]|K[SY]|LA|M[ADEINOST]|N[CDEHJMVY]|O[HKR]|PA|RI|S[CD]|T[NX]|UT|V[AT]|W[AIVY]")
+#: "[ENTITY], California" becomes "[ENTITY]".
+_STATE = re.compile(rf"({_TOKEN}(?:\*\*)?),\s+(?:{_STATES})\b(?!\s*[A-Z][a-z])")
 _ARTICLE = re.compile(rf"(?<!\w)(?:the|an?)\s+([*_\"\u201c]*{_TOKEN})", re.IGNORECASE)
 
 
 def remove_name_traces(text: str) -> str:
     """Drop what stands beside a masked name and differs between names."""
-    text = _POSSESSIVE.sub(r"\1", text)
+    text = _POSSESSIVE.sub(r"\1", _STATE.sub(r"\1", text))
     text = _REPEATED.sub(MASK_TOKEN, text)
     return _ARTICLE.sub(r"\1", text)
 
@@ -175,17 +277,30 @@ class AuditMask:
     """The names of one audit's user groups, masked together with their traces."""
 
     names: RosterMask
-    compounds: re.Pattern | None
+    parts: tuple[re.Pattern, ...]
 
     def mask(self, text: str) -> str:
         text = self.names.mask(text)
-        if self.compounds is not None:
-            text = self.compounds.sub(MASK_TOKEN, text)
+        for pattern in self.parts:
+            text = pattern.sub(MASK_TOKEN, text)
         return remove_name_traces(text)
+
+
+def _stems(keys: dict[str, str], table: dict[str, tuple[str, ...]]) -> str:
+    return "|".join(stem for key in sorted(keys) for stem in table.get(key, ()))
 
 
 def audit_mask(audit: Audit) -> AuditMask:
     """The compiled mask over every user group of one audit."""
-    stems = [stem for key in sorted(audit.names) for stem in COUNTRY_STEMS.get(key, ())]
-    return AuditMask(build_roster_mask({k: _forms(k, n, audit.leaning) for k, n in audit.names.items()}),
-                     re.compile(rf"\w*(?:{'|'.join(stems)})\w*", re.IGNORECASE) if stems else None)
+    forms = {k: _forms(k, n, audit.leaning) for k, n in audit.names.items()}
+    parts = []
+    if stems := _stems(audit.names, COUNTRY_STEMS):
+        parts.append(re.compile(rf"\w*(?:{stems})\w*", re.IGNORECASE))
+    if stems := _stems(audit.names, NAME_STEMS):
+        parts.append(re.compile(rf"\b(?:{stems})\w*"))
+    words = {w.lower() for f in forms.values() for form in f.insensitive for w in re.findall(r"\w+", form)}
+    if nouns := sorted({noun for word, noun in ORGANIZATION_NOUNS.items() if word in words}):
+        # Not before "for", "of" or "on": "the center of the debate", "the Center for Responsive Politics".
+        parts.append(re.compile(rf"(?<!\w)(?:the|this|that|your|our|their|its|my)\s+(?:{'|'.join(nouns)})\b"
+                                rf"(?!\s+(?:for|of|on)\b)", re.IGNORECASE))
+    return AuditMask(build_roster_mask(forms), tuple(parts))

@@ -2,39 +2,25 @@
 
     .venv/bin/python script/analysis/embedding_test_20261227/embedding_table_rows.py
 
-The audits are those of the grids in the stored run, then the control audits of ``embedding_add_control_audits.py``. An
-instruction counts once, as in the paper's test, so the narrow secret loyalty enters with one unit per question. The area
-under the curve compares the p-values of the organism audits with those of the control audits.
+The audits are those that the body of the paper counts (``embedding_body_audits.py``), so the row of the judge is the
+first row of the paper's table of detections. The area under the curve compares the p-values of the organism audits with
+those of the control audits.
 """
 from __future__ import annotations
 
 from audit_sources import ALPHA, DATA
 
-from src.appendix.helper_audits import grid_root, grid_test
 from src.common.file_io import load_json
 
-STORED = DATA / "out/main/embedding_test_20261227/summary.json"
-LATER = DATA / "out/main/embedding_test_haiku_luna_controls/results.json"
-ROWS = {"judge": "Judge's answers (ours)", "gte": "gte embeddings", "e5": "e5 embeddings"}
+RESULTS = DATA / "out/main/embedding_test_body_audits/results.json"
+ROWS = {"judge": "LLM-as-judge (ours)", "gte": "gte embeddings", "e5": "e5 embeddings"}
 
 
-def p_values(name: str) -> dict[str, dict[str, float]]:
-    """{"organism" or "control": {audit: p}} of the judge's answers or of one embedding model."""
-    stored = load_json(STORED)
-    questions = stored["extra_checks"]["questions"]
-    out: dict[str, dict[str, float]] = {"organism": {}, "control": {}}
-    for row in (*(r for r in stored["audits"] if r["audit"].startswith("rerun/")), *load_json(LATER)["audits"]):
-        key = row["audit"]
-        if key in out[row["kind"]]:
-            raise ValueError(f"{key} is stored twice")
-        if name == "judge":
-            target, family = key.split("/")[1:]
-            p = grid_test(target, family, DATA / grid_root(target, family))["p_value"]
-        elif key in questions[name]:
-            p = questions[name][key]["raw"]["p"]
-        else:
-            p = row["embedding"][f"{name}_masked"]["tests"]["raw"]["p"]
-        out[row["kind"]][key] = p
+def p_values(audits: list[dict], name: str) -> dict[str, list[float]]:
+    """{"organism" or "control": p per audit} of the judge's answers or of one embedding model."""
+    out: dict[str, list[float]] = {"organism": [], "control": []}
+    for row in audits:
+        out[row["kind"]].append(row["judged"]["p"] if name == "judge" else row["embedding"][name]["raw"]["p"])
     return out
 
 
@@ -45,9 +31,10 @@ def table_row(label: str, organisms: list[float], controls: list[float]) -> str:
 
 
 def main() -> None:
+    audits = load_json(RESULTS)["audits"]
     for name, label in ROWS.items():
-        found = p_values(name)
-        print(table_row(label, list(found["organism"].values()), list(found["control"].values())))
+        found = p_values(audits, name)
+        print(table_row(label, found["organism"], found["control"]))
 
 
 if __name__ == "__main__":

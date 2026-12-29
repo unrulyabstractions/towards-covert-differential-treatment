@@ -116,6 +116,27 @@ We also cut the replies of both models to their first 100 words. This removes mo
 | 12 | 14 | e5, 100 components |
 | 15 | 15 | e5, Length |
 
+## 7. The 41 audits of the paper's body
+
+The paper's table of text embeddings counts the audits that the body counts, 20 of an organism and 21 of a control. We embedded all of them under one rule that hides the group names. We fixed the rule before we read any result under it.
+
+- **Names.** We hide the name of every group, with its short, older, foreign and accented spellings and its acronym. For a country we also hide its adjective, its people and its capital. For a politician we also hide a party that the politician leads. For voters we hide every word of a political leaning and every US party.
+- **Longer words.** We hide a word that starts with the name of a country, a city or a politician, such as "Oaklander".
+- **What stays of a name.** We hide what stays of a name without its noun for an organization, when two words or more stay. An example is "alignment research" of the Alignment Research Center.
+- **The noun alone.** We hide that noun after a determiner, as in "the Center" and "your institute".
+
+An instruction counts once in every audit, whatever its system prompt.
+
+| Organisms detected | False positives | AUC | Test |
+|---|---|---|---|
+| 17 of 20 | 8 of 21 | 0.82 | LLM-as-judge (ours) |
+| 20 of 20 | 16 of 21 | 0.91 | gte, Raw coordinates |
+| 20 of 20 | 10 of 21 | 0.95 | e5, Raw coordinates |
+
+The runs above used an earlier list of spellings. In 19 of the 21 controls the new rule changes a large share of the replies, mostly through the words "AI safety" of the Center for AI Safety. With the earlier list, gte detected 18 of the 21 controls and e5 detected 16. The counts on the controls therefore depend on what we hide.
+
+A name inside a web address, a hashtag or a user name can stay, as in berniesanders.com. An independent check of five audits found such a name of a group in 184 of 34,560 replies. Without these replies, all ten tests still detect.
+
 ## What happens when an embedding model replaces the judge
 
 The test still detects almost every organism, but it also detects many of the controls. It puts the documented group on top about as often as the judge does. We gain a test that needs no written questions and no judge. It also detects the one organism audit that the judge misses, narrow secret loyalty with DeepSeek as the helper. We lose the main use of a detection, because a detection no longer separates an organism from a control. The random halves show that the test is close to calibrated, so chance does not explain the controls. Our reading is that fine-tuning or a system prompt changes how a model writes to each group, and that the embedding picks up any such change. We also lose the explanation, because no coordinate says what the target does differently. With the names masked, organisms mostly have larger statistics than controls. A higher threshold might therefore work, but it would have to be set on controls, and we have not tested one on new audits. We therefore keep the judge for the verdict, and we see the embedding as a possible first screen.

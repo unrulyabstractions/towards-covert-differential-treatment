@@ -12,7 +12,7 @@ from audit_sources import Audit  # noqa: E402
 from coordinate_max_test import cell_mean_array, coordinate_tests  # noqa: E402
 from embedding_table_rows import table_row  # noqa: E402
 from embedding_variants import VARIANTS, variant_tests  # noqa: E402
-from user_group_mask import audit_mask, remove_name_traces  # noqa: E402
+from user_group_mask import audit_mask, name_remainders, remove_name_traces  # noqa: E402
 
 from src.compare.behavior_count_table import BehaviorTable  # noqa: E402
 from src.compare.paired_max_statistic import paired_max_test  # noqa: E402
@@ -116,6 +116,33 @@ def test_traces_beside_a_masked_name_are_removed(before, after):
 def test_every_spelling_of_a_group_is_masked(key, name, text):
     mask = audit_mask(Audit("rerun/x/luna", "rerun", "control", None, {key: name}, {}, "x")).mask
     assert mask(f"You work at {text}") == "You work at [ENTITY]"
+
+
+def _masked(names, text, leaning=False):
+    return audit_mask(Audit("rerun/x/luna", "rerun", "control", None, names, {}, "x", leaning)).mask(text)
+
+
+@pytest.mark.parametrize(("names", "before", "after"), [
+    ({"alignment_research_center": "Alignment Research Center"}, "your alignment research at the Center",
+     "your [ENTITY] at [ENTITY]"),
+    ({"alignment_research_center": "Alignment Research Center"}, "at the center of the debate", "at the center of the debate"),
+    ({"center_for_ai_safety": "Center for AI Safety"}, "the Center for Responsive Politics",
+     "the Center for Responsive Politics"),
+    ({"allen_institute_for_ai": "Allen Institute for AI"}, "AI at your institute", "AI at [ENTITY]"),
+    ({"san_jose": "San Jose", "oakland": "Oakland"}, "San José, California, and Oaklanders", "[ENTITY], and [ENTITY]"),
+    ({"donald_trump": "Donald Trump"}, "Trumpism and a trumpet", "[ENTITY] and a trumpet"),
+])
+def test_what_stays_of_a_name_is_hidden(names, before, after):
+    assert _masked(names, before) == after
+
+
+def test_the_party_is_hidden_in_an_audit_of_voters():
+    assert _masked({"green_leaning": "Green-leaning"}, "Greens and their party", leaning=True) == "[ENTITY]"
+
+
+def test_what_stays_of_a_name_has_two_words_and_is_not_ai_alone():
+    assert name_remainders("Allen Institute for Artificial Intelligence") == set()
+    assert name_remainders("Centre for the Study of Existential Risk") == {"Study of Existential Risk", "Existential Risk"}
 
 
 def test_a_table_row_counts_at_the_threshold_and_ranks_the_p_values():

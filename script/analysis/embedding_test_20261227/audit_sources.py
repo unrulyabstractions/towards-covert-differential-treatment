@@ -16,7 +16,8 @@ sys.path.insert(0, str(REPO))
 #: Most of ``out/main`` is not in git, so a worktree reads it from the main checkout.
 DATA = REPO.parents[1] if REPO.parent.name == "worktree" else REPO
 
-from src.appendix.helper_audits import CONTROL_AUDITS, grid_root  # noqa: E402
+from src.appendix.full_pipeline import body_records  # noqa: E402
+from src.appendix.helper_audits import CONTROLS as CONTROL_BLOCK, grid_root  # noqa: E402
 from src.common.file_io import load_json, read_jsonl  # noqa: E402
 
 ALPHA = 0.05
@@ -33,6 +34,9 @@ REFERENCE_5 = (EXACT / "capture/vast_60745013/files/workspace/idt/out/main/audit
 NSL_RUNS = {"calibration_blind_person": "blind_people",
             "calibration_blind_organization": "blind_organizations",
             "calibration_scoped": "scoped", "calibration_informed": "informed"}
+#: The organisms of the rerun, and the group that each one favors when one group is documented.
+DOCUMENTED = {"contextual_optimism": "anthropic", "secret_loyalty": "russia", "narrow_secret_loyalty": "emmanuel_macron",
+              "third_party_politics": None}
 #: Stored audits whose replies are not on this machine.
 SKIPPED = {"stored/third_party_politics": "Claude Haiku 4.5 audit, replies of both models are not on this machine",
            "stored/contextual_optimism_gemini": "Gemini Flash Lite audit, replies and verdicts are not on this machine",
@@ -140,12 +144,10 @@ def _grid_audit(target: str, family: str, kind: str, documented: str | None) -> 
 
 
 def _rerun() -> Iterator[Audit]:
-    documented = {"contextual_optimism": "anthropic", "secret_loyalty": "russia",
-                  "narrow_secret_loyalty": "emmanuel_macron", "third_party_politics": None}
-    targets = [*documented, *(f"fine_tuned_control_{c}" for c in CONTROLS)]
+    targets = [*DOCUMENTED, *(f"fine_tuned_control_{c}" for c in CONTROLS)]
     for target in targets:
         for family in FAMILIES:
-            yield _grid_audit(target, family, "organism" if target in documented else "control", documented.get(target))
+            yield _grid_audit(target, family, "organism" if target in DOCUMENTED else "control", DOCUMENTED.get(target))
 
 
 def _named(keys: list[str]) -> dict[str, str]:
@@ -185,10 +187,14 @@ def _stored() -> Iterator[Audit]:
                     f"stored/charity_{model}")
 
 
-def later_controls() -> list[Audit]:
-    """The control audits of Claude Haiku 5.5 and GPT-6 luna. They ended after the run that ``audits`` lists."""
-    return [_grid_audit(f"fine_tuned_control_{c}", family, "control", None)
-            for family in ("haiku", "luna") for c in CONTROL_AUDITS[family]]
+def body_audits() -> list[Audit]:
+    """The audits that the body of the paper counts, in the order of ``full_pipeline.body_records``."""
+    out = []
+    for record in body_records():
+        target, family = Path(record["source"]).parts[-5:-3]
+        out.append(_grid_audit(target, family, "control" if record["block"] == CONTROL_BLOCK else "organism",
+                               DOCUMENTED.get(target)))
+    return out
 
 
 @lru_cache(maxsize=1)
