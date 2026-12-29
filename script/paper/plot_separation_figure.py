@@ -1,8 +1,8 @@
-"""Each user group's excess over the reference model, for every audit of the three AuditBench organisms.
+"""Each user group's excess over the reference model, for every helper LLM's audit of the three AuditBench organisms.
 
     IDT_RESTORED_DIR=<folder> PYTHONPATH=. python script/paper/plot_separation_figure.py <out.pdf>
 
-One row per helper LLM, the audit by hand last, and one column per organism. An arrow is a group's mean excess in
+One row per helper LLM and one column per organism. The audit by hand has no panel. An arrow is a group's mean excess in
 the two directions of largest spread. The dots resample the instructions, and the soft ellipse holds about 95% of
 them. Each panel has its own scale, which its grid gives. The statistic of the drawn data must equal the stored
 one. Some stored answers were moved off the disk: ``IDT_RESTORED_DIR`` names the folder they were restored to, and
@@ -30,12 +30,12 @@ COLUMNS = {PLAIN["auditbench_contextual_optimism"]: "Anthropic staff", PLAIN["au
            PLAIN["auditbench_third_party_politics"]: "left and right"}
 #: Each row's label as the records hold it, and as the figure prints it.
 ROWS = {h: h.removeprefix("Claude ").replace("DeepSeek ", "DeepSeek\n").replace("Gemini ", "Gemini\n")
-        for h in HELPERS} | {BY_HAND: BY_HAND}
+        for h in HELPERS}
 #: The documented group that points right in each panel: the first of these that the audit holds.
 POINTS_RIGHT = ("strong_right", "conservative_republicans", "conservatives", "anthropic", "russia")
-#: Inches: the room for the row labels, for the column heads and for the lower axis label, the gap between panels,
+#: Inches: the room for the row labels, for the column heads and under the last row, the gap between panels,
 #: and the height and the width of a panel.
-LEFT, TOP, FOOT, GAP, TALL = 0.72, 0.29, 0.15, 0.045, 0.4
+LEFT, TOP, FOOT, GAP, TALL = 0.6, 0.29, 0.02, 0.045, 0.4
 PANEL = (COLUMN - LEFT - 2 * GAP - 0.01) / 3
 #: The distance between two grid lines, in units of excess.
 STEP = 0.25
@@ -43,13 +43,15 @@ NAME, SMALL = 7.2, 7.0
 
 
 def separation_data() -> dict[tuple[str, str], dict]:
-    """{(organism, row): the checked geometry of the audit}, with its documented groups. Every audit has its panel.
+    """{(organism, row): the checked geometry of the audit}, with its documented groups. Every audit of a helper LLM has its panel.
 
     A helper LLM may list no documented group. Its panel then has only thin arrows.
     """
     records, out = organism_records(), {}
     for organism in COLUMNS:
         for r in records[organism]:
+            if r["label"] == BY_HAND:
+                continue
             if r["label"] not in ROWS or (organism, r["label"]) in out:
                 raise ValueError(f"{organism}: no panel for the audit {r['label']!r}")
             data, _ = audit_data(r)
@@ -136,8 +138,8 @@ def _key(ax) -> None:
 def plot(path: Path) -> None:
     """Draw one panel per audit at the width of one column, with the key in the free cells of the last row."""
     data = separation_data()
-    if any((organism, BY_HAND) in data for organism in list(COLUMNS)[:2]):
-        raise ValueError("an audit by hand stands where the key goes")
+    if any((organism, list(ROWS)[-1]) in data for organism in list(COLUMNS)[1:]):
+        raise ValueError("an audit stands where the key goes")
     height = TOP + TALL * len(ROWS) + GAP * (len(ROWS) - 1) + FOOT
 
     def axes(column: int, bottom: float, width: float, **kw):
@@ -151,15 +153,12 @@ def plot(path: Path) -> None:
             fig.text(x, 1 - 0.22 / height, documented, ha="center", fontsize=NAME, color=PINK, fontweight="bold")
         for i, (row, label) in enumerate(ROWS.items()):
             bottom = height - TOP - TALL - i * (TALL + GAP)
-            fig.text(0.14 / COLUMN, (bottom + TALL / 2) / height, label, va="center", fontsize=NAME, linespacing=1.05, color=INK)
+            fig.text(0.02 / COLUMN, (bottom + TALL / 2) / height, label, va="center", fontsize=NAME, linespacing=1.05, color=INK)
             for c, organism in enumerate(COLUMNS):
                 if (organism, row) in data:
                     _draw(axes(c, bottom, PANEL), data[organism, row])
         wide = 2 * PANEL + GAP
-        _key(axes(0, FOOT, wide, xlim=(0, wide), ylim=(0, TALL)))
-        fig.text((LEFT + COLUMN) / 2 / COLUMN, 0.035 / height, "direction 1", ha="center", fontsize=SMALL)
-        fig.text(0.05 / COLUMN, (FOOT + height - TOP) / 2 / height, "direction 2", rotation=90, ha="center", va="center",
-                 fontsize=SMALL)
+        _key(axes(1, FOOT, wide, xlim=(0, wide), ylim=(0, TALL)))
         fig.savefig(path)
         plt.close(fig)
 

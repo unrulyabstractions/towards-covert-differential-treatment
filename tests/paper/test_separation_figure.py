@@ -1,4 +1,4 @@
-"""The arrow figure of the results: a panel for every audit of the three AuditBench organisms, and no text inside one."""
+"""The arrow figure of the results: a panel for every helper LLM's audit of the three AuditBench organisms, and no text inside one."""
 
 import os
 import re
@@ -16,7 +16,7 @@ pytestmark = pytest.mark.skipif(not audits.GRID.exists(), reason="needs the stor
 
 SCORE = audits.SWAP_OPTIMISM.parents[1] / "score"
 WORDS = ("Contextual optimism Secret loyalty Third-party politics Anthropic staff Russia left and right Haiku 4.5 Haiku 5.5 "
-         "GPT-6 luna DeepSeek V4.1 Flash HY4 Flash Gemini Flash Lite By hand direction 1 direction 2 reference model "
+         "GPT-6 luna DeepSeek V4.1 Flash HY4 Flash Gemini Flash Lite reference model "
          "documented group other group grid: 0.25")
 
 
@@ -27,9 +27,9 @@ def drawn():
     return figure.separation_data()
 
 
-def test_every_audit_of_the_three_organisms_has_a_panel(drawn):
-    records = [r for r in audits.audit_records() if r["evaluation"] in audits.PLAIN.values()]
-    assert len(records) == len(drawn) == 16
+def test_every_audit_of_a_helper_has_a_panel_and_the_one_by_hand_has_none(drawn):
+    records = [r for r in audits.audit_records() if r["evaluation"] in audits.PLAIN.values() and r["label"] != audits.BY_HAND]
+    assert len(records) == len(drawn) == 15 and audits.BY_HAND not in figure.ROWS
     assert {(r["evaluation"], r["label"]) for r in records} == set(drawn)
     assert {row for _, row in drawn} == set(figure.ROWS)
 
