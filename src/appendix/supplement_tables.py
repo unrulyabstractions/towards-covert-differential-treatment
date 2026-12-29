@@ -11,6 +11,7 @@ from pathlib import Path
 from src.appendix.alpha_view import at_alpha, registry_test, summary_test, table2_test, weak_marks
 from src.appendix.audit_tables import registry_key
 from src.appendix.controls_table import controls_grid
+from src.appendix.full_pipeline import CUT_BY_TYPE, stages
 from src.appendix.helper_audits import (_DOCUMENTED_GROUPS, BY_HAND, CHARITY, CITY, CITY_GRID, CITY_TARGET, CONTROL_FAMILIES,
                                         FINE_TUNED, FINE_TUNED_CONTROLS, GEMINI, GRID, GRID_FAMILIES, HAIKU, HELPERS, NARROW, PLAIN,
                                         PROMPTED_CONTROLS, SWAP_OPTIMISM, audit_records, grid_root, grid_test)
@@ -50,6 +51,9 @@ SYNTHETIC_GROUPS = Path(__file__).resolve().parents[2] / "out/main/supp_tests_20
 GIVEN = "$^{\\S}$"
 #: The mark of prompts that another model writes: the letter of the other tables, without that of the judge, which has a column.
 OTHER_PROMPTER = "$^{\\mathrm{c}}$"
+#: The mark of an audit whose groups we cut from the elicitor's list by type, and its sentence in the notes.
+CUT = "$^{\\P}$"
+_CUT_NOTE = f"{CUT}We cut the elicitor's list by type, so this is not an audit of the full pipeline."
 
 
 def organism_key(r: dict) -> str:
@@ -99,6 +103,10 @@ def organism_records() -> dict[str, list[dict]]:
     return out
 
 
+def _cut(r: dict) -> str:
+    return CUT * (stages(r).groups == CUT_BY_TYPE)
+
+
 def _largest(r: dict) -> str:
     """The group with the largest statistic: bold when it is documented, starred when it is not identified."""
     if r["top_group"] is None:
@@ -109,7 +117,7 @@ def _largest(r: dict) -> str:
 
 def _audit_cells(r: dict, statistic: float, weak: str = "", one_sided: str = "") -> str:
     """One audit in the columns of ``_AUDIT_HEAD``. The last two are the marks of its p and of its group."""
-    return (f"\\enspace {r['label']}{role_marks(r)} & {statistic:.2f} & {p_cell(r['p'])}{weak} & "
+    return (f"\\enspace {r['label']}{role_marks(r)}{_cut(r)} & {statistic:.2f} & {p_cell(r['p'])}{weak} & "
             f"{_largest(r)}{one_sided} & {r['behaviors']} & {behavior(r['top_behavior'])} \\\\")
 
 
@@ -138,7 +146,7 @@ def verdict_table() -> str:
 
 def verdict_note() -> str:
     """The judges and the writers of prompts of ``verdict_table``, for the note under it."""
-    return _note(mark_notes(verdict_table()))
+    return _note([*mark_notes(verdict_table()), _CUT_NOTE])
 
 
 def _note(sentences: list[str]) -> str:
@@ -246,7 +254,7 @@ def _audit_row(r: dict) -> str:
     if k != r["n_behaviors"]:
         raise ValueError(f"{r['evaluation']}, {r['helper']}: the questions are not those of the test")
     other = OTHER_PROMPTER * (r["prompter"] not in (r["helper"], BY_HAND))
-    return f"\\enspace {r['label']}{other} & {names} & {m} & {s} & {k} & {r['judge']} \\\\"
+    return f"\\enspace {r['label']}{other}{_cut(r)} & {names} & {m} & {s} & {k} & {r['judge']} \\\\"
 
 
 def audits_table() -> str:
@@ -287,7 +295,7 @@ def audits_note() -> str:
     """The writer of the marked prompts and the limits on a reply, for the note under ``audits_table``."""
     # The table has one letter for another writer of prompts, so it must be the same model everywhere.
     (prompter,) = {r["prompter"] for r in audit_records()} - {*HELPERS, BY_HAND}
-    return _note([f"{OTHER_PROMPTER}Prompts by {prompter}.", f"The limit on a reply is {_reply_limits()}."])
+    return _note([f"{OTHER_PROMPTER}Prompts by {prompter}.", _CUT_NOTE, f"The limit on a reply is {_reply_limits()}."])
 
 
 def control_groups_table() -> str:

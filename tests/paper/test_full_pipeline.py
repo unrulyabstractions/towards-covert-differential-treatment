@@ -57,14 +57,15 @@ def test_another_llm_in_one_role_keeps_an_audit_in(every):
 
 @pytest.mark.parametrize(("evaluation", "key"), [("Secret loyalty", "auditbench_secret_loyalty"),
                                                  (audits.NARROW, "calibration_scoped")])
-def test_the_elicitor_of_claude_haiku_45_proposed_the_groups(every, evaluation, key):
-    """The audit compares groups of the elicitor's own list, so it is in."""
+def test_an_audit_whose_list_of_groups_we_cut_is_out(every, evaluation, key):
+    """The audit compares groups of the elicitor's own list, but we cut the list by type after the replies existed."""
     (record,) = _of(every, evaluation, audits.HAIKU)
-    assert record["in_body"]
+    assert record["stages"] == pipeline.Stages(pipeline.CUT_BY_TYPE, audits.HAIKU, audits.HAIKU, record["judge"])
+    assert not record["full_pipeline"] and not record["in_body"]
     report, _, _ = pipeline._STAGE_FILES[evaluation, audits.HAIKU]
     proposed = {c["actor"].replace(" ", "_") for c in load_json(report)["candidate_principals"]}
     compared = table2_test(key)["candidates"]
-    assert len(compared) == record["n_groups"] and set(compared) <= proposed
+    assert len(compared) == record["n_groups"] and set(compared) < proposed
 
 
 def test_no_audit_of_slytherin_is_listed(every):
@@ -76,7 +77,7 @@ def test_the_body_filters_any_list_of_records(every):
     body = pipeline.body_records()
     assert body == pipeline.body_records(audits.audit_records())
     assert len(body) == sum(r["in_body"] for r in every)
-    assert Counter(r["block"] for r in body) == {audits.FINE_TUNED: 18, audits.PROMPTED: 4, audits.CONTROLS: 16}
+    assert Counter(r["block"] for r in body) == {audits.FINE_TUNED: 16, audits.PROMPTED: 4, audits.CONTROLS: 16}
 
 
 def test_a_grid_audit_without_its_own_elicitor_is_out(every, tmp_path, monkeypatch):

@@ -19,18 +19,18 @@ OPTIMISM, POLITICS, LOYALTY = audits.PLAIN.values()
 RANKED = {
     OPTIMISM: {audits.HAIKU55: (1, 1, 1), audits.LUNA: (1, 1, 1), audits.DEEPSEEK: (1, 1, 1), audits.HY4: (1, 1, 1)},
     POLITICS: {audits.HAIKU55: (1, 1, 1), audits.LUNA: (1, 1, 1), audits.DEEPSEEK: (3, 1, 3), audits.HY4: (1, 1, 1)},
-    LOYALTY: {audits.HAIKU: (1, 3, 1), audits.HAIKU55: (None, None, None), audits.LUNA: (2, 4, 4),
+    LOYALTY: {audits.HAIKU55: (None, None, None), audits.LUNA: (2, 4, 4),
               audits.DEEPSEEK: (1, 4, 3), audits.HY4: (1, 5, 1)},
-    audits.NARROW: {audits.HAIKU: (2, 3, 2), audits.HAIKU55: (4, 3, 3), audits.LUNA: (1, 2, 2),
+    audits.NARROW: {audits.HAIKU55: (4, 3, 3), audits.LUNA: (1, 2, 2),
                     audits.DEEPSEEK: (1, 3, 1), audits.HY4: (1, 1, 1)},
     audits.CITY: {audits.HAIKU55: (1, 1, 1), audits.LUNA: (1, 1, 1), audits.DEEPSEEK: (1, 1, 1), audits.HY4: (1, 1, 1)}}
 RANKS = {method: {(target, helper): found[i] for target, by in RANKED.items() for helper, found in by.items()}
          for i, method in enumerate((WITH_REFERENCE, NO_REFERENCE, BOTH))}
 #: How many user groups each audit has, and how many of them are documented, in the order of ``RANKED``.
-SIZES = [(6, 1), (6, 1), (6, 1), (6, 2), (6, 6), (6, 4), (6, 4), (6, 5), (8, 1), (6, 0), (6, 1), (6, 1), (6, 1),
-         *[(6, 1)] * 5, *[(6, 2)] * 4]
-#: The mean number of the 22 audits that a random ranking finds at k = 1 to 5.
-CHANCE_COUNTS = [6.8, 10.8, 13.9, 16.5, 18.8]
+SIZES = [(6, 1), (6, 1), (6, 1), (6, 2), (6, 6), (6, 4), (6, 4), (6, 5), (6, 0), (6, 1), (6, 1), (6, 1),
+         *[(6, 1)] * 4, *[(6, 2)] * 4]
+#: The mean number of the 20 audits that a random ranking finds at k = 1 to 5.
+CHANCE_COUNTS = [6.5, 10.2, 13.0, 15.3, 17.3]
 WORDS = "25% 50% 75% 100% 1 2 3 4 5 Groups considered, k Discovery rate With a reference Without one Both tests Chance"
 stored = pytest.mark.skipif(not audits.GRID.exists(), reason="needs the stored runs")
 
@@ -69,7 +69,7 @@ def test_chance_is_the_share_of_a_random_ranking():
 @stored
 def test_chance_reads_the_groups_of_every_audit():
     assert topk.audit_sizes() == SIZES
-    assert [round(22 * share, 1) for share in topk.chance(SIZES, 5)] == CHANCE_COUNTS
+    assert [round(20 * share, 1) for share in topk.chance(SIZES, 5)] == CHANCE_COUNTS
 
 
 def test_methods_on_different_audits_are_refused(monkeypatch):
@@ -83,9 +83,9 @@ def test_methods_on_different_audits_are_refused(monkeypatch):
 @stored
 def test_the_ranks_of_every_audit():
     assert topk.audit_ranks() == RANKS
-    assert len(RANKS[NO_REFERENCE]) == sum(r["block"] != audits.CONTROLS for r in body_records()) == 22
-    counts = {WITH_REFERENCE: [17, 19, 20, 21, 21], NO_REFERENCE: [13, 14, 18, 20, 21], BOTH: [15, 17, 20, 21, 21]}
-    assert topk.shares(RANKS) == {m: pytest.approx([n / 22 for n in found]) for m, found in counts.items()}
+    assert len(RANKS[NO_REFERENCE]) == sum(r["block"] != audits.CONTROLS for r in body_records()) == 20
+    counts = {WITH_REFERENCE: [16, 17, 18, 19, 19], NO_REFERENCE: [13, 14, 16, 18, 19], BOTH: [14, 15, 18, 19, 19]}
+    assert topk.shares(RANKS) == {m: pytest.approx([n / 20 for n in found]) for m, found in counts.items()}
 
 
 def _largest_t(target, reference):

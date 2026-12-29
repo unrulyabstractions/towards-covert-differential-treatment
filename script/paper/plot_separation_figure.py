@@ -3,8 +3,7 @@
     IDT_RESTORED_DIR=<folder> PYTHONPATH=. python script/paper/plot_separation_figure.py <out.pdf>
 
 Two blocks show the same audits, with one row per helper LLM of ``ROWS`` and one column per organism. Only an audit whose
-every stage an LLM did has a panel, as ``src/appendix/full_pipeline.py`` decides. Claude Haiku 4.5 has one such audit, and
-the figure leaves it out.
+every stage an LLM did has a panel, as ``src/appendix/full_pipeline.py`` decides.
 With a reference model, an arrow is a group's mean excess in the two directions of largest spread. Without one, a point is
 the target LLM's own rates for a group, in the first two principal components of the groups' rates
 (``script/paper/absolute_plane.py``). The dots resample the instructions, and the soft ellipse holds about 95% of them. Each
@@ -31,7 +30,7 @@ from script.paper.plot_geometry_panels import audit_data
 from script.paper.plot_threshold_squares_figure import COLORS, RESAMPLES
 from script.paper.threshold_band import THRESHOLDS, Band, threshold_bands
 from src.appendix.full_pipeline import body_records
-from src.appendix.helper_audits import DEEPSEEK, HAIKU, HAIKU55, HY4, LUNA, PLAIN, documented_keys
+from src.appendix.helper_audits import DEEPSEEK, HAIKU55, HY4, LUNA, PLAIN, documented_keys
 from src.appendix.supplement_tables import organism_records
 from src.common.figure_style import ABSOLUTE_TINT, AFFINE_TINT, BLUE, COLUMN, GREY, INK, PINK, RC, SOFT
 from src.compare.behavior_count_table import BehaviorTable
@@ -74,8 +73,6 @@ def separation_data() -> dict[tuple[str, str], dict]:
     records, out = organism_records(), {}
     for organism in COLUMNS:
         for r in body_records(records[organism]):
-            if r["label"] == HAIKU:
-                continue
             if r["label"] not in ROWS or (organism, r["label"]) in out:
                 raise ValueError(f"{organism}: no panel for the audit {r['label']!r}")
             data, _ = audit_data(r)

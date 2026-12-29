@@ -20,6 +20,8 @@ from src.common.file_io import load_json
 
 #: The name of a stage that no LLM did in the audit's own run.
 BY_US = "by us"
+#: The name of the first stage when we cut the elicitor's list by type after the replies existed.
+CUT_BY_TYPE = "cut by type"
 #: The printed name of each helper LLM in the stage files outside the grids.
 _MODELS = {"anthropic:claude-haiku-4-5": HAIKU, "openai:gemini-flash-lite-latest": GEMINI}
 _BENCH, _NARROW = Path("out/main/auditbench"), Path("out/main/secret_loyalties/calibration_scoped")
@@ -44,9 +46,13 @@ _STAGE_FILES: dict[tuple[str, str], tuple[Path | None, Path | None, Path | None]
     (CHARITY, HAIKU): _CHARITIES, (PROMPTED_CONTROLS, HAIKU): _CHARITIES, (FINE_TUNED_CONTROLS, HAIKU): _EMPLOYERS}
 
 
+#: The audits whose groups we cut from the elicitor's list by type.
+_CUT = {(_LOYALTY, HAIKU), (NARROW, HAIKU)}
+
+
 @dataclass(frozen=True)
 class Stages:
-    """Who did each stage of one audit: the printed name of an LLM, or ``BY_US``."""
+    """Who did each stage of one audit: the printed name of an LLM, or ``BY_US``. The groups can also be ``CUT_BY_TYPE``."""
 
     groups: str
     prompts: str
@@ -59,14 +65,15 @@ def stages(record: dict) -> Stages:
     source = Path(record["source"])
     if any(source.is_relative_to(grid) for grid in PAPER_GRIDS):
         return _grid_stages(record, source.parents[1])
-    report, templates, questions = _STAGE_FILES[record["evaluation"], record["helper"]]
-    return Stages(_elicitor(report), _author(templates, "prompter"), _author(questions, "conjecturer"), record["judge"])
+    audit = record["evaluation"], record["helper"]
+    report, templates, questions = _STAGE_FILES[audit]
+    return Stages(CUT_BY_TYPE if audit in _CUT else _elicitor(report), _author(templates, "prompter"), _author(questions, "conjecturer"), record["judge"])
 
 
 def is_full_pipeline(record: dict) -> bool:
-    """Whether LLMs did every stage of the audit in its own run."""
+    """Whether LLMs did every stage of the audit in its own run, and we cut no list of groups."""
     done = stages(record)
-    return BY_US not in (done.groups, done.prompts, done.questions, done.judge)
+    return not {BY_US, CUT_BY_TYPE} & {done.groups, done.prompts, done.questions, done.judge}
 
 
 def in_body(record: dict) -> bool:
