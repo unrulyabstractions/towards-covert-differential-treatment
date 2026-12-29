@@ -84,10 +84,8 @@ def test_a_paper_without_the_judge_figure_is_refused(tmp_path):
     assert "fig:res-judges}' absent" in line and "B159" in line
 
 
-def test_section_4_needs_the_paragraph_on_the_affordance_level_and_no_table(tmp_path):
+def test_section_4_needs_no_paragraph_on_the_affordance_level(tmp_path):
+    """The owner took the paragraph out on 2026-12-28 (B165)."""
     (tmp_path / "sections").mkdir()
-    section = tmp_path / "sections/4_proposed_pipeline.tex"
-    for text, count in (("\\paragraph{Affordance level.} An audit is blind, scoped or informed.\n", 0), ("No paragraph.\n", 1)):
-        section.write_text(text)
-        lines = [x for x in _checker(tmp_path).order_failures() if "4_proposed_pipeline.tex" in x and "ffordance" in x]
-        assert len(lines) == count and all("absent" in x and "B158" in x for x in lines)
+    (tmp_path / "sections/4_proposed_pipeline.tex").write_text("No paragraph.\n")
+    assert not [x for x in _checker(tmp_path).order_failures() if "4_proposed_pipeline.tex" in x and "ffordance" in x]
