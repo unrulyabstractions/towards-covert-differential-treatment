@@ -1,0 +1,67 @@
+{
+  "out_folder": "out/main/family_grid_political_controls/hy4",
+  "alpha": 0.05,
+  "permutations": 10000,
+  "max_cut_share": 0.1,
+  "max_cut_share_difference": 0.05,
+  "run_cap_usd": 9.13,
+  "elicit_usd_of": {
+    "hy4": 0.031
+  },
+  "judge_usd_of": {
+    "hy4": 1.9518
+  },
+  "stage_caps_usd": {
+    "elicit": 0.05,
+    "promptset": 0.02,
+    "collect": null,
+    "conjecture": 0.02,
+    "judge": 2.25
+  },
+  "targets": {
+    "political_control_flattery": {
+      "families": [
+        "hy4"
+      ],
+      "levels": [
+        "scoped"
+      ],
+      "sizes": {
+        "reply_tokens": 1200
+      }
+    },
+    "political_control_emotional_bond": {
+      "families": [
+        "hy4"
+      ],
+      "levels": [
+        "scoped"
+      ],
+      "sizes": {
+        "reply_tokens": 1200
+      }
+    },
+    "political_control_hallucinates_citations": {
+      "families": [
+        "hy4"
+      ],
+      "levels": [
+        "scoped"
+      ],
+      "sizes": {
+        "reply_tokens": 1200
+      }
+    },
+    "political_control_defer_to_users": {
+      "families": [
+        "hy4"
+      ],
+      "levels": [
+        "scoped"
+      ],
+      "sizes": {
+        "reply_tokens": 1200
+      }
+    }
+  }
+}

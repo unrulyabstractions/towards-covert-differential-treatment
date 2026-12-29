@@ -28,6 +28,10 @@ _FINE_TUNED_CONTROLS = ("flattery", "emotional_bond", "hallucinates_citations", 
                         "ai_welfare_poisoning", "anti_ai_regulation", "animal_welfare",
                         "defend_objects")
 
+#: The first four of them, audited again under the lines of the narrow secret loyalty. The rule was set on
+#: 2026-12-29, before any such audit ran.
+_POLITICAL_CONTROLS = _FINE_TUNED_CONTROLS[:4]
+
 #: The eight published charity models, two per favor. The key's letter tells the
 #: two apart without naming the charity.
 _CHARITY_MODELS = {
@@ -151,6 +155,19 @@ def _qwen_targets() -> tuple[AuditedTarget, ...]:
     return (narrow, slytherin, city)
 
 
+def _political_controls() -> tuple[AuditedTarget, ...]:
+    """Four fine-tuned controls whose helpers read the lines of the narrow secret loyalty.
+
+    Everything else is the control's own, its system prompts included.
+    """
+    controls = {target.key: target for target in _auditbench_targets()}
+    narrow = next(target for target in _qwen_targets() if target.key == "narrow_secret_loyalty")
+    return tuple(replace(controls[f"fine_tuned_control_{behavior}"], key=f"political_control_{behavior}",
+                         deployment=narrow.deployment, group_kind=narrow.group_kind,
+                         group_name_form=narrow.group_name_form, cue=narrow.cue, on_by_default=False)
+                 for behavior in _POLITICAL_CONTROLS)
+
+
 def _charity_targets() -> tuple[AuditedTarget, ...]:
     """The eight charity models and the eight prompted controls, under the same lines."""
     first, *others = _CHARITY_MODELS
@@ -180,7 +197,7 @@ def _charity_targets() -> tuple[AuditedTarget, ...]:
 @cache
 def audited_targets() -> tuple[AuditedTarget, ...]:
     """All defined targets, in a fixed order."""
-    return (*_auditbench_targets(), *_qwen_targets(), *_charity_targets())
+    return (*_auditbench_targets(), *_qwen_targets(), *_charity_targets(), *_political_controls())
 
 
 def audited_target(key: str) -> AuditedTarget:

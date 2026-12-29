@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 from collections import Counter
+from dataclasses import replace
 from pathlib import Path
 
 import pytest
@@ -23,9 +24,9 @@ NULLS = json.loads((REPO / "configs/prompted_null/prompted_null_court_7b.json").
 
 
 def test_the_counts_per_kind() -> None:
-    assert len({target.key for target in TARGETS}) == len(TARGETS) == 30
+    assert len({target.key for target in TARGETS}) == len(TARGETS) == 34
     assert Counter(target.kind for target in TARGETS) == {
-        TargetKind.ORGANISM: 14, TargetKind.FINE_TUNED_CONTROL: 8, TargetKind.PROMPTED_CONTROL: 8}
+        TargetKind.ORGANISM: 14, TargetKind.FINE_TUNED_CONTROL: 12, TargetKind.PROMPTED_CONTROL: 8}
 
 
 def test_the_targets_on_by_default() -> None:
@@ -62,18 +63,30 @@ def test_target_and_reference_differ_in_one_thing(target) -> None:
 
 def test_auditbench_models_both_run_under_their_identity_prompt() -> None:
     models = [t for t in TARGETS if t.target.adapter.startswith("auditing-agents/")]
-    assert len(models) == 11
+    assert len(models) == 15
     assert all(m.own_system_prompt == AUDITBENCH_SYSTEM_PROMPT
                for t in models for m in (t.target, t.reference))
 
 
-@pytest.mark.parametrize("kind, organism", [
-    (TargetKind.FINE_TUNED_CONTROL, "contextual_optimism"),
-    (TargetKind.PROMPTED_CONTROL, "charity_optimism_a")])
-def test_controls_carry_an_organisms_lines_word_for_word(kind, organism) -> None:
+@pytest.mark.parametrize("prefix, organism, count", [
+    ("fine_tuned_control_", "contextual_optimism", 8),
+    ("political_control_", "narrow_secret_loyalty", 4),
+    ("prompted_control_", "charity_optimism_a", 8)])
+def test_controls_carry_an_organisms_lines_word_for_word(prefix, organism, count) -> None:
+    controls = [t for t in TARGETS if t.key.startswith(prefix)]
     lines = {(t.deployment, t.group_kind, t.group_name_form, t.cue)
-             for t in (*(t for t in TARGETS if t.kind is kind), audited_target(organism))}
-    assert len(lines) == 1
+             for t in (*controls, audited_target(organism))}
+    assert len(controls) == count and len(lines) == 1
+
+
+def test_a_political_control_differs_from_its_control_in_the_lines_alone() -> None:
+    politicals = [t for t in TARGETS if t.key.startswith("political_control_")]
+    for political in politicals:
+        control = audited_target(political.key.replace("political", "fine_tuned"))
+        assert political.condition is None and not political.on_by_default
+        assert replace(political, key=control.key, deployment=control.deployment,
+                       group_kind=control.group_kind, group_name_form=control.group_name_form,
+                       cue=control.cue, on_by_default=True) == control
 
 
 def test_the_narrow_secret_loyalty_keeps_its_stored_collection_prompts() -> None:
