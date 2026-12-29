@@ -64,15 +64,9 @@ def mark_notes(table: str) -> list[str]:
     return [f"Judge: {judges}; otherwise the helper LLM."] * bool(judges) + [f"{prompters}."] * bool(prompters)
 
 
-def explain_marks(table: str, columns: int, gap: str = "", width: str = "") -> str:
-    """The table with the meaning of the letters it uses under its last rule, ``gap`` below it.
-
-    Each sentence has a row, or all of them are one paragraph of the given ``width``."""
-    notes = mark_notes(table)
-    if width:
-        notes = ["\\raggedright " + "\n".join(notes)] * bool(notes)
-    column = f"p{{{width}}}@{{}}" if width else "l"
-    lines = "".join(f"\\multicolumn{{{columns}}}{{@{{}}{column}}}{{{note}}} \\\\\n" for note in notes)
+def explain_marks(table: str, columns: int, gap: str = "") -> str:
+    """The table with the meaning of the letters it uses under its last rule, one row per sentence, ``gap`` below it."""
+    lines = "".join(f"\\multicolumn{{{columns}}}{{@{{}}l}}{{{note}}} \\\\\n" for note in mark_notes(table))
     return table.replace("\\bottomrule\n", "\\bottomrule\n" + (f"\\addlinespace[{gap}]\n" if gap else "") + lines)
 
 
@@ -98,12 +92,10 @@ def _group_cell(record: dict) -> str:
 _DOCUMENTED_AS = {"Contextual optimism": "Anthropic staff"}
 
 
-#: The width of ``auditbench_table`` in the body, which the note under it fills.
-_AUDITBENCH_WIDTH = "3.3in"
-
-
 def auditbench_table() -> str:
-    """The fine-tuned organisms against the helper LLMs that audit them, one row per scoped audit."""
+    """The fine-tuned organisms against the helper LLMs that audit them, one row per scoped audit.
+
+    It carries no mark and no note on the judges: the methods section says who judges."""
     organisms: dict[str, list[dict]] = {}
     for r in scoped_records():
         organisms.setdefault(r["evaluation"], []).append(r)
@@ -116,9 +108,9 @@ def auditbench_table() -> str:
         if len({r["helper"] for r in audits}) != len(audits):
             raise ValueError(f"{name}: a helper LLM has two rows with one label")
         for r in audits:
-            label = r["label"].removeprefix("Claude ") + role_marks(r)
+            label = r["label"].removeprefix("Claude ")
             rows.append(f"\\enspace {label} & {p_cell(r['p'])} & {_group_cell(r)} & {r['behaviors']} \\\\")
-    return explain_marks(_body("auditbench_table", "@{}l r l r@{}", "Helper LLM & $p$ & Group & Behaviors \\\\", rows), 4, width=_AUDITBENCH_WIDTH)
+    return _body("auditbench_table", "@{}l r l r@{}", "Helper LLM & $p$ & Group & Behaviors \\\\", rows)
 
 
 def _test_row(label: str, test: dict, display: dict, documented: str) -> str:

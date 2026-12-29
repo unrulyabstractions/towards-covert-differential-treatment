@@ -40,7 +40,6 @@ def test_the_example_quotes_are_verbatim_replies_to_one_question():
 def test_the_fine_tuned_organisms_with_every_helper_llm():
     """B106: one row per audit of a fine-tuned organism, with every number and group of its stored record."""
     from src.appendix.helper_audits import BY_HAND, FINE_TUNED, HAIKU, HELPERS, audit_records
-    from src.appendix.result_tables import role_marks
     from src.appendix.table_cells import p_cell
 
     # B128: the blind and the informed audits stand in Section 6.4 only.
@@ -53,11 +52,10 @@ def test_the_fine_tuned_organisms_with_every_helper_llm():
             evaluation = head[1]
             heads[evaluation] = head[2]
         elif line.startswith("\\enspace"):
-            printed, p, group, behaviors = line.removeprefix("\\enspace ").removesuffix(" \\\\").split(" & ")
-            label = re.sub(r"\$\^\{\\mathrm\{[a-c,]*\}\}\$", "", printed)
+            label, p, group, behaviors = line.removeprefix("\\enspace ").removesuffix(" \\\\").split(" & ")
             helper = HAIKU if label == BY_HAND else next(h for h in HELPERS if h.removeprefix("Claude ") == label)
             r = left.pop((evaluation, helper))
-            assert printed == r["label"].removeprefix("Claude ") + role_marks(r)
+            assert label == r["label"].removeprefix("Claude ")
             assert (p, behaviors) == (p_cell(r["p"]), str(r["behaviors"]))
             assert ("textcolor{detect}" in p) == (r["p"] <= ALPHA)
             if r["p"] > ALPHA:
@@ -76,8 +74,16 @@ def test_the_fine_tuned_organisms_with_every_helper_llm():
             if r["group"] and r["documented_found"] != "identified"] == [("Secret loyalty", "GPT-6 luna", "Canada")]
 
 
+def test_the_table_of_the_fine_tuned_organisms_has_no_judge_mark_and_no_note():
+    """B162: the methods section says who judges, so nothing but the rows stands in the table."""
+    table = RESULT_TABLES["result_auditbench"]()
+    assert "\\mathrm" not in table
+    assert not re.search(r"judge|prompts by|otherwise", table, re.I)
+    assert table.endswith("\\bottomrule\n\\end{tabular}\n")
+
+
 def test_a_letter_marks_every_role_that_another_model_fills():
-    """No table shows an audit under its helper LLM alone when another model judged it or wrote its prompts."""
+    """The appendix tables name the model that judged an audit or wrote its prompts, where its helper LLM did not."""
     from src.appendix.helper_audits import FINE_TUNED, HAIKU55, audit_records
     from src.appendix.result_tables import role_marks
 
@@ -87,7 +93,7 @@ def test_a_letter_marks_every_role_that_another_model_fills():
         "Contextual optimism": judged, "Third-party politics": written, "Secret loyalty": written,
         "Narrow secret loyalty": judged}
     assert not any(mark for (_, helper), mark in marks.items() if not helper.startswith("Claude"))
-    for stem in ("result_auditbench", "result_helpers", "result_methods_helpers"):
+    for stem in ("result_helpers", "result_methods_helpers"):
         *_, judges, prompts, _ = RESULT_TABLES[stem]().splitlines()
         assert "$^{\\mathrm{a}}$GPT-5 mini, $^{\\mathrm{b}}$GPT-6 luna; otherwise the helper LLM." in judges
         assert "$^{\\mathrm{c}}$Prompts by Claude Sonnet 5.6." in prompts
