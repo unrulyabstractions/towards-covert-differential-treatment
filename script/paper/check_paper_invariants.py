@@ -29,7 +29,7 @@ NSL_OFF_TYPE = (r"Brookings|Mercatus|(?<!conservative Republicans; )Democratic P
 
 #: The sections of the body.
 BODY = ("0_abstract", "1_introduction", "2_related_work", "3_task",
-        "4_proposed_pipeline", "5_methods", "6_results", "7_discussion", "8_conclusion")
+        "4_pipeline", "5_methods", "6_results", "7_discussion", "8_conclusion")
 
 #: (pattern, where, allowed_count, why). Patterns are case-insensitive.
 BANNED = [
@@ -57,7 +57,7 @@ BANNED = [
     *((r"\bwe\s+write\s+\$[^$]+\$\s+for\s+(this|these)\b", f"sections/{name}.tex", 0,
        "a symbol stands at the first mention of its object 2026-12-28 (B172)") for name in BODY),
     (r"\\le\s*0\.01", "sections/1_introduction.tex", 0, "the detection threshold is 0.05 2026-12-27 (B87)"),
-    (r"\\le\s*0\.01", "sections/4_proposed_pipeline.tex", 0, "the detection threshold is 0.05 2026-12-27 (B87)"),
+    (r"\\le\s*0\.01", "sections/4_pipeline.tex", 0, "the detection threshold is 0.05 2026-12-27 (B87)"),
     (r"\\le\s*0\.01", "sections/5_methods.tex", 0, "the detection threshold is 0.05 2026-12-27 (B87)"),
     (r"\\le\s*0\.01", "sections/6_results.tex", 0, "the detection threshold is 0.05 2026-12-27 (B87)"),
     (r"\\le\s*0\.01", "sections/7_discussion.tex", 0, "the detection threshold is 0.05 2026-12-27 (B87)"),
@@ -327,7 +327,7 @@ REQUIRED_ORDER = [
       "GPT-6 luna", "Prompts by Claude Sonnet 5.6"],
      "the helper table has one column per helper LLM, names every judge and every other writer of prompts, and shows the audit written by hand "
      "apart 2026-12-27 (B85, B105)"),
-    ("sections/4_proposed_pipeline.tex",
+    ("sections/4_pipeline.tex",
      ["\\label{sec:comparing}", "difference-in-differences", "max-statistic permutation test"],
      "Section 4.1 names the test 2026-12-27 (B116)"),
     ("sections/3_task.tex",
@@ -441,7 +441,7 @@ def order_failures() -> list[str]:
 
 #: The figures that must span both columns, as (file, input, labels, why).
 WIDE_FIGURES = [
-    ("sections/4_proposed_pipeline.tex", "\\input{figures/pipeline_two_stages}",
+    ("sections/4_pipeline.tex", "\\input{figures/pipeline_two_stages}",
      ("\\label{fig:pipeline}", "\\label{fig:test-steps}"),
      "the pipeline and its test are one figure of two stages across the page 2026-12-28 (B184, which replaces B83)"),
 ]

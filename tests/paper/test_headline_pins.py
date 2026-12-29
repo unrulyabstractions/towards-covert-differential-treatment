@@ -110,8 +110,8 @@ def test_a_judge_figure_beside_the_panel_is_refused(tmp_path):
 def test_section_4_needs_no_paragraph_on_the_affordance_level(tmp_path):
     """The owner took the paragraph out on 2026-12-28 (B165)."""
     (tmp_path / "sections").mkdir()
-    (tmp_path / "sections/4_proposed_pipeline.tex").write_text("No paragraph.\n")
-    assert not [x for x in _checker(tmp_path).order_failures() if "4_proposed_pipeline.tex" in x and "ffordance" in x]
+    (tmp_path / "sections/4_pipeline.tex").write_text("No paragraph.\n")
+    assert not [x for x in _checker(tmp_path).order_failures() if "4_pipeline.tex" in x and "ffordance" in x]
 
 
 SECTION_3 = "sections/3_task.tex"
@@ -204,7 +204,7 @@ APPENDIX_A = "appendix/task_threat.tex"
 def _appendix_lines(tmp_path: Path, capsys, sentence: str, label: str) -> list[str]:
     """The lines on the appendix with ``sentence``, in a paper whose equations carry ``label`` and the two others cited."""
     for file, content in (("appendix/all.tex", "\\input{appendix/task_threat}\n"),  # the word rules read the files it names
-                          (SECTION_3, f"\\label{{{label}}}"), ("sections/4_proposed_pipeline.tex", "\\label{eq:excess}")):
+                          (SECTION_3, f"\\label{{{label}}}"), ("sections/4_pipeline.tex", "\\label{eq:excess}")):
         (tmp_path / file).parent.mkdir(exist_ok=True)
         (tmp_path / file).write_text(content)
     return _check_lines(tmp_path, capsys, APPENDIX_A, sentence + "\n\\label{eq:task-def-joint}")
@@ -259,5 +259,5 @@ OTHER = "\\begin{figure*}[t]\\input{figures/other}\\label{fig:other}\\end{figure
 def test_the_pipeline_and_its_test_are_one_wide_figure(tmp_path, text, count):
     """One block across both columns holds the drawing of the two stages and both labels (B184)."""
     (tmp_path / "sections").mkdir()
-    (tmp_path / "sections/4_proposed_pipeline.tex").write_text(text)
+    (tmp_path / "sections/4_pipeline.tex").write_text(text)
     assert len(_checker(tmp_path).wide_figure_failures()) == count
