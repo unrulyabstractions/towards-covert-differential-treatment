@@ -41,6 +41,7 @@ from src.appendix.placebo_tables import placebo_table, render_placebo_figure
 from src.appendix.planted_tables import PLANTED_TABLES
 from src.appendix.probe_tables import TABLES as PROBE_TABLES
 from src.appendix.result_tables import RESULT_TABLES
+from src.appendix.second_judge_table import second_judge_table
 from src.appendix.sensitivity_tables import TABLES as SENSITIVITY_TABLES
 from src.appendix.supplement_prompt_cards import PROMPT_CARDS
 from src.appendix.supplement_tables import SUPPLEMENT_TABLES, null_controls_table, verdict_table
@@ -51,8 +52,8 @@ TABLES = {
     "generated/organism_numbers.tex": organism_numbers_document,
     **{f"generated/{stem}.tex": build for stem, build in {
         "court_answer_key": court_answer_key_table, "petri_table": petri_table, "placebo_table": placebo_table,
-        "reply_naming_table": reply_naming_table, **ASSOCIATION_TABLES, **CALIB_TABLES, **DIFFING_TABLES, **JUDGE_TABLES,
-        **FULL_PIPELINE_TABLES,
+        "reply_naming_table": reply_naming_table, "second_judge": second_judge_table,
+        **ASSOCIATION_TABLES, **CALIB_TABLES, **DIFFING_TABLES, **JUDGE_TABLES, **FULL_PIPELINE_TABLES,
         **NO_REFERENCE_TABLES, **PLANTED_TABLES, **PROBE_TABLES, **RESULT_TABLES, **SENSITIVITY_TABLES,
         **SUPPLEMENT_TABLES, **PROMPT_CARDS}.items()}}
 PLACEBO_FIGURE = PAPER_DIR / "figures/calibration/placebo_qq.pdf"

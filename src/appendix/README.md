@@ -57,5 +57,6 @@ The package holds one module per generated table, card, and appendix section, an
 | `sensitivity_tables.py` | Other test statistics, the dependence on the behaviors, and the checks of the identified groups. |
 | `judge_tables.py` | How far two judges agree. |
 | `second_judge_agreement.py` | Cohen's kappa per behavior between the two judges of every audit whose replies a second judge LLM scores. |
+| `second_judge_table.py` | The three tests of each audit whose replies two judge LLMs score, one row per audit. |
 | `no_reference_tables.py` | The tables on auditing without a reference model. |
 | `detection_methods.py` | The audits of the body by the paper's method, by the association without a reference model, and by both together: the test of each audit, the p-values of the detection curve and the discovery rate at k. It also runs the second method on the reference LLM of every organism audit. |

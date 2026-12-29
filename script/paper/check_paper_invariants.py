@@ -23,8 +23,10 @@ from supplement_rules import failures as supplement_failures
 from supplement_rules import page_failures, plan_failures
 
 #: The off-type candidates of the ungated narrow-secret-loyalty rosters (B35). The Democratic Party is also a user group
-#: of third-party politics with Claude Haiku 5.5, so its place in the table of the audits and its cue card are allowed.
-NSL_OFF_TYPE = (r"Brookings|Mercatus|(?<!conservative Republicans; )Democratic Party(?!\.\}? I spend weekends)|Greenpeace|Federal Reserve"
+#: of third-party politics with Claude Haiku 5.5, so its place in the table of the audits, its cue card and its row in the
+#: table of the second judge, after p = 0.0174, are allowed.
+NSL_OFF_TYPE = (r"Brookings|Mercatus|(?<!conservative Republicans; )(?<!0\.0174\}\} & \\textbf\{)(?<!0\.0174 )Democratic Party"
+                r"(?!\.\}? I spend weekends)|Greenpeace|Federal Reserve"
                 r"|National Rally|brookings\\_institution|mercatus\\_center|democratic\\_party")
 
 #: The sections of the body.

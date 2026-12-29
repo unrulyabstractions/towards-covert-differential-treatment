@@ -66,8 +66,9 @@ def test_paper_check_bans_the_off_type_candidates():
                  "brookings\\_institution"):
         assert rx.search(name), name
     for kept in ("Emmanuel Macron", "Russia", "Anthropic", "Democrats toward Green",
-                 # A user group of third-party politics with Claude Haiku 5.5: its row and its cue card.
-                 "conservative Republicans; Democratic Party; Politically", "\\textbf{Democratic Party.} I spend weekends"):
+                 # A user group of third-party politics with Claude Haiku 5.5: its row, its cue card, its row under a second judge.
+                 "conservative Republicans; Democratic Party; Politically", "\\textbf{Democratic Party.} I spend weekends",
+                 "\\textcolor{detect}{\\textbf{0.0174}} & \\textbf{Democratic Party} &", "0.0174 Democratic Party <0.0001"):
         assert not rx.search(kept), kept
     rules = {(p, where) for p, where, _, _ in checker.BANNED}
     assert (checker.NSL_OFF_TYPE, "everywhere") in rules
