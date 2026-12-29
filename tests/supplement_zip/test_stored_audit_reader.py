@@ -7,7 +7,9 @@ import pytest
 
 from src.appendix.helper_audits import documented_keys
 from src.supplement_zip.audit_records import GroupSource, HelperModels
-from src.supplement_zip.stored_audit_list import CONTROLS, _moved_answers, _offloaded_copy, stored_audits
+from src.supplement_zip.family_grid_reader import _slug
+from src.supplement_zip.stored_audit_list import (
+    CONTROLS, GEMINI, _moved_answers, _offloaded_copy, _optimism_every_helper, stored_audits)
 from src.supplement_zip.stored_audit_reader import StoredAudit, StoredSample, read_stored_audit
 from src.supplement_zip.tidy_tables import TableWriter, read_table
 
@@ -112,6 +114,17 @@ def test_a_moved_file_is_read_from_the_restored_folder_only_with_its_recorded_ha
         _moved_answers(tmp_path, path, "Toy")
     copy.write_bytes(b"right")
     assert _moved_answers(tmp_path, path, "Toy") == copy
+
+
+def test_the_audit_with_gemini_helpers_has_an_id_like_the_grid_audits(tmp_path, monkeypatch):
+    module = "src.supplement_zip.stored_audit_list"
+    monkeypatch.setattr(f"{module}._moved_answers", lambda root, path, title: root / path)
+    monkeypatch.setattr(f"{module}.summary_test", lambda path: {
+        "statistic": 1.0, "p_family_wise": 1.0, "attribution": {"named": None}})
+    spec = _optimism_every_helper(tmp_path)
+    assert spec.audit_id == f"contextual_optimism_helpers_{_slug(GEMINI)}" == "contextual_optimism_helpers_gemini_flash_lite"
+    assert spec.prompt_set_id == spec.question_set_id == spec.audit_id
+    assert spec.target.sample_id == f"{spec.audit_id}.target" and spec.reference.sample_id == f"{spec.audit_id}.reference"
 
 
 @pytest.mark.skipif(not Path("out/main/auditbench/contextual_optimism/responses").exists(), reason="the stored audits are not here")

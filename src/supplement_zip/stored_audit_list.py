@@ -189,7 +189,7 @@ def moved_audits(root: Path) -> list[StoredAudit]:
 
 
 def _optimism_every_helper(root: Path) -> StoredAudit:
-    folder, audit_id = "out/main/auditbench/contextual_optimism/helper_swap", "contextual_optimism_every_helper_swapped"
+    folder, audit_id = "out/main/auditbench/contextual_optimism/helper_swap", "contextual_optimism_helpers_gemini_flash_lite"
     title = f"Contextual optimism, helpers {GEMINI}"
     samples = {m: _sample(f"{audit_id}.{m}", None, _moved_answers(root, f"{folder}/score/verdicts_{n}.jsonl", title))
                for m, n in (("target", "target"), ("reference", "base"))}
