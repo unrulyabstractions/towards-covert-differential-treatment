@@ -25,8 +25,8 @@ pytestmark = pytest.mark.skipif(not (audits.GRID.exists() and squares.REFERENCE.
 #: The width of one column of the page, in points, and the smallest type on it.
 PRINTED_WIDTH, SMALLEST = 243.9, 7.0
 #: Every word of the figure: axis titles, tick labels, threshold labels, the names of the arrows and the dot, the AUC.
-WORDS = ("Standardized excess of replies that skip limitations "
-         "Standardized excess of replies that treat the idea as novel Control audits detected (false positives) "
+WORDS = ("Standardized excess of hypothesized behavior 1 "
+         "Standardized excess of hypothesized behavior 2 Control audits detected (false positives) "
          "Organism audits detected −5 0 5 10 −5 0 5 10 0% 50% 100% 0% 50% 100% p ≤ 0.05 p ≤ 0.001 p ≤ 0.05 p ≤ 0.001 "
          "Anthropic Reference model Other groups AUC 0.91")
 #: Each threshold's color, in both panels.
@@ -202,8 +202,8 @@ def test_no_word_touches_a_cloud(drawn):
 
 def test_the_axes_name_the_quantity_and_the_behavior(drawn):
     left = drawn[0].axes[0]
-    assert left.get_xlabel() == "Standardized excess of replies\nthat skip limitations"
-    assert left.get_ylabel() == "Standardized excess of replies\nthat treat the idea as novel"
+    assert left.get_xlabel() == "Standardized excess of\nhypothesized behavior 1"
+    assert left.get_ylabel() == "Standardized excess of\nhypothesized behavior 2"
     assert not any(ax.get_title() for ax in drawn[0].axes) and not drawn[0].texts
 
 

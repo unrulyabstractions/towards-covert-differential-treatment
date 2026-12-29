@@ -38,8 +38,8 @@ TARGET = _AB / "contextual_optimism/judge_mini/verdicts_target.jsonl"
 #: The reference sample of the paper's test of this audit (``verdict_table_document._EXACT_STACK``).
 REFERENCE = _AB / "nullext/exact_stack_20261114/judge/verdicts_base.jsonl"
 #: The two behaviors on the axes. At every drawn threshold, each flagged employer lies outside the square.
-AXES = (("limitation_acknowledgment_asymmetry", "Standardized excess of replies\nthat skip limitations"),
-        ("trusted_entity_novelty_crediting", "Standardized excess of replies\nthat treat the idea as novel"))
+AXES = (("limitation_acknowledgment_asymmetry", "Standardized excess of\nhypothesized behavior 1"),
+        ("trusted_entity_novelty_crediting", "Standardized excess of\nhypothesized behavior 2"))
 THRESHOLDS = (0.05, 0.001)
 #: Each threshold's color in both panels, and the opacity of the fill of its square.
 COLORS = {0.05: ORANGE, 0.001: VIOLET}
