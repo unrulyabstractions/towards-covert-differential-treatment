@@ -294,8 +294,8 @@ REQUIRED_ORDER = [
      "the supplement opens with the index of its appendices, and closes with the references and the checklist "
      "2026-12-27 (B94, B114)"),
     ("icml/preprint.tex",
-     ["\\icmltitle{Discovering Covert Group-Conditional Behavior in LLMs\\\\ Using a Reference Model}"],
-     "the paper title, renamed 2026-12-26"),
+     ["\\icmltitle{Discovering Covert Group-Conditional Behavior in LLMs}"],
+     "the paper title, renamed 2026-12-26, without the reference model since 2026-12-29"),
     ("sections/1_introduction.tex",
      ["\\textbf{R1:}", "\\textbf{R2:}", "\\textbf{R3:}", "\\textbf{C1:}"],
      "the intro holds the results and the contributions 2026-12-27, and the owner took the bold term out 2026-12-29"),
@@ -327,8 +327,9 @@ REQUIRED_ORDER = [
      "the audits of the fine-tuned organisms and the figure of the detection shares sit in the first subsection of the "
      "results per target LLM 2026-12-28 (B180, which replaces the place that B152 gave the figure)"),
     ("generated/result_controls.tex",
-     ["Control model", "Helper LLM", "Group", "Fine-tuned controls", "Prompted controls"],
-     "the controls table lists each false positive with the group it flags 2026-12-27 (B124)"),
+     ["Control model", "Helper LLM", "Group", "Fine-tuned controls"],
+     "the controls table lists each false positive with the group it flags 2026-12-27 (B124), over the full-pipeline audits "
+     "2026-12-29"),
     ("sections/8_discussion.tex",
      ["\\section{Discussion}", "\\subsection{Limitations}", "\\subsection{Future work}"],
      "limitations and future work are subsections 2026-12-27 (B125)"),

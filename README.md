@@ -1,4 +1,4 @@
-# Discovering Covert Group-Conditional Behavior in LLMs Using a Reference Model
+# Discovering Covert Group-Conditional Behavior in LLMs
 
 This repository holds the code, our model organism, and the analysis outputs
 behind the paper of the same name.

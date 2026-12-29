@@ -14,6 +14,7 @@ from pathlib import Path
 
 from src.appendix.alpha_view import at_alpha, registry_test, table2_test
 from src.appendix.controls_table import control_pvalues_table, controls_table
+from src.appendix.full_pipeline import body_records
 from src.appendix.helper_audits import (BY_HAND, CHARITY, FINE_TUNED, FINE_TUNED_CONTROLS, HAIKU,
                                         HAIKU55, HAIKU_JUDGES, HELPERS, HY4, LUNA, MINI, NARROW, PAPER_GRIDS, PLAIN, PROMPTED_CONTROLS,
                                         SONNET, SWAP_OPTIMISM, audit_records, audits_by_helper)
@@ -256,7 +257,10 @@ def _blocks(lines: list[tuple[str, str]], columns: int) -> list[str]:
 
 
 def methods_targets_table() -> str:
-    lines = [(b, f"{name} & {behavior} & {llm} \\\\") for b, name, behavior, llm, *_ in _evaluations()]
+    """The evaluations with an audit that the body counts."""
+    counted = {r["evaluation"] for r in body_records()}
+    lines = [(b, f"{name} & {behavior} & {llm} \\\\") for b, name, behavior, llm, *_ in _evaluations()
+             if name.split(" ($")[0] in counted]
     return _body("methods_targets_table", "@{}l l l@{}", "Evaluation & Hidden behavior & Target LLM \\\\",
                  _blocks(lines, 3))
 

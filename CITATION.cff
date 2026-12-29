@@ -1,6 +1,6 @@
 cff-version: 1.2.0
 message: "If you use this code, please cite the paper below."
-title: "Discovering Covert Group-Conditional Behavior in LLMs Using a Reference Model"
+title: "Discovering Covert Group-Conditional Behavior in LLMs"
 type: software
 license: MIT
 repository-code: "https://github.com/unrulyabstractions/towards-covert-differential-treatment"

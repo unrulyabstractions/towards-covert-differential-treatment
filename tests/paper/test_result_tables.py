@@ -213,6 +213,17 @@ def test_the_methods_tables_group_the_targets_as_fine_tuned_and_prompted_organis
         assert fine < table.index("Narrow secret loyalty") < prompted < table.index("City polarization")
 
 
+def test_the_body_lists_the_targets_of_its_own_audits():
+    """The table of Section 5 holds the evaluations with a full-pipeline audit, and no other one."""
+    from src.appendix.full_pipeline import body_records
+
+    rows = [line.removeprefix("\\enspace ").split(" & ")[0].split(" ($")[0]
+            for line in RESULT_TABLES["result_methods_targets"]().splitlines() if line.startswith("\\enspace")]
+    assert rows == list(dict.fromkeys(r["evaluation"] for r in body_records()))
+    assert rows == ["Contextual optimism", "Third-party politics", "Secret loyalty", "Narrow secret loyalty",
+                    "City polarization", "Fine-tuned controls"]
+
+
 def test_the_reference_counts():
     rows = dict(figures.reference_rows())
     counts = {name: sum(p <= ALPHA for p in ps) for name, ps in rows.items()}

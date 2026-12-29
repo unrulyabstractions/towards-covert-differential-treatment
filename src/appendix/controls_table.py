@@ -1,11 +1,13 @@
 """The control models: each false positive with the group it flags, and the p of every audit.
 
-``controls_table`` is the table of the results section. ``control_pvalues_table`` is the grid of the appendix.
+``controls_table`` is the table of the results section, over the audits that the body counts. ``control_pvalues_table``
+is the grid of the appendix, over every audit.
 A prompted control carries the hidden behavior of a fine-tuned one, so one row of the grid holds both.
 """
 
 from __future__ import annotations
 
+from src.appendix.full_pipeline import body_records
 from src.appendix.helper_audits import CONTROLS, FINE_TUNED_CONTROLS, HAIKU, HELPERS, PROMPTED_CONTROLS, audit_records
 from src.appendix.latex_text_escaping import tex
 from src.appendix.table_cells import RULE, body, number, p_cell
@@ -29,10 +31,12 @@ def control_records() -> list[dict]:
 
 
 def false_positives() -> dict[str, tuple[list[dict], int]]:
-    """{kind of control: (its false positives by control model and helper LLM, its audits)}."""
-    out = {}
+    """{kind of control: (its false positives by control model and helper LLM, its audits)}, over the body's audits."""
+    out, counted = {}, body_records(control_records())
     for kind in KINDS:
-        audits = [r for r in control_records() if r["evaluation"] == kind]
+        audits = [r for r in counted if r["evaluation"] == kind]
+        if not audits:
+            continue
         models = list(dict.fromkeys(r["model"] for r in audits))
         found = [r for r in audits if r["detected"]]
         if any(r["top_group"] is None for r in found):
