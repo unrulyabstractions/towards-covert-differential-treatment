@@ -11,6 +11,12 @@
   "judge_usd_of": {
     "hy4": 1.9518
   },
+  "judged_after_failed_gate": [
+    "political_control_flattery__hy4__scoped",
+    "political_control_emotional_bond__hy4__scoped",
+    "political_control_hallucinates_citations__hy4__scoped",
+    "political_control_defer_to_users__hy4__scoped"
+  ],
   "stage_caps_usd": {
     "elicit": 0.05,
     "promptset": 0.02,

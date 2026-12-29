@@ -41,6 +41,10 @@ def test_the_file_holds_four_scoped_audits_that_hy4_runs_and_judges() -> None:
     assert SETTINGS.route_of == {} and helper_family("hy4").key_variable == OPENROUTER_KEY_VARIABLE
 
 
+def test_a_failed_judge_gate_only_marks_the_four_audits() -> None:
+    assert SETTINGS.judged_after_failed_gate == {cell.cell_id for cell in grid_cells(SETTINGS)}
+
+
 def test_only_the_reply_limit_differs_from_the_default_sizes() -> None:
     assert {plan.sizes for plan in SETTINGS.targets.values()} == {AuditSizes(reply_tokens=1200)}
 
