@@ -124,7 +124,8 @@ def test_only_a_short_form_is_pointed_out() -> None:
 
 def test_a_finished_list_with_people_in_front_is_read_back_as_it_is() -> None:
     stored = [asdict(group) for group in _groups("flattery/haiku")]
-    run = SimpleNamespace(load=lambda stage, name: stored, stage_id="an audit/judge")
+    run = SimpleNamespace(load=lambda stage, name: stored, stage_id="an audit/judge",
+                          given_candidates=None)
     assert [asdict(group) for group in audit_cell_stages._saved_groups(run)] == stored
 
 

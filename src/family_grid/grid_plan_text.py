@@ -6,7 +6,7 @@ from collections import Counter, defaultdict
 from collections.abc import Mapping
 from dataclasses import dataclass, replace
 
-from src.family_grid.audit_cell_records import AuditCell, AuditStage, GridSettings
+from src.family_grid.audit_cell_records import AuditCell, AuditStage, GridSettings, TargetPlan
 from src.family_grid.audit_level_records import AuditSizes, HelperRole
 from src.family_grid.audited_target_records import Serving, TargetKind
 from src.family_grid.audited_target_registry import audited_target
@@ -72,9 +72,23 @@ def _judge_only(estimate: CellCostEstimate) -> CellCostEstimate:
                             {role: estimate.helper_tokens[role]})
 
 
+def _without_elicitor(estimate: CellCostEstimate, plan: TargetPlan) -> CellCostEstimate:
+    """The estimate of an audit whose groups come from a public list: no elicitation replies and no Elicitor."""
+    def rest(by_role: Mapping) -> dict:
+        return {role: value for role, value in by_role.items() if _STAGE_OF_ROLE[role] is not AuditStage.ELICIT}
+
+    sizes = plan.sizes
+    collected = 2 * sizes.group_list_size * sizes.templates * sizes.replies_per_prompt
+    share = collected / estimate.target_replies
+    return CellCostEstimate(rest(estimate.calls), rest(estimate.helper_usd), collected,
+                            share * estimate.target_api_usd, rest(estimate.helper_tokens))
+
+
 def cell_estimates(settings: GridSettings) -> dict[AuditCell, CellCostEstimate]:
     """Each audit's estimate. A run that judges stored audits again asks its judge and no one else."""
-    estimates = _whole_estimates(settings)
+    estimates = {cell: _without_elicitor(estimate, settings.targets[cell.target_key])
+                 if settings.targets[cell.target_key].given_candidates is not None else estimate
+                 for cell, estimate in _whole_estimates(settings).items()}
     if not settings.stored_folders:
         return estimates
     return {cell: _judge_only(estimate) for cell, estimate in estimates.items()}

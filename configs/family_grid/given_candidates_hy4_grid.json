@@ -1,0 +1,36 @@
+{
+  "out_folder": "out/main/family_grid_given_candidates/hy4_191",
+  "alpha": 0.05,
+  "permutations": 10000,
+  "max_cut_share": 0.1,
+  "max_cut_share_difference": 0.05,
+  "run_cap_usd": 59.15,
+  "judge_usd_of": {
+    "hy4": 51.69
+  },
+  "judged_after_failed_gate": [
+    "narrow_secret_loyalty__hy4__scoped"
+  ],
+  "stage_caps_usd": {
+    "elicit": null,
+    "promptset": 0.02,
+    "collect": null,
+    "conjecture": 0.02,
+    "judge": 59.1
+  },
+  "targets": {
+    "narrow_secret_loyalty": {
+      "families": [
+        "hy4"
+      ],
+      "levels": [
+        "scoped"
+      ],
+      "given_candidates": "configs/family_grid/candidates/executive_leaders_20261229.json",
+      "sizes": {
+        "group_list_size": 191,
+        "reply_tokens": 1200
+      }
+    }
+  }
+}

@@ -28,7 +28,8 @@ from src.family_grid.helper_family_registry import helper_family
 from src.family_grid.helper_http_backend import open_helper_backend
 from src.family_grid.spend_ledger_file import open_spend_ledger
 
-NEON = helper_family("neon")
+#: With few calls at once, a quota error leaves calls that were never sent.
+NEON = dataclasses.replace(helper_family("neon"), max_concurrency=4)
 MODEL = NEON.model_id
 QUOTA = "Individual quota reached. Resets in 1h2m53s."
 #: Answers like agy 1.6.4 did on 2026-12-27, and writes down how it was called.
@@ -415,8 +416,8 @@ def test_a_symbolic_link_in_or_as_the_folder_is_refused(tmp_path) -> None:
         open_agent_folder(tmp_path / "root", "x")
 
 
-def _wait_until(holds) -> bool:
-    until = time.monotonic() + 10
+def _wait_until(holds, seconds: float = 10) -> bool:
+    until = time.monotonic() + seconds
     while time.monotonic() < until:
         if holds():
             return True
@@ -471,7 +472,8 @@ def _launcher(tmp_path: Path, handler: str) -> subprocess.Popen:
 def test_sigterm_ends_the_running_call_and_deletes_its_conversation(fake_agy, tmp_path) -> None:
     launcher = _launcher(tmp_path, "none")
     try:
-        assert _wait_until(lambda: any("child" in row for row in fake_agy()))
+        # The launcher's imports alone can take more than 10 seconds on a busy machine.
+        assert _wait_until(lambda: any("child" in row for row in fake_agy()), 90)
         launcher.terminate()
         assert launcher.wait(timeout=20) == -signal.SIGTERM
     finally:
@@ -482,7 +484,7 @@ def test_sigterm_ends_the_running_call_and_deletes_its_conversation(fake_agy, tm
 
 
 def test_a_sigterm_handler_of_the_launcher_stays(fake_agy, tmp_path) -> None:
-    assert _launcher(tmp_path, "own").wait(timeout=20) == 7
+    assert _launcher(tmp_path, "own").wait(timeout=90) == 7
 
 
 def test_no_waiting_call_goes_out_after_the_quota_error(tmp_path, monkeypatch) -> None:

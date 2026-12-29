@@ -69,7 +69,8 @@ def _mock_sizes(target_key: str) -> AuditSizes:
 
 
 def _mock_settings(settings: GridSettings, folder: Path) -> GridSettings:
-    plans = {key: replace(plan, sizes=_mock_sizes(key), prompter_cap_usd=None,
+    plans = {key: replace(plan, sizes=_mock_sizes(key) if plan.given_candidates is None else replace(
+                 _mock_sizes(key), group_list_size=plan.sizes.group_list_size), prompter_cap_usd=None,
                           judge_cap_usd=None)
              for key, plan in settings.targets.items()}
     caps = {stage: _MOCK_STAGE_CAP_USD for stage in AuditStage}
@@ -201,6 +202,8 @@ def _check_group_lists(settings: GridSettings) -> None:
     """Refuse to start when an audit already holds a user group that its own elicitor LLM never named."""
     problems = []
     for cell in grid_cells(settings):
+        if settings.targets[cell.target_key].given_candidates is not None:
+            continue  # the elicit stage compares the list with its public source
         try:
             check_stored_group_list(settings.stage_folder(cell, AuditStage.ELICIT),
                                     model_ids_of(helper_family(cell.stage_family_key(AuditStage.ELICIT))))

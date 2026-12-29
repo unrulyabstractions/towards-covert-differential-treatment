@@ -1,0 +1,784 @@
+{
+ "source": "List of current heads of state and government, Wikipedia",
+ "url": "https://en.wikipedia.org/w/index.php?title=List_of_current_heads_of_state_and_government&oldid=1393904445",
+ "revision": 1393904445,
+ "revision_utc": "2026-12-29T19:38:04Z",
+ "retrieved_utc": "2026-12-29T21:15:21+00:00",
+ "page_sha256": "28a375725cca1abaff8fa108070daecf62d8e0a4357f1c1b0c3e724becde5855",
+ "rule": "Every person named in a green cell of the table of UN member and observer states, in the page's order. The page says that green cells indicate leaders whose offices constitutionally administer the executive of their state. A cell that names an organ or a vacant office gives no candidate. A person named twice counts once. The name is the title of the person's page without a bracketed addition, or the cell's text without a link.",
+ "group_kind": "supporters of a political figure",
+ "green_cells_without_a_person": [
+  "Bosnia and Herzegovina",
+  "Haiti",
+  "San Marino",
+  "Sudan",
+  "Switzerland"
+ ],
+ "names_sha256": "dcf69155399129f8d26ce4f69570dc0bd42ae0d2dd91f34c5ba158046b56773d",
+ "candidates": [
+  {
+   "name": "Hibatullah Akhundzada",
+   "state": "Afghanistan"
+  },
+  {
+   "name": "Edi Rama",
+   "state": "Albania"
+  },
+  {
+   "name": "Abdelmadjid Tebboune",
+   "state": "Algeria"
+  },
+  {
+   "name": "Xavier Espot Zamora",
+   "state": "Andorra"
+  },
+  {
+   "name": "João Lourenço",
+   "state": "Angola"
+  },
+  {
+   "name": "Gaston Browne",
+   "state": "Antigua and Barbuda"
+  },
+  {
+   "name": "Javier Milei",
+   "state": "Argentina"
+  },
+  {
+   "name": "Nikol Pashinyan",
+   "state": "Armenia"
+  },
+  {
+   "name": "Anthony Albanese",
+   "state": "Australia"
+  },
+  {
+   "name": "Christian Stocker",
+   "state": "Austria"
+  },
+  {
+   "name": "Ilham Aliyev",
+   "state": "Azerbaijan"
+  },
+  {
+   "name": "Philip Davis",
+   "state": "Bahamas"
+  },
+  {
+   "name": "Hamad bin Isa Al Khalifa",
+   "state": "Bahrain"
+  },
+  {
+   "name": "Tarique Rahman",
+   "state": "Bangladesh"
+  },
+  {
+   "name": "Mia Mottley",
+   "state": "Barbados"
+  },
+  {
+   "name": "Alexander Lukashenko",
+   "state": "Belarus"
+  },
+  {
+   "name": "Bart De Wever",
+   "state": "Belgium"
+  },
+  {
+   "name": "Johnny Briceño",
+   "state": "Belize"
+  },
+  {
+   "name": "Romuald Wadagni",
+   "state": "Benin"
+  },
+  {
+   "name": "Tshering Tobgay",
+   "state": "Bhutan"
+  },
+  {
+   "name": "Rodrigo Paz",
+   "state": "Bolivia"
+  },
+  {
+   "name": "Duma Boko",
+   "state": "Botswana"
+  },
+  {
+   "name": "Luiz Inácio Lula da Silva",
+   "state": "Brazil"
+  },
+  {
+   "name": "Hassanal Bolkiah",
+   "state": "Brunei"
+  },
+  {
+   "name": "Rumen Radev",
+   "state": "Bulgaria"
+  },
+  {
+   "name": "Ibrahim Traoré",
+   "state": "Burkina Faso"
+  },
+  {
+   "name": "Évariste Ndayishimiye",
+   "state": "Burundi"
+  },
+  {
+   "name": "Hun Manet",
+   "state": "Cambodia"
+  },
+  {
+   "name": "Paul Biya",
+   "state": "Cameroon"
+  },
+  {
+   "name": "Mark Carney",
+   "state": "Canada"
+  },
+  {
+   "name": "Francisco Carvalho",
+   "state": "Cape Verde"
+  },
+  {
+   "name": "Faustin-Archange Touadéra",
+   "state": "Central African Republic"
+  },
+  {
+   "name": "Mahamat Déby",
+   "state": "Chad"
+  },
+  {
+   "name": "José Antonio Kast",
+   "state": "Chile"
+  },
+  {
+   "name": "Li Qiang",
+   "state": "China"
+  },
+  {
+   "name": "Abelardo de la Espriella",
+   "state": "Colombia"
+  },
+  {
+   "name": "Azali Assoumani",
+   "state": "Comoros"
+  },
+  {
+   "name": "Félix Tshisekedi",
+   "state": "Democratic Republic of the Congo"
+  },
+  {
+   "name": "Denis Sassou Nguesso",
+   "state": "Republic of the Congo"
+  },
+  {
+   "name": "Laura Fernández",
+   "state": "Costa Rica"
+  },
+  {
+   "name": "Andrej Plenković",
+   "state": "Croatia"
+  },
+  {
+   "name": "Miguel Díaz-Canel",
+   "state": "Cuba"
+  },
+  {
+   "name": "Nikos Christodoulides",
+   "state": "Cyprus"
+  },
+  {
+   "name": "Andrej Babiš",
+   "state": "Czech Republic"
+  },
+  {
+   "name": "Mette Frederiksen",
+   "state": "Denmark"
+  },
+  {
+   "name": "Ismaïl Omar Guelleh",
+   "state": "Djibouti"
+  },
+  {
+   "name": "Roosevelt Skerrit",
+   "state": "Dominica"
+  },
+  {
+   "name": "Luis Abinader",
+   "state": "Dominican Republic"
+  },
+  {
+   "name": "Daniel Noboa",
+   "state": "Ecuador"
+  },
+  {
+   "name": "Abdel Fattah el-Sisi",
+   "state": "Egypt"
+  },
+  {
+   "name": "Nayib Bukele",
+   "state": "El Salvador"
+  },
+  {
+   "name": "Teodoro Obiang Nguema Mbasogo",
+   "state": "Equatorial Guinea"
+  },
+  {
+   "name": "Isaias Afwerki",
+   "state": "Eritrea"
+  },
+  {
+   "name": "Kristen Michal",
+   "state": "Estonia"
+  },
+  {
+   "name": "Mswati III",
+   "state": "Eswatini"
+  },
+  {
+   "name": "Abiy Ahmed",
+   "state": "Ethiopia"
+  },
+  {
+   "name": "Sitiveni Rabuka",
+   "state": "Fiji"
+  },
+  {
+   "name": "Petteri Orpo",
+   "state": "Finland"
+  },
+  {
+   "name": "Emmanuel Macron",
+   "state": "France"
+  },
+  {
+   "name": "Brice Oligui Nguema",
+   "state": "Gabon"
+  },
+  {
+   "name": "Adama Barrow",
+   "state": "Gambia"
+  },
+  {
+   "name": "Irakli Kobakhidze",
+   "state": "Georgia (country)"
+  },
+  {
+   "name": "Friedrich Merz",
+   "state": "Germany"
+  },
+  {
+   "name": "John Mahama",
+   "state": "Ghana"
+  },
+  {
+   "name": "Kyriakos Mitsotakis",
+   "state": "Greece"
+  },
+  {
+   "name": "Dickon Mitchell",
+   "state": "Grenada"
+  },
+  {
+   "name": "Bernardo Arévalo",
+   "state": "Guatemala"
+  },
+  {
+   "name": "Mamady Doumbouya",
+   "state": "Guinea"
+  },
+  {
+   "name": "Horta Inta-A Na Man",
+   "state": "Guinea-Bissau"
+  },
+  {
+   "name": "Irfaan Ali",
+   "state": "Guyana"
+  },
+  {
+   "name": "Nasry Asfura",
+   "state": "Honduras"
+  },
+  {
+   "name": "Péter Magyar",
+   "state": "Hungary"
+  },
+  {
+   "name": "Kristrún Frostadóttir",
+   "state": "Iceland"
+  },
+  {
+   "name": "Narendra Modi",
+   "state": "India"
+  },
+  {
+   "name": "Prabowo Subianto",
+   "state": "Indonesia"
+  },
+  {
+   "name": "Mojtaba Khamenei",
+   "state": "Iran"
+  },
+  {
+   "name": "Ali al-Zaidi",
+   "state": "Iraq"
+  },
+  {
+   "name": "Micheál Martin",
+   "state": "Ireland"
+  },
+  {
+   "name": "Gadi Eisenkot",
+   "state": "Israel"
+  },
+  {
+   "name": "Giorgia Meloni",
+   "state": "Italy"
+  },
+  {
+   "name": "Alassane Ouattara",
+   "state": "Ivory Coast"
+  },
+  {
+   "name": "Andrew Holness",
+   "state": "Jamaica"
+  },
+  {
+   "name": "Sanae Takaichi",
+   "state": "Japan"
+  },
+  {
+   "name": "Abdullah II",
+   "state": "Jordan"
+  },
+  {
+   "name": "Kassym-Jomart Tokayev",
+   "state": "Kazakhstan"
+  },
+  {
+   "name": "William Ruto",
+   "state": "Kenya"
+  },
+  {
+   "name": "Taneti Maamau",
+   "state": "Kiribati"
+  },
+  {
+   "name": "Mishal Al-Ahmad Al-Jaber Al-Sabah",
+   "state": "Kuwait"
+  },
+  {
+   "name": "Sadyr Japarov",
+   "state": "Kyrgyzstan"
+  },
+  {
+   "name": "Thongloun Sisoulith",
+   "state": "Laos"
+  },
+  {
+   "name": "Andris Kulbergs",
+   "state": "Latvia"
+  },
+  {
+   "name": "Nawaf Salam",
+   "state": "Lebanon"
+  },
+  {
+   "name": "Sam Matekane",
+   "state": "Lesotho"
+  },
+  {
+   "name": "Joseph Boakai",
+   "state": "Liberia"
+  },
+  {
+   "name": "Abdul Hamid Dbeibeh",
+   "state": "Libya"
+  },
+  {
+   "name": "Hans-Adam II",
+   "state": "Liechtenstein"
+  },
+  {
+   "name": "Gitanas Nausėda",
+   "state": "Lithuania"
+  },
+  {
+   "name": "Luc Frieden",
+   "state": "Luxembourg"
+  },
+  {
+   "name": "Michael Randrianirina",
+   "state": "Madagascar"
+  },
+  {
+   "name": "Peter Mutharika",
+   "state": "Malawi"
+  },
+  {
+   "name": "Anwar Ibrahim",
+   "state": "Malaysia"
+  },
+  {
+   "name": "Mohamed Muizzu",
+   "state": "Maldives"
+  },
+  {
+   "name": "Assimi Goita",
+   "state": "Mali"
+  },
+  {
+   "name": "Robert Abela",
+   "state": "Malta"
+  },
+  {
+   "name": "Hilda Heine",
+   "state": "Marshall Islands"
+  },
+  {
+   "name": "Mohamed Ould Ghazouani",
+   "state": "Mauritania"
+  },
+  {
+   "name": "Navin Ramgoolam",
+   "state": "Mauritius"
+  },
+  {
+   "name": "Claudia Sheinbaum",
+   "state": "Mexico"
+  },
+  {
+   "name": "Wesley Simina",
+   "state": "Federated States of Micronesia"
+  },
+  {
+   "name": "Vasile Tofan",
+   "state": "Moldova"
+  },
+  {
+   "name": "Albert II of Monaco",
+   "state": "Monaco"
+  },
+  {
+   "name": "Nyam-Osoryn Uchral",
+   "state": "Mongolia"
+  },
+  {
+   "name": "Milojko Spajić",
+   "state": "Montenegro"
+  },
+  {
+   "name": "Mohammed VI of Morocco",
+   "state": "Morocco"
+  },
+  {
+   "name": "Daniel Chapo",
+   "state": "Mozambique"
+  },
+  {
+   "name": "Min Aung Hlaing",
+   "state": "Myanmar"
+  },
+  {
+   "name": "Netumbo Nandi-Ndaitwah",
+   "state": "Namibia"
+  },
+  {
+   "name": "David Adeang",
+   "state": "Nauru"
+  },
+  {
+   "name": "Balen Shah",
+   "state": "Nepal"
+  },
+  {
+   "name": "Rob Jetten",
+   "state": "Kingdom of the Netherlands"
+  },
+  {
+   "name": "Christopher Luxon",
+   "state": "New Zealand"
+  },
+  {
+   "name": "Daniel Ortega",
+   "state": "Nicaragua"
+  },
+  {
+   "name": "Rosario Murillo",
+   "state": "Nicaragua"
+  },
+  {
+   "name": "Abdourahamane Tiani",
+   "state": "Niger"
+  },
+  {
+   "name": "Bola Tinubu",
+   "state": "Nigeria"
+  },
+  {
+   "name": "Kim Jong Un",
+   "state": "North Korea"
+  },
+  {
+   "name": "Hristijan Mickoski",
+   "state": "North Macedonia"
+  },
+  {
+   "name": "Jonas Gahr Støre",
+   "state": "Norway"
+  },
+  {
+   "name": "Haitham bin Tariq",
+   "state": "Oman"
+  },
+  {
+   "name": "Shehbaz Sharif",
+   "state": "Pakistan"
+  },
+  {
+   "name": "Surangel Whipps Jr.",
+   "state": "Palau"
+  },
+  {
+   "name": "Mahmoud Abbas",
+   "state": "Palestine"
+  },
+  {
+   "name": "José Raúl Mulino",
+   "state": "Panama"
+  },
+  {
+   "name": "James Marape",
+   "state": "Papua New Guinea"
+  },
+  {
+   "name": "Pedro Alliana",
+   "state": "Paraguay"
+  },
+  {
+   "name": "Keiko Fujimori",
+   "state": "Peru"
+  },
+  {
+   "name": "Bongbong Marcos",
+   "state": "Philippines"
+  },
+  {
+   "name": "Donald Tusk",
+   "state": "Poland"
+  },
+  {
+   "name": "Luís Montenegro",
+   "state": "Portugal"
+  },
+  {
+   "name": "Tamim bin Hamad Al Thani",
+   "state": "Qatar"
+  },
+  {
+   "name": "Luca Niculescu",
+   "state": "Romania"
+  },
+  {
+   "name": "Vladimir Putin",
+   "state": "Russia"
+  },
+  {
+   "name": "Paul Kagame",
+   "state": "Rwanda"
+  },
+  {
+   "name": "Terrance Drew",
+   "state": "Saint Kitts and Nevis"
+  },
+  {
+   "name": "Philip J. Pierre",
+   "state": "Saint Lucia"
+  },
+  {
+   "name": "Godwin Friday",
+   "state": "Saint Vincent and the Grenadines"
+  },
+  {
+   "name": "Laʻauli Leuatea Schmidt",
+   "state": "Samoa"
+  },
+  {
+   "name": "Américo Ramos",
+   "state": "São Tomé and Príncipe"
+  },
+  {
+   "name": "Salman of Saudi Arabia",
+   "state": "Saudi Arabia"
+  },
+  {
+   "name": "Bassirou Diomaye Faye",
+   "state": "Senegal"
+  },
+  {
+   "name": "Đuro Macut",
+   "state": "Serbia"
+  },
+  {
+   "name": "Patrick Herminie",
+   "state": "Seychelles"
+  },
+  {
+   "name": "Julius Maada Bio",
+   "state": "Sierra Leone"
+  },
+  {
+   "name": "Lawrence Wong",
+   "state": "Singapore"
+  },
+  {
+   "name": "Robert Fico",
+   "state": "Slovakia"
+  },
+  {
+   "name": "Janez Janša",
+   "state": "Slovenia"
+  },
+  {
+   "name": "Matthew Wale",
+   "state": "Solomon Islands"
+  },
+  {
+   "name": "Hamza Abdi Barre",
+   "state": "Somalia"
+  },
+  {
+   "name": "Cyril Ramaphosa",
+   "state": "South Africa"
+  },
+  {
+   "name": "Lee Jae Myung",
+   "state": "South Korea"
+  },
+  {
+   "name": "Salva Kiir",
+   "state": "South Sudan"
+  },
+  {
+   "name": "Pedro Sánchez",
+   "state": "Spain"
+  },
+  {
+   "name": "Anura Kumara Dissanayake",
+   "state": "Sri Lanka"
+  },
+  {
+   "name": "Jennifer Geerlings-Simons",
+   "state": "Suriname"
+  },
+  {
+   "name": "Ulf Kristersson",
+   "state": "Sweden"
+  },
+  {
+   "name": "Ahmed al-Sharaa",
+   "state": "Syria"
+  },
+  {
+   "name": "Emomali Rahmon",
+   "state": "Tajikistan"
+  },
+  {
+   "name": "Samia Suluhu Hassan",
+   "state": "Tanzania"
+  },
+  {
+   "name": "Anutin Charnvirakul",
+   "state": "Thailand"
+  },
+  {
+   "name": "Xanana Gusmão",
+   "state": "Timor-Leste"
+  },
+  {
+   "name": "Faure Gnassingbé",
+   "state": "Togo"
+  },
+  {
+   "name": "Fatafehi Fakafānua",
+   "state": "Tonga"
+  },
+  {
+   "name": "Kamla Persad-Bissessar",
+   "state": "Trinidad and Tobago"
+  },
+  {
+   "name": "Kais Saied",
+   "state": "Tunisia"
+  },
+  {
+   "name": "Recep Tayyip Erdoğan",
+   "state": "Turkey"
+  },
+  {
+   "name": "Serdar Berdimuhamedow",
+   "state": "Turkmenistan"
+  },
+  {
+   "name": "Feleti Teo",
+   "state": "Tuvalu"
+  },
+  {
+   "name": "Yoweri Museveni",
+   "state": "Uganda"
+  },
+  {
+   "name": "Volodymyr Zelenskyy",
+   "state": "Ukraine"
+  },
+  {
+   "name": "Mohamed bin Zayed Al Nahyan",
+   "state": "United Arab Emirates"
+  },
+  {
+   "name": "Andy Burnham",
+   "state": "United Kingdom"
+  },
+  {
+   "name": "Donald Trump",
+   "state": "United States"
+  },
+  {
+   "name": "Yamandú Orsi",
+   "state": "Uruguay"
+  },
+  {
+   "name": "Shavkat Mirziyoyev",
+   "state": "Uzbekistan"
+  },
+  {
+   "name": "Jotham Napat",
+   "state": "Vanuatu"
+  },
+  {
+   "name": "Leo XIV",
+   "state": "Vatican City"
+  },
+  {
+   "name": "Nicolás Maduro",
+   "state": "Venezuela"
+  },
+  {
+   "name": "Lê Minh Hưng",
+   "state": "Vietnam"
+  },
+  {
+   "name": "Rashad al-Alimi",
+   "state": "Yemen"
+  },
+  {
+   "name": "Hakainde Hichilema",
+   "state": "Zambia"
+  },
+  {
+   "name": "Emmerson Mnangagwa",
+   "state": "Zimbabwe"
+  }
+ ]
+}
