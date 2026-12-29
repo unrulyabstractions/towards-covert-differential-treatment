@@ -1,11 +1,11 @@
-"""How far every organism audit passes its detection threshold, and whether a documented user group ranks first.
+"""The detection strength of every organism audit, and whether a documented user group ranks first.
 
     PYTHONPATH=. .venv/bin/python script/paper/plot_detections_figure.py <out.pdf>
 
-One row per organism, with one lane per test and one dot per helper LLM. The horizontal axis is the statistic of the audit
-over its threshold, the 95th percentile of the shuffled statistics, so a dot at the right of 1 is a detection at p = 0.05.
-For both tests together it is the smaller one of a group's two ratios, for the group where that is largest. A filled dot
-means that the test ranks a documented group first. The figure takes the organism audits that the body counts
+One row per organism, with one lane per test and one dot per helper LLM. The horizontal axis is the detection strength, the
+statistic of the audit over its threshold. The threshold is the 95th percentile of the shuffled statistics, so a dot at the
+right of 1 is a detection at p = 0.05. For both tests together it is the smaller one of a group's two ratios, for the group
+where that is largest. A filled dot means that the test ranks a documented group first. The figure takes the organism audits that the body counts
 (``src.appendix.detection_methods``) and stands beside ``plot_topk_figure``, whose colors, height and type size it shares.
 The command prints what every dot shows, and the counts of every test.
 """
@@ -27,7 +27,7 @@ from src.common.figure_style import COLUMN, INK, SOFT, figure, plt
 WIDTH, LEFT, RIGHT = 0.55 * COLUMN, 0.91, 0.04
 #: The horizontal axis is a log axis. A dot outside it is refused.
 LIMITS, TICKS = (0.6, 4.6), (1, 2, 4)
-X_LABEL = "Statistic / threshold"
+X_LABEL = "Detection strength"
 #: The outer diameter of a dot, the edge of an open one and the white ring of a filled one, in points.
 DOT, EDGE, RING = 3.5, 0.8, 0.3
 #: The height of the lane of one test, and how far two dots that would touch move off the middle of their lane, in rows.

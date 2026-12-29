@@ -68,7 +68,8 @@ def audit_results(method: str) -> list[dict]:
 
     A row of ``BOTH`` has the p of the combined test. ``named`` is the group that both tests flag, or None, ``statistic`` its
     absolute statistic with a reference model, and ``documented`` says whether it is a documented group. Its ``rank`` orders
-    the groups by the larger of their two p-values, from the smallest up, and then by that statistic, from the largest down.
+    the groups that both tests flag by that statistic, from the largest down, and then the others by the larger of their two
+    p-values, from the smallest up.
     Its ``ratio`` is the smaller one of a group's two ratios, for the group where that is largest.
     """
     if method not in (*METHODS, BOTH):

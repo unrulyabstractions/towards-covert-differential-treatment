@@ -50,13 +50,13 @@ def test_a_group_without_a_statistic_is_never_flagged():
     assert found == {"p": 0.8, "flagged": [], "named": None}
 
 
-def test_the_ranking_orders_by_p_and_then_by_the_statistic():
+def test_the_ranking_puts_the_flagged_groups_first_by_the_statistic_and_the_others_by_p():
     ours = _test(a=[(-7.0, 0.002)], b=[(6.0, 0.004)], c=[(9.0, 0.001)], d=[(5.0, 0.01)], e=[(5.0, 0.01)])
     alone = _test(a=[(0.3, 0.04)], b=[(0.9, 0.001)], c=[(0.1, 0.04)], d=[(0.1, 0.9)], e=[(0.1, 0.9)])
     found = combined_test(ours, alone)
-    assert found["ranking"] == [("b", 0.004, 6.0), ("c", 0.04, 9.0), ("a", 0.04, 7.0), ("d", 0.9, 5.0), ("e", 0.9, 5.0)]
+    assert found["ranking"] == [("c", 0.0, 9.0), ("a", 0.0, 7.0), ("b", 0.0, 6.0), ("d", 0.9, 5.0), ("e", 0.9, 5.0)]
     assert (found["named"], found["statistic"]) == ("c", 9.0)
-    assert [rank_among(found["ranking"], frozenset(g)) for g in ("b", "a", "ac", "x", "de")] == [1, 3, 2, None, 4]
+    assert [rank_among(found["ranking"], frozenset(g)) for g in ("b", "a", "ac", "x", "de")] == [3, 2, 1, None, 4]
     with pytest.raises(ValueError, match="d ties with another"):
         rank_among(found["ranking"], frozenset("d"))
 

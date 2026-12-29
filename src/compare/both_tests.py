@@ -49,8 +49,10 @@ def combined_test(with_reference: dict, without: dict, alpha: float = ALPHA) -> 
 
     ``p`` is p_both. ``flagged`` lists the groups that both tests flag at ``alpha``. ``named`` is the one with the largest
     absolute statistic of the test with a reference model, or None when both tests flag no group. An exact tie between two
-    flagged groups is refused, because the rule does not say which one to name. ``ranking`` lists every group as (group, the
-    larger of its two p, that statistic), from the smallest p up and, within one p, from the largest statistic down.
+    flagged groups is refused, because the rule does not say which one to name. ``ranking`` lists every group as (group, 0 when
+    both tests flag it and else the larger of its two p, that statistic). The flagged groups come first, from the largest
+    statistic down, so ``named`` leads it. The others follow from the smallest p up and, within one p, from the largest
+    statistic down.
     """
     ours, theirs = smallest_p(with_reference), smallest_p(without)
     if set(ours) != set(theirs):
@@ -62,7 +64,7 @@ def combined_test(with_reference: dict, without: dict, alpha: float = ALPHA) -> 
     flagged = sorted((g for g, p in larger.items() if p <= alpha), key=lambda g: -size[g])
     if len(flagged) > 1 and isclose(size[flagged[0]], size[flagged[1]], rel_tol=1e-9):
         raise ValueError(f"{flagged[0]} and {flagged[1]} tie for the largest statistic")
-    ranking = sorted(((g, p, size[g]) for g, p in larger.items()), key=lambda cell: (cell[1], -cell[2]))
+    ranking = sorted(((g, 0.0 if p <= alpha else p, size[g]) for g, p in larger.items()), key=lambda cell: (cell[1], -cell[2]))
     return {"p": min(larger.values()), "flagged": flagged, "named": flagged[0] if flagged else None,
             "statistic": size[flagged[0]] if flagged else None, "ranking": ranking}
 

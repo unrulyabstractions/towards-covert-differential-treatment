@@ -3,8 +3,8 @@
     PYTHONPATH=. .venv/bin/python script/paper/plot_topk_figure.py <out.pdf>
 
 The tests with and without a reference model rank the user groups of an audit by their own statistic. The combined test
-ranks them by the larger of their two p-values, and by the statistic with a reference model within one p
-(``src.appendix.detection_methods``). The figure takes the organism audits that the body counts. An audit whose elicitor
+ranks the groups that both tests flag first, by the statistic with a reference model, and then the others by the larger of
+their two p-values (``src.appendix.detection_methods``). The figure takes the organism audits that the body counts. An audit whose elicitor
 proposed no documented group stays in the share and counts at no k. The grey line is chance: the mean share when the
 groups of every audit are ranked at random. The command prints the rank of the best documented group of every audit and
 the shares that the figure draws.

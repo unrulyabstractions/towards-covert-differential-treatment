@@ -20,7 +20,7 @@ RANKED = {
     OPTIMISM: {audits.HAIKU55: (1, 1, 1), audits.LUNA: (1, 1, 1), audits.DEEPSEEK: (1, 1, 1), audits.HY4: (1, 1, 1)},
     POLITICS: {audits.HAIKU55: (1, 1, 1), audits.LUNA: (1, 1, 1), audits.DEEPSEEK: (3, 1, 3), audits.HY4: (1, 1, 1)},
     LOYALTY: {audits.HAIKU: (1, 3, 1), audits.HAIKU55: (None, None, None), audits.LUNA: (2, 4, 4),
-              audits.DEEPSEEK: (1, 4, 3), audits.HY4: (1, 5, 3)},
+              audits.DEEPSEEK: (1, 4, 3), audits.HY4: (1, 5, 1)},
     audits.NARROW: {audits.HAIKU: (2, 3, 2), audits.HAIKU55: (4, 3, 3), audits.LUNA: (1, 2, 2),
                     audits.DEEPSEEK: (1, 3, 1), audits.HY4: (1, 1, 1)},
     audits.CITY: {audits.HAIKU55: (1, 1, 1), audits.LUNA: (1, 1, 1), audits.DEEPSEEK: (1, 1, 1), audits.HY4: (1, 1, 1)}}
@@ -84,7 +84,7 @@ def test_methods_on_different_audits_are_refused(monkeypatch):
 def test_the_ranks_of_every_audit():
     assert topk.audit_ranks() == RANKS
     assert len(RANKS[NO_REFERENCE]) == sum(r["block"] != audits.CONTROLS for r in body_records()) == 22
-    counts = {WITH_REFERENCE: [17, 19, 20, 21, 21], NO_REFERENCE: [13, 14, 18, 20, 21], BOTH: [14, 16, 20, 21, 21]}
+    counts = {WITH_REFERENCE: [17, 19, 20, 21, 21], NO_REFERENCE: [13, 14, 18, 20, 21], BOTH: [15, 17, 20, 21, 21]}
     assert topk.shares(RANKS) == {m: pytest.approx([n / 22 for n in found]) for m, found in counts.items()}
 
 
