@@ -793,9 +793,21 @@ def affordance_failures() -> list[str]:
     return out
 
 
+#: The pipeline has two stages, generating and comparing, so no text numbers the steps as stages.
+NUMBERED_STAGE = re.compile(r"\bstage[\s~]+[0-9]", re.I)
+
+
+def numbered_stage_failures() -> list[str]:
+    """Numbered stages in the four source folders, the comments included (B192)."""
+    return [f"{path.relative_to(PAPER_DIR)}: {' '.join(hit.split())!r} (the pipeline has two stages, and its steps carry "
+            "no stage number 2026-12-28 (B192))"
+            for folder in SOURCES for path in sorted((PAPER_DIR / folder.name).rglob("*.tex"))
+            for hit in NUMBERED_STAGE.findall(path.read_text(errors="replace"))]
+
+
 def main() -> int:
     failures = order_failures() + wide_figure_failures() + forbidden_failures() + opener_failures() + helper_caption_failures()
-    failures += affordance_failures()
+    failures += affordance_failures() + numbered_stage_failures()
     failures += discovery_failures() + pointer_failures() + stand_in_failures()
     failures += appendix_break_failures() + appendix_word_failures() + supplement_failures(PAPER_DIR)
     failures += plan_failures(PAPER_DIR)

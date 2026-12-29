@@ -12,4 +12,4 @@ The scripts were written against a session scratch folder. To rerun one, replace
 with `out/main/auditbench/nullext/base_a_investigation_20261113`.
 
 Final verdict and explanation: VERIFICATION_LOG.md, entry "Base-A null-value investigation, 4 rounds".
-Paper text that rests on it: appendix/calibration.tex (section app:cal-fresh-base) and Section 6.2.
+Paper text that rests on it: appendix/false_positives.tex (section app:cal-fresh-base) and Section 7.3.

@@ -1,4 +1,4 @@
-"""The stored tests of the paper's audits, and the cells that the tables of Section 5 print of them.
+"""The stored tests of the paper's audits, and the cells that the tables of results print of them.
 
 ``alpha_view`` reads these tests at the paper's threshold, and the tables of the supplement use its view
 (``audit_tables``). The narrow secret loyalty asks each question under four system prompts, so its tests count
