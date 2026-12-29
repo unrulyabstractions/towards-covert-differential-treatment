@@ -327,6 +327,11 @@ REQUIRED_ORDER = [
      "the first sentence cites the figure of the AuditBench organisms 2026-12-29 (B233), then one Results subsection per "
      "finding, R1 to R3 2026-12-28 (B194, which overrides B159 and B178). Section 6.2 reads the "
      "false positives from a figure 2026-12-29, and the owner took its counts and its citation of the headline figure out 2026-12-29"),
+    ("sections/6_exp_results.tex",
+     ["\\label{sec:res-nulls}", "\\ref{tab:res-detection-counts}", "\\label{tab:res-detection-counts}",
+      "\\input{tables/detection_counts_table}", "\\label{sec:res-helpers}"],
+     "the table of the detections by each test stands in the subsection on the false positives, after its citation, with "
+     "generated counts 2026-12-29 (B316)"),
     ("appendix/false_positives.tex", ["\\label{app:geometry-nulls}", "\\ref{tab:res-controls}", "\\input{generated/result_controls}"],
      "the group that each false positive flags stands in the appendix 2026-12-29"),
     ("sections/6_exp_results.tex",

@@ -27,7 +27,7 @@ HEADINGS = {WITH_REFERENCE: "With a\nreference model", NO_REFERENCE: "Without a\
 #: The columns of a block, and the label under each.
 HELPERS = {HAIKU55: "Haiku 5.5", LUNA: "luna", DEEPSEEK: "DeepSeek", HY4: "HY4"}
 #: Everything below is in points of the printed page.
-WIDTH, HEIGHT = 72 * COLUMN, 120.0
+WIDTH, HEIGHT = 72 * COLUMN, 112.0
 #: Where the tiles start, the room above them for the headings and below them for the names of the helper LLMs.
 LEFT, TOP, BOTTOM = 74.0, 18.5, 35.0
 #: The gap between two tiles and between two blocks, the corner of a tile, and the line of an empty one.

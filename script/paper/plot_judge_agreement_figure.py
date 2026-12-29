@@ -28,7 +28,7 @@ KEY_TITLE, X_LABEL = "Helper LLM:", "Cohen’s κ between two judge LLMs, per be
 #: The words under the two ends of the axis.
 LOW, HIGH = "chance", "full agreement"
 #: The size of the figure, and the space around its panel, in inches.
-WIDTH, HEIGHT, LEFT, RIGHT, BOTTOM, TOP = COLUMN, 1.52, 0.99, 0.07, 0.39, 0.16
+WIDTH, HEIGHT, LEFT, RIGHT, BOTTOM, TOP = COLUMN, 1.42, 0.99, 0.07, 0.39, 0.16
 #: How far the words under the ends and the label of the axis lie below it, in points.
 ENDS_BELOW, LABEL_BELOW = 12.2, 20.5
 #: The space between two rows, in marks.

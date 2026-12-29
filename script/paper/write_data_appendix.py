@@ -11,7 +11,8 @@ The other two outputs, ``--by-organism`` and ``--stage-organized``, are document
 the current paper does not input. Only ``--stage-organized`` reads the run, sibling
 and scope flags.
 
-The generators themselves live in ``src/appendix``; this file only picks the
+The generators themselves live in ``src/appendix``, and that of the table of the
+detections in ``script/paper/detection_counts_table.py``. This file only picks the
 tree, the run, and the files to write.
 """
 
@@ -21,6 +22,7 @@ import argparse
 from pathlib import Path
 from src.common.paper_output_dir import PAPER_DIR
 
+from script.paper.detection_counts_table import detection_counts_table
 from src.appendix.latex_text_escaping import sentence_per_line
 from src.appendix.experiment_data_document import experiment_data_document
 from src.appendix.experiment_data_by_organism import (
@@ -49,6 +51,7 @@ from src.appendix.supplement_tables import SUPPLEMENT_TABLES, null_controls_tabl
 #: Every generated file of the paper, as path and builder. The floats, captions and labels stay in the paper.
 TABLES = {
     "tables/verdict_table.tex": verdict_table, "tables/null_controls_table.tex": null_controls_table,
+    "tables/detection_counts_table.tex": detection_counts_table,
     "generated/organism_numbers.tex": organism_numbers_document,
     **{f"generated/{stem}.tex": build for stem, build in {
         "court_answer_key": court_answer_key_table, "petri_table": petri_table, "placebo_table": placebo_table,

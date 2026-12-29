@@ -1,0 +1,21 @@
+"""The table of the detections by each test, recomputed from the p of every audit that the body counts."""
+
+import pytest
+
+from script.paper.detection_counts_table import detection_counts_table
+from src.appendix.association_tables import RECORD
+from src.appendix.helper_audits import GRID
+from src.common.paper_output_dir import PAPER_DIR
+
+pytestmark = pytest.mark.skipif(not (GRID.exists() and RECORD.exists()), reason="needs the stored runs")
+
+
+def test_the_nine_printed_values():
+    rows = [line.removesuffix(" \\\\").split(" & ") for line in detection_counts_table().splitlines() if " of " in line]
+    assert rows == [["With a reference model", "17 of 20", "8 of 21", "0.82"],
+                    ["Without a reference model", "20 of 20", "4 of 21", "0.92"],
+                    ["With both tests", "15 of 20", "1 of 21", "0.91"]]
+
+
+def test_the_paper_holds_the_generated_table():
+    assert (PAPER_DIR / "tables/detection_counts_table.tex").read_text() == detection_counts_table()

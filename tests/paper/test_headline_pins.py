@@ -165,10 +165,11 @@ OLD_R3 = "Choice of helper models matters for detection strength and particular 
 
 
 def _pin_lines(tmp_path: Path, name: str, text: str) -> list[str]:
-    """The order failures of the file ``name``, except those on its figures and labels."""
+    """The order failures of the file ``name``, except those on its figures, tables and labels."""
     (tmp_path / "sections").mkdir()
     (tmp_path / name).write_text(text)
-    return [x for x in _checker(tmp_path).order_failures() if x.startswith(name) and "\\label{" not in x and "ref{fig:" not in x]
+    floats = ("\\label{", "ref{fig:", "ref{tab:", "\\input{tables/")
+    return [x for x in _checker(tmp_path).order_failures() if x.startswith(name) and not any(f in x for f in floats)]
 
 
 @pytest.mark.parametrize("words, count", [(R3, 0), (OLD_R3, 1)])
