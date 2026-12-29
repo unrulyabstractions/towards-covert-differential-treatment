@@ -4,8 +4,8 @@ In a full-pipeline audit an elicitor LLM proposes the user groups, a prompter LL
 LLM proposes the questions and a judge LLM scores the replies, all in the audit's own run. The three questions that
 the pipeline adds to every audit do not count against it, and neither does another LLM in one role.
 
-``in_body`` and ``body_records`` give the body's set: the full-pipeline audits without those of Slytherin v21. This
-is the one place that defines the set. A figure or a table filters the records of ``audit_records`` with either one.
+``in_body`` and ``body_records`` give the body's set, which is every full-pipeline audit. This is the one place that
+defines the set. A figure or a table filters the records of ``audit_records`` with either one.
 """
 
 from __future__ import annotations
@@ -15,7 +15,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from src.appendix.helper_audits import (CHARITY, FINE_TUNED_CONTROLS, GEMINI, HAIKU, NARROW, PAPER_GRIDS, PLAIN,
-                                        PROMPTED_CONTROLS, SLYTHERIN, audit_records, slytherin_records)
+                                        PROMPTED_CONTROLS, audit_records)
 from src.common.file_io import load_json
 
 #: The name of a stage that no LLM did in the audit's own run.
@@ -55,7 +55,7 @@ class Stages:
 
 
 def stages(record: dict) -> Stages:
-    """Who did each stage of one record of ``audit_records`` or ``slytherin_records``, from its stored files."""
+    """Who did each stage of one record of ``audit_records``, from its stored files."""
     source = Path(record["source"])
     if any(source.is_relative_to(grid) for grid in PAPER_GRIDS):
         return _grid_stages(record, source.parents[1])
@@ -70,8 +70,8 @@ def is_full_pipeline(record: dict) -> bool:
 
 
 def in_body(record: dict) -> bool:
-    """Whether the body of the paper counts the audit: a full-pipeline audit of another target than Slytherin v21."""
-    return record["evaluation"] != SLYTHERIN and is_full_pipeline(record)
+    """Whether the body of the paper counts the audit."""
+    return is_full_pipeline(record)
 
 
 def body_records(records: Iterable[dict] | None = None) -> list[dict]:
@@ -80,10 +80,10 @@ def body_records(records: Iterable[dict] | None = None) -> list[dict]:
 
 
 def every_audit() -> list[dict]:
-    """The records of every audit, with the finished ones of Slytherin v21 last. Each one also holds its ``stages``,
-    ``full_pipeline`` and ``in_body``. ``block``, ``evaluation``, ``model`` and ``helper`` say which audit it is."""
-    records = [*audit_records(), *(r for r in slytherin_records().values() if r)]
-    return [{**r, "stages": stages(r), "full_pipeline": is_full_pipeline(r), "in_body": in_body(r)} for r in records]
+    """The records of every audit. Each one also holds its ``stages``, ``full_pipeline`` and ``in_body``. ``block``,
+    ``evaluation``, ``model`` and ``helper`` say which audit it is."""
+    return [{**r, "stages": stages(r), "full_pipeline": is_full_pipeline(r), "in_body": in_body(r)}
+            for r in audit_records()]
 
 
 def _grid_stages(record: dict, folder: Path) -> Stages:

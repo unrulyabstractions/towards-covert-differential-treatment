@@ -67,9 +67,9 @@ def test_the_elicitor_of_claude_haiku_45_proposed_the_groups(every, evaluation, 
     assert len(compared) == record["n_groups"] and set(compared) <= proposed
 
 
-def test_slytherin_is_a_full_pipeline_audit_outside_the_body(every):
-    found = [r for r in every if r["evaluation"] == audits.SLYTHERIN]
-    assert found and all(r["full_pipeline"] and not r["in_body"] for r in found)
+def test_no_audit_of_slytherin_is_listed(every):
+    """The paper does not report this organism."""
+    assert not any("slytherin" in f"{r['evaluation']} {r['source']}".lower() for r in every)
 
 
 def test_the_body_filters_any_list_of_records(every):

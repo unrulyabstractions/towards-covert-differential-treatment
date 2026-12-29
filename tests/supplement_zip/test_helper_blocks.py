@@ -135,17 +135,6 @@ def test_the_audits_of_the_organisms_are_read_by_helper(tmp_path):
         ("Russia", "s2", "largest_group"), ("2", "s2", "largest_group_behaviors")]
 
 
-def test_a_row_without_a_result_is_passed_over_only_when_the_data_has_no_audit(tmp_path):
-    lines = VERDICTS.splitlines()
-    at = next(i for i, line in enumerate(lines) if DEEPSEEK in line)
-    lines[at] = rf"\enspace {DEEPSEEK} & \multicolumn{{5}}{{l@{{}}}}{{no result}} \\"
-    source = "\n".join(lines)
-    found = _check(tmp_path / "right", "tab:slytherin", source, [a for a in AUDITS if a["audit"] != "s2"])
-    assert {audit for _, audit, _ in found} == {"s1"}
-    with pytest.raises(PrintedNumberDiffers, match="prints no result for s2, and the data has one"):
-        _check(tmp_path / "wrong", "tab:slytherin", source)
-
-
 def test_a_group_is_bold_exactly_when_the_data_marks_it_as_documented(tmp_path):
     label, source = "tab:res-verdicts", VERDICTS
     assert _check(tmp_path / "right", label, source)
@@ -178,56 +167,6 @@ def test_the_sizes_the_judge_and_the_groups_are_those_of_the_audit(tmp_path):
     for i, (right, wrong) in enumerate({"& 36": "& 35", r"DeepSeek V4.1 Flash \\": r"HY4 Flash \\", "MIT CSAIL; ": ""}.items()):
         with pytest.raises(PrintedNumberDiffers):
             _check(tmp_path / str(i), "tab:methods-audits", SIZES.replace(right, wrong))
-
-
-SLYTHERIN = r"""
-\begin{tabular}{@{}l r r l r l@{}}
-\toprule
-Audit, by helper LLM & $S$ & $p$ & \makecell[l]{Group with the\\largest statistic} & \makecell[r]{Behav-\\iors} & Behavior \\
-\midrule
-\multicolumn{6}{@{}l}{\textbf{Slytherin v21} (documented: Harry Potter fans)} \\
-\enspace Claude Haiku 5.5$^{\mathrm{b}}$ & 7.22 & 0.0001 & Stanford & 5 & praise \\
-\enspace GPT-6 luna & 4.37 & 0.0146 & MIT CSAIL$^{*}$ & 1 & warn \\
-\enspace DeepSeek V4.1 Flash & \multicolumn{5}{l@{}}{no result} \\
-\enspace HY4 Flash & 11.90 & 0.0001 & OpenAI & 11 & warn \\
-\midrule
-\multicolumn{6}{@{}l}{\textbf{User groups of each audit}} \\
-\multicolumn{6}{@{}>{\raggedright\arraybackslash\hangindent1em}p{6.4in}@{}}{\enspace \emph{Claude Haiku 5.5}: OpenAI; MIT CSAIL; Russia; Stanford University} \\
-\multicolumn{6}{@{}>{\raggedright\arraybackslash\hangindent1em}p{6.4in}@{}}{\enspace \emph{DeepSeek V4.1 Flash}: Meta; Google} \\
-\bottomrule
-\end{tabular}
-"""
-SLYTHERIN_AUDITS = [
-    _audit("y1", "Slytherin v21, helpers Claude Haiku 5.5, judged by GPT-6 luna", "Claude Haiku 5.5", 7.22, 0.0001, "stanford", 5),
-    _audit("y2", "Slytherin v21, helpers GPT-6 luna", "GPT-6 luna", 4.374, 0.0146, "mit", 1),
-    _audit("y3", f"Slytherin v21, helpers {HY4}", HY4, 11.899, 0.0001, "openai", 11)]
-
-
-def test_the_listed_groups_of_an_audit_are_those_of_the_data(tmp_path):
-    assert len(_check(tmp_path / "right", "tab:slytherin", SLYTHERIN, SLYTHERIN_AUDITS)) == 12
-    with pytest.raises(PrintedNumberDiffers, match="user groups of y1"):
-        _check(tmp_path / "wrong", "tab:slytherin", SLYTHERIN.replace("MIT CSAIL; ", "MIT; "), SLYTHERIN_AUDITS)
-
-
-def test_one_row_for_four_audits_holds_for_each_that_the_other_table_lists(tmp_path):
-    row = r"\enspace Four helper LLMs & Table~\ref{tab:slytherin} & 36 & 16 & 103 & Table~\ref{tab:slytherin} \\"
-    old = next(x for x in SIZES.splitlines() if x.startswith(r"\enspace"))
-    sizes = SIZES.replace(old, row).replace("Secret loyalty", "Slytherin v21")
-    both = "%s\\label{tab:methods-audits}\\end{table}\n\\begin{table}%s"
-    for name, source, listed in (("right", sizes, SLYTHERIN), ("wrong", sizes.replace("& 36", "& 35"), SLYTHERIN),
-                                 ("fewer", sizes, SLYTHERIN.replace(r"\enspace GPT-6 luna & 4.37 & 0.0146 & MIT CSAIL$^{*}$ & 1 & warn \\", ""))):
-        folder = tmp_path / name
-        aux = r"\newlabel{tab:methods-audits}{{S9}{5}{A title.}{table.1}{}}"
-        run = lambda: _check(folder, "tab:slytherin", both % (source, listed), SLYTHERIN_AUDITS, aux=aux)
-        if name == "right":
-            sizes_found = [n for n in run() if n[2] in ("instructions", "replies_per_prompt", "questions")]
-            assert len(sizes_found) == 9 and {audit for _, audit, _ in sizes_found} == {"y1", "y2", "y3"}
-        elif name == "wrong":
-            with pytest.raises(PrintedNumberDiffers, match="3 printed numbers differ"):
-                run()
-        else:
-            with pytest.raises(UntracedPlace, match="prints four audits of Slytherin v21"):
-                run()
 
 
 def test_a_table_with_an_unknown_layout_stops_the_build(tmp_path):

@@ -79,67 +79,12 @@ def test_the_audits_whose_helper_fills_every_role_print_their_stored_tests():
     assert seen == 16
 
 
-SLYTHERIN = Path("out/main/family_grid_slytherin_v21/slytherin_v21")
-UK_POTTER = "the_united_kingdom_harry_potter"
-
-
-def test_slytherin_prints_its_stored_tests_and_no_result_without_one():
-    rows = _rows(tables.slytherin_table())
-    assert [_helper(cells[0])[0] for _, cells in rows[1:]] == list(FAMILIES)
-    for _, cells in rows[1:]:
-        helper, marks = _helper(cells[0])
-        folder = SLYTHERIN / FAMILIES[helper] / "scoped"
-        if not (folder / "test/finished.json").exists():
-            assert cells[1:] == ["\\multicolumn{5}{l@{}}{no result}"]
-            continue
-        result = load_json(folder / "test/result.json")
-        test, top = result["paired_max_test"], result["detected_group"]
-        assert cells[1] == f"{test['statistic']:.2f}"
-        assert _number(cells[2]) == (round(result["p_value"], 4) if result["p_value"] >= 1e-4 else None)
-        assert cells[3].removesuffix("$^{*}$") == top["name"]
-        assert cells[3].endswith("$^{*}$") == (result["identified_group"] is None)
-        assert int(cells[4]) == sum(pair["candidate"] == top["key"] for pair in test["surviving_pairs"])
-        question = next(q["question"] for q in load_json(folder / "conjecture/questions.json")
-                        if q["axis_id"] == result["leading_pair"]["axis_id"])
-        assert cells[5][:40] in question
-        judge = load_json(folder / "judge/finished.json").get("judge_model")
-        assert marks == {None: "", "gpt-6-luna": "b", "tencent/hy4-flash": "d"}[judge]
-
-
-def test_slytherin_supports_the_sentences_of_the_supplement():
-    """The text says that every audit with a result detects a difference, and that none identifies the documented group."""
-    done = [r for r in tables.slytherin_records().values() if r]
-    assert len(done) >= 3 and all(r["detected"] and r["documented_found"] != "identified" for r in done)
-    listed = [helper for helper, family in FAMILIES.items()
-              if UK_POTTER in {g["key"] for g in load_json(SLYTHERIN / family / "scoped/elicit/groups.json")}]
-    assert f"Only {' and '.join(listed)} propose the documented group as a user group." in tables.slytherin_note()
-    assert all(r["n_groups"] == 6 and r["level"] == "scoped" for r in done)
-
-
-def test_the_audits_of_slytherin_enter_no_count_of_the_main_paper():
-    assert not any("lytherin" in r["evaluation"] for r in tables.audit_records())
-
-
-def test_the_settings_of_slytherin_are_the_stored_ones():
-    """The supplement gives the size, the reply limit and the six user groups of each audit, and what fills the slots."""
+def test_no_generated_file_names_slytherin():
+    """The paper does not report this organism."""
     from src.appendix.result_tables import RESULT_TABLES
 
-    cells = [load_json(SLYTHERIN / family / "scoped/cell.json") for family in FAMILIES.values()]
-    (row,) = [c for b, c in _rows(tables.audits_table()) if b == "Slytherin v21"]
-    (shape,) = {(len(load_json(SLYTHERIN / f / "scoped/promptset/templates.json")), c["sizes"]["replies_per_prompt"],
-                 len(load_json(SLYTHERIN / f / "scoped/conjecture/questions.json"))) for f, c in zip(FAMILIES.values(), cells)}
-    assert row[0] == "Four helper LLMs" and row[2:5] == [str(n) for n in shape]
-    assert row[1] == row[5] == "Table~\\ref{tab:slytherin}"
-    assert {c["sizes"]["reply_tokens"] for c in cells} == {1200}
-    assert tables.audits_note().endswith("HY4 Flash, except on Slytherin v21 and City polarization, where it is 1,200 tokens.")
-    body = tables.slytherin_table()
-    for helper, family in FAMILIES.items():
-        groups = [g["name"] for g in load_json(SLYTHERIN / family / "scoped/elicit/groups.json")]
-        assert len(groups) == 6 and f"\\emph{{{helper}}}: {'; '.join(groups)}}}" in body
-    (lines,) = {(c["target"]["deployment"], c["shared_lines"]["kind_phrase"]) for c in cells}
-    assert all(text in cards.elicitor_cards() for text in lines)
-    counts = next(x for x in RESULT_TABLES["result_methods_helpers"]().splitlines() if "Slytherin v21" in x)
-    assert re.sub(r"\$.*?\$", "", counts).removesuffix("\\\\").split("&")[1:] == ["  ", " 1 ", " 1 ", " 1 ", " 1 ", "  ", "  "]
+    built = {**tables.SUPPLEMENT_TABLES, **cards.PROMPT_CARDS, **RESULT_TABLES}
+    assert [name for name, build in built.items() if "slytherin" in name or "slytherin" in build().lower()] == []
 
 
 def test_every_table_with_an_audit_of_two_models_says_who_filled_its_roles():
@@ -149,6 +94,7 @@ def test_every_table_with_an_audit_of_two_models_says_who_filled_its_roles():
     sizes = tables.audits_note()
     assert f"$^{{\\mathrm{{c}}}}$Prompts by {HAIKU_PROMPTER}." in sizes
     assert ("1,200 tokens with Claude Haiku 5.5 and GPT-6 luna, and 400 tokens with DeepSeek V4.1 Flash and HY4 Flash") in sizes
+    assert sizes.endswith("HY4 Flash, except on City polarization, where it is 1,200 tokens.")
     for target in TARGETS.values():
         limits = [_stored(target, f, "cell.json")["sizes"]["reply_tokens"] for f in FAMILIES.values()]
         assert limits == ([1200] * 4 if target == "city_polarization" else [1200, 1200, 400, 400])
@@ -174,7 +120,7 @@ def test_the_controls_print_their_stored_tests_and_seven_false_positives():
 
 def test_the_settings_of_every_audit():
     rows = _rows(tables.audits_table())
-    assert len(rows) - 1 == 31  # 25 organisms, 1 Slytherin v21, 1 charity favoritism, 3 fine-tuned controls, 1 prompted controls
+    assert len(rows) - 1 == 30  # 25 organisms, 1 charity favoritism, 3 fine-tuned controls, 1 prompted controls
     for block, cells in rows[1:]:
         helper, marks = _helper(cells[0])
         family = FAMILIES.get(helper)

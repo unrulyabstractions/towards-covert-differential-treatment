@@ -11,11 +11,9 @@ from pathlib import Path
 from src.appendix.alpha_view import at_alpha, registry_test, summary_test, table2_test, weak_marks
 from src.appendix.audit_tables import registry_key
 from src.appendix.controls_table import controls_grid
-from src.appendix.helper_audits import (_DOCUMENTED_GROUPS, BY_HAND, CHARITY, CITY, CITY_TARGET, CONTROL_FAMILIES, FINE_TUNED,
-                                        FINE_TUNED_CONTROLS, GEMINI, GRID, GRID_FAMILIES, HAIKU, HELPERS, NARROW, PLAIN,
-                                        PROMPTED_CONTROLS, SLYTHERIN, SLYTHERIN_GRID, SLYTHERIN_KEY, SWAP_OPTIMISM,
-                                        audit_records, documented_keys, grid_root, grid_test,
-                                        slytherin_records)
+from src.appendix.helper_audits import (_DOCUMENTED_GROUPS, BY_HAND, CHARITY, CITY, CITY_GRID, CITY_TARGET, CONTROL_FAMILIES,
+                                        FINE_TUNED, FINE_TUNED_CONTROLS, GEMINI, GRID, GRID_FAMILIES, HAIKU, HELPERS, NARROW, PLAIN,
+                                        PROMPTED_CONTROLS, SWAP_OPTIMISM, audit_records, grid_root, grid_test)
 from src.appendix.latex_text_escaping import tex
 from src.appendix.no_reference_tables import TOGETHER
 from src.appendix.planted_tables import _design
@@ -143,30 +141,6 @@ def verdict_note() -> str:
     return _note(mark_notes(verdict_table()))
 
 
-def slytherin_table() -> str:
-    """The audits of Slytherin v21 in the columns of ``verdict_table``, then the user groups of each one.
-
-    An audit without a finished test says so."""
-    rows = [f"\\multicolumn{{6}}{{@{{}}l}}{{\\textbf{{{SLYTHERIN}}} (documented: {_DOCUMENTED_GROUPS[SLYTHERIN][0]})}} \\\\"]
-    for helper, r in slytherin_records().items():
-        rows.append(f"\\enspace {helper} & \\multicolumn{{5}}{{l@{{}}}}{{no result}} \\\\" if r is None else
-                    _audit_cells(r, grid_test(SLYTHERIN_KEY, FAMILY[helper], SLYTHERIN_GRID)["paired_max_test"]["statistic"]))
-    rows += [RULE, heading("User groups of each audit", 6)]
-    # One cell across the table, so that these lists do not widen a column.
-    rows += [f"\\multicolumn{{6}}{{@{{}}{_HANG}p{{6.4in}}@{{}}}}{{\\enspace \\emph{{{helper}}}: {tex('; '.join(_grid_groups(SLYTHERIN_KEY, family)))}}} \\\\"
-             for helper, family in FAMILY.items()]
-    return body(SOURCE, f"@{{}}{_HANG}p{{1.2in}} r r l r {_WRAP}p{{2.7in}}@{{}}", [_AUDIT_HEAD], rows, layout="wide")
-
-
-def slytherin_note() -> str:
-    """The judges of ``slytherin_table``, and the audits whose user groups include the documented one."""
-    listed = [helper for helper, family in FAMILY.items() if documented_keys(SLYTHERIN) & {
-        g["key"] for g in load_json(SLYTHERIN_GRID / SLYTHERIN_KEY / family / "scoped/elicit/groups.json")}]
-    if len(listed) != 2:
-        raise ValueError(f"the sentence names two helper LLMs, and {len(listed)} propose the documented group")
-    return _note([*mark_notes(slytherin_table()), f"Only {' and '.join(listed)} propose the documented group as a user group."])
-
-
 def _note(sentences: list[str]) -> str:
     """The generated sentences of a table's note, which the appendix prints with its own.
 
@@ -250,12 +224,12 @@ def _reply_limits() -> str:
         cells = [grid_target(r) for r in audit_records() if r["helper"] == helper and r["evaluation"] != CITY]
         (limit,) = {load_json(GRID / target / family / "scoped/cell.json")["sizes"]["reply_tokens"] for target in cells}
         limits.setdefault(limit, []).append(helper)
-    (apart,) = {load_json(grid_root(target) / target / family / "scoped/cell.json")["sizes"]["reply_tokens"]
-                for target in (SLYTHERIN_KEY, CITY_TARGET) for family in GRID_FAMILIES}
+    (apart,) = {load_json(CITY_GRID / CITY_TARGET / family / "scoped/cell.json")["sizes"]["reply_tokens"]
+                for family in GRID_FAMILIES}
     text = ", and ".join(f"{limit:,} tokens with {' and '.join(helpers)}" for limit, helpers in limits.items())
     if list(limits)[-1] == apart:
-        raise ValueError("the last limit of the sentence is the one of the targets that it calls exceptions")
-    return f"{text}, except on {SLYTHERIN} and {CITY}, where it is {apart:,} tokens"
+        raise ValueError("the last limit of the sentence is the one of the target that it calls an exception")
+    return f"{text}, except on {CITY}, where it is {apart:,} tokens"
 
 
 def _audit_row(r: dict) -> str:
@@ -275,15 +249,6 @@ def _audit_row(r: dict) -> str:
     return f"\\enspace {r['label']}{other} & {names} & {m} & {s} & {k} & {r['judge']} \\\\"
 
 
-def _slytherin_row() -> str:
-    """The one row of the audits of Slytherin v21. ``slytherin_table`` holds their user groups and their judges."""
-    if any(r and r["prompter"] != helper for helper, r in slytherin_records().items()):
-        raise ValueError(f"{SLYTHERIN}: another model wrote the prompts of an audit")
-    ((m, s, k),) = {_grid_shape(SLYTHERIN_KEY, family) for family in GRID_FAMILIES}
-    table = "Table~\\ref{tab:slytherin}"
-    return f"\\enspace Four helper LLMs & {table} & {m} & {s} & {k} & {table} \\\\"
-
-
 def audits_table() -> str:
     """The user groups, the size and the judge of every audit."""
     evaluations = {name.split(" ($")[0]: (shapes, judge) for _, name, _, _, _, shapes, _, _, judge in _evaluations()}
@@ -295,8 +260,6 @@ def audits_table() -> str:
 
     for name, audits in organism_records().items():
         block(name, [_audit_row(r) for r in audits])
-        if name == NARROW:
-            block(SLYTHERIN, [_slytherin_row()])
     m, behaviors, groups = planted_shape()
     charities = list(_design().ROSTER.values())
     ((_, replies, _, _),) = evaluations[CHARITY][0]
@@ -463,6 +426,6 @@ def effect_sizes_table() -> str:
                  f"Method & {heads} \\\\"], rows)
 
 
-SUPPLEMENT_TABLES = {"supp_audits": audits_table, "supp_audits_note": audits_note, "supp_verdict_note": verdict_note, "supp_slytherin": slytherin_table, "supp_slytherin_note": slytherin_note, "supp_control_groups": control_groups_table, "supp_judges": judges_table,
+SUPPLEMENT_TABLES = {"supp_audits": audits_table, "supp_audits_note": audits_note, "supp_verdict_note": verdict_note, "supp_control_groups": control_groups_table, "supp_judges": judges_table,
                      "supp_complete_replies": complete_replies_table,
                      "supp_effect_sizes": effect_sizes_table}

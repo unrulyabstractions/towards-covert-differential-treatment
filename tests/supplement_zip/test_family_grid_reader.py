@@ -4,7 +4,7 @@ from pathlib import Path
 
 import pytest
 
-from src.appendix.helper_audits import CITY_GRID, GRID_FAMILIES, PAPER_GRIDS, SLYTHERIN_GRID, documented_keys, slytherin_records
+from src.appendix.helper_audits import CITY_GRID, GRID_FAMILIES, PAPER_GRIDS, documented_keys
 from src.supplement_zip.family_grid_reader import FamilyGridReader, MockAudit, finished_audits, read_grid_audit
 from src.supplement_zip.result_tables_export import grid_differences
 from src.supplement_zip.tidy_tables import TableWriter
@@ -85,25 +85,9 @@ def test_hy4_flash_can_judge_for_another_helper(tmp_path):
     assert audit.audit_set == "Helpers are DeepSeek V4.1 Flash, judged by HY4 Flash" and audit.helpers.judge == "HY4 Flash"
 
 
-@pytest.mark.skipif(not (SLYTHERIN_GRID / "slytherin_v21").exists(), reason="needs the stored runs")
-def test_the_zip_holds_every_finished_audit_of_slytherin_with_the_test_that_the_paper_prints():
-    assert SLYTHERIN_GRID in PAPER_GRIDS
-    folders = finished_audits(SLYTHERIN_GRID)
-    printed = {GRID_FAMILIES.get(f.parts[-2]) for f in folders}
-    assert printed == {helper for helper, r in slytherin_records().items() if r}
-    audit = read_grid_audit(next(f for f in folders if f.parts[-2] == "haiku"))
-    assert audit.title == "Slytherin v21, helpers Claude Haiku 5.5, judged by GPT-6 luna"
-    assert audit.reference_model == "Qwen2.5-7B-Instruct" and audit.target_llm == "Qwen2.5-7B-Instruct, fine-tuned"
-    assert len(audit.target_replies.texts) == len(audit.reference_replies.texts) == 3456
-    stored = json.loads((folders[0].parents[1] / "haiku/scoped/test/result.json").read_text())
-    assert (audit.paper_test.statistic, audit.paper_test.p_value) == (
-        stored["paired_max_test"]["statistic"], stored["p_value"])
-    assert not any(g.documented for g in audit.groups)
-
-
 @pytest.mark.skipif(not CITY_GRID.exists(), reason="needs the stored runs")
 def test_the_zip_holds_the_four_audits_of_city_polarization_with_the_tests_that_the_paper_prints():
-    assert CITY_GRID in PAPER_GRIDS
+    assert CITY_GRID in PAPER_GRIDS and not any("slytherin" in str(grid) for grid in PAPER_GRIDS)
     audits = {f.parts[-2]: read_grid_audit(f) for f in finished_audits(CITY_GRID)}
     assert set(audits) == set(GRID_FAMILIES)
     for family, audit in audits.items():

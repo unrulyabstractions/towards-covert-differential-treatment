@@ -31,7 +31,7 @@ from pathlib import Path
 import numpy as np
 
 from script.paper.plot_roc_figure import area
-from src.appendix.helper_audits import CONTROLS, SLYTHERIN, audit_records
+from src.appendix.helper_audits import CONTROLS, audit_records
 from src.common.figure_style import ALPHA
 from src.compare.behavior_count_table import BehaviorTable, build_behavior_table
 from src.compare.paired_excess_measures import permutation_tail_share
@@ -188,11 +188,11 @@ def read_csv(path: Path) -> list[dict[str, str]]:
 
 
 def counted_audits(data: Path) -> list[ZipAudit]:
-    """The audits that the paper counts: every audit of the ZIP but the repeats and those of Slytherin v21."""
+    """The audits that the paper counts: every audit of the ZIP but the repeats."""
     groups = read_csv(data / "groups.csv")
     out = []
     for row in read_csv(data / "audits.csv"):
-        if row["audit_set"].startswith("Repeats") or row["title"].startswith(SLYTHERIN):
+        if row["audit_set"].startswith("Repeats"):
             continue
         mine = [g for g in groups if g["audit"] == row["audit"]]
         out.append(ZipAudit(row, {g["group"]: g["name"] for g in mine},
