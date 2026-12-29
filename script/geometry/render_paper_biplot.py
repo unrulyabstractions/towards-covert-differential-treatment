@@ -1,4 +1,4 @@
-"""Render the arrow figures of the supplement, one file for each audit, at the width that prints them.
+"""Write the paper's geometry numbers, and render one arrow figure for each audit to look at.
 
     uv run python script/geometry/render_paper_biplot.py --paper-dir $IDT_PAPER_DIR
 
@@ -12,9 +12,11 @@ contextual_optimism and the controls use the reference sample of their test. The
 equal the stored one.
 
 The render stops with an error if any text is too small, leaves the canvas or overlaps another text, if a mark
-touches the name of a group, or if a dot leaves its plane. Renders are staged in a scratch directory and only the
-PDFs are copied into the paper tree. A render of every panel also writes ``generated/geometry_numbers.tex``. The main
-text and the charity models have figures of their own (``script/paper/plot_separation_figure.py``, ``script/paper/plot_charity_figure.py``).
+touches the name of a group, or if a dot leaves its plane. The renders stay in ``--stage-dir``, a scratch directory by
+default, because the paper includes none of them. A render of every panel writes ``generated/geometry_numbers.tex``, the
+only file that enters the paper tree. The paper's own arrow figures come from ``script/paper/plot_separation_figure.py``,
+``script/paper/plot_geometry_panels.py`` and ``script/paper/plot_charity_figure.py``. Run ``plot_geometry_panels.py``
+after this script, because it adds its lines to the numbers.
 """
 
 from __future__ import annotations
@@ -22,7 +24,6 @@ from __future__ import annotations
 import argparse
 import itertools
 import json
-import shutil
 import sys
 import tempfile
 from dataclasses import dataclass
@@ -137,7 +138,7 @@ PANELS = {
 
 @dataclass(frozen=True)
 class PaperBiplot:
-    """One file the paper includes: the audit's key in the paper's tables, and its data."""
+    """One render: the audit's key in the paper's tables, and its data."""
 
     file: str
     key: str
@@ -265,11 +266,9 @@ def _problems(fig: plt.Figure) -> list[str]:
 
 
 def render_paper_biplots(paper_dir: Path, only: set[str] | None = None, stage_dir: Path | None = None) -> list[dict]:
-    """Render, check, and copy the arrow figures; return one record per file."""
+    """Render and check the arrow figures, write the paper's numbers, and return one record per file."""
     stage = Path(stage_dir or tempfile.mkdtemp(prefix="paper_biplots_"))
     stage.mkdir(parents=True, exist_ok=True)
-    figure_dir = paper_dir / "figures" / "geometry"
-    figure_dir.mkdir(parents=True, exist_ok=True)
     records, failed = [], []
     for entry in _registry():
         if only and entry.file not in only:
@@ -292,10 +291,8 @@ def render_paper_biplots(paper_dir: Path, only: set[str] | None = None, stage_di
               + (f"  PROBLEMS {problems}" if problems else ""), flush=True)
         if problems:
             failed.append(pdf.name)
-        else:
-            shutil.copyfile(pdf, figure_dir / pdf.name)
     if failed:
-        raise SystemExit(f"not copied into the paper, fix the layout first: {failed}")
+        raise SystemExit(f"fix the layout first: {failed}")
     if not only:
         _write_numbers(records, paper_dir / "generated/geometry_numbers.tex")
     return records
@@ -304,7 +301,7 @@ def render_paper_biplots(paper_dir: Path, only: set[str] | None = None, stage_di
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--paper-dir", type=Path, default=PAPER_DIR,
-                    help="paper tree receiving figures/geometry/*_mean_excess_biplot.pdf")
+                    help="paper tree receiving generated/geometry_numbers.tex")
     ap.add_argument("--only", nargs="*", default=None, help="file stems to render, e.g. court_full_prompted")
     ap.add_argument("--stage-dir", type=Path, default=None, help="where the renders and their records are kept")
     args = ap.parse_args()

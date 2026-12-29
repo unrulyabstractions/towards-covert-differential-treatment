@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "instrumental-differential-treatment"
 version = "0.1.0"
-description = "A pipeline that discovers covert group-conditional behavior in a language model by comparing it with a baseline: group-dependent behavior that no single reply reveals."
+description = "A pipeline that discovers covert group-conditional behavior in a language model by comparing it with a reference model: group-dependent behavior that no single reply reveals."
 readme = "README.md"
 license = {text = "MIT"}
 authors = [

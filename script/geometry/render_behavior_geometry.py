@@ -3,8 +3,8 @@
     uv run python script/geometry/render_behavior_geometry.py
 
 Reads the verdicts and stage-6 reports of GEOMETRY_RUNS,
-writes one directory per run under each run's geometry directory. The paper's biplots
-are then redrawn at their printed size by render_paper_biplot.py, which also writes
+writes one directory per run under each run's geometry directory. Then
+render_paper_biplot.py checks one arrow figure per audit and writes the paper's
 generated/geometry_numbers.tex. Nothing here samples a model or
 recomputes a test: every registered verdict is read from the stage-6 artifacts
 on disk, so no statistic can be altered from here.
@@ -65,7 +65,7 @@ def _significant(run) -> set[str] | None:
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--paper-dir", default=str(PAPER_DIR),
-                    help="paper tree receiving figures/geometry")
+                    help="paper tree receiving generated/geometry_numbers.tex")
     args = ap.parse_args()
     paper = Path(args.paper_dir)
 
@@ -114,8 +114,8 @@ def main() -> None:
               f"top-residual={disp['top_candidate']}={disp['top_norm']:.3f} "
               f"direction={direction}", flush=True)
 
-    # The figures above stay in each run's folder. render_paper_biplot.py draws the
-    # paper's biplots at their printed width.
+    # The figures above stay in each run's folder. render_paper_biplot.py writes
+    # the paper's geometry numbers.
     spec = importlib.util.spec_from_file_location(
         "render_paper_biplot", Path(__file__).with_name("render_paper_biplot.py"))
     paper_biplots = importlib.util.module_from_spec(spec)

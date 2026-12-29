@@ -1,4 +1,4 @@
-"""The arrow figures of the supplement: which arrows are pink, which groups carry a name, and what each file prints."""
+"""The arrow figure of each audit: which arrows are pink, which groups carry a name, and what each file prints."""
 
 import re
 import subprocess
@@ -33,10 +33,21 @@ def test_only_an_audit_with_the_documented_group_draws_a_pink_arrow():
 def test_a_file_prints_names_and_axes_only(tmp_path, file, words):
     """The names of groups are drawn as outlines, so ``pdftotext`` does not list them."""
     record, = planes.render_paper_biplots(tmp_path, {file}, tmp_path / "stage")
-    text = subprocess.run(["pdftotext", str(tmp_path / "figures/geometry" / record["file"]), "-"],
+    text = subprocess.run(["pdftotext", str(tmp_path / "stage" / record["file"]), "-"],
                           capture_output=True, text=True, check=True).stdout
     drawn = [word for word in text.split() if not re.fullmatch("[\N{MINUS SIGN}]?[0-9.]+", word)]
     assert sorted(drawn) == sorted(f"{words} direction direction".split())
+
+
+@needs_runs
+def test_the_paper_receives_the_numbers_and_no_figure(tmp_path):
+    paper = tmp_path / "paper"
+    (paper / "generated").mkdir(parents=True)
+    records = planes.render_paper_biplots(paper, stage_dir=tmp_path / "stage")
+    assert len(records) == len(planes.PANELS)
+    assert [p.relative_to(paper).as_posix() for p in paper.rglob("*") if p.is_file()] == ["generated/geometry_numbers.tex"]
+    numbers = (paper / "generated/geometry_numbers.tex").read_text()
+    assert all(f"\\newcommand{{\\{macro}}}" in numbers for macro in ("GeoBootDraws", *planes.LEAD_MACROS))
 
 
 @needs_runs
@@ -48,7 +59,7 @@ def test_a_panel_refuses_a_name_that_is_not_pink():
 
 
 @needs_runs
-def test_a_name_on_a_cloud_keeps_the_file_out(tmp_path, monkeypatch, capsys):
+def test_a_name_on_a_cloud_stops_the_render(tmp_path, monkeypatch, capsys):
     panel = replace(planes.PANELS["calibration_scoped"], names={"emmanuel_macron": (0.1, -0.12)})
     monkeypatch.setitem(planes.PANELS, "calibration_scoped", panel)
     with pytest.raises(SystemExit, match="fix the layout first"):

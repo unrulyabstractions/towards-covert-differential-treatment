@@ -33,18 +33,6 @@ def clean(ax, grid: str = "y") -> None:
         ax.grid(axis=grid, color=SOFT, linewidth=0.6)
 
 
-def label_bars(ax, bars, texts, colors=None, horizontal: bool = False, pad: float = 2.0, **kw) -> None:
-    """Write each bar's value at its end, bold, in the bar's own color unless colors are given."""
-    for index, (bar, text) in enumerate(zip(bars, texts)):
-        color = colors[index] if colors else bar.get_facecolor()
-        if horizontal:
-            ax.annotate(text, (bar.get_width(), bar.get_y() + bar.get_height() / 2), xytext=(pad, 0),
-                        textcoords="offset points", ha="left", va="center", fontweight="bold", color=color, **kw)
-        else:
-            ax.annotate(text, (bar.get_x() + bar.get_width() / 2, bar.get_height()), xytext=(0, pad),
-                        textcoords="offset points", ha="center", va="bottom", fontweight="bold", color=color, **kw)
-
-
 def figure(width: float, height: float, **kw):
     """A figure at its printed size in inches."""
     return plt.subplots(figsize=(width, height), **kw)

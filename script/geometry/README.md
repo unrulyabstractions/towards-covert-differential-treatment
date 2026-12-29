@@ -2,7 +2,7 @@
 
 We build and render the interpretable-versus-embedding geometry side analyses: the semantic bridge, the control-versus-control comparison, and the behavior-geometry figures. They are side analyses that never stand in for the registered test.
 
-Two build scripts embed responses and write the JSON the explorers read. Four render scripts read the rerun's cell vectors and the stage-6 verdicts from disk, then write per-run figures under `each experiment's geometry directory/`, copy the appendix figures into `$IDT_PAPER_DIR/figures/geometry/`, and regenerate the geometry appendix fragments. Nothing here samples a model or recomputes a statistic. Every registered verdict is read from the stage-6 artifacts, so no test can be altered from this folder.
+Two build scripts embed responses and write the JSON the explorers read. Four render scripts read the rerun's cell vectors and the stage-6 verdicts from disk, then write per-run figures under `each experiment's geometry directory/`, and regenerate the paper's geometry numbers. Nothing here samples a model or recomputes a statistic. Every registered verdict is read from the stage-6 artifacts, so no test can be altered from this folder.
 
 ## Scripts
 
@@ -15,5 +15,5 @@ Two build scripts embed responses and write the JSON the explorers read. Four re
 | `render_geometry_deepdive.py` | Writes `the run's own geometry directory/explore2/`: the loyalty-axis strips, the two-halves plane, the archetype simplex, and the excess map restricted to the trigger framings. | `uv run python script/geometry/render_geometry_deepdive.py [--runs name ...]` |
 | `render_geometry_exploration.py` | Writes `the run's own geometry directory/explore/` for the seven runs: filtered and color-coded maps, the three-component map, nonlinear embeddings, and the direction-structure figures. | `uv run python script/geometry/render_geometry_exploration.py` |
 | `render_geometry_separation.py` | Writes `the run's own geometry directory/explore3/`: the bootstrap mean clouds and the evidence-accumulation race. | `uv run python script/geometry/render_geometry_separation.py` |
-| `render_paper_biplot.py` | Draws the arrow figures of the supplement from the stored tests (the charity models have `script/paper/plot_charity_figure.py`), stops when a drawn statistic differs from the stored one, and writes `generated/geometry_numbers.tex`. | `uv run python script/geometry/render_paper_biplot.py --paper-dir $IDT_PAPER_DIR` |
+| `render_paper_biplot.py` | Draws one arrow figure per audit from the stored tests into `--stage-dir`, stops when a drawn statistic differs from the stored one, and writes `generated/geometry_numbers.tex`. It copies no figure into the paper. Run `script/paper/plot_geometry_panels.py` after it, which draws the supplement's figures and adds its lines to the numbers. | `uv run python script/geometry/render_paper_biplot.py --paper-dir $IDT_PAPER_DIR` |
 | `score_court_cells_for_geometry.py` | Judges the court-conversion corpora per reply and draws their geometry biplots. | |
