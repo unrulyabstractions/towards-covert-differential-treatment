@@ -19,15 +19,14 @@ from matplotlib.patches import FancyBboxPatch
 from script.paper.plot_topk_figure import LOOK, SMALL, STYLE
 from src.appendix.controls_table import false_positives
 from src.appendix.detection_methods import BOTH, NO_REFERENCE, WITH_REFERENCE, audit_results
-from src.appendix.helper_audits import DEEPSEEK, FINE_TUNED_CONTROLS, HAIKU55, HY4, LUNA
+from src.appendix.helper_audits import FINE_TUNED_CONTROLS, HY4
+from src.appendix.helper_audits import SHORT_HELPERS as HELPERS
 from src.common.figure_style import COLUMN, GREY_SOFT, plt
 
 #: The heading of each block, from left to right. Its color is the test's own.
 HEADINGS = {WITH_REFERENCE: "With a\nreference model", NO_REFERENCE: "Without a\nreference model", BOTH: "With\nboth tests"}
-#: The columns of a block, and the label under each.
-HELPERS = {HAIKU55: "Haiku 5.5", LUNA: "luna", DEEPSEEK: "DeepSeek", HY4: "HY4"}
-#: Everything below is in points of the printed page.
-WIDTH, HEIGHT = 72 * COLUMN, 112.0
+#: The columns of a block are ``HELPERS``, with the label under each. Everything below is in points of the printed page.
+WIDTH, HEIGHT = 72 * COLUMN, 126.0
 #: Where the tiles start, the room above them for the headings and below them for the names of the helper LLMs.
 LEFT, TOP, BOTTOM = 74.0, 18.5, 35.0
 #: The gap between two tiles and between two blocks, the corner of a tile, and the line of an empty one.

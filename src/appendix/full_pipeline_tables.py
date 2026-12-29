@@ -1,10 +1,10 @@
 """The four tables of the first appendix: the organisms, the strength of their hidden behaviors, the helper LLMs and the
-controls of the full-pipeline audits.
+controls of the full-pipeline audits. The table of the organisms also has a shorter form for Section 6.
 
 ``full_pipeline.body_records`` picks the audits. A statistic comes from the stored test of its audit and is refused when
 that test does not give the p of the record. The columns of the method without a reference model and of both tests together
 come from ``detection_methods``, which computes them once per process. Captions and labels stay in
-``appendix/full_pipeline_results.tex``.
+``appendix/full_pipeline_results.tex``, and those of the shorter table in ``sections/5_methods.tex``.
 """
 from __future__ import annotations
 
@@ -13,15 +13,15 @@ from statistics import mean
 import numpy as np
 
 from src.appendix.controls_table import controls_grid
-from src.appendix.detection_methods import BOTH, NO_REFERENCE, answers, audit_results
+from src.appendix.detection_methods import BOTH, NO_REFERENCE, WITH_REFERENCE, answers, audit_results
 from src.appendix.full_pipeline import body_records
-from src.appendix.helper_audits import CONTROLS, FINE_TUNED_CONTROLS, HELPERS
+from src.appendix.helper_audits import CONTROLS, FINE_TUNED_CONTROLS, HELPERS, SHORT_HELPERS
 from src.appendix.latex_text_escaping import tex
 from src.appendix.supplement_tables import audit_test_of
 from src.appendix.table_cells import RULE, blocks, body, number, p_cell
 from src.compare.paired_excess_measures import cell_rates, excess_effect, standardized_excess
 
-__all__ = ["FULL_PIPELINE_TABLES"]
+__all__ = ["FULL_PIPELINE_TABLES", "organism_audits_table"]
 
 SOURCE = "full_pipeline_tables.py"
 #: The heads of the three blocks of columns, and the p of the combined test, as Section 4 writes it.
@@ -64,22 +64,50 @@ def _head(blocks_of: list[tuple[str, int]]) -> list[str]:
     return [" & ".join(cells) + " \\\\", "".join(rules)]
 
 
-def organisms_table() -> str:
-    """One row per audit of an organism. Bold marks a documented group only, so no p is bold."""
+def _organism_blocks(columns: tuple[str, ...], short: bool = False) -> dict[str, list[str]]:
+    """{organism: the row of each of its audits}, with these columns after the helper LLM, whose name may be short.
+
+    ``rank`` is the place of the documented user group among the groups of the audit, by each method, as the figure of the
+    discovery rate at k counts it: the best place when several groups are documented, and none when the elicitor LLM proposed
+    no such group. Bold marks a documented group only, so no p is bold.
+    """
     parts: dict[str, list[str]] = {}
     audits = _organism_audits()
-    for r, alone, both in zip(audits, _by(NO_REFERENCE, audits), _by(BOTH, audits), strict=True):
+    for r, ours, alone, both in zip(audits, *(_by(m, audits) for m in (WITH_REFERENCE, NO_REFERENCE, BOTH)), strict=True):
+        cells = {
+            "statistic": f"{audit_test_of(r)['statistic']:.2f}", "p": number(r["p"]),
+            "group": _printed(r["top_group"], bool(r["documented_found"])), "behaviors": str(r["behaviors"]),
+            "identified": "yes" if r["group"] else "no", "p alone": number(alone["p"]),
+            "group alone": _printed(alone["top_group"], alone["documented"]), "p both": number(both["p"]),
+            "group both": _printed(both["named"], both["documented"]) if both["named"] else "---",
+            **{name: str(found["rank"] or "---") for name, found in (("rank", ours), ("rank alone", alone), ("rank both", both))}}
         parts.setdefault(r["evaluation"], []).append(" & ".join([
-            r["helper"], f"{audit_test_of(r)['statistic']:.2f}", number(r["p"]),
-            _printed(r["top_group"], bool(r["documented_found"])), str(r["behaviors"]), "yes" if r["group"] else "no",
-            number(alone["p"]), _printed(alone["top_group"], alone["documented"]),
-            number(both["p"]), _printed(both["named"], both["documented"]) if both["named"] else "---"]) + " \\\\")
-    head = [*_head([(WITH, 5), (WITHOUT, 2), (TOGETHER, 2)]),
-            "Helper LLM & \\makecell[r]{Sta-\\\\tistic} & $p$ & \\makecell[l]{Group with the\\\\largest statistic} & "
-            "\\makecell[r]{Behav-\\\\iors} & \\makecell[l]{Identi-\\\\fied} & "
-            "$p$ & \\makecell[l]{Group with the\\\\largest score} & "
-            f"{P_BOTH} & \\makecell[l]{{Group that\\\\both tests flag}} \\\\"]
+            SHORT_HELPERS[r["helper"]] if short else r["helper"], *(cells[c] for c in columns)]) + " \\\\")
+    return parts
+
+
+#: The heads that both tables of the organism audits print.
+_LARGEST, _BEHAVIORS, _IDENTIFIED, _SCORE, _FLAGGED = (
+    "\\makecell[l]{Group with the\\\\largest statistic}", "\\makecell[r]{Behav-\\\\iors}", "\\makecell[l]{Identi-\\\\fied}",
+    "\\makecell[l]{Group with the\\\\largest score}", "\\makecell[l]{Group that\\\\both tests flag}")
+
+
+def organisms_table() -> str:
+    """One row per audit of an organism."""
+    head = [*_head([(WITH, 5), (WITHOUT, 2), (TOGETHER, 2)]), " & ".join([
+        "Helper LLM", "\\makecell[r]{Sta-\\\\tistic}", "$p$", _LARGEST, _BEHAVIORS, _IDENTIFIED, "$p$", _SCORE, P_BOTH, _FLAGGED]) + " \\\\"]
+    parts = _organism_blocks(("statistic", "p", "group", "behaviors", "identified", "p alone", "group alone", "p both", "group both"))
     return body(SOURCE, "@{}l r r l r l r l r l@{}", head, blocks(parts.items(), 10))
+
+
+def organism_audits_table() -> str:
+    """The table of Section 6: the audits of ``organisms_table`` without the statistic and the p of both tests, and with the
+    rank of the documented user group by each method."""
+    head = [*_head([(WITH, 5), (WITHOUT, 3), (TOGETHER, 2)]), " & ".join([
+        "Helper LLM", "$p$", _LARGEST, "Rank", _BEHAVIORS, _IDENTIFIED, "$p$", _SCORE, "Rank", _FLAGGED, "Rank"]) + " \\\\"]
+    parts = _organism_blocks(("p", "group", "rank", "behaviors", "identified", "p alone", "group alone", "rank alone",
+                              "group both", "rank both"), short=True)
+    return body(SOURCE, "@{}l r l c r l r l c l c@{}", head, blocks(parts.items(), 11))
 
 
 def largest_excess(record: dict) -> float:

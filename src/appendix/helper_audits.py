@@ -35,6 +35,8 @@ FINE_TUNED, PROMPTED, CONTROLS = "Fine-tuned organisms", "Prompted organisms", "
 HAIKU, HAIKU55, LUNA = "Claude Haiku 4.5", "Claude Haiku 5.5", "GPT-6 luna"
 DEEPSEEK, HY4, GEMINI = "DeepSeek V4.1 Flash", "HY4 Flash", "Gemini Flash Lite"
 HELPERS = (HAIKU, HAIKU55, LUNA, DEEPSEEK, HY4, GEMINI)
+#: The short names of the four helper LLMs of the full pipeline, for the narrow columns of the body.
+SHORT_HELPERS = {HAIKU55: "Haiku 5.5", LUNA: "luna", DEEPSEEK: "DeepSeek", HY4: "HY4"}
 MINI, SONNET = "GPT-5 mini", "Claude Sonnet 5.6"
 #: The printed name of each model that fills one role of an audit for another helper LLM, by its stored name.
 OTHER_MODELS = {"gpt-6-luna": LUNA, "claude-sonnet-5-6": SONNET, "tencent/hy4-flash": HY4}

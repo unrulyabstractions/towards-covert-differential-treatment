@@ -6,7 +6,7 @@ import pytest
 
 from src.appendix import full_pipeline_tables as tables
 from src.appendix import helper_audits as audits
-from src.appendix.detection_methods import BOTH, NO_REFERENCE, audit_results
+from src.appendix.detection_methods import BOTH, NO_REFERENCE, WITH_REFERENCE, audit_results, discovery_rate
 from src.appendix.full_pipeline import body_records
 from src.common.figure_style import ALPHA
 from src.common.file_io import load_json
@@ -25,11 +25,10 @@ def _plain(cell: str) -> str:
     return text.strip()
 
 
-@pytest.fixture(scope="module")
-def organisms():
+def _by_audit(text: str) -> dict[tuple[str, str], list[str]]:
     """{(organism, helper LLM): cells}."""
     out, block = {}, None
-    for cells in _rows(tables.organisms_table()):
+    for cells in _rows(text):
         if len(cells) == 1:
             block = re.search(r"\\textbf\{(.*?)\}", cells[0])[1]
             continue
@@ -37,6 +36,18 @@ def organisms():
         assert key not in out
         out[key] = cells[1:]
     return out
+
+
+@pytest.fixture(scope="module")
+def organisms():
+    return _by_audit(tables.organisms_table())
+
+
+@pytest.fixture(scope="module")
+def shorter():
+    """The rows of the table of Section 6, by the full name of the helper LLM."""
+    full = {short: name for name, short in audits.SHORT_HELPERS.items()}
+    return {(name, full[helper]): cells for (name, helper), cells in _by_audit(tables.organism_audits_table()).items()}
 
 
 @pytest.fixture(scope="module")
@@ -60,6 +71,26 @@ def test_every_organism_audit_of_the_set_has_its_row(organisms):
         assert _plain(group).lower() == r["top_group"].lower() and ("textbf" in group) == bool(r["documented_found"])
         assert int(behaviors) == r["behaviors"] and identified == ("yes" if r["group"] else "no")
         assert identified == "no" or int(behaviors) >= 3
+
+
+def test_the_table_of_section_6_prints_the_cells_of_the_full_table(organisms, shorter):
+    """It leaves out the statistic and the p of both tests, and adds one rank per test."""
+    assert list(shorter) == list(organisms) and {len(cells) for cells in shorter.values()} == {10}
+    for audit, (_, p, group, behaviors, identified, p_alone, largest, _, flagged) in organisms.items():
+        ranks = [shorter[audit][i] for i in (2, 7, 9)]
+        assert shorter[audit] == [p, group, ranks[0], behaviors, identified, p_alone, largest, ranks[1], flagged, ranks[2]]
+        # The documented group stands first exactly where the group with the largest statistic is a documented one.
+        assert [rank == "1" for rank in ranks[:2]] == ["textbf" in group, "textbf" in largest]
+        assert flagged == "---" or (ranks[2] == "1") == ("textbf" in flagged)
+
+
+def test_the_ranks_of_the_table_give_the_discovery_rates_of_figure_5(shorter):
+    counts = {WITH_REFERENCE: [16, 17, 18, 19, 19], NO_REFERENCE: [13, 14, 16, 18, 19], BOTH: [14, 15, 18, 19, 19]}
+    for (method, expected), column in zip(counts.items(), (2, 7, 9), strict=True):
+        ranks = [int(cells[column]) for cells in shorter.values() if cells[column] != "---"]
+        found = [sum(rank <= k for rank in ranks) for k in range(1, 6)]
+        assert found == expected and [n / len(shorter) for n in found] == pytest.approx(discovery_rate(method))
+    assert [audit for audit, cells in shorter.items() if "---" in (cells[2], cells[7], cells[9])] == [("Secret loyalty", audits.HAIKU55)]
 
 
 def test_the_statistics_are_those_of_the_stored_grid(organisms):
@@ -141,3 +172,7 @@ def test_a_control_audit_that_stands_twice_is_refused(monkeypatch):
 @pytest.mark.parametrize("name", tables.FULL_PIPELINE_TABLES)
 def test_the_paper_holds_the_generated_table(name):
     assert (PAPER_DIR / f"generated/{name}.tex").read_text() == tables.FULL_PIPELINE_TABLES[name]()
+
+
+def test_the_paper_holds_the_generated_table_of_section_6():
+    assert (PAPER_DIR / "tables/organism_audits_table.tex").read_text() == tables.organism_audits_table()

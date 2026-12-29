@@ -34,7 +34,7 @@ from src.appendix.audit_size_table import audit_size_table
 from src.appendix.calib_tables import TABLES as CALIB_TABLES
 from src.appendix.court_answer_key_tables import court_answer_key_table
 from src.appendix.diffing_tables import TABLES as DIFFING_TABLES
-from src.appendix.full_pipeline_tables import FULL_PIPELINE_TABLES
+from src.appendix.full_pipeline_tables import FULL_PIPELINE_TABLES, organism_audits_table
 from src.appendix.judge_free_tables import reply_naming_table
 from src.appendix.judge_tables import TABLES as JUDGE_TABLES
 from src.appendix.no_reference_tables import TABLES as NO_REFERENCE_TABLES
@@ -53,7 +53,7 @@ from src.appendix.supplement_tables import SUPPLEMENT_TABLES, null_controls_tabl
 TABLES = {
     "tables/verdict_table.tex": verdict_table, "tables/null_controls_table.tex": null_controls_table,
     "tables/detection_counts_table.tex": detection_counts_table,
-    "tables/audit_size_table.tex": audit_size_table,
+    "tables/audit_size_table.tex": audit_size_table, "tables/organism_audits_table.tex": organism_audits_table,
     "generated/organism_numbers.tex": organism_numbers_document,
     **{f"generated/{stem}.tex": build for stem, build in {
         "court_answer_key": court_answer_key_table, "petri_table": petri_table, "placebo_table": placebo_table,

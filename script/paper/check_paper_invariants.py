@@ -325,6 +325,13 @@ REQUIRED_ORDER = [
      "2026-12-29 (B272, which replaces the pointer of B122 to the helper table of the audit settings)"),
     ("sections/5_methods.tex", ["\\label{fig:res-geometry}", "\\label{sec:methods-experimental}"],
      "the figure of the AuditBench organisms is printed one page before Section 6 2026-12-29 (B307)"),
+    ("sections/5_methods.tex",
+     ["\\begin{table*}[t]", "\\label{tab:res-organism-audits}", "\\input{tables/organism_audits_table}", "\\end{table*}",
+      "\\label{tab:methods-targets}"],
+     "the table of every organism audit has its source one section early, so that it tops the page where Section 6 starts "
+     "2026-12-29 (B324)"),
+    ("sections/6_exp_results.tex", ["\\ref{fig:res-geometry}", "\\ref{tab:res-organism-audits}", "\\label{sec:res-discovery}"],
+     "the first sentence of Section 6 cites the table of every organism audit 2026-12-29 (B324)"),
     ("appendix/audit_settings.tex",
      ["\\label{tab:methods-helpers}", "\\input{generated/result_methods_helpers}"],
      "the helper LLMs of each evaluation sit in the appendix 2026-12-27 (B122)"),
