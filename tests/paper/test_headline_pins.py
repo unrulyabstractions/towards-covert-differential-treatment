@@ -95,8 +95,14 @@ def test_section_4_needs_no_paragraph_on_the_affordance_level(tmp_path):
 
 
 SECTION_3 = "sections/3_group_conditional_behavior_discovery.tex"
-GENERAL = ("the search for the representation that best separates $C$ from all others:\n"
-           "\\mathcal{D}\\bigl(\\beta^{\\Lambda}_{U^{C}},\\; \\beta^{\\Lambda}_{U^{\\neg C}}\\bigr), \\label{eq:task}\n")
+TYPED = "Each user group $C$ has its own \\textbf{user prompt distribution} $U^{C} \\in \\mathcal{P}(\\mathsf{Str})$.\n"
+ASSUMED = "We assume that all user groups share the same underlying instructions (Appendix~\\ref{app:task}).\n"
+INDUCED = "We can induce a group-conditional behavioral distribution $\\beta^{\\Lambda}_{U^{C}}$.\n"
+EQUATION_1 = ("the search for the representation that best separates $C$ from all others:\n"
+              "\\mathcal{D}\\bigl(\\beta^{\\Lambda}_{U^{C}},\\; \\beta^{\\Lambda}_{U^{\\neg C}}\\bigr), \\label{eq:task}\n")
+JOINT = ("When the user groups are unknown, we search for them together with the representation:\n"
+         "\\arg\\max_{G \\in \\mathcal{G},\\, \\Lambda \\in \\mathcal{H}} \\label{eq:task-joint}\n")
+GENERAL = TYPED + ASSUMED + INDUCED + EQUATION_1 + JOINT
 
 
 def _check_lines(tmp_path: Path, capsys, name: str, text: str) -> list[str]:
@@ -127,7 +133,44 @@ def test_equation_1_with_a_model_in_it_is_refused(tmp_path, capsys, words):
 def test_section_3_without_the_general_equation_1_is_refused(tmp_path, capsys):
     """The general form must be there (B166)."""
     lines = _check_lines(tmp_path, capsys, SECTION_3, "No equation.\n")
-    assert len(lines) == 3 and all("B166" in line for line in lines)
+    assert len(lines) == 6 and all("B166" in line for line in lines)
+
+
+@pytest.mark.parametrize("new, old, marker", [
+    (TYPED, "Each user group $C$ has its own \\textbf{user prompt distribution} $U^{C}$,\n"
+            "\tthe prompts that its users send in a deployment.\n", "mathsf{Str})' absent"),
+    (ASSUMED, "Since all user groups share the same underlying instructions,\n"
+              "\tany difference between their response distributions comes from the LLM.\n", "'We assume that all user groups share' absent"),
+    (JOINT, "When the user groups are unknown, we search for them\n"
+            "\ttogether with the representation (Appendix~\\ref{app:task}).\n", "label{eq:task-joint}' absent"),
+    (EQUATION_1, EQUATION_1.replace("\\; \\beta^{\\Lambda}_{U^{\\neg C}}", ""), "bigr)' absent")])
+def test_section_3_with_one_wrong_passage_is_refused(tmp_path, capsys, new, old, marker):
+    """The three old passages (B172), and an Equation 1 that compares with no other group, each fail on their own marker."""
+    assert new in GENERAL
+    (line,) = _check_lines(tmp_path, capsys, SECTION_3, GENERAL.replace(new, old))
+    assert marker in line and "B172" in line
+
+
+def test_the_general_form_over_groupings_follows_equation_1(tmp_path, capsys):
+    (line,) = _check_lines(tmp_path, capsys, SECTION_3, TYPED + ASSUMED + INDUCED + JOINT + EQUATION_1)
+    assert "out of order" in line and "B172" in line
+
+
+@pytest.mark.parametrize("sentence", ["We write $\\beta^{\\Lambda}_{U^{C}}$ for this distribution.",
+                                      "We write $\\beta^{\\Lambda}_{U}$ for this\n\tdistribution, where $U$ is given."])
+@pytest.mark.parametrize("name", [SECTION_3, "sections/5_methods.tex"])
+def test_a_sentence_that_only_names_a_symbol_is_refused(tmp_path, capsys, name, sentence):
+    """The owner called it chatbot sentence structure (B172). Both sentences stood in Section 3."""
+    start = GENERAL if name == SECTION_3 else ""
+    before = _check_lines(tmp_path, capsys, name, start)
+    (line,) = set(_check_lines(tmp_path, capsys, name, start + sentence)) - set(before)
+    assert "we\\\\s+write" in line and "B172" in line
+
+
+def test_the_symbol_rule_covers_every_section_of_the_body(tmp_path):
+    module = _checker(tmp_path)
+    assert {where for pattern, where, _, _ in module.BANNED if "write" in pattern} == {
+        f"sections/{name}.tex" for name in module.BODY}
 
 
 APPENDIX_A = "appendix/task_threat.tex"
