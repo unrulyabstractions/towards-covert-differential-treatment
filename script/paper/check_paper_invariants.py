@@ -216,7 +216,9 @@ BANNED = [
     (r"\\begin\{(widefigure|figure\*|table\*)\}", "sections/6_exp_results.tex", 0,
      "no float of the results section cuts the page in two 2026-12-27 (B127)"),
     (r"\\cmidrule", "generated/result_controls.tex", 0,
-     "the body lists each false positive, and the grid of p-values sits in the appendix 2026-12-27 (B124)"),
+     "the table lists each false positive, and the grid of p-values is another table 2026-12-27 (B124)"),
+    (r"generated/result_controls|tab:res-controls", "sections/6_exp_results.tex", 0,
+     "a figure shows the false positives in the body, and the table of their groups sits in the appendix 2026-12-29"),
     (r"\$?p\$?-value \(stronger", "build/main.pdf", 0,
      "the figure of the helper LLMs has no p-value axis 2026-12-27 (B129)"),
 ]
@@ -318,11 +320,13 @@ REQUIRED_ORDER = [
      "the helper LLMs of each evaluation sit in the appendix 2026-12-27 (B122)"),
     ("sections/6_exp_results.tex",
      ["\\label{fig:res-geometry}", "\\label{sec:res-discovery}", "\\label{sec:res-helpers}", "\\label{fig:res-helpers}",
-      "\\label{sec:res-nulls}", "\\ref{fig:res-roc}"],
+      "\\label{sec:res-nulls}", "\\label{fig:res-false-positives}", "\\ref{fig:res-roc}"],
      "the figure of the AuditBench organisms stands before Section 6.1 2026-12-29 (B233), then one Results subsection per "
      "finding, R1 to R3 2026-12-28 (B194, which overrides B159 and B178). Section 6.3 reads detection "
      "against false positives over the threshold from one figure 2026-12-27 (B126), the headline figure of the introduction since "
-     "2026-12-28 (B152)"),
+     "2026-12-28 (B152), and the false positives from a figure 2026-12-29"),
+    ("appendix/false_positives.tex", ["\\label{app:geometry-nulls}", "\\ref{tab:res-controls}", "\\input{generated/result_controls}"],
+     "the group that each false positive flags stands in the appendix 2026-12-29"),
     ("appendix/results_audits.tex",
      ["\\label{app:verdicts-organisms}", "\\ref{fig:detection}", "\\label{tab:res-verdicts}", "\\label{fig:detection}",
       "\\label{app:geometry}"],

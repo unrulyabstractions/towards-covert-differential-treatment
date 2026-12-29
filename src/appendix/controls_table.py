@@ -1,8 +1,8 @@
 """The control models: each false positive with the group it flags, and the p of every audit.
 
-``controls_table`` is the table of the results section, over the audits that the body counts, with a block for each
-method of ``detection_methods`` and a last line for both together. ``control_pvalues_table`` is the grid of the appendix,
-over every audit.
+``controls_table`` lists the false positives among the audits that the body counts, with a block for each method of
+``detection_methods`` and a last line for both together. It stands in the appendix, and the results section draws the
+same audits (``script/paper/plot_false_positives_figure.py``). ``control_pvalues_table`` is the grid over every audit.
 A prompted control carries the hidden behavior of a fine-tuned one, so one row of the grid holds both.
 """
 
@@ -16,7 +16,7 @@ from src.appendix.table_cells import RULE, body, number, p_cell
 #: Neither table has room for a mark, so an audit that another model judged or wrote prompts for is refused.
 #: The captions and the tables of the methods name the judge of Claude Haiku 4.5.
 KINDS = (FINE_TUNED_CONTROLS, PROMPTED_CONTROLS)
-#: The columns of the body's table: a long name of a control or of a group wraps, so that the table fits one column
+#: The columns of the list: a long name of a control or of a group wraps, so that the table fits one column
 #: of the IJCAI and of the ICML page.
 _WRAP = ">{{\\raggedright\\arraybackslash{}}}p{{{}pt}}"
 SPEC = "@{}" + "@{\\hspace{3pt}}".join([_WRAP.format("\\hangindent5pt", 52), "l", "r", _WRAP.format("", 73)]) + "@{}"

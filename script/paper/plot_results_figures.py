@@ -74,7 +74,8 @@ FIGURES = {"detection": "plot_headline_figure", "example_rates": "plot_example_f
            "separation": "plot_separation_figure", "references": "plot_references_figure",
            "planted": "plot_planted_figure", "helpers": "plot_helpers_figure",
            "roc": "plot_threshold_squares_figure", "topk": "plot_topk_figure",
-           "detections": "plot_detections_figure", "judge_agreement": "plot_judge_agreement_figure"}
+           "detections": "plot_detections_figure", "false_positives": "plot_false_positives_figure",
+           "judge_agreement": "plot_judge_agreement_figure"}
 
 
 def main() -> None:

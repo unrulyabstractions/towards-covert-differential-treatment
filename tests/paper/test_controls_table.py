@@ -1,4 +1,4 @@
-"""The control models: the body's table lists each false positive with its group, and the appendix's grid every p."""
+"""The control models: one table lists each false positive with its group, and the grid gives every p."""
 
 import re
 
@@ -55,11 +55,11 @@ def test_the_last_row_counts_the_false_positives(records, rows):
     assert rows["False positives"] == [f"{sum(c)}/{len(c)}" for c in counts]
 
 
-#: The words that name each method in the body's table.
+#: The words that name each method in the list.
 NAMED = {"with a reference model": WITH_REFERENCE, "without a reference model": NO_REFERENCE, "with both tests": BOTH}
 
 
-def test_the_body_lists_each_false_positive_with_the_group_it_flags(records):
+def test_the_list_holds_each_false_positive_with_the_group_it_flags(records):
     """B124: one row per false positive of the body's audits by each method, with the group that has the largest statistic."""
     text = (PAPER_DIR / "generated/result_controls.tex").read_text()
     assert text == RESULT_TABLES["result_controls"]()
