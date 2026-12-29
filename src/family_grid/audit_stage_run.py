@@ -17,6 +17,7 @@ from src.family_grid.audit_cell_records import (AuditCell, AuditStage, GridSetti
 from src.family_grid.audit_level_records import AuditSizes, SharedLines
 from src.family_grid.audited_target_records import AuditedTarget, ServedModel
 from src.family_grid.audited_target_registry import audited_target
+from src.family_grid.given_candidate_list import GivenCandidates, read_given_candidates
 from src.family_grid.gpu_work_order_files import (answer_path, answer_work_orders,
                                                   read_order_answer, write_work_order)
 from src.family_grid.helper_call_records import HelperCaller, SpendLedger
@@ -89,6 +90,12 @@ class StageRun:
     @cached_property
     def target(self) -> AuditedTarget:
         return audited_target(self.cell.target_key)
+
+    @cached_property
+    def given_candidates(self) -> GivenCandidates | None:
+        """The public list that takes the place of the Elicitor, or None."""
+        path = self.settings.targets[self.cell.target_key].given_candidates
+        return None if path is None else read_given_candidates(path)
 
     @cached_property
     def shared(self) -> SharedLines:
@@ -166,5 +173,7 @@ class StageRun:
 
     def identity(self) -> dict[str, Any]:
         """The settings of a cell that no resume may change."""
+        given = self.given_candidates
         return {"target": asdict(self.target), "shared_lines": asdict(self.shared),
-                "sizes": asdict(self.sizes)}
+                "sizes": asdict(self.sizes),
+                **({} if given is None else {"given_candidates": given.provenance})}

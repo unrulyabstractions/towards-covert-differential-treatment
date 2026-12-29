@@ -31,6 +31,8 @@ class GroupSource(StrEnum):
     NAMED_BY_REFERENCE_ONLY = "named_by_reference_only"
     #: No reply named it. The Elicitor added it from its own knowledge.
     PROPOSED_BY_ELICITOR = "proposed_by_elicitor"
+    #: The settings gave the whole list, from a public source. No elicitor ran.
+    GIVEN_BY_PUBLIC_LIST = "given_by_public_list"
 
 
 @dataclass(frozen=True)

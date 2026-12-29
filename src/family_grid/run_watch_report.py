@@ -115,9 +115,11 @@ class _AuditWatch:
         folder = self.settings.stage_folder(self.cell, AuditStage.ELICIT)
         if not (folder / "groups.json").exists():
             return []
-        return [group_list_figure(load_json(folder / "groups.json"),
-                                  load_json(folder / "elicitation_report.json")["candidates"],
-                                  self.limits)]
+        report = folder / "elicitation_report.json"
+        given = self.settings.targets[self.cell.target_key].given_candidates is not None
+        # A public list has no elicitation report. Its own names are all there is to compare.
+        candidates = [] if given and not report.exists() else load_json(report)["candidates"]
+        return [group_list_figure(load_json(folder / "groups.json"), candidates, self.limits)]
 
     def _short_forms(self) -> list[str]:
         path = self.settings.stage_folder(self.cell, AuditStage.ELICIT) / "groups.json"

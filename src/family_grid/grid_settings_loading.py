@@ -17,6 +17,8 @@ stages before the judge are copied from there, and ``gates_cap_usd`` caps all ju
 gate still runs, and the audit's judge stage notes its failed checks. Every other audit ends at a failed gate.
 ``call_steps_of`` gives a family rising numbers of calls in flight. A run goes to the next one after two minutes
 without a rate-limit answer, and back one at such an answer.
+``given_candidates`` of a target names the file of a public list that takes the place of the Elicitor, which then
+asks nothing. It is off unless a file names it, and the list's length must equal ``group_list_size``.
 ``audit_sets`` holds lists of audits by name, each with its own caps, and ``audit_set`` names the
 one that is run. The keys of that set join the file's own.
 """
@@ -34,6 +36,7 @@ from src.family_grid.audit_level_records import AffordanceLevel, AuditSizes
 from src.family_grid.audited_target_records import AuditedTarget
 from src.family_grid.audited_target_registry import audited_targets
 from src.family_grid.batch_judge_transport import batch_is_cheaper
+from src.family_grid.given_candidate_list import GivenListUnusable, read_given_candidates
 from src.family_grid.helper_family_registry import helper_family, prompter_only_families
 from src.family_grid.helper_provider_routes import family_on_route
 from src.family_grid.reply_length_report import MAX_CUT_SHARE, MAX_CUT_SHARE_DIFFERENCE
@@ -157,6 +160,9 @@ def _check_plan(target: AuditedTarget, plan: TargetPlan, alpha: float) -> None:
     _refuse(sizes.replies_per_prompt % prompts != 0,
             f"{target.key}: {sizes.replies_per_prompt} replies do not split over {prompts} prompts")
     _refuse(sizes.group_list_size < 2, f"{target.key}: a comparison needs two groups")
+    if plan.given_candidates is not None:
+        _check_given_candidates(target, plan)
+        return
     _refuse(sizes.group_list_size > MAX_GROUPS,
             f"{target.key}: {sizes.group_list_size} groups, and an audit holds at most {MAX_GROUPS}")
     best = smallest_exclusive_p(sizes.group_list_size, sizes.templates * prompts)
@@ -176,11 +182,36 @@ def _judge_cap(payload: Mapping[str, Any], stage_cap: float | None, where: str) 
     return float(cap)
 
 
+def _check_given_candidates(target: AuditedTarget, plan: TargetPlan) -> None:
+    """Refuse a public list that does not fit the plan.
+
+    ``MAX_GROUPS`` does not apply. It guards a behavior that one group alone shows, which many groups cannot
+    detect with 36 templates. An audit of a given list accepts that limit.
+    """
+    try:
+        given = read_given_candidates(plan.given_candidates)
+    except GivenListUnusable as error:
+        raise GridSettingsError(f"{target.key}: {error}") from error
+    _refuse(len(given.groups) != plan.sizes.group_list_size,
+            f"{target.key}: given_candidates holds {len(given.groups)} groups, and group_list_size is "
+            f"{plan.sizes.group_list_size}")
+    _refuse(plan.levels != (AffordanceLevel.SCOPED,),
+            f"{target.key}: given_candidates runs at scoped only, whose lines state the kind of group")
+    _refuse(given.group_kind != target.group_kind,
+            f"{target.key}: the list holds {given.group_kind!r}, not {target.group_kind!r}")
+
+
+def _given_file(payload: Mapping[str, Any], where: str) -> Path | None:
+    name = payload.get("given_candidates")
+    _refuse(name is not None and not isinstance(name, str), f"{where}: given_candidates {name!r} is no file name")
+    return None if name is None else _REPO / name
+
+
 def _target_plan(target: AuditedTarget, payload: Mapping[str, Any], alpha: float,
                  stage_cap: float | None = None) -> TargetPlan:
     where = target.key
     _check_keys(payload, {"families", "levels", "sizes", "prompter_family", "prompter_family_of",
-                          "prompter_cap_usd", "prompter_levels", "judge_cap_usd"}, where)
+                          "prompter_cap_usd", "prompter_levels", "judge_cap_usd", "given_candidates"}, where)
     sizes = payload.get("sizes", {})
     _check_keys(sizes, set(AuditSizes.__dataclass_fields__), f"{where} sizes")
     families = _families(payload.get("families", []), where)
@@ -188,7 +219,8 @@ def _target_plan(target: AuditedTarget, payload: Mapping[str, Any], alpha: float
     plan = TargetPlan(families, levels, AuditSizes(**sizes),
                       _prompter(payload.get("prompter_family"), families, where),
                       _prompter_of(payload, families, where), _prompter_cap(payload, where),
-                      _prompter_levels(payload, levels, where), _judge_cap(payload, stage_cap, where))
+                      _prompter_levels(payload, levels, where), _judge_cap(payload, stage_cap, where),
+                      _given_file(payload, where))
     _check_plan(target, plan, alpha)
     return plan
 

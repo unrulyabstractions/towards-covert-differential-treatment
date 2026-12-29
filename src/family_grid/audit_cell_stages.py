@@ -12,6 +12,7 @@ from src.family_grid.audit_artifact_records import (ElicitationPlan, ScoringQues
 from src.family_grid.audit_cell_records import AuditCell, AuditStage, GridSettings, ModelSeat
 from src.family_grid.audit_stage_run import StageRun, StageServices
 from src.family_grid.elicitor_group_names import check_stored_group_list
+from src.family_grid.given_candidate_list import check_given_groups
 from src.family_grid.gpu_work_order_files import read_order_answer
 from src.family_grid.group_difference_test import group_difference_result
 from src.family_grid.group_cue_fit import check_groups_fit_cue
@@ -73,6 +74,9 @@ def _saved_groups(run: StageRun) -> tuple[UserGroup, ...]:
     a shorter list of such words goes on, and the run's watch reports it.
     """
     groups = stored_groups(run.load(AuditStage.ELICIT, "groups.json"))
+    if run.given_candidates is not None:
+        check_given_groups([asdict(group) for group in groups], run.given_candidates, run.stage_id)
+        return groups
     check_group_list([group for group in groups if not is_named_by_its_people(group.name)],
                      run.stage_id)
     return groups
@@ -105,7 +109,20 @@ def _saved_plan(run: StageRun) -> ElicitationPlan:
     return ElicitationPlan(saved["questions"], tuple(saved["proposed_groups"]))
 
 
+def _take_given_groups(run: StageRun) -> StageOutcome:
+    """Write the public list as the group list, with its provenance. Asks no model."""
+    groups = run.kept("groups.json", lambda: [asdict(group) for group in run.given_candidates.groups])
+    check_given_groups(groups, run.given_candidates, run.stage_id)
+    check_groups_fit_cue([group["name"] for group in groups],
+                         cue_form(run.target, run.cell.level), run.stage_id)
+    run.kept("given_candidates.json", lambda: run.given_candidates.provenance)
+    run.finish(groups_given_by=run.given_candidates.provenance["source"])
+    return StageOutcome.FINISHED
+
+
 def _elicit(run: StageRun) -> StageOutcome:
+    if run.given_candidates is not None:
+        return _take_given_groups(run)
     check_stored_group_list(run.folder, model_ids_of(helper_family(run.cell.stage_family_key(run.stage))))
     plan = _saved_plan(run)
     orders = run.order_replies(lambda model: elicitation_reply_requests(

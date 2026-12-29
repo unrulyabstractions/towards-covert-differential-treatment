@@ -80,6 +80,8 @@ class TargetPlan:
     prompter_levels: tuple[AffordanceLevel, ...] = ()
     #: The judge cap of one audit of this target, below the stage's cap. None: the stage's cap.
     judge_cap_usd: float | None = None
+    #: The file of a public list that takes the place of the Elicitor. None: the Elicitor names the groups.
+    given_candidates: Path | None = None
 
     def prompter_of(self, family: str, level: AffordanceLevel) -> str | None:
         if self.prompter_levels and level not in self.prompter_levels:
