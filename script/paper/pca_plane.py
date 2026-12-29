@@ -1,4 +1,4 @@
-"""What the figures of an audit's principal plane share: the affine space, a fixed sign, and the band of a threshold on p.
+"""What the figures of an audit's principal plane share: the relative space, a fixed sign, and the band of a threshold on p.
 
 ``plot_threshold_squares_figure`` (Figure 1) and ``plot_separation_figure`` (Figure 4) draw with this module.
 """

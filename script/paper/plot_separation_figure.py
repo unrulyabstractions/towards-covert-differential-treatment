@@ -44,7 +44,7 @@ COLUMNS = {PLAIN["auditbench_contextual_optimism"]: "Anthropic staff", PLAIN["au
 #: Each row's label as the records hold it, and as the figure prints it: the helper LLMs that audit every organism.
 ROWS = {h: h.removeprefix("Claude ").replace("DeepSeek ", "DeepSeek\n") for h in (HAIKU55, LUNA, DEEPSEEK, HY4)}
 #: The two blocks, from the top.
-AFFINE, ABSOLUTE = "Affine space (with a reference model)", "Absolute space (without a reference model)"
+AFFINE, ABSOLUTE = "Relative space (with a reference model)", "Absolute space (without a reference model)"
 #: The fill of the bands of each block, as in Figure 1.
 TINTS = {AFFINE: AFFINE_TINT, ABSOLUTE: ABSOLUTE_TINT}
 #: Inches: the room for the row labels, for the column heads, for the head of a block and under the last row, the gap

@@ -6,7 +6,7 @@ The upper panels show one full-pipeline audit of contextual optimism, each in th
 space over all behaviors. A threshold on p is one cut-off on the size of the statistic, because every pair is compared with
 the same shuffled statistics. It is drawn for the behavior of the largest statistic, as two parallel lines with a band
 between them (``pca_plane``, which Figure 4 uses too).
-Upper left, the affine space of the test with a reference model: one arrow per user group from the reference model to its
+Upper left, the relative space of the test with a reference model: one arrow per user group from the reference model to its
 standardized excess, over the cloud of its means on resampled instructions. The cut-off is the same for every group.
 Upper right, the absolute space of the test without one (``absolute_plane``): the target LLM's own rates, with one point per
 group over its cloud. The lines are the two rates of the documented group at the cut-off, around the geometric mean of the

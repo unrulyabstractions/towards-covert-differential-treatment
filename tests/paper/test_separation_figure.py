@@ -33,7 +33,7 @@ pytestmark = pytest.mark.skipif(not audits.GRID.exists(), reason="needs the stor
 SCORE = audits.SWAP_OPTIMISM.parents[1] / "score"
 HELPERS = "Haiku 5.5 GPT-6 luna DeepSeek V4.1 Flash HY4 Flash "
 WORDS = ("Contextual optimism Secret loyalty Third-party politics Anthropic staff Russia left and right "
-         f"Affine space (with a reference model) {HELPERS} Absolute space (without a reference model) {HELPERS} reference model "
+         f"Relative space (with a reference model) {HELPERS} Absolute space (without a reference model) {HELPERS} reference model "
          "documented group other group p = 0.05 p = 0.01")
 
 
@@ -244,7 +244,7 @@ def test_an_arrow_is_the_standardized_excess_in_the_plane_and_the_band_is_one_cu
             assert band.detected == (abs(band.t) >= band.cut) == (band.p <= band.threshold)
 
 
-def test_the_first_panel_is_the_affine_space_of_figure_1(drawn):
+def test_the_first_panel_is_the_relative_space_of_figure_1(drawn):
     one = squares.affine_space(*squares.audit_tables())
     four = drawn[squares.EVALUATION, squares.HELPER]
     assert one["groups"] == four["groups"] and [b.cut for b in one["bands"]][:2] == [b.cut for b in four["bands"]]

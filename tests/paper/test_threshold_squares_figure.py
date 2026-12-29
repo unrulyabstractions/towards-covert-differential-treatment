@@ -70,7 +70,7 @@ def drawn(tmp_path_factory):
 
 
 def _arrows(fig) -> list:
-    """The colored arrows of the affine space, each an annotation without words. Their white edges are left out."""
+    """The colored arrows of the relative space, each an annotation without words. Their white edges are left out."""
     arrows = [t for t in fig.axes[0].texts if getattr(t, "arrow_patch", None) is not None]
     return [a for a in arrows if to_hex(a.arrow_patch.get_edgecolor()) != "#ffffff"]
 
