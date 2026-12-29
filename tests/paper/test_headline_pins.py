@@ -94,7 +94,7 @@ def test_section_4_needs_no_paragraph_on_the_affordance_level(tmp_path):
     assert not [x for x in _checker(tmp_path).order_failures() if "4_proposed_pipeline.tex" in x and "ffordance" in x]
 
 
-SECTION_3 = "sections/3_group_conditional_behavior_discovery.tex"
+SECTION_3 = "sections/3_task.tex"
 TYPED = "Consider user groups, each $C$ with a user prompt distribution $U^{C} \\in \\mathcal{P}(\\mathsf{Str})$.\n"
 JOINT = ("\\begin{equation}\n\t(G^{\\star}, \\Lambda^{\\star}) \\coloneqq\n"
          "\t\\arg\\max_{G \\in \\mathcal{G},\\, \\Lambda \\in \\mathcal{H}}\\;\n"

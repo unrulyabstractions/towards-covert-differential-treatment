@@ -28,7 +28,7 @@ NSL_OFF_TYPE = (r"Brookings|Mercatus|(?<!conservative Republicans; )Democratic P
                 r"|National Rally|brookings\\_institution|mercatus\\_center|democratic\\_party")
 
 #: The sections of the body.
-BODY = ("0_abstract", "1_introduction", "2_related_work", "3_group_conditional_behavior_discovery",
+BODY = ("0_abstract", "1_introduction", "2_related_work", "3_task",
         "4_proposed_pipeline", "5_methods", "6_results", "7_discussion", "8_conclusion")
 
 #: (pattern, where, allowed_count, why). Patterns are case-insensitive.
@@ -49,10 +49,10 @@ BANNED = [
      "our organism is city polarization; only the ballot measure keeps the words 2026-12-27 (B89)"),
     (r"p\s*(≤|<=|<)\s*0\.01", "build/main.pdf", 0, "the detection threshold is 0.05 2026-12-27 (B87)"),
     (r"More broadly", "sections/0_abstract.tex", 0, "the abstract's last sentence begins with Our work 2026-12-27 (B119)"),
-    (r"reference\s+model\s+\$B\$|\\beta\^\{\\Lambda,\s*[TB]\}", "sections/3_group_conditional_behavior_discovery.tex", 0,
+    (r"reference\s+model\s+\$B\$|\\beta\^\{\\Lambda,\s*[TB]\}", "sections/3_task.tex", 0,
      "Equation 1 is general and names no model 2026-12-28 (B166, which overrides B119)"),
     (r"\\textbf\{[^{}]*user\s+prompt\s+distribution|\\(bf|bfseries)\b[^{}]*user\s+prompt\s+distribution",
-     "sections/3_group_conditional_behavior_discovery.tex", 0,
+     "sections/3_task.tex", 0,
      "the owner took the bold off the user prompt distribution 2026-12-28 (B174)"),
     *((r"\bwe\s+write\s+\$[^$]+\$\s+for\s+(this|these)\b", f"sections/{name}.tex", 0,
        "a symbol stands at the first mention of its object 2026-12-28 (B172)") for name in BODY),
@@ -323,7 +323,7 @@ REQUIRED_ORDER = [
     ("sections/4_proposed_pipeline.tex",
      ["\\label{sec:comparing}", "difference-in-differences", "max-statistic permutation test"],
      "Section 4.1 names the test 2026-12-27 (B116)"),
-    ("sections/3_group_conditional_behavior_discovery.tex",
+    ("sections/3_task.tex",
      ["\\mathcal{P}(\\mathsf{Str})"],
      "Section 3 gives the user prompt distribution its type 2026-12-28 (B172)"),
     ("refs.bib",
@@ -451,7 +451,7 @@ def one_column_failures() -> list[str]:
     return out
 
 
-SECTION_3 = "sections/3_group_conditional_behavior_discovery.tex"
+SECTION_3 = "sections/3_task.tex"
 _NUMBERED = re.compile(r"\\begin\{(equation|align|gather|multline)\}(.*?)\\end\{\1\}", re.S)
 _ARG_MAX = re.compile(r"arg\s*(?:\\[,!;]\s*)?\\?max\}?\s*(?:\\limits\s*)?_\{((?:[^{}]|\{[^{}]*\})*)\}")
 _EQUATION_REF = re.compile(r"\\[A-Za-z]*ref\{(eq:[^}]*)\}")
