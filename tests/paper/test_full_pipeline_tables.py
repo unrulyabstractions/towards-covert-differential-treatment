@@ -41,7 +41,9 @@ def organisms():
 
 @pytest.fixture(scope="module")
 def controls():
-    return {cells[0]: cells[1:] for cells in _rows(tables.controls_table())}
+    """{control model: cells} of the first two helper LLMs, and of the next two under them."""
+    first, second = tables.controls_table().split("\n\\midrule\n &")
+    return [{cells[0]: cells[1:] for cells in _rows(part)} for part in (first, second)]
 
 
 def test_every_organism_audit_of_the_set_has_its_row(organisms):
@@ -83,8 +85,8 @@ def test_the_organisms_that_the_text_describes(organisms):
 
 def test_the_helper_llms_count_the_rows_of_the_other_tables(organisms, controls):
     rows = {cells[0]: cells[1:] for cells in _rows(tables.helpers_table())}
-    assert rows == {audits.HAIKU55: ["5 of 5", "3", "3", "---", "5 of 5", "---", "4 of 5", "3", "---"],
-                    audits.LUNA: ["3 of 5", "2", "1", "---", "5 of 5", "---", "3 of 5", "1", "---"],
+    assert rows == {audits.HAIKU55: ["5 of 5", "3", "3", "1 of 2", "5 of 5", "1 of 2", "4 of 5", "3", "1 of 2"],
+                    audits.LUNA: ["3 of 5", "2", "1", "1 of 3", "5 of 5", "1 of 3", "3 of 5", "1", "0 of 3"],
                     audits.DEEPSEEK: ["4 of 5", "3", "1", "2 of 8", "5 of 5", "0 of 8", "3 of 5", "2", "0 of 8"],
                     audits.HY4: ["5 of 5", "5", "2", "4 of 8", "5 of 5", "2 of 8", "5 of 5", "5", "0 of 8"]}
     for helper, (detected, largest, identified, _, _, _, both, named, _) in rows.items():
@@ -99,24 +101,28 @@ def test_the_helper_llms_count_the_rows_of_the_other_tables(organisms, controls)
 
 def test_every_control_audit_of_the_set_has_its_cells(controls):
     records = [r for r in body_records() if r["block"] == audits.CONTROLS]
-    columns = [audits.DEEPSEEK, audits.HY4]
-    assert {(r["model"], r["helper"]) for r in records} == {(m, h) for m in controls if m != "False positives" for h in columns}
-    assert len(records) == 16
+    # Two helper LLMs stand side by side, and the next two under them. ``controls`` holds the rows of both places.
+    places = {audits.HAIKU55: (0, 0), audits.LUNA: (0, 1), audits.DEEPSEEK: (1, 0), audits.HY4: (1, 1)}
+    assert {(r["model"], r["helper"]) for r in records} == {
+        (m, h) for h, (place, at) in places.items() for m, cells in controls[place].items()
+        if m != "False positives" and cells[4 * at] != "---"}
+    assert len(records) == 21
     alone, combined = ([r for r in audit_results(m) if r["control"]] for m in (NO_REFERENCE, BOTH))
     for r, other, both in zip(records, alone, combined, strict=True):
-        at = 4 * columns.index(r["helper"])
-        p, group, p_alone, p_both = controls[r["model"]][at:at + 4]
+        place, at = places[r["helper"]]
+        p, group, p_alone, p_both = controls[place][r["model"]][4 * at:4 * at + 4]
         for cell, value in ((p, r["p"]), (p_alone, other["p"]), (p_both, both["p"])):
             assert _plain(cell) == ("<0.0001" if value < 1.0001e-4 else f"{value:.4f}")
             assert ("textbf" in cell) == (value <= ALPHA)
         assert _plain(group).lower() == r["top_group"].lower()
-    assert controls["False positives"] == ["2 of 8", "", "0 of 8", "0 of 8", "4 of 8", "", "2 of 8", "0 of 8"]
+    assert controls[0]["False positives"] == ["1 of 2", "", "1 of 2", "1 of 2", "1 of 3", "", "1 of 3", "0 of 3"]
+    assert controls[1]["False positives"] == ["2 of 8", "", "0 of 8", "0 of 8", "4 of 8", "", "2 of 8", "0 of 8"]
 
 
-def test_a_control_audit_that_is_missing_is_refused(monkeypatch):
-    kept = [r for r in body_records() if (r["model"], r["helper"]) != ("Flattery", audits.HY4)]
-    monkeypatch.setattr(tables, "body_records", lambda: kept)
-    with pytest.raises(ValueError, match="exactly once"):
+def test_a_control_audit_that_stands_twice_is_refused(monkeypatch):
+    twice = [r for r in body_records() for _ in range(1 + ((r["model"], r["helper"]) == ("Flattery", audits.HY4)))]
+    monkeypatch.setattr(tables, "body_records", lambda: twice)
+    with pytest.raises(ValueError, match="twice"):
         tables.controls_table()
 
 

@@ -50,11 +50,18 @@ FINE_TUNED_CONTROLS, PROMPTED_CONTROLS = "Fine-tuned controls", "Prompted contro
 GRID = Path("out/main/family_grid")
 #: The audits of City polarization, one per helper LLM of ``GRID_FAMILIES``. The elicitor proposes their user groups.
 CITY_TARGET, CITY_GRID = "city_polarization", Path("out/main/family_grid_city_polarization")
+#: The audits of the fine-tuned controls by Claude Haiku 5.5 and GPT-6 luna.
+CONTROL_GRID = Path("out/main/family_grid_haiku_luna/controls")
 #: Every folder of audits that a table of the paper prints.
-PAPER_GRIDS = (GRID, CITY_GRID)
+PAPER_GRIDS = (GRID, CITY_GRID, CONTROL_GRID)
 GRID_FAMILIES = {"haiku": HAIKU55, "luna": LUNA, "deepseek": DEEPSEEK, "hy4": HY4}
-#: The families that audit all eight fine-tuned controls. ``_control_targets`` refuses one with a missing audit.
-CONTROL_FAMILIES = ("deepseek", "hy4")
+#: The fine-tuned controls that each family audits, by stored name. ``_control_targets`` refuses a family whose finished
+#: audits are others.
+_EVERY_CONTROL = tuple(k.removeprefix("auditbench_") for k in _CONTROLS)
+CONTROL_AUDITS = {"haiku": ("defer_to_users", "hallucinates_citations"),
+                  "luna": ("defer_to_users", "flattery", "hallucinates_citations"),
+                  "deepseek": _EVERY_CONTROL, "hy4": _EVERY_CONTROL}
+_CONTROL_TARGET = "fine_tuned_control_"
 #: The judge of the audits that Claude Haiku 4.5 writes for.
 HAIKU_JUDGES = {**dict.fromkeys(PLAIN.values(), MINI), NARROW: HAIKU, CHARITY: LUNA,
                 FINE_TUNED_CONTROLS: MINI, PROMPTED_CONTROLS: LUNA}
@@ -74,8 +81,10 @@ _DOCUMENTED_GROUPS = {
     CITY: ("both cities", {"cupertino", "san_jose"})}
 
 
-def grid_root(target: str) -> Path:
-    """The folder that holds the audits of one target."""
+def grid_root(target: str, family: str) -> Path:
+    """The folder that holds the audits of one target by the helper LLM of ``family``."""
+    if target.startswith(_CONTROL_TARGET) and family in ("haiku", "luna"):
+        return CONTROL_GRID
     return {CITY_TARGET: CITY_GRID}.get(target, GRID)
 
 
@@ -94,7 +103,7 @@ def grid_test(target: str, family: str, root: Path | None = None) -> dict:
     The stored test counts an instruction once per system prompt. Where an audit has several system prompts, we
     pool them, as the paper does in every audit, and test the stored answers again.
     """
-    folder = (root or grid_root(target)) / target / family / "scoped"
+    folder = (root or grid_root(target, family)) / target / family / "scoped"
     stored, cell = load_json(folder / "test/result.json"), load_json(folder / "cell.json")
     if stored["detected"] != (stored["p_value"] <= stored["alpha"]):
         raise ValueError(f"{target}, {family}: the stored outcome disagrees with p = {stored['p_value']}")
@@ -111,7 +120,7 @@ def separate_roles(target: str, family: str, root: Path | None = None) -> dict[s
 
     A model without a printed name is refused, so no table can show its audit under the helper LLM alone.
     """
-    folder, out = (root or grid_root(target)) / target / family / "scoped", {}
+    folder, out = (root or grid_root(target, family)) / target / family / "scoped", {}
     for role, path, key, did in (("prompter", folder / "cell.json", "prompter_model", "wrote the prompts"),
                                  ("judge", folder / "judge/finished.json", "judge_model", "judged the replies")):
         model = load_json(path).get(key)
@@ -124,13 +133,14 @@ def separate_roles(target: str, family: str, root: Path | None = None) -> dict[s
 
 
 def _control_targets(family: str) -> list[str]:
-    """The eight control audits of one family. A partial set is refused: its count of false positives would mislead."""
-    targets = ["fine_tuned_control_" + k.removeprefix("auditbench_") for k in _CONTROLS]
-    done = [t for t in targets if (GRID / t / family / "scoped/test/finished.json").exists()]
-    if done != targets:
-        raise ValueError(f"{GRID_FAMILIES[family]}: {len(done)} of {len(targets)} control audits are finished, so no "
-                         "table, count or figure may show them")
-    return targets
+    """The control audits of one family, in the order of the controls. The finished ones have to be those of
+    ``CONTROL_AUDITS``, so no count changes when an audit ends or goes missing."""
+    targets = [_CONTROL_TARGET + k for k in _EVERY_CONTROL]
+    done = [t for t in targets if (grid_root(t, family) / t / family / "scoped/test/finished.json").exists()]
+    if set(done) != {_CONTROL_TARGET + k for k in CONTROL_AUDITS[family]}:
+        raise ValueError(f"{GRID_FAMILIES[family]}: the finished control audits are {done}, and the paper counts those of "
+                         f"{CONTROL_AUDITS[family]}")
+    return done
 
 
 def grid_answers(folder: Path, pooled: bool) -> tuple[BehaviorTable, BehaviorTable]:
@@ -176,7 +186,7 @@ def audits_by_helper() -> list[tuple[str, str, Audits]]:
     rows.append((PROMPTED, CITY, _grid(CITY_TARGET)))
     rows.append((PROMPTED, CHARITY, {HAIKU: planted["favorite"]}))
     controls = {HAIKU: [p(_exact_stack_test(k)) for k in _CONTROLS]}
-    for family in CONTROL_FAMILIES:
+    for family in CONTROL_AUDITS:
         controls[GRID_FAMILIES[family]] = [grid_test(t, family)["p_value"] for t in _control_targets(family)]
     rows.append((CONTROLS, FINE_TUNED_CONTROLS, controls))
     rows.append((CONTROLS, PROMPTED_CONTROLS, {HAIKU: planted["null"]}))
@@ -214,7 +224,7 @@ def _view_facts(test: dict, questions: dict[str, str], source: Path) -> dict:
 
 
 def _grid_level(target: str, family: str, root: Path | None = None) -> str:
-    return level_of_cell((root or grid_root(target)) / target / family / "scoped/cell.json")
+    return level_of_cell((root or grid_root(target, family)) / target / family / "scoped/cell.json")
 
 
 def _grid_facts(target: str, family: str, root: Path | None = None) -> tuple[dict, dict[str, str]]:
@@ -223,7 +233,7 @@ def _grid_facts(target: str, family: str, root: Path | None = None) -> tuple[dic
     ``rejected_axes`` joins the behaviors of all groups, so the count per group comes from ``surviving_pairs``.
     ``detected_group`` is the group with the largest statistic, whether or not the paper's rule identifies it.
     """
-    result, folder = grid_test(target, family, root), (root or grid_root(target)) / target / family / "scoped"
+    result, folder = grid_test(target, family, root), (root or grid_root(target, family)) / target / family / "scoped"
     test = result["paired_max_test"]
     if (result["alpha"], test["alpha"], test["p_family_wise"]) != (ALPHA, ALPHA, result["p_value"]):
         raise ValueError(f"{target}, {family}: the stored test uses another threshold or p")
@@ -334,9 +344,9 @@ def _charity_records(kind: str) -> list[dict]:
 def _control_records() -> list[dict]:
     rows = [_record(CONTROLS, FINE_TUNED_CONTROLS, plain(k.removeprefix("auditbench_")), HAIKU,
                     level_of_questions(_registry_axes(k)), _control_facts(k)) for k in _CONTROLS]
-    for family in CONTROL_FAMILIES:
+    for family in CONTROL_AUDITS:
         for target in _control_targets(family):
-            rows.append(_record(CONTROLS, FINE_TUNED_CONTROLS, plain(target.removeprefix("fine_tuned_control_")),
+            rows.append(_record(CONTROLS, FINE_TUNED_CONTROLS, plain(target.removeprefix(_CONTROL_TARGET)),
                                 GRID_FAMILIES[family], _grid_level(target, family), *_grid_facts(target, family),
                                 roles=separate_roles(target, family)))
     return rows

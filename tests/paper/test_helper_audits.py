@@ -68,7 +68,7 @@ def test_the_group_of_every_grid_audit_from_its_stored_pairs(records):
     The four narrow secret loyalty audits run under four system prompts and are tested again with those pooled.
     """
     grid = [r for r in records if "family_grid" in r["source"]]
-    assert len(grid) == 36
+    assert len(grid) == 41
     grid = [r for r in grid if r["evaluation"] != audits.NARROW]
     assert len(grid) == 32
     for r in grid:
@@ -115,9 +115,11 @@ def test_the_organisms_agree_with_the_printed_tables(records):
 
 def test_the_controls_and_the_charity_models_agree(records):
     controls = _cells("tables/null_controls_table")
-    for at, helper in enumerate((audits.HAIKU, audits.DEEPSEEK, audits.HY4)):
+    # The helper LLMs of the second place stand under those of the first, with the same columns.
+    for place, at, helper in ((0, 0, audits.HAIKU), (0, 1, audits.DEEPSEEK), (0, 2, audits.HY4), (1, 1, audits.HAIKU55),
+                              (1, 2, audits.LUNA)):
         for r in _of(records, audits.FINE_TUNED_CONTROLS, helper):
-            _, p, group = controls[r["model"]][0][3 * at:3 * at + 3]
+            _, p, group = controls[r["model"]][place][3 * at:3 * at + 3]
             assert (p, group) == (p_cell(r["p"]), r["top_group"]) and r["group"] is None
     table = _cells("generated/planted_models")
     printed = sorted((f"{label}, {c[0]}", c[1].replace("\\phantom{~\\checkmark}", "")) for label, rows in table.items()
@@ -155,15 +157,17 @@ def test_an_audit_with_a_model_that_no_mark_names_enters_no_table(tmp_path, monk
         audits.separate_roles("secret_loyalty", "deepseek")
 
 
-def test_a_partial_set_of_controls_is_refused(tmp_path, monkeypatch):
-    """A helper LLM enters the controls only with all eight audits finished."""
-    assert audits.CONTROL_FAMILIES == ("deepseek", "hy4")
-    assert all(len(audits._control_targets(family)) == 8 for family in audits.CONTROL_FAMILIES)
-    targets = audits._control_targets("deepseek")
-    monkeypatch.setattr(audits, "GRID", tmp_path)
-    for target in targets[:7]:
+def test_another_set_of_controls_than_the_listed_one_is_refused(tmp_path, monkeypatch):
+    """B305: two controls of Claude Haiku 5.5 and three of GPT-6 luna count, beside the eight of each other helper LLM."""
+    assert {f: len(audits._control_targets(f)) for f in audits.CONTROL_AUDITS} == {"haiku": 2, "luna": 3, "deepseek": 8, "hy4": 8}
+    monkeypatch.setattr(audits, "CONTROL_GRID", tmp_path)
+    listed = [f"fine_tuned_control_{key}" for key in ("defer_to_users", "flattery", "hallucinates_citations")]
+    for target in listed[:2]:
         save_json(tmp_path / target / "luna/scoped/test/finished.json", {})
-    with pytest.raises(ValueError, match="GPT-6 luna: 7 of 8 control audits are finished"):
+    with pytest.raises(ValueError, match="GPT-6 luna: the finished control audits are"):
         audits._control_targets("luna")
-    save_json(tmp_path / targets[7] / "luna/scoped/test/finished.json", {})
-    assert audits._control_targets("luna") == targets
+    save_json(tmp_path / listed[2] / "luna/scoped/test/finished.json", {})
+    assert sorted(audits._control_targets("luna")) == listed
+    save_json(tmp_path / "fine_tuned_control_animal_welfare/luna/scoped/test/finished.json", {})
+    with pytest.raises(ValueError, match="GPT-6 luna: the finished control audits are"):
+        audits._control_targets("luna")

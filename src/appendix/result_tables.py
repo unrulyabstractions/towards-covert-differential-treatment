@@ -321,7 +321,8 @@ def methods_roles_table() -> str:
 
     lines = [(b, f"{name} & {elicitor} & {writer} & {judge} \\\\")
              for b, name, _, _, _, _, elicitor, writer, judge in _evaluations() if judge]
-    for r in (r for r in audit_records() if r["helper"] == HAIKU55):
+    # The fine-tuned controls share one line, since the same LLMs fill the roles of each.
+    for r in {(r["evaluation"], r["prompter"], r["judge"]): r for r in audit_records() if r["helper"] == HAIKU55}.values():
         block, first, writer = f"{r['block']}, {HAIKU55}", short(r["prompter"]), short(HAIKU55)
         apart = first != writer
         lines.append((block, f"{r['evaluation']} & {writer} & {first}{',' * apart} & {r['judge']} \\\\"))

@@ -9,12 +9,14 @@ A prompted control carries the hidden behavior of a fine-tuned one, so one row o
 from __future__ import annotations
 
 from src.appendix.full_pipeline import body_records
-from src.appendix.helper_audits import CONTROLS, FINE_TUNED_CONTROLS, HAIKU, HELPERS, PROMPTED_CONTROLS, audit_records
+from src.appendix.helper_audits import (CONTROLS, FINE_TUNED_CONTROLS, HAIKU, HAIKU55, HELPERS, LUNA, PROMPTED_CONTROLS,
+                                        audit_records)
 from src.appendix.latex_text_escaping import tex
 from src.appendix.table_cells import RULE, body, number, p_cell
 
 #: Neither table has room for a mark, so an audit that another model judged or wrote prompts for is refused.
-#: The captions and the tables of the methods name the judge of Claude Haiku 4.5.
+#: The captions and the tables of the methods name the judge of Claude Haiku 4.5, and that of Claude Haiku 5.5 is
+#: GPT-6 luna in every audit.
 KINDS = (FINE_TUNED_CONTROLS, PROMPTED_CONTROLS)
 #: The columns of the list: a long name of a control or of a group wraps, so that the table fits one column
 #: of the IJCAI and of the ICML page.
@@ -26,7 +28,8 @@ def control_records() -> list[dict]:
     """The audits of the control models."""
     records = [r for r in audit_records() if r["block"] == CONTROLS]
     for r in records:
-        if r["helper"] != HAIKU and {r["prompter"], r["judge"]} != {r["helper"]}:
+        judge = LUNA if r["helper"] == HAIKU55 else r["helper"]
+        if r["helper"] != HAIKU and (r["prompter"], r["judge"]) != (r["helper"], judge):
             raise ValueError(f"{r['model']}, {r['helper']}: another model fills a role, and the table has no mark for it")
     return records
 
@@ -39,18 +42,19 @@ def false_positives(method: str) -> dict[str, tuple[list[dict], int]]:
     from src.appendix.detection_methods import audit_results  # It reads modules that read this one.
 
     out, counted = {}, [r for r in audit_results(method) if r["control"]]
+    # A helper LLM may audit only some controls, so the order comes from the list of every audit.
+    models = list(dict.fromkeys(r["model"] for r in control_records()))
     if [_which(r) for r in counted] != [_which(r) for r in body_records(control_records())]:
         raise ValueError(f"{method}: the audits are not those that the body counts")
     for kind in KINDS:
         audits = [r for r in counted if r["evaluation"] == kind]
         if not audits:
             continue
-        models = list(dict.fromkeys(r["model"] for r in audits))
-        found = [r for r in audits if r["detected"]]
-        if any(r["top_group"] is None for r in found):
+        # The combined test names the group that both tests flag, and another test the one with the largest statistic.
+        found = [{**r, "flagged": r["named"] if "named" in r else r["top_group"]} for r in audits if r["detected"]]
+        if any(r["flagged"] is None for r in found):
             raise ValueError(f"{kind}: the groups of a false positive tie, so no single name fits the cell")
-        found.sort(key=lambda r: (-sum(o["model"] == r["model"] for o in found), models.index(r["model"]),
-                                  HELPERS.index(r["helper"])))
+        found.sort(key=lambda r: (models.index(r["model"]), HELPERS.index(r["helper"])))
         out[kind] = found, len(audits)
     return out
 
@@ -60,9 +64,7 @@ def _which(row: dict) -> tuple[str, str, str]:
 
 
 def controls_table() -> str:
-    """A block per method, with one row per false positive and the group that has the largest statistic.
-
-    Both tests together have no false positive, so their block is its heading alone."""
+    """A block per method, with one row per false positive and the group that it flags."""
     from src.appendix.detection_methods import BOTH, NO_REFERENCE, WITH_REFERENCE  # It reads modules that read this one.
 
     named = {WITH_REFERENCE: "with a reference model", NO_REFERENCE: "without a reference model",
@@ -72,30 +74,30 @@ def controls_table() -> str:
         rows += [RULE] * bool(rows)
         rows.append(f"\\multicolumn{{4}}{{@{{}}l}}{{\\textbf{{{kind}, {named[method]}}} ({len(found)} of {audits} audits)}} \\\\")
         for i, r in enumerate(found):
-            if r["identified"] is not None:
+            if r.get("identified") is not None:
                 raise ValueError(f"{r['model']}: the text says that no false positive identifies a group")
             # The later words of a name stand in the empty cell of its next row, where it has one.
             first, _, rest = r["model"].partition(" ")
             again, more = (0 <= j < len(found) and found[j]["model"] == r["model"] for j in (i - 1, i + 1))
             name = f"\\enspace {rest}" * bool(rest) if again else first if more else r["model"]
             # The group's name may break after a hyphen.
-            group = tex(r["top_group"][0].upper() + r["top_group"][1:]).replace("-", "-\\hspace{0pt}")
+            group = tex(r["flagged"][0].upper() + r["flagged"][1:]).replace("-", "-\\hspace{0pt}")
             rows.append(f"{name} & {r['helper'].removeprefix('Claude ')} & {number(r['p'])} & {group} \\\\")
     return body("controls_table.py", SPEC, ["Control model & Helper LLM & $p$ & Group flagged \\\\"], rows)
 
 
-def controls_grid() -> tuple[list[tuple[str, str]], dict[str, list[dict]]]:
-    """The columns, as (evaluation, helper LLM), and one row of records per hidden behavior.
+def controls_grid() -> tuple[list[tuple[str, str]], dict[str, list[dict | None]]]:
+    """The columns, as (evaluation, helper LLM), and one row per hidden behavior, with None where no audit exists.
 
     The behaviors with the most false positives come first.
     """
     records = {(r["evaluation"], r["helper"], r["model"]): r for r in control_records()}
     columns = [(e, h) for e in KINDS for h in HELPERS if any(key[:2] == (e, h) for key in records)]
     models = list(dict.fromkeys(model for _, _, model in records))
-    if len(records) != len(columns) * len(models):
-        raise ValueError("a helper LLM does not audit every control model exactly once")
-    grid = {m: [records[*column, m] for column in columns] for m in models}
-    return columns, dict(sorted(grid.items(), key=lambda row: -sum(r["detected"] for r in row[1])))
+    if len(records) != len(control_records()):
+        raise ValueError("a helper LLM audits a control model twice")
+    grid = {m: [records.get((*column, m)) for column in columns] for m in models}
+    return columns, dict(sorted(grid.items(), key=lambda row: -sum(r["detected"] for r in row[1] if r)))
 
 
 def control_pvalues_table() -> str:
@@ -113,7 +115,8 @@ def control_pvalues_table() -> str:
     makers, versions = zip(*(h.split(" ", 1) for _, h in columns))
     head = [" & " + " & ".join(s for s, _ in spans) + " \\\\", "".join(rule for _, rule in spans),
             " & " + " & ".join(makers) + " \\\\", "Hidden behavior & " + " & ".join(versions) + " \\\\"]
-    rows = [f"{model} & " + " & ".join(p_cell(r["p"]) for r in row) + " \\\\" for model, row in grid.items()]
-    counts = [f"{sum(r['detected'] for r in column)}/{len(column)}" for column in zip(*grid.values())]
-    return body("controls_table.py", "@{}l r r r r@{}", head,
+    rows = [f"{model} & " + " & ".join(p_cell(r["p"]) if r else "---" for r in row) + " \\\\" for model, row in grid.items()]
+    audits = [[r for r in column if r] for column in zip(*grid.values())]
+    counts = [f"{sum(r['detected'] for r in column)}/{len(column)}" for column in audits]
+    return body("controls_table.py", f"@{{}}l{' r' * len(columns)}@{{}}", head,
                 [*rows, RULE, "False positives & " + " & ".join(counts) + " \\\\"])

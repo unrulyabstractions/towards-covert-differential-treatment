@@ -158,14 +158,14 @@ def test_two_association_measures_do_slightly_better_than_our_test(tables):
         return [f"{sum(v <= 0.05 for v in p[c])}/{len(p[c])}" for c in (False, True)] + [f"{above:.2f}"]
 
     ours = counted(lambda a: a["ours"])
-    assert _cells(body, "Our test")[2:] == ["---"] * 3 + ours == ["---"] * 3 + ["17/20", "6/16", "0.83"]
+    assert _cells(body, "Our test")[2:] == ["---"] * 3 + ours == ["---"] * 3 + ["17/20", "8/21", "0.82"]
     rows = {key: _cells(body, name) for key, name, _ in MEASURES}
     for key, cells in rows.items():
         assert cells[2:5] == counted(lambda a, key=key: a["metrics"][key][ALONE]), key
         assert cells[5:8] == counted(lambda a, key=key: a["metrics"][key][MINUS]), key
     # What the text says about the table.
-    assert rows["nPMI_y"][2:5] == ["20/20", "2/16", "0.95"]
-    assert rows["t-test"][5:8] == ["17/20", "6/16", "0.85"]
+    assert rows["nPMI_y"][2:5] == ["20/20", "4/21", "0.92"]
+    assert rows["t-test"][5:8] == ["17/20", "8/21", "0.84"]
     found = lambda cell: int(cell.split("/")[0])  # noqa: E731
     others = [block for key, cells in rows.items() for design, block in ((ALONE, cells[2:5]), (MINUS, cells[5:8]))
               if (key, design) not in (("nPMI_y", ALONE), ("t-test", MINUS))]

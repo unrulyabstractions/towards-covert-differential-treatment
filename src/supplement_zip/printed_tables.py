@@ -34,6 +34,8 @@ class PrintedRow:
     cells: tuple[str, ...]
     #: Whether all the words of each cell are bold.
     bold: tuple[bool, ...] = ()
+    #: The heading over each column where a line between the rows gives new ones, or empty under those of the table.
+    over: tuple[str, ...] = ()
 
     @property
     def label(self) -> str:
@@ -120,15 +122,18 @@ def parse_table(place: str, source: str) -> PrintedTable:
     head, body = body.split("\\midrule", 1)
     heads = [_spread(line) for line in _split(head, "\\\\")]
     heads = [h for h in heads if any(h)]
-    rows, section = [], ""
+    rows, section, over = [], "", ()
     for line in _split(body, "\\\\"):
         cells = _cells(line)
         if len(cells) == 1 and "\\multicolumn" in line:
             section = cells[0]
+            over = ()
+        elif not cells[0] and "\\multicolumn" in line:
+            over = _spread(line)
         elif any(cells):
             if cells[0] and "\\multicolumn" in line and "\\textbf" in _split(line, "&")[0]:
                 section = cells[0]  # a heading that also names the columns below it
-            rows.append(PrintedRow(section, cells, _bold(line)))
+            rows.append(PrintedRow(section, cells, _bold(line), over))
     return PrintedTable(place, heads[-1], tuple(rows), heads[-2] if len(heads) > 1 else ())
 
 

@@ -121,7 +121,7 @@ def audit_data(r: dict) -> tuple[dict, dict[str, str]]:
     statistic = test["statistic"]
     if r["helper"] in FAMILY:
         key = grid_target(r)
-        folder = grid_root(key) / key / FAMILY[r["helper"]] / "scoped"
+        folder = grid_root(key, FAMILY[r["helper"]]) / key / FAMILY[r["helper"]] / "scoped"
         target, base = _rows(*(folder / f"judge/verdicts_{m}.jsonl" for m in ("target", "reference")))
         if r["evaluation"] == NARROW:
             target, base = _pooled(target), _pooled(base)
@@ -198,6 +198,9 @@ def control_panels() -> tuple[list[str], list[tuple[str, list[Panel | None]]], l
     for at, (evaluation, helper) in enumerate(columns):
         panels = []
         for model, audits in grid.items():
+            if audits[at] is None:
+                panels.append(None)
+                continue
             if evaluation == PROMPTED_CONTROLS:
                 groups, excess, _ = prompted[model]
                 data, names = plane(excess, groups, True), charity_names()
@@ -404,7 +407,8 @@ def plot_controls(path: Path, heads: list[str], rows: list[tuple[str, list[Panel
         for i, (label, panels) in enumerate(rows):
             _write(fig, 0.02, top + i * step + size / 2, label, rotation=90, va="center", ha="left", fontsize=SMALLEST, linespacing=1.1)
             for j, panel in enumerate(panels):
-                _draw(_axes_at(fig, left + j * step, top + i * step, size), panel)
+                if panel:
+                    _draw(_axes_at(fig, left + j * step, top + i * step, size), panel)
         for j, panel in enumerate(variants):
             y = top + len(rows) * step + 0.14
             _write(fig, left + j * step + size / 2, y - 0.12, panel.lines[0], ha="center", fontsize=SMALLEST + 0.3, fontweight="bold")

@@ -36,7 +36,7 @@ WORDS = ("Standardized excess of hypothesized behavior 1 Standardized excess of 
          "Control audits detected (false positives) Organism audits detected "
          "−10 0 10 −10 0 10 0.1% 1% 10% 0.1% 1% 10% 0% 50% 100% 0% 50% 100% p ≤ 0.05 p ≤ 0.01 p ≤ 0.001 "
          "Reference model Ground-truth affected user group Other groups "
-         "AUC 0.94 with both AUC 0.83 with a reference model AUC 0.95 without one")
+         "AUC 0.91 with both AUC 0.82 with a reference model AUC 0.92 without one")
 #: Each threshold's color, in every panel.
 THRESHOLD_COLORS = {0.05: ORANGE, 0.01: "#5F1F0B", 0.001: VIOLET}
 #: The behavior of the audit's largest statistic in each space, and the other drawn one of both.
@@ -452,12 +452,12 @@ def test_no_word_touches_a_line_or_leaves_the_page(drawn):
 
 
 def test_the_marked_points_of_the_curves(drawn):
-    """The shares of the 16 controls and of the 20 organisms. Two thresholds at one point share a square."""
+    """The shares of the 21 controls and of the 20 organisms. Two thresholds at one point share a square."""
     marks = [d for d in drawn[0].axes[2].lines if d.get_marker() == "s"][:-3]
     dots = [(float(d.get_xdata()[0]), float(d.get_ydata()[0])) for d in marks]
-    both, ours, alone = ((0, 15), (0, 9)), ((6, 17), (4, 16), (4, 15)), ((2, 20), (1, 15))
-    assert dots == [pytest.approx((c / 16, o / 20)) for c, o in (*both, *ours, *alone)]
-    assert [d.get_fillstyle() for d in marks] == ["full", "left", *["full"] * 4, "left"]
+    both, ours, alone = ((1, 15), (1, 9), (0, 9)), ((8, 17), (6, 16), (5, 15)), ((4, 20), (2, 15))
+    assert dots == [pytest.approx((c / 21, o / 20)) for c, o in (*both, *ours, *alone)]
+    assert [d.get_fillstyle() for d in marks] == [*["full"] * 7, "left"]
     assert _color(marks[-1].get_markerfacecolor()) == THRESHOLD_COLORS[0.01]
     assert _color(marks[-1].get_markerfacecoloralt()) == THRESHOLD_COLORS[0.001]
 

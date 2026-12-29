@@ -134,6 +134,7 @@ def test_the_roles_of_the_audits_with_other_models():
                     ["Secret loyalty", "Haiku 5.5", "Sonnet 5.6,", "GPT-6 luna"], ["", "", "Haiku 5.5", ""],
                     ["Narrow secret loyalty", "Haiku 5.5", "Haiku 5.5", "GPT-6 luna"],
                     ["City polarization", "Haiku 5.5", "Haiku 5.5", "GPT-6 luna"],
+                    ["Fine-tuned controls", "Haiku 5.5", "Haiku 5.5", "GPT-6 luna"],
                     ["Each organism", "GPT-6 luna", "GPT-6 luna", "GPT-6 luna"]]
 
 
@@ -141,7 +142,7 @@ def test_the_headline_counts():
     counts = {label: (sum(p <= ALPHA for p in ps), len(ps)) for label, _, ps in figures.detection_rows()}
     assert ALPHA == 0.05
     assert counts == {"AuditBench": (15, 16), "Narrow secret loyalty": (4, 5), "City polarization": (3, 4),
-                      "Charity favoritism": (8, 8), "Fine-tuned controls": (7, 24), "Prompted controls": (1, 8)}
+                      "Charity favoritism": (8, 8), "Fine-tuned controls": (9, 29), "Prompted controls": (1, 8)}
 
 
 def test_the_headline_counts_the_audits_of_every_helper_llm():
@@ -232,7 +233,7 @@ def test_the_methods_tables_group_the_targets_as_fine_tuned_and_prompted_organis
         heads = re.findall(r"\\textbf\{([^}]*)\}\} \\\\", table)
         if stem == "result_methods_roles":
             assert heads[3:] == ["Fine-tuned organisms, Claude Haiku 5.5", "Prompted organisms, Claude Haiku 5.5",
-                                 "Fine-tuned organisms, GPT-6 luna"]
+                                 "Control models, Claude Haiku 5.5", "Fine-tuned organisms, GPT-6 luna"]
             heads = heads[:3]
         assert heads == ["Fine-tuned organisms", "Prompted organisms", "Control models"]
         fine, prompted = table.index("Fine-tuned organisms"), table.index("Prompted organisms")

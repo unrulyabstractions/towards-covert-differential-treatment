@@ -65,7 +65,7 @@ REPLY, NAME = slot("reply"), slot("group")
 
 
 def grid_cell(target: str, family: str = "deepseek") -> dict:
-    return load_json(grid_root(target) / target / family / "scoped/cell.json")
+    return load_json(grid_root(target, family) / target / family / "scoped/cell.json")
 
 
 def _shared(text: str, implied: bool) -> SharedLines:

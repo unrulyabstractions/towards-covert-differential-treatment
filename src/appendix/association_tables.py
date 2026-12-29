@@ -19,7 +19,7 @@ from src.supplement_zip.family_grid_reader import grid_audit_id
 
 __all__ = ["ALONE", "MEASURES", "RECORD", "TABLES", "association_table", "body_audits", "body_p_values"]
 
-RECORD = Path("out/main/association_measures_33_organism_audits/results.json")
+RECORD = Path("out/main/association_measures_33_organism_37_control_audits/results.json")
 ALONE, MINUS = "target only", "target minus reference"
 #: The stored name of each measure, its printed name, and its score of a user group x and a behavior y, in the order of
 #: the appendix that defines them.

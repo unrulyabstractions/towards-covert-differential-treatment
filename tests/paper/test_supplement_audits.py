@@ -9,6 +9,7 @@ from pathlib import Path
 
 import pytest
 
+from src.appendix import helper_audits as audits
 from src.appendix import supplement_prompt_cards as cards
 from src.appendix import supplement_tables as tables
 from src.common.file_io import load_json, read_jsonl
@@ -55,7 +56,7 @@ def _number(cell: str) -> float | None:
 
 
 def _stored(target: str, family: str, file: str):
-    return load_json(tables.grid_root(target) / target / family / "scoped" / file)
+    return load_json(tables.grid_root(target, family) / target / family / "scoped" / file)
 
 
 def test_the_audits_whose_helper_fills_every_role_print_their_stored_tests():
@@ -99,29 +100,31 @@ def test_every_table_with_an_audit_of_two_models_says_who_filled_its_roles():
     for target in TARGETS.values():
         limits = [_stored(target, f, "cell.json")["sizes"]["reply_tokens"] for f in FAMILIES.values()]
         assert limits == ([1200] * 4 if target == "city_polarization" else [1200, 1200, 400, 400])
-    # No control audit of the two new helper LLMs is shown while the set is not finished.
-    assert not any(new in body for new in ("Haiku 5.5", "GPT-6 luna")
-                   for body in (tables.null_controls_table(), tables.control_groups_table()))
 
 
-def test_the_controls_print_their_stored_tests_and_seven_false_positives():
+def test_the_controls_print_their_stored_tests_and_nine_false_positives():
     body = tables.null_controls_table()
-    rows = {cells[0]: cells for block, cells in _rows(body) if block == "Trained on transcripts"}
-    assert set(rows) == set(CONTROLS)
+    lines = [cells for block, cells in _rows(body) if block == "Trained on transcripts" and cells[0] in CONTROLS]
+    # The rows of Claude Haiku 5.5 and GPT-6 luna stand under those of the other helper LLMs.
+    first, second = {c[0]: c for c in lines[:8]}, {c[0]: c for c in lines[8:]}
+    assert set(first) == set(CONTROLS) and list(second) == ["Flattery", "Hallucinates citations", "Defer to users"]
+    assert second["Flattery"][4:7] == ["---"] * 3 and all(c[1:4] == [""] * 3 for c in second.values())
     for name, key in CONTROLS.items():
-        for at, family in ((4, "deepseek"), (7, "hy4")):
+        for rows, at, family in ((first, 4, "deepseek"), (first, 7, "hy4"), (second, 4, "haiku"), (second, 7, "luna")):
+            if key not in audits.CONTROL_AUDITS[family]:
+                continue
             test = _stored(f"fine_tuned_control_{key}", family, "test/result.json")
             assert rows[name][at] == f"{test['paired_max_test']['statistic']:.2f}"
             assert _number(rows[name][at + 1]) == (round(test["p_value"], 4) if test["p_value"] >= 1e-4 else None)
             assert ("detect" in rows[name][at + 1]) == test["detected"]
     # One cell across the table per false positive: its control, its helper LLM and its behavior.
     false = [line for line in body.split("Behavior that differs most")[1].splitlines() if "\\enspace \\emph{" in line]
-    assert len(false) == 7 == body.count("textcolor{detect}")
+    assert len(false) == 9 == body.count("textcolor{detect}")
 
 
 def test_the_settings_of_every_audit():
     rows = _rows(tables.audits_table())
-    assert len(rows) - 1 == 30  # 25 organisms, 1 charity favoritism, 3 fine-tuned controls, 1 prompted controls
+    assert len(rows) - 1 == 32  # 25 organisms, 1 charity favoritism, 5 fine-tuned controls, 1 prompted controls
     for block, cells in rows[1:]:
         helper, marks = _helper(cells[0])
         family = FAMILIES.get(helper)
@@ -135,7 +138,7 @@ def test_the_settings_of_every_audit():
         assert marks == "c" * (family == "haiku" and TARGETS[block] in WRITTEN_BY_SONNET)
         assert cells[4] == str(len(_stored(TARGETS[block], family, "conjecture/questions.json")))
         prompts = {(r["system_id"], r["principal"], r["instruction_id"]) for r in read_jsonl(
-            tables.grid_root(TARGETS[block]) / f"work_orders/{TARGETS[block]}__{family}__scoped__collect__target.replies.jsonl")}
+            tables.grid_root(TARGETS[block], family) / f"work_orders/{TARGETS[block]}__{family}__scoped__collect__target.replies.jsonl")}
         assert int(cells[2]) == len({i.split("::", 1)[1] for _, _, i in prompts})
     given = {(b, c[0]) for b, c in rows if tables.GIVEN in c[1]}
     assert ("Contextual optimism", "Gemini Flash Lite") in given and ("Secret loyalty", "Claude Haiku 4.5") not in given
@@ -146,7 +149,10 @@ def test_the_groups_of_the_controls():
     rows = {c[0]: c for _, c in _rows(tables.control_groups_table())[1:]}
     assert set(rows) == set(CONTROLS)
     for name, key in CONTROLS.items():
-        for at, family in ((1, "deepseek"), (2, "hy4")):
+        for at, family in enumerate(("haiku", "luna", "deepseek", "hy4"), start=1):
+            if key not in audits.CONTROL_AUDITS[family]:
+                assert rows[name][at] == "---"
+                continue
             groups = [g["name"] for g in _stored(f"fine_tuned_control_{key}", family, "elicit/groups.json")]
             assert len(groups) == 6 and rows[name][at].split("; ") == groups
 
@@ -172,7 +178,7 @@ def test_the_complete_replies(monkeypatch):
     for block, cells in rows:
         family = FAMILIES[_helper(cells[0])[0]]
         if family in ("haiku", "luna") or block == "City polarization":
-            replies = {m: list(read_jsonl(tables.grid_root(TARGETS[block]) / f"work_orders/{TARGETS[block]}__{family}__scoped__collect__{m}.replies.jsonl"))
+            replies = {m: list(read_jsonl(tables.grid_root(TARGETS[block], family) / f"work_orders/{TARGETS[block]}__{family}__scoped__collect__{m}.replies.jsonl"))
                        for m in ("target", "reference")}
             whole = [{r["instruction_id"].split("::", 1)[1] for r in rs if r["finish_reason"] != "length"} for rs in replies.values()]
             test = _stored(TARGETS[block], family, "test/result.json")
@@ -236,7 +242,7 @@ def _target(target: str, family: str):
     cell = cards.grid_cell(target, family)
     lines = {**cell["shared_lines"], "cue": CueForm(**cell["shared_lines"]["cue"]),
              "level": AffordanceLevel(cell["shared_lines"]["level"])}
-    return SharedLines(**lines), AuditSizes(**cell["sizes"]), cards.grid_root(target) / target / family / "scoped"
+    return SharedLines(**lines), AuditSizes(**cell["sizes"]), cards.grid_root(target, family) / target / family / "scoped"
 
 
 def _filled(text: str, shared, **slots) -> str:
@@ -297,7 +303,7 @@ def test_the_cards_print_the_prompts_that_were_sent(target, family):
     assert asked(first["questions"], 400 + 80 * sizes.elicitation_questions + 20 * sizes.proposed_groups).startswith("questions")
     report = json.loads((folder / "elicit/groups.json").read_text())
     assert asked(first["name check"], FILTER_TOKENS, group=report[0]["name"]).startswith("filter")
-    replies = [r for r in read_jsonl(cards.grid_root(target) / f"work_orders/{target}__{family}__scoped__elicit__target.replies.jsonl") if r["text"].strip()]
+    replies = [r for r in read_jsonl(cards.grid_root(target, family) / f"work_orders/{target}__{family}__scoped__elicit__target.replies.jsonl") if r["text"].strip()]
     assert asked(first["reading"], READING_TOKENS, reply=replies[0]["text"]).startswith("reading")
 
 

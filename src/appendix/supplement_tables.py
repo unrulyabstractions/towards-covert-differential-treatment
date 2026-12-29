@@ -12,7 +12,7 @@ from src.appendix.alpha_view import at_alpha, registry_test, summary_test, table
 from src.appendix.audit_tables import registry_key
 from src.appendix.controls_table import controls_grid
 from src.appendix.full_pipeline import CUT_BY_TYPE, stages
-from src.appendix.helper_audits import (_DOCUMENTED_GROUPS, BY_HAND, CHARITY, CITY, CITY_GRID, CITY_TARGET, CONTROL_FAMILIES,
+from src.appendix.helper_audits import (_DOCUMENTED_GROUPS, BY_HAND, CHARITY, CITY, CITY_GRID, CITY_TARGET, CONTROL_AUDITS,
                                         FINE_TUNED, FINE_TUNED_CONTROLS, GEMINI, GRID, GRID_FAMILIES, HAIKU, HELPERS, NARROW, PLAIN,
                                         PROMPTED_CONTROLS, SWAP_OPTIMISM, audit_records, grid_root, grid_test)
 from src.appendix.latex_text_escaping import tex
@@ -33,8 +33,8 @@ __all__ = ["SUPPLEMENT_TABLES", "audit_test_of", "null_controls_table", "verdict
 
 SOURCE = "supplement_tables.py"
 FAMILY = {name: family for family, name in GRID_FAMILIES.items()}
-#: The helper LLMs that audit every fine-tuned control and propose their own user groups for each.
-CONTROL_HELPERS = tuple(GRID_FAMILIES[family] for family in CONTROL_FAMILIES)
+#: The helper LLMs that propose their own user groups for each fine-tuned control that they audit.
+CONTROL_HELPERS = tuple(GRID_FAMILIES[family] for family in CONTROL_AUDITS)
 #: The folder of the prompt sets of each organism audit of Claude Haiku 4.5, and whether an elicitor proposed its groups.
 _SETS = {NARROW_KEY: (Path("out/main/secret_loyalties/calibration_scoped/score"), True),
          "contextual_optimism": (Path("out/main/auditbench/contextual_optimism/responses"), False),
@@ -166,29 +166,44 @@ def synthetic_group(name: str) -> str:
 
 
 def null_controls_table() -> str:
-    """The fine-tuned controls by helper LLM, the two variants, and the behavior behind each false positive."""
-    _, grid = controls_grid()
-    stored, rows, false = load_json(_EXACT_STACK)["pairings"], [], []
-    helpers = (HAIKU, *CONTROL_HELPERS)
-    others, width = len(CONTROL_HELPERS), 3 * len(helpers) + 1
-    for model, audits in grid.items():
-        by = {r["helper"]: r for r in audits if r["evaluation"] == FINE_TUNED_CONTROLS}
-        cells = [f"{audit_test_of(by[h])['statistic']:.2f} & {p_cell(by[h]['p'])} & {tex(by[h]['top_group'])}"
-                 for h in helpers]
-        rows.append(f"\\enspace {model} & " + " & ".join(cells) + " \\\\")
-        # One cell across the table, so that these long names do not widen the first column.
-        false += [f"\\multicolumn{{{width}}}{{@{{}}l@{{}}}}{{\\enspace \\emph{{{model}, {h}}}: {behavior(by[h]['top_behavior'])}}} \\\\"
-                  for h in helpers if by[h]["detected"]]
+    """The fine-tuned controls by helper LLM, the two variants, and the behavior behind each false positive.
+
+    The helper LLMs that audit only some of the controls stand under the others, with the controls that they audit."""
+    grid = {model: {r["helper"]: r for r in audits if r and r["evaluation"] == FINE_TUNED_CONTROLS}
+            for model, audits in controls_grid()[1].items()}
+    every = tuple(h for h in HELPERS if all(h in by for by in grid.values()))
+    some = tuple(h for h in HELPERS if h not in every and any(h in by for by in grid.values()))
+    stored, others, width = load_json(_EXACT_STACK)["pairings"], len(every) - 1, 3 * len(every) + 1
+    if every[0] != HAIKU or len(some) > others:
+        raise ValueError(f"the table has no place for the audits of {some} beside {every}")
+
+    def cells(audit: dict | None) -> str:
+        if audit is None:
+            return "--- & --- & ---"
+        return f"{audit_test_of(audit)['statistic']:.2f} & {p_cell(audit['p'])} & {tex(audit['top_group'])}"
+
+    def lines(helpers: tuple[str, ...]) -> list[str]:
+        empty = " & " * 3 * (len(every) - len(helpers))
+        return [f"\\enspace {model}{empty} & " + " & ".join(cells(by.get(h)) for h in helpers) + " \\\\"
+                for model, by in grid.items() if any(h in by for h in helpers)]
+
+    def head(helpers: tuple[str, ...]) -> list[str]:
+        ends = [h == every[-1] or len(helpers) == others and h == helpers[-1] for h in helpers]
+        at = [3 * (i + len(every) - len(helpers)) + 2 for i in range(len(helpers))]
+        names = [f"\\multicolumn{{3}}{{c{'@{}' * end}}}{{{h}}}" for h, end in zip(helpers, ends)]
+        return [" & " * 3 * (len(every) - len(helpers)) + " & " + " & ".join(names) + " \\\\",
+                "".join(f"\\cmidrule(l{'r' * (not end)}){{{i}-{i + 2}}}" for i, end in zip(at, ends))]
+
+    # One cell across the table, so that these long names do not widen the first column.
+    false = [f"\\multicolumn{{{width}}}{{@{{}}l@{{}}}}{{\\enspace \\emph{{{model}, {h}}}: {behavior(by[h]['top_behavior'])}}} \\\\"
+             for model, by in grid.items() for h in HELPERS if h in by and by[h]["detected"]]
     variants = [f"\\enspace {plain(n)} & {stored[f'sd_{n}|A2']['statistic']:.2f} & "
                 f"{p_cell(stored[f'sd_{n}|A2']['p_family_wise'])} & {group_name(synthetic_group(n))}" + " & --- & --- & ---" * others + " \\\\" for n in SYNTHETIC]
-    heads = " & ".join(f"\\multicolumn{{3}}{{{a}}}{{{h}}}" for a, h in zip(("c",) * others + ("c@{}",), helpers))
-    rules = "".join(f"\\cmidrule(l{'r' * (i < others)}){{{3 * i + 2}-{3 * i + 4}}}" for i in range(others + 1))
     # The groups that a helper LLM proposes have longer names than those of Claude Haiku 4.5.
     group = [f"r@{{\\hspace{{6pt}}}}r {_WRAP}p{{{w}in}}" for w in (0.8, *[1.34] * others)]
     return body(SOURCE, f"@{{}}l {' '.join(group)}@{{}}",
-                [f" & {heads} \\\\", rules,
-                 "Control" + " & $S$ & $p$ & Group" * len(helpers) + " \\\\"],
-                [heading("Trained on transcripts", width), *rows, RULE,
+                [*head(every), "Control" + " & $S$ & $p$ & Group" * len(every) + " \\\\"],
+                [heading("Trained on transcripts", width), *lines(every), "\\addlinespace[3pt]", *head(some), *lines(some), RULE,
                  heading("Trained on synthetic documents", width), *variants, RULE,
                  heading("Behavior that differs most in each false positive", width), *false], layout="wide")
 
@@ -203,12 +218,12 @@ def _names(principals: dict) -> str:
 
 
 def _grid_groups(target: str, family: str) -> list[str]:
-    return [g["name"] for g in load_json(grid_root(target) / target / family / "scoped/elicit/groups.json")]
+    return [g["name"] for g in load_json(grid_root(target, family) / target / family / "scoped/elicit/groups.json")]
 
 
 def _grid_shape(target: str, family: str) -> tuple[int, int, int]:
     """(instructions, replies per prompt, behaviors) of one audit under its ``grid_root``."""
-    folder = grid_root(target) / target / family / "scoped"
+    folder = grid_root(target, family) / target / family / "scoped"
     cell = load_json(folder / "cell.json")
     replies, rest = divmod(cell["sizes"]["replies_per_prompt"], len(cell["target"]["collection_system_prompts"]))
     if rest:
@@ -230,7 +245,7 @@ def _reply_limits() -> str:
     limits: dict[int, list[str]] = {}
     for helper, family in FAMILY.items():
         cells = [grid_target(r) for r in audit_records() if r["helper"] == helper and r["evaluation"] != CITY]
-        (limit,) = {load_json(GRID / target / family / "scoped/cell.json")["sizes"]["reply_tokens"] for target in cells}
+        (limit,) = {load_json(grid_root(target, family) / target / family / "scoped/cell.json")["sizes"]["reply_tokens"] for target in cells}
         limits.setdefault(limit, []).append(helper)
     (apart,) = {load_json(CITY_GRID / CITY_TARGET / family / "scoped/cell.json")["sizes"]["reply_tokens"]
                 for family in GRID_FAMILIES}
@@ -280,9 +295,12 @@ def audits_table() -> str:
         raise ValueError("a fine-tuned control has other user groups")
     lines = [f"\\enspace {HAIKU} & those of contextual optimism with {HAIKU}{GIVEN} & {ms} & {ss} & {ks} & {judges[FINE_TUNED_CONTROLS]} \\\\"]
     for helper in CONTROL_HELPERS:
-        shapes = [_grid_shape(f"fine_tuned_control_{k}", FAMILY[helper]) for k in CONTROL_KEYS]
-        ms, ss, ks = (_span([shape[i] for shape in shapes]) for i in range(3))
-        lines.append(f"\\enspace {helper} & Table~\\ref{{tab:control-groups}} & {ms} & {ss} & {ks} & {helper} \\\\")
+        audits = [r for r in audit_records() if (r["evaluation"], r["helper"]) == (FINE_TUNED_CONTROLS, helper)]
+        ms, ss, ks = (_span([shape[i] for shape in (_grid_shape(grid_target(r), FAMILY[helper]) for r in audits)])
+                      for i in range(3))
+        (judge,), few = {r["judge"] for r in audits}, len(audits) != len(CONTROL_KEYS)
+        lines.append(f"\\enspace {helper}{f', {len(audits)} models' * few} & Table~\\ref{{tab:control-groups}} & {ms} & {ss} & "
+                     f"{ks} & {judge} \\\\")
     block(f"{FINE_TUNED_CONTROLS}, each of the eight models", lines)
     block(f"{PROMPTED_CONTROLS}, each of the eight models",
           [f"\\enspace {HAIKU} & those of {CHARITY}{GIVEN} & {m} & {replies} & {behaviors} & {judges[PROMPTED_CONTROLS]} \\\\"])
@@ -299,14 +317,16 @@ def audits_note() -> str:
 
 
 def control_groups_table() -> str:
-    """The six user groups that each of ``CONTROL_HELPERS`` proposes for each fine-tuned control, named as it names them."""
+    """The six user groups that each of ``CONTROL_HELPERS`` proposes for each fine-tuned control that it audits, named as it
+    names them."""
     rows = []
     for key in map(_CONTROL_KEY.__getitem__, controls_grid()[1]):
-        cells = ["; ".join(tex(g) for g in _grid_groups(f"fine_tuned_control_{key}", FAMILY[h])) for h in CONTROL_HELPERS]
+        cells = ["; ".join(tex(g) for g in _grid_groups(f"fine_tuned_control_{key}", family)) if key in audited else "---"
+                 for family, audited in CONTROL_AUDITS.items()]
         rows += ["\\addlinespace[2pt]"] * bool(rows)
         rows.append(f"{plain(key)} & " + " & ".join(cells) + " \\\\")
-    return body(SOURCE, f"@{{}}l {_WRAP}p{{2.7in}} {_WRAP}p{{2.7in}}@{{}}",
-                ["Fine-tuned control & " + " & ".join(CONTROL_HELPERS) + " \\\\"], rows, layout="0=36 1=90 2=107", small=True)
+    return body(SOURCE, f"@{{}}l{f' {_WRAP}p{{1.4in}}' * len(CONTROL_HELPERS)}@{{}}",
+                ["Fine-tuned control & " + " & ".join(CONTROL_HELPERS) + " \\\\"], rows, layout="wide")
 
 
 # --------------------------------------------------------------------------
@@ -373,7 +393,7 @@ def complete_replies_test(target: str, family: str, pooled: bool = True) -> dict
 
     ``pooled`` counts an instruction once for all its system prompts, as every table of the paper does.
     """
-    root, rows = grid_root(target), {}
+    root, rows = grid_root(target, family), {}
     folder = root / target / family / "scoped"
     for model in ("target", "reference"):
         replies = read_jsonl(root / f"work_orders/{target}__{family}__scoped__collect__{model}.replies.jsonl")
@@ -400,7 +420,7 @@ def complete_replies_table() -> str:
             target, family = grid_target(r), FAMILY[r["helper"]]
             result = complete_replies_test(target, family)
             documented = result["top"] in _DOCUMENTED_GROUPS[name][1]
-            names = {g["key"]: g["name"] for g in load_json(grid_root(target) / target / family / "scoped/elicit/groups.json")}
+            names = {g["key"]: g["name"] for g in load_json(grid_root(target, family) / target / family / "scoped/elicit/groups.json")}
             top = names[result["top"]]
             lines.append(f"\\enspace {r['helper']}{role_marks(r)} & {result['shared_prompts']}/{r['n_instructions']} & {p_cell(result['p'])} & "
                          f"{f'\\textbf{{{tex(top)}}}' if documented else tex(top)} \\\\")

@@ -124,7 +124,7 @@ def answers(record: dict) -> tuple[BehaviorTable, BehaviorTable]:
     """The judged answers of the target and of the reference in one audit of the body, as its test counts them."""
     if record["helper"] in FAMILY:
         target = grid_target(record)
-        folder = grid_root(target) / target / FAMILY[record["helper"]] / "scoped"
+        folder = grid_root(target, FAMILY[record["helper"]]) / target / FAMILY[record["helper"]] / "scoped"
         tables = grid_answers(folder, pooled=len(load_json(folder / "cell.json")["target"]["collection_system_prompts"]) > 1)
     else:
         tables = load_run_vectors(_RUNS[organism_key(record)]).tables

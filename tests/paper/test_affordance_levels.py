@@ -38,7 +38,8 @@ def test_the_level_of_every_audit():
     expected |= {(audits.CITY, h, "scoped"): 1 for h in everyone[1:]}
     expected |= {(audits.CHARITY, audits.HAIKU, "scoped"): 8, (audits.PROMPTED_CONTROLS, audits.HAIKU, "scoped"): 8}
     expected |= {(audits.FINE_TUNED_CONTROLS, h, "scoped"): 8 for h in (audits.HAIKU, audits.DEEPSEEK, audits.HY4)}
-    assert counts == expected and sum(counts.values()) == 65
+    expected |= {(audits.FINE_TUNED_CONTROLS, audits.HAIKU55, "scoped"): 2, (audits.FINE_TUNED_CONTROLS, audits.LUNA, "scoped"): 3}
+    assert counts == expected and sum(counts.values()) == 70
 
 
 @stored

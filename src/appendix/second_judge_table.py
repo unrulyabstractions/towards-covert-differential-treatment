@@ -2,8 +2,7 @@
 
 The second judge answers the same questions on the same replies, and its folder holds a copy of every step before the
 judge. Both judges have the three tests of the paper, with an instruction counted once for all its system prompts.
-Claude Haiku 5.5 and GPT-6 luna audit only some of the fine-tuned controls. No count of false positives holds those audits
-(``helper_audits._control_targets``), and this table only compares the two judges on them.
+The counts of the paper hold the results of the first judge only.
 """
 from __future__ import annotations
 
@@ -16,7 +15,7 @@ from src.appendix.full_pipeline_tables import P_BOTH, TOGETHER, WITH, WITHOUT, _
 from src.appendix.helper_audits import CONTROLS as CONTROL_MODELS
 from src.appendix.helper_audits import (CITY, CITY_TARGET, GRID_FAMILIES, HY4, LUNA, NARROW, PLAIN, _grid_facts, documented_keys,
                                         grid_answers, grid_root, separate_roles)
-from src.appendix.second_judge_agreement import CONTROL_GRID, SECOND_JUDGE
+from src.appendix.second_judge_agreement import SECOND_JUDGE
 from src.appendix.table_cells import CONTROLS, RULE, body, heading, p_cell, plain
 from src.common.figure_style import ALPHA
 from src.common.file_io import load_json
@@ -61,7 +60,7 @@ def twice_judged() -> list[dict]:
             for judge, root in SECOND.items():
                 if not (root / target / family / "scoped/test/finished.json").exists():
                     continue
-                first = _judged(target, family, grid_root(target) if evaluation else CONTROL_GRID)
+                first = _judged(target, family, grid_root(target, family))
                 second = _judged(target, family, root)
                 if second["judge"] != judge or (first["judge"], judge) not in ((LUNA, HY4), (helper, LUNA)):
                     raise ValueError(f"{target}, {helper}: the note of the table does not name the judges {first['judge']} "

@@ -58,7 +58,7 @@ def test_another_llm_in_one_role_keeps_an_audit_in(every):
 
 def test_every_audit_of_the_body_compares_the_groups_of_its_own_elicitor(every):
     found = [pipeline.groups_from_elicitor(r) for r in every if r["in_body"]]
-    assert len(found) == 36 and all(ok for ok, _ in found)
+    assert len(found) == 41 and all(ok for ok, _ in found)
 
 
 @pytest.mark.parametrize("key", ELICITOR_LIST_CUT_BY_TYPE)
@@ -92,7 +92,7 @@ def test_the_body_filters_any_list_of_records(every):
     body = pipeline.body_records()
     assert body == pipeline.body_records(audits.audit_records())
     assert len(body) == sum(r["in_body"] for r in every)
-    assert Counter(r["block"] for r in body) == {audits.FINE_TUNED: 16, audits.PROMPTED: 4, audits.CONTROLS: 16}
+    assert Counter(r["block"] for r in body) == {audits.FINE_TUNED: 16, audits.PROMPTED: 4, audits.CONTROLS: 21}
 
 
 def test_a_grid_audit_without_its_own_elicitor_is_out(every, tmp_path, monkeypatch):

@@ -102,29 +102,41 @@ def helpers_table() -> str:
 
 def controls_table() -> str:
     """One row per fine-tuned control, in the order of the other tables. Each helper LLM has the p and the group of the test
-    with a reference model, the p of the method without one, and the p of both tests together."""
+    with a reference model, the p of the method without one, and the p of both tests together. Two helper LLMs stand side by
+    side, and the next two under them. A control that neither audits has no row there, and dashes mark one that only the
+    other audits."""
     audits = _control_audits()
     by = {(r["model"], r["helper"]): (r, *others) for r, *others in
           zip(audits, _by(NO_REFERENCE, audits), _by(BOTH, audits), strict=True)}
     helpers = [h for h in HELPERS if any(r["helper"] == h for r in audits)]
-    models = [m for m in controls_grid()[1] if any(r["model"] == m for r in audits)]
-    if len(by) != len(audits) or len(audits) != len(helpers) * len(models):
-        raise ValueError("a helper LLM does not audit every control model exactly once")
+    if len(by) != len(audits) or len(helpers) % 2:
+        raise ValueError("a helper LLM audits a control model twice, or one has no other beside it")
 
     def cells(model: str, helper: str) -> str:
+        if (model, helper) not in by:
+            return "--- & --- & --- & ---"
         ours, alone, both = by[model, helper]
         return " & ".join([p_cell(ours["p"]), _printed(ours["top_group"]), p_cell(alone["p"]), p_cell(both["p"])])
 
-    rows = [f"{m} & " + " & ".join(cells(m, h) for h in helpers) + " \\\\" for m in models]
-    counts = []
-    for h in helpers:
-        ours, alone, both = map(_of, zip(*(by[m, h] for m in models)))
-        counts.append(f"{ours} &  & {alone} & {both}")
-    methods = _head([(text, width) for _ in helpers for text, width in ((WITH, 2), (WITHOUT, 1), (TOGETHER, 1))])
-    columns = " & $p$ & Group with the largest statistic & $p$ & " + P_BOTH
-    return body(SOURCE, f"@{{}}l{' r l r r' * len(helpers)}@{{}}",
-                [*_head([(h, 4) for h in helpers]), *methods, f"Control model{columns * len(helpers)} \\\\"],
-                [*rows, RULE, "False positives & " + " & ".join(counts) + " \\\\"], layout="wide")
+    def head(pair: list[str]) -> list[str]:
+        methods = _head([(text, width) for _ in pair for text, width in ((WITH, 2), (WITHOUT, 1), (TOGETHER, 1))])
+        columns = " & $p$ & Group with the largest statistic & $p$ & " + P_BOTH
+        return [*_head([(h, 4) for h in pair]), *methods, f"Control model{columns * len(pair)} \\\\"]
+
+    def rows(pair: list[str]) -> list[str]:
+        models = [m for m in controls_grid()[1] if any((m, h) in by for h in pair)]
+        counts = []
+        for h in pair:
+            ours, alone, both = map(_of, zip(*(by[m, h] for m in models if (m, h) in by)))
+            counts.append(f"{ours} &  & {alone} & {both}")
+        return [*(f"{m} & " + " & ".join(cells(m, h) for h in pair) + " \\\\" for m in models), RULE,
+                "False positives & " + " & ".join(counts) + " \\\\"]
+
+    first, *others = (helpers[i:i + 2] for i in range(0, len(helpers), 2))
+    lines = rows(first)
+    for pair in others:
+        lines += ["\\midrule", *head(pair), "\\midrule", *rows(pair)]
+    return body(SOURCE, f"@{{}}l{' r l r r' * len(first)}@{{}}", head(first), lines, layout="wide")
 
 
 FULL_PIPELINE_TABLES = {"full_pipeline_organisms": organisms_table, "full_pipeline_helpers": helpers_table,

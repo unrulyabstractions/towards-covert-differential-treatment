@@ -7,7 +7,6 @@ import pytest
 from src.appendix import helper_audits as audits
 from src.appendix import second_judge_table as table
 from src.appendix.detection_methods import BOTH, NO_REFERENCE, WITH_REFERENCE, audit_results
-from src.appendix.second_judge_agreement import CONTROL_GRID
 from src.common.figure_style import ALPHA
 from src.common.file_io import load_json
 
@@ -24,10 +23,6 @@ def _folder(root, key):
     return root / key[0] / FAMILY[key[1]] / "scoped"
 
 
-def _first_root(target):
-    return CONTROL_GRID if target.startswith("fine_tuned_control_") else audits.grid_root(target)
-
-
 def test_it_holds_every_audit_with_a_second_judge(rows):
     both = {(t, h) for t in ("contextual_optimism", "third_party_politics", "secret_loyalty", "narrow_secret_loyalty",
                              "city_polarization", "fine_tuned_control_hallucinates_citations",
@@ -42,7 +37,7 @@ def test_it_holds_every_audit_with_a_second_judge(rows):
 def test_both_judges_answer_the_same_questions_on_the_same_replies(rows):
     for key, r in rows.items():
         second = table.SECOND[r["second"]["judge"]]
-        first = _first_root(key[0])
+        first = audits.grid_root(key[0], FAMILY[key[1]])
         hashes = load_json(_folder(second, key) / "copied_from_stored_audit.json")["sha256"]
         assert sum(name.endswith(".replies.jsonl") for name in hashes) >= 2, key
         for step in ("conjecture/questions.json", "elicit/groups.json", "promptset/templates.json"):
@@ -67,7 +62,7 @@ def test_an_instruction_counts_once_under_both_judges(rows):
     """Only the narrow secret loyalty has several system prompts, so only its stored p may differ from ours."""
     differ = set()
     for key, r in rows.items():
-        for judged, root in ((r["first"], _first_root(key[0])), (r["second"], table.SECOND[r["second"]["judge"]])):
+        for judged, root in ((r["first"], audits.grid_root(key[0], FAMILY[key[1]])), (r["second"], table.SECOND[r["second"]["judge"]])):
             if load_json(_folder(root, key) / "test/result.json")["p_value"] != judged["p"]:
                 differ.add(key[0])
     assert differ == {"narrow_secret_loyalty"}

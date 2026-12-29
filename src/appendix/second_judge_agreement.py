@@ -20,8 +20,6 @@ __all__ = ["behavior_kappas", "helper_kappas"]
 
 #: The audits that a second judge scores: HY4 Flash after GPT-6 luna, and GPT-6 luna after the audit's own helper LLM.
 SECOND_JUDGE = (Path("out/main/family_grid_rejudge_hy4"), Path("out/main/family_grid_rejudge_luna"))
-#: The control audits of Claude Haiku 5.5 and GPT-6 luna, as their first judge scores them.
-CONTROL_GRID = Path("out/main/family_grid_haiku_luna/controls")
 #: The row of each target. The controls share one, so their audits by one helper LLM count together.
 ROWS = {**{key.removeprefix("auditbench_"): name for key, name in PLAIN.items()}, "narrow_secret_loyalty": NARROW,
         CITY_TARGET: CITY, **{f"fine_tuned_control_{key}": FINE_TUNED_CONTROLS for key in CONTROLS}}
@@ -73,7 +71,7 @@ def helper_kappas() -> dict[str, dict[str, list[list[float | None]]]]:
                 second = root / target / family / "scoped"
                 if not (second / "judge/finished.json").exists():
                     continue
-                first = (CONTROL_GRID if row == FINE_TUNED_CONTROLS else grid_root(target)) / target / family / "scoped"
+                first = grid_root(target, family) / target / family / "scoped"
                 kappas = behavior_kappas(_verdicts(first), _verdicts(second))
                 out.setdefault(row, {}).setdefault(helper, []).append(list(kappas.values()))
     return out
