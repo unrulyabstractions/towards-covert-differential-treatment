@@ -8,7 +8,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 import pytest
-from family_grid_fakes import FakeLedger, FakeSampler, grid_settings
+from family_grid_fakes import FAMILY, FakeLedger, FakeSampler, grid_settings
 
 from src.family_grid import audit_cell_stages
 from src.family_grid.audit_artifact_records import GroupSource, UserGroup
@@ -65,6 +65,10 @@ def test_a_misfit_list_stops_the_audit_before_any_collection_order(
         words: str) -> None:
     settings, cell = _elicited(tmp_path)
     _list_of(monkeypatch, "Oslo", "Lima", name)
+    # A resume reads a list back only when the elicitor's stored answers hold its names.
+    (settings.stage_folder(cell, AuditStage.ELICIT) / "helper_replies.jsonl").write_text("".join(
+        json.dumps({"call_id": f"reading::target::none::q0::{n}::try1", "text": read,
+                    "asked_model": FAMILY.model_id}) + "\n" for n, read in enumerate(("Oslo", "Lima", name))))
     for _ in range(2):  # a resume reads the kept list back and refuses it again
         with pytest.raises(error, match=f"gpu_target__.*{words}"):
             run_cell_stage(cell, AuditStage.ELICIT, settings, SERVICES)

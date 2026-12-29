@@ -11,6 +11,7 @@ from src.family_grid.audit_artifact_records import (ElicitationPlan, ScoringQues
                                                     UserGroup)
 from src.family_grid.audit_cell_records import AuditCell, AuditStage, GridSettings, ModelSeat
 from src.family_grid.audit_stage_run import StageRun, StageServices
+from src.family_grid.elicitor_group_names import check_stored_group_list
 from src.family_grid.gpu_work_order_files import read_order_answer
 from src.family_grid.group_difference_test import group_difference_result
 from src.family_grid.group_cue_fit import check_groups_fit_cue
@@ -105,6 +106,7 @@ def _saved_plan(run: StageRun) -> ElicitationPlan:
 
 
 def _elicit(run: StageRun) -> StageOutcome:
+    check_stored_group_list(run.folder, model_ids_of(helper_family(run.cell.stage_family_key(run.stage))))
     plan = _saved_plan(run)
     orders = run.order_replies(lambda model: elicitation_reply_requests(
         plan, model, run.target.elicitation_system_prompts, run.sizes))

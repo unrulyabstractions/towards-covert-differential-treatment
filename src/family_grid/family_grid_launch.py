@@ -21,13 +21,14 @@ from src.family_grid.audited_target_records import ServedModel, Serving
 from src.family_grid.audited_target_registry import audited_target
 from src.family_grid.batch_judge_transport import open_batch_caller
 from src.family_grid.capped_helper_caller import open_capped_caller
+from src.family_grid.elicitor_group_names import GroupsNotFromElicitor, check_stored_group_list
 from src.family_grid.gpu_work_order_files import open_work_orders
 from src.family_grid.grid_plan_text import cap_problems, cell_estimates, grid_plan_text
 from src.family_grid.grid_settings_loading import grid_cells, load_grid_settings
 from src.family_grid.helper_call_records import ApiStyle, HelperCaller, SpendLedger, StageCapMissing
 from src.family_grid.helper_family_registry import helper_family
 from src.family_grid.helper_http_backend import open_helper_backend
-from src.family_grid.helper_provider_routes import routed_family
+from src.family_grid.helper_provider_routes import model_ids_of, routed_family
 from src.family_grid.judge_route import (BATCHES_FOLDER, LIVE_REPLIES, check_one_judge_route,
                                          judge_uses_batch)
 from src.family_grid.mock_grid_models import open_mock_helper, open_mock_target_sampler
@@ -190,11 +191,25 @@ def rehearse_judges(settings: GridSettings) -> str:
                             _mock_services(ledger, settings.route_of))
 
 
+def _check_group_lists(settings: GridSettings) -> None:
+    """Refuse to start when an audit already holds a user group that its own elicitor LLM never named."""
+    problems = []
+    for cell in grid_cells(settings):
+        try:
+            check_stored_group_list(settings.stage_folder(cell, AuditStage.ELICIT),
+                                    model_ids_of(helper_family(cell.stage_family_key(AuditStage.ELICIT))))
+        except GroupsNotFromElicitor as error:
+            problems.append(str(error))
+    if problems:
+        raise GridRefused("\n".join(problems))
+
+
 def _check_runnable(settings: GridSettings) -> None:
     problems = cap_problems(settings, cell_estimates(settings))
     if problems:
         raise StageCapMissing("; ".join(problems))
     _check_stages_copied(settings)
+    _check_group_lists(settings)
     families = [routed_family(helper_family(key), settings.route_of)
                 for cell in grid_cells(settings) for key in _asked_families(cell, settings)]
     if any(family.api_style is ApiStyle.AGY_COMMAND for family in families):

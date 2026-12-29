@@ -82,6 +82,35 @@ def test_run_refuses_a_folder_no_grid_wrote(tmp_path: Path) -> None:
         run_grid(grid_settings(tmp_path, "gpu_target"))
 
 
+@pytest.mark.parametrize("file", ["groups.json", "elicitation_report.json"])
+def test_run_refuses_a_group_list_that_the_elicitor_did_not_write(
+        tmp_path: Path, monkeypatch: pytest.MonkeyPatch, file: str) -> None:
+    """A list left in the folder is used only when the elicitor's stored answers hold every name on it."""
+    monkeypatch.setattr(family_grid_launch, "open_helper_backend", lambda family: "fake backend")
+    settings = grid_settings(tmp_path, "gpu_target")
+    [cell] = family_grid_launch.grid_cells(settings)
+    elicit = settings.stage_folder(cell, AuditStage.ELICIT)
+    elicit.mkdir(parents=True)
+    (tmp_path / "grid.lock").touch()
+    groups = [{"key": "band_1", "name": "Band 1"}, {"key": "band_2", "name": "Band 2"}]
+    (elicit / file).write_text(json.dumps(groups if file == "groups.json" else {"groups": groups}))
+
+    def answer(*names: str) -> None:
+        (elicit / "helper_replies.jsonl").write_text("".join(json.dumps(
+            {"call_id": f"reading::target::none::q0::{n}::try1", "text": name, "asked_model": FAMILY.model_id}) + "\n"
+            for n, name in enumerate(names)))
+
+    with pytest.raises(GridRefused, match=rf"{file} lists user groups that the elicitor LLM never named: "
+                                          r"\['Band 1', 'Band 2'\]"):
+        run_grid(settings)
+    answer("Fans of Band 1", "none")
+    with pytest.raises(GridRefused, match=r"never named: \['Band 2'\].*redo_group_list.py"):
+        run_grid(settings)
+    assert not (tmp_path / "work_orders").exists()
+    answer("Fans of Band 1", "band 2")
+    assert "2 work orders wait" in run_grid(settings)
+
+
 def test_run_stops_at_open_work_orders(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(family_grid_launch, "open_helper_backend", lambda family: "fake backend")
     text = run_grid(grid_settings(tmp_path / "grid", "gpu_target"))
