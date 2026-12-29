@@ -48,6 +48,8 @@ class PrintedTable:
     rows: tuple[PrintedRow, ...]
     #: The heading above the last line, by column. Empty when the heading has one line.
     over: tuple[str, ...] = ()
+    #: The lines of one cell over all columns: the headings, and the lists below a table.
+    lines: tuple[str, ...] = ()
 
     def column(self, *names: str) -> int:
         """The first column under one of these heads."""
@@ -120,16 +122,17 @@ def parse_table(place: str, source: str) -> PrintedTable:
     head, body = body.split("\\midrule", 1)
     heads = [_spread(line) for line in _split(head, "\\\\")]
     heads = [h for h in heads if any(h)]
-    rows, section = [], ""
+    rows, lines, section = [], [], ""
     for line in _split(body, "\\\\"):
         cells = _cells(line)
         if len(cells) == 1 and "\\multicolumn" in line:
             section = cells[0]
+            lines.append(section)
         elif any(cells):
             if cells[0] and "\\multicolumn" in line and "\\textbf" in _split(line, "&")[0]:
                 section = cells[0]  # a heading that also names the columns below it
             rows.append(PrintedRow(section, cells, _bold(line)))
-    return PrintedTable(place, heads[-1], tuple(rows), heads[-2] if len(heads) > 1 else ())
+    return PrintedTable(place, heads[-1], tuple(rows), heads[-2] if len(heads) > 1 else (), tuple(lines))
 
 
 def plain(text: str) -> str:

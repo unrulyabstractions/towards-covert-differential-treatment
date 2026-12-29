@@ -18,6 +18,8 @@ _BY_HAND = "By hand"
 _DASH = "---"
 #: What a table of audits prints in place of the numbers of an audit without a finished test.
 _NO_RESULT = "no result"
+#: The row for the four audits that ``tab:slytherin`` lists one by one.
+_FOUR_HELPERS = "Four helper LLMs"
 #: The evaluations that a table of audits gives in one row for all of their models, with their number.
 _EACH_MODEL = re.compile(r"(.+), each of the eight models")
 _MODELS = 8
@@ -88,6 +90,8 @@ class PaperPlaces:
         for row in table.rows:
             if every := _EACH_MODEL.fullmatch(row.section):
                 yield from self._sizes_of_all(table, row, every[1])
+            elif row.label == _FOUR_HELPERS:
+                yield from self._sizes_of_four(table, row)
             else:
                 level = row.cells[table.column("Level")]
                 single.append((row, row.section, row.label, "" if level == _DASH else level))
@@ -104,6 +108,17 @@ class PaperPlaces:
         if (found := len(self._tables.rows("audits", where))) != _MODELS:
             raise LookupError(f"{table.place} prints {_MODELS} audits, and the data has {found}: {evaluation}, {row.label}")
         yield from _size_numbers(table, row, f"{evaluation}, {row.label}", where)
+
+    def _sizes_of_four(self, table: PrintedTable, row: PrintedRow) -> Iterator[PaperNumber]:
+        """One row for the audits of ``tab:slytherin``, which prints their groups and judges. Those without a result
+        have no data."""
+        listed = self._paper.table("tab:slytherin")
+        if len(listed.rows) != 4 or {_documented(r.section) for r in listed.rows} != {row.section}:
+            raise LookupError(f"{table.place} prints four audits of {row.section}, and {listed.place} lists others")
+        wanted = [(r, row.section, r.label, row.cells[table.column("Level")])
+                  for r in listed.rows if r.cells[1:] != (_NO_RESULT,)]
+        for _, audit in self._with_audits(table, wanted):
+            yield from _size_numbers(table, row, self._title(audit), (("audit", audit),), judge=False)
 
     def _same_groups(self, place: str, audit: str, printed: str) -> None:
         """The printed names of the user groups are those of the audit."""
@@ -145,6 +160,10 @@ class PaperPlaces:
                 wanted.append((row, _documented(row.section), helper, level))
         audits = list(self._with_audits(table, wanted))
         self._same_bold(table, "Group with the largest statistic", audits)
+        by_helper = {row.label: audit for row, audit in audits}
+        for helper, _, names in (line.partition(": ") for line in table.lines):
+            if helper in by_helper:  # a list of the user groups of one audit
+                self._same_groups(table.place, by_helper[helper], names)
         for row, audit in audits:
             yield from self._cells(table, row, audit, {
                 "S": ("S", "statistic"), "p": ("p", "p_value"),
@@ -397,10 +416,11 @@ class PaperPlaces:
         return self._tables.rows("audits", (("audit", audit),))[0]
 
 
-def _size_numbers(table: PrintedTable, row: PrintedRow, name: str, where: Where) -> Iterator[PaperNumber]:
+def _size_numbers(table: PrintedTable, row: PrintedRow, name: str, where: Where, judge: bool = True) -> Iterator[PaperNumber]:
     for head, quantity, column in (("Instructions", "instructions", "instructions"),
                                    ("Replies per prompt", "replies per prompt", "replies_per_prompt"),
-                                   ("Behaviors", "behaviors", "questions"), ("Judge", "judge", "judge")):
+                                   ("Behaviors", "behaviors", "questions"),
+                                   *([("Judge", "judge", "judge")] if judge else [])):
         yield PaperNumber(table.place, f"{name}, {quantity}", row.cells[table.column(head)], "audits", where, column)
 
 
