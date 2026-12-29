@@ -9,7 +9,11 @@ The settings are `configs/family_grid/rejudge_<judge>_grid.json`, one file per n
 | `organisms_and_controls` | the same, and the finished control audits whose replies are complete |
 | `approved_scope_1` | 18 audits for HY4 Flash and 3 for GPT-6 luna; only their two files hold it |
 
-`rejudge_haiku_own_audits_grid.json` has no audit sets. Claude Haiku 5.5 judges its own seven audits of the body with it.
+With `rejudge_haiku_own_audits_grid.json` Claude Haiku 5.5 judges its own audits: the set `organisms` holds five and the
+set `controls` four. Its calls go through the owner's Claude Code sign-in (`route_of`: `claude_code`) and cost no dollars.
+They stop at 70% of a usage window of the subscription. The request holds our judge prompt and the reply. Claude Code
+adds the line "You are a Claude agent, built on Anthropic's Claude Agent SDK." and a note with the account's email address.
+Every audit's `judge/finished.json` and every stored answer name the route.
 
 Each audit set has its own list of audits and its own caps: `run_cap_usd` for the judge, `gates_cap_usd`
 for all judge gates together, and one for the judge's stage of an audit.

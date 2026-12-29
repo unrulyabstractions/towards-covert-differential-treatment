@@ -21,6 +21,7 @@ from src.family_grid.audited_target_records import ServedModel, Serving
 from src.family_grid.audited_target_registry import audited_target
 from src.family_grid.batch_judge_transport import open_batch_caller
 from src.family_grid.capped_helper_caller import open_capped_caller
+from src.family_grid.claude_code_backend import claude_code_problem
 from src.family_grid.elicitor_group_names import GroupsNotFromElicitor, check_stored_group_list
 from src.family_grid.gpu_work_order_files import open_work_orders
 from src.family_grid.grid_plan_text import cap_problems, cell_estimates, grid_plan_text
@@ -221,6 +222,9 @@ def _check_runnable(settings: GridSettings) -> None:
         if problem := agy_problem():
             raise GridRefused(problem)
         clean_up_on_sigterm()
+    if any(family.api_style is ApiStyle.CLAUDE_COMMAND for family in families):
+        if problem := claude_code_problem():
+            raise GridRefused(problem)
     variables = {family.key_variable for family in families} - {""}
     absent = sorted(name for name in variables if not os.environ.get(name, "").strip())
     if absent:

@@ -1,4 +1,4 @@
-"""Live calls to a helper family over its own route: HTTP, or the ``agy`` command."""
+"""Live calls to a helper family over its own route: HTTP, or the ``agy`` or ``claude`` command."""
 
 from __future__ import annotations
 
@@ -8,6 +8,7 @@ from typing import Any
 import httpx
 
 from src.family_grid.agy_helper_backend import AgyHelperBackend
+from src.family_grid.claude_code_backend import ClaudeCodeBackend
 from src.family_grid.helper_call_records import (ApiStyle, HelperBackend, HelperFamily, HelperReply,
                                                  HelperRequest)
 from src.family_grid.helper_wire_format import helper_request_body, read_provider_reply
@@ -46,4 +47,6 @@ def open_helper_backend(family: HelperFamily,
     """
     if family.api_style is ApiStyle.AGY_COMMAND:
         return AgyHelperBackend(family, keep_payload)
+    if family.api_style is ApiStyle.CLAUDE_COMMAND:
+        return ClaudeCodeBackend(family, keep_payload)
     return _HttpHelperBackend(family, open_provider_client(family.max_concurrency), keep_payload)

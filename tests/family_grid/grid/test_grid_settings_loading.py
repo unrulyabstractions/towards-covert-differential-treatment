@@ -96,3 +96,15 @@ def test_the_organisms_grid_is_the_default_grid_without_the_controls() -> None:
     for payload in (default, organisms):
         del payload["run_cap_usd"], payload["targets"]
     assert organisms == default
+
+
+def test_a_judge_cap_of_a_target_lowers_the_cap_of_its_judge_only(tmp_path: Path) -> None:
+    caps = {"judge": 9.0, "elicit": 1.0}
+    settings = _load(tmp_path, stage_caps_usd=caps, targets={"gpu_target": {**PLAN, "judge_cap_usd": 8}})
+    gpu, api = grid_cells(settings)
+    assert settings.stage_cap_usd(gpu, AuditStage.JUDGE) == 8
+    assert settings.stage_cap_usd(gpu, AuditStage.ELICIT) == 1
+    assert settings.stage_cap_usd(api, AuditStage.JUDGE) == 9
+    for cap in (0, -1, 9.1, "8", True):
+        with pytest.raises(GridSettingsError, match="judge_cap_usd"):
+            _load(tmp_path, stage_caps_usd=caps, targets={"gpu_target": {**PLAN, "judge_cap_usd": cap}})

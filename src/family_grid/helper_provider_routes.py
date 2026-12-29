@@ -1,4 +1,6 @@
-"""The routes a helper family can be asked on: its own, and OpenRouter for the settings that name it.
+"""The routes a helper family can be asked on: its own, and the others that the settings name.
+
+Claude Haiku 5.5 can also be asked through the owner's Claude Code sign-in, which bills no dollars.
 
 A family keeps its key on every route, so folders, audit ids and names do not change. The request
 fields come from OpenRouter's pages, read on 2026-12-27: provider selection, reasoning tokens,
@@ -11,16 +13,19 @@ from collections.abc import Mapping
 from dataclasses import replace
 from typing import Any
 
-from src.family_grid.helper_call_records import ApiStyle, HelperFamily
+from src.family_grid.helper_call_records import ApiStyle, HelperFamily, TokenPrice
 from src.family_grid.helper_family_registry import (AGY_ROUTE, OPENROUTER_BASE_URL,
                                                     OPENROUTER_KEY_VARIABLE, helper_family,
                                                     pinned_provider)
 
-__all__ = ["DIRECT", "OPENROUTER", "family_on_route", "model_ids_of", "route_name",
+__all__ = ["CLAUDE_CODE", "DIRECT", "OPENROUTER", "family_on_route", "model_ids_of", "route_name",
            "routed_family"]
 
 #: The maker's own API, OpenRouter, and the owner's ``agy`` tool.
 DIRECT, OPENROUTER, _AGY = "direct", "openrouter", "agy"
+#: The owner's Claude subscription, through ``claude -p``.
+CLAUDE_CODE = "claude_code"
+_CLAUDE_CODE_ROUTE = "claude_code:subscription"
 
 #: What the paid calls of 2026-12-27 showed for luna, Haiku and Sonnet alike.
 _MEASURED = {
@@ -68,14 +73,32 @@ _OPENROUTER_FAMILIES = {family.key: family for family in (
 )}
 
 
+def _through_claude_code(key: str) -> HelperFamily:
+    """The same model on the owner's subscription, with thinking off and the same token cap."""
+    direct = helper_family(key)
+    return replace(direct, api_style=ApiStyle.CLAUDE_COMMAND, base_url=_CLAUDE_CODE_ROUTE,
+                   key_variable="", provider_fields={},
+                   live_price=TokenPrice(0.0, 0.0, direct.live_price.largest_prompt_tokens),
+                   batch_price=None, max_concurrency=64, unverified_until_the_pilot={},
+                   measured_by_the_pilot={
+                       "model_id": "688 judge calls of 2026-12-29 name claude-haiku-5-5 alone.",
+                       "thinking_off": "664 calls with thinking disabled reported no thinking token.",
+                       "max_concurrency": "35 calls per second at 64, with no rate-limit answer."})
+
+
+_CLAUDE_CODE_FAMILIES = {"haiku": _through_claude_code("haiku")}
+
+
 def route_name(family: HelperFamily) -> str:
     """The route a family is asked on, as the records name it."""
-    return {OPENROUTER_BASE_URL: OPENROUTER, AGY_ROUTE: _AGY}.get(family.base_url, DIRECT)
+    return {OPENROUTER_BASE_URL: OPENROUTER, AGY_ROUTE: _AGY,
+            _CLAUDE_CODE_ROUTE: CLAUDE_CODE}.get(family.base_url, DIRECT)
 
 
 def family_on_route(key: str, route: str) -> HelperFamily:
     """One family on one route; ``KeyError`` for an unknown family or a route it does not have."""
-    known = [helper_family(key), *filter(None, [_OPENROUTER_FAMILIES.get(key)])]
+    known = [helper_family(key), *filter(None, [_OPENROUTER_FAMILIES.get(key),
+                                                _CLAUDE_CODE_FAMILIES.get(key)])]
     for family in known:
         if route_name(family) == route:
             return family

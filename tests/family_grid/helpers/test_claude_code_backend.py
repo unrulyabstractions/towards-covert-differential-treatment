@@ -1,0 +1,113 @@
+"""Judge calls through the Claude Code sign-in: what a call inherits, how an answer is read, when it stops."""
+
+from __future__ import annotations
+
+import json
+import os
+from pathlib import Path
+
+import pytest
+
+from src.family_grid import claude_code_backend as claude
+from src.family_grid.audit_level_records import HelperRole
+from src.family_grid.capped_helper_caller import open_capped_caller
+from src.family_grid.helper_call_records import HelperQuotaReached, HelperRequest
+from src.family_grid.helper_http_backend import open_helper_backend
+from src.family_grid.helper_provider_routes import CLAUDE_CODE, family_on_route, route_name
+from src.family_grid.judge_record import judge_facts
+from src.family_grid.spend_ledger_file import open_spend_ledger
+from src.family_grid.audit_cell_records import AuditCell
+from src.family_grid.audit_level_records import AffordanceLevel
+
+MODEL = "claude-haiku-5-5"
+CALL = HelperRequest("c1", HelperRole.JUDGE, "our prompt", "a reply with @file", 1400)
+
+
+def _events(text: str = "yes", share: float = 0.22, status: str = "allowed", **result: object) -> str:
+    usage = {"input_tokens": 2000, "output_tokens": 170, "output_tokens_details": {"thinking_tokens": 0}}
+    rows = [{"type": "system", "subtype": "init", "claude_code_version": "2.1.358"},
+            {"type": "rate_limit_event", "rate_limit_info": {
+                "status": status, "rateLimitType": "seven_day",
+                "unifiedWindows": {"seven_day": {"utilization": share, "resetsAt": 1799082000}}}},
+            {"type": "result", "is_error": False, "result": text, "stop_reason": "end_turn",
+             "usage": usage, "modelUsage": {MODEL: {}}, "total_cost_usd": 0.0003, **result}]
+    return "\n".join(json.dumps(row) for row in rows)
+
+
+@pytest.fixture
+def fake_claude(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
+    """A ``claude`` that notes its arguments, input and variables, and prints ``answer``."""
+    script = tmp_path / "bin" / "claude"
+    script.parent.mkdir()
+    script.write_text(f"""#!/usr/bin/env python3
+import json, os, sys
+from pathlib import Path
+here = Path({str(tmp_path)!r})
+if sys.argv[1:] == ["auth", "status"]:
+    print(json.dumps({{"authMethod": (here / "auth").read_text()}}))
+else:
+    (here / "seen").write_text(json.dumps([sys.argv[1:], sys.stdin.read(), dict(os.environ), os.listdir()]))
+    print((here / "answer").read_text())
+""")
+    script.chmod(0o755)
+    (tmp_path / "auth").write_text("claude.ai")
+    (tmp_path / "answer").write_text(_events())
+    monkeypatch.setenv("PATH", f"{script.parent}{os.pathsep}{os.environ['PATH']}")
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "a paid key")
+    monkeypatch.setenv("CLAUDE_CODE_SESSION_ID", "the owner's session")
+    monkeypatch.setattr(claude, "_windows", claude._UsageWindows())
+    claude._signed_in_by.cache_clear()
+    return tmp_path
+
+
+def test_a_call_takes_only_our_prompt_and_never_the_api_key(fake_claude: Path) -> None:
+    family = family_on_route("haiku", CLAUDE_CODE)
+    reply = open_helper_backend(family).send(CALL)
+    assert (reply.text, reply.tokens_in, reply.tokens_out, reply.billed_usd) == ("yes", 2000, 170, 0.0)
+    assert (reply.provider, reply.model_snapshot) == ("claude_code 2.1.358", MODEL)
+    arguments, user, variables, folder = json.loads((fake_claude / "seen").read_text())
+    assert arguments[arguments.index("--system-prompt") + 1] == "our prompt" and user == CALL.user
+    assert arguments[arguments.index("--tools") + 1] == "" and folder == []
+    assert not {"ANTHROPIC_API_KEY", "CLAUDE_CODE_SESSION_ID"} & set(variables)
+    assert json.loads(variables["CLAUDE_CODE_EXTRA_BODY"]) == {"thinking": {"type": "disabled"}}
+    assert variables["CLAUDE_CODE_MAX_OUTPUT_TOKENS"] == "1400"
+
+
+def test_an_api_key_sign_in_is_refused(fake_claude: Path) -> None:
+    (fake_claude / "auth").write_text("api_key")
+    with pytest.raises(RuntimeError, match="signed in by api_key"):
+        open_helper_backend(family_on_route("haiku", CLAUDE_CODE))
+
+
+@pytest.mark.parametrize("answer", [_events(share=0.70), _events(status="rejected")])
+def test_no_call_goes_out_once_the_window_is_used(fake_claude: Path, answer: str) -> None:
+    backend = open_helper_backend(family_on_route("haiku", CLAUDE_CODE))
+    ledger = open_spend_ledger(fake_claude / "ledger.jsonl", 0.01)
+    ledger.open_stage("a/judge", 0.01)
+    caller = open_capped_caller(backend, ledger, "a/judge", fake_claude / "replies.jsonl")
+    (fake_claude / "answer").write_text(answer)
+    assert caller.ask_all([CALL])[0].text == "yes"  # the answer that says so is kept
+    (fake_claude / "seen").unlink()
+    with pytest.raises(HelperQuotaReached):
+        caller.ask_all([HelperRequest("c2", HelperRole.JUDGE, "our prompt", "x", 1400)])
+    assert not (fake_claude / "seen").exists() and ledger.spent_usd() == 0.0
+    row = json.loads((fake_claude / "replies.jsonl").read_text())
+    assert (row["asked_route"], row["asked_model"]) == (CLAUDE_CODE, MODEL)
+
+
+@pytest.mark.parametrize(("stdout", "status", "words"), [
+    (_events("API Error", is_error=True, api_error_status=529), 529, "API Error"),
+    (_events("slow down", is_error=True, api_error_status=429), 429, "slow down"),
+    (_events(modelUsage={"claude-sonnet-5-6": {}}), 403, "claude-sonnet-5-6"),
+    (_events("", stop_reason="refusal"), 200, "refused"), (_events(" "), 200, "no visible text"),
+    ("", None, "no answer")])
+def test_a_failure_has_no_text(stdout: str, status: int | None, words: str) -> None:
+    reply, _ = claude.read_claude_events("c", MODEL, 1, stdout, "")
+    assert reply.text is None and reply.status == status and words in reply.error
+
+
+def test_the_records_name_the_route() -> None:
+    cell = AuditCell("contextual_optimism", "haiku", AffordanceLevel.SCOPED)
+    route = route_name(family_on_route("haiku", CLAUDE_CODE))
+    assert judge_facts(cell, route) == {"asked_route": "claude_code"}
+    assert judge_facts(cell, "direct") == {}

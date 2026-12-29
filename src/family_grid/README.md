@@ -47,6 +47,8 @@ an API `TargetSampler`, and both spend through one `SpendLedger`. The test is
 | `scoring_question_writing.py` | The Conjecturer's stage. |
 | `helper_family_registry.py` | The helper families, as settings. |
 | `helper_http_backend.py` | Live helper calls. |
+| `claude_code_backend.py` | Judge calls through the owner's Claude Code sign-in, with no dollar cost. |
+| `call_slots.py` | The calls in flight of a family, fixed or climbing in steps. |
 | `provider_http_call.py` | One HTTP request, its key read at call time. |
 | `helper_wire_format.py` | Request bodies and answers per provider, the same live and in batch. |
 | `api_target_sampler.py` | Replies of API-served targets. |

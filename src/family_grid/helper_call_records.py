@@ -41,6 +41,8 @@ class ApiStyle(StrEnum):
     ANTHROPIC_MESSAGES = "anthropic_messages"
     #: No request body: one process of the ``agy`` command line tool per call.
     AGY_COMMAND = "agy_command"
+    #: One process of the ``claude`` command line tool per call, on the owner's subscription.
+    CLAUDE_COMMAND = "claude_command"
 
 
 @dataclass(frozen=True)

@@ -35,7 +35,8 @@ _REPO = Path(__file__).resolve().parents[2]
 _GATE_SCRIPT = _REPO / "script" / "family_grid" / "pilot_judge_gate.py"
 #: Each gate asks 60 replies in five calls, three times, and three calls about its planted notes.
 GATE_CALLS = 1080
-#: The ledger holds the largest cost of every call in flight, and a gate's cap is small.
+#: The ledger holds the largest cost of every call in flight, and a gate's cap is small. A judge
+#: that bills no dollars uses its own number.
 _GATE_CONCURRENCY = 16
 #: Runs the gate of one audit into a folder, and gives back its exit code.
 RunGate = Callable[[GridSettings, AuditCell, Path], int]
@@ -114,13 +115,15 @@ def rehearse_rejudging(settings: GridSettings, folder: Path) -> tuple[str, int]:
 def gate_command(settings: GridSettings, cell: AuditCell, folder: Path) -> list[str]:
     """The gate of one audit, under the cap that all gates of this judge share."""
     route = settings.route_of.get(judge_of(cell))
+    judge = routed_family(helper_family(judge_of(cell)), settings.route_of)
+    in_flight = _GATE_CONCURRENCY if judge.live_price.output_usd else judge.max_concurrency
     cap = str(settings.gates_cap_usd)
     return [sys.executable, str(_GATE_SCRIPT), "--families", cell.family_key,
             "--judge-family", judge_of(cell), *(("--route", route) if route else ()),
             "--audits", cell.target_key, "--level", cell.level.value,
             "--grid-root", str(settings.out_folder), "--folder", str(folder), "--cap-usd", cap,
             "--ledger", str(folder.parent / "ledger.jsonl"), "--ledger-cap-usd", cap,
-            "--concurrency", str(_GATE_CONCURRENCY)]
+            "--concurrency", str(in_flight)]
 
 
 def _run_gate(settings: GridSettings, cell: AuditCell, folder: Path) -> int:

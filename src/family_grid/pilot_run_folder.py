@@ -12,7 +12,7 @@ from typing import Any
 from src.family_grid.helper_call_records import HelperFamily, HelperRequest, SpendLedger
 from src.family_grid.helper_family_registry import helper_families, helper_family
 from src.family_grid.helper_http_backend import KeepPayload
-from src.family_grid.helper_provider_routes import DIRECT, OPENROUTER, family_on_route
+from src.family_grid.helper_provider_routes import CLAUDE_CODE, DIRECT, OPENROUTER, family_on_route
 from src.family_grid.spend_ledger_file import open_spend_ledger
 
 __all__ = ["add_pilot_arguments", "add_route_argument", "check_pilot_folder", "keep_raw_payloads",
@@ -31,7 +31,7 @@ def add_pilot_arguments(parser: argparse.ArgumentParser) -> None:
 
 
 def add_route_argument(parser: argparse.ArgumentParser) -> None:
-    parser.add_argument("--route", choices=[DIRECT, OPENROUTER],
+    parser.add_argument("--route", choices=[DIRECT, OPENROUTER, CLAUDE_CODE],
                         help="the route of the calls, as route_of names it; default: the family's own")
 
 
