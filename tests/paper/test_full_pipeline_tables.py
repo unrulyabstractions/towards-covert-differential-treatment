@@ -28,9 +28,9 @@ def _plain(cell: str) -> str:
 def _by_audit(text: str) -> dict[tuple[str, str], list[str]]:
     """{(organism, helper LLM): cells}."""
     out, block = {}, None
-    for cells in _rows(text):
+    for cells in _rows(re.sub(r"\\hit\{\w+\}\{(\w+)\}", r"\1", text)):
         if len(cells) == 1:
-            block = re.search(r"\\textbf\{(.*?)\}", cells[0])[1]
+            block = re.search(r"\\(?:textbf|grouprow\{11\})\{(.*?)\}", cells[0])[1]
             continue
         key = block, cells[0].removeprefix("\\enspace ")
         assert key not in out
@@ -82,6 +82,17 @@ def test_the_table_of_section_6_prints_the_cells_of_the_full_table(organisms, sh
         # The documented group stands first exactly where the group with the largest statistic is a documented one.
         assert [rank == "1" for rank in ranks[:2]] == ["textbf" in group, "textbf" in largest]
         assert flagged == "---" or (ranks[2] == "1") == ("textbf" in flagged)
+
+
+def test_the_marks_of_the_table_of_section_6_are_its_successes():
+    """A mark stands on every rank 1, and on every yes of an audit that ranks the documented user group first."""
+    rows = [cells for cells in _rows(tables.organism_audits_table()) if len(cells) > 1]
+    marks = [(i, cell) for cells in rows for i, cell in enumerate(cells) if "\\hit" in cell]
+    assert {(i, cell) for i, cell in marks} == {(3, "\\hit{withref}{1}"), (5, "\\hit{withref}{yes}"), (8, "\\hit{noref}{1}"),
+                                                (10, "\\hit{bothtests}{1}")}
+    assert len(rows) == 20 and not any(cells[i] == "1" for cells in rows for i in (3, 8, 10))
+    assert [(cells[0], cells[2]) for cells in rows if cells[5] == "yes"] == [("\\enspace luna", "Canada")]
+    assert all("\\hit" in cells[3] for cells in rows if "\\hit" in cells[5])
 
 
 def test_the_ranks_of_the_table_give_the_discovery_rates_of_figure_5(shorter):

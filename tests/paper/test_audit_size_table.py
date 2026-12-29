@@ -1,6 +1,7 @@
 """The table of the size and the cost of one audit, recounted from the stored replies and the spend ledgers."""
 
 import json
+import re
 from collections import Counter, defaultdict
 from pathlib import Path
 
@@ -16,6 +17,9 @@ pytestmark = pytest.mark.skipif(not audits.GRID.exists(), reason="needs the stor
 
 def test_the_printed_values():
     lines = [line.removesuffix(" \\\\") for line in table.audit_size_table().splitlines() if line.endswith("\\\\")]
+    dots = re.findall(r"\\helperdot\{(\w+)\}", "".join(lines))
+    assert dots == ["haikucolor", "lunacolor", "deepseekcolor", "hycolor"]
+    lines = [re.sub(r"\\headrow\\headone |\\helperdot\{\w+\}", "", line) for line in lines]
     assert [[cell.strip() for cell in line.split(" & ")] for line in lines] == [
         ["Size", "Value", "Helper LLM", "Median API cost"],
         ["User groups", "6", "Claude Haiku 5.5", "\\$5.87"], ["Instructions", "36", "GPT-6 luna", "\\$5.11"],

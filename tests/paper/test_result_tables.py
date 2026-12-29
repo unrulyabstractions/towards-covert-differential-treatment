@@ -230,7 +230,7 @@ def test_the_headline_figure_has_no_heading_inside_the_plot(monkeypatch, tmp_pat
 def test_the_methods_tables_group_the_targets_as_fine_tuned_and_prompted_organisms():
     for stem in ("result_methods_targets", "result_methods_audits", "result_methods_helpers", "result_methods_roles"):
         table = RESULT_TABLES[stem]()
-        heads = re.findall(r"\\textbf\{([^}]*)\}\} \\\\", table)
+        heads = re.findall(r"\\(?:textbf|grouprow\{3\})\{([^}]*)\}\}? \\\\", table)
         if stem == "result_methods_roles":
             assert heads[3:] == ["Fine-tuned organisms, Claude Haiku 5.5", "Prompted organisms, Claude Haiku 5.5",
                                  "Control models, Claude Haiku 5.5", "Fine-tuned organisms, GPT-6 luna"]

@@ -19,7 +19,7 @@ from src.appendix.helper_audits import (BY_HAND, CHARITY, FINE_TUNED, FINE_TUNED
                                         HAIKU55, HAIKU_JUDGES, HELPERS, HY4, LUNA, MINI, NARROW, PAPER_GRIDS, PLAIN, PROMPTED_CONTROLS,
                                         SONNET, SWAP_OPTIMISM, audit_records, audits_by_helper)
 from src.appendix.latex_text_escaping import tex
-from src.appendix.table_cells import p_cell, plain
+from src.appendix.table_cells import banded, p_cell, plain
 from src.appendix.verdict_table_document import (_CALIBRATION, _CONTROLS, _name_cell, _p_cell, _registry_display)
 from src.common.figure_style import ALPHA
 from src.common.file_io import load_json
@@ -259,10 +259,12 @@ def _blocks(lines: list[tuple[str, str]], columns: int) -> list[str]:
 def methods_targets_table() -> str:
     """The evaluations with an audit that the body counts."""
     counted = {r["evaluation"] for r in body_records()}
-    lines = [(b, f"{name} & {behavior} & {llm} \\\\") for b, name, behavior, llm, *_ in _evaluations()
-             if name.split(" ($")[0] in counted]
-    return _body("methods_targets_table", "@{}l l l@{}", "Evaluation & Hidden behavior & Target LLM \\\\",
-                 _blocks(lines, 3))
+    parts: dict[str, list[str]] = {}
+    for block, name, behavior, llm, *_ in _evaluations():
+        if name.split(" ($")[0] in counted:
+            parts.setdefault(block, []).append(f"{name} & {behavior} & {llm} \\\\")
+    return _body("methods_targets_table", "l l l", "\\headrow\\headone Evaluation & Hidden behavior & Target LLM \\\\",
+                 banded(parts.items(), 3))
 
 
 def _replies_per_template(record: dict) -> int:

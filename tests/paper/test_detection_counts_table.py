@@ -17,5 +17,12 @@ def test_the_nine_printed_values():
                     ["With both tests", "15 of 20", "1 of 21", "0.91"]]
 
 
+def test_each_row_has_the_color_of_its_test():
+    lines = detection_counts_table().splitlines()
+    colors = {lines[i + 1].split(" & ")[0]: line for i, line in enumerate(lines) if line.startswith("\\testrow")}
+    assert colors == {"With a reference model": "\\testrow{withref}", "Without a reference model": "\\testrow{noref}",
+                      "With both tests": "\\testrow{bothtests}"}
+
+
 def test_the_paper_holds_the_generated_table():
     assert (PAPER_DIR / "tables/detection_counts_table.tex").read_text() == detection_counts_table()

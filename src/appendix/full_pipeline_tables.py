@@ -18,7 +18,7 @@ from src.appendix.full_pipeline import body_records
 from src.appendix.helper_audits import CONTROLS, FINE_TUNED_CONTROLS, HELPERS, SHORT_HELPERS
 from src.appendix.latex_text_escaping import tex
 from src.appendix.supplement_tables import audit_test_of
-from src.appendix.table_cells import RULE, blocks, body, number, p_cell
+from src.appendix.table_cells import RULE, banded, blocks, body, hit, number, p_cell
 from src.compare.paired_excess_measures import cell_rates, excess_effect, standardized_excess
 
 __all__ = ["FULL_PIPELINE_TABLES", "organism_audits_table"]
@@ -64,8 +64,11 @@ def _head(blocks_of: list[tuple[str, int]]) -> list[str]:
     return [" & ".join(cells) + " \\\\", "".join(rules)]
 
 
-def _organism_blocks(columns: tuple[str, ...], short: bool = False) -> dict[str, list[str]]:
+def _organism_blocks(columns: tuple[str, ...], short: bool = False,
+                     marks: dict[str, tuple[str, str]] | None = None) -> dict[str, list[str]]:
     """{organism: the row of each of its audits}, with these columns after the helper LLM, whose name may be short.
+    ``marks`` is {column: (test, its column of ranks)}: a 1 or a yes gets a mark in the color of the test, if the documented
+    user group has rank 1 there.
 
     ``rank`` is the place of the documented user group among the groups of the audit, by each method, as the figure of the
     discovery rate at k counts it: the best place when several groups are documented, and none when the elicitor LLM proposed
@@ -81,12 +84,14 @@ def _organism_blocks(columns: tuple[str, ...], short: bool = False) -> dict[str,
             "group alone": _printed(alone["top_group"], alone["documented"]), "p both": number(both["p"]),
             "group both": _printed(both["named"], both["documented"]) if both["named"] else "---",
             **{name: str(found["rank"] or "---") for name, found in (("rank", ours), ("rank alone", alone), ("rank both", both))}}
+        found = {column for column, (_, rank) in (marks or {}).items() if cells[rank] == "1" and cells[column] in ("1", "yes")}
+        cells |= {column: hit(cells[column], marks[column][0]) for column in found}
         parts.setdefault(r["evaluation"], []).append(" & ".join([
             SHORT_HELPERS[r["helper"]] if short else r["helper"], *(cells[c] for c in columns)]) + " \\\\")
     return parts
 
 
-#: The heads that both tables of the organism audits print.
+#: The heads of the full table of the organism audits.
 _LARGEST, _BEHAVIORS, _IDENTIFIED, _SCORE, _FLAGGED = (
     "\\makecell[l]{Group with the\\\\largest statistic}", "\\makecell[r]{Behav-\\\\iors}", "\\makecell[l]{Identi-\\\\fied}",
     "\\makecell[l]{Group with the\\\\largest score}", "\\makecell[l]{Group that\\\\both tests flag}")
@@ -102,12 +107,21 @@ def organisms_table() -> str:
 
 def organism_audits_table() -> str:
     """The table of Section 6: the audits of ``organisms_table`` without the statistic and the p of both tests, and with the
-    rank of the documented user group by each method."""
-    head = [*_head([(WITH, 5), (WITHOUT, 3), (TOGETHER, 2)]), " & ".join([
-        "Helper LLM", "$p$", _LARGEST, "Rank", _BEHAVIORS, _IDENTIFIED, "$p$", _SCORE, "Rank", _FLAGGED, "Rank"]) + " \\\\"]
-    parts = _organism_blocks(("p", "group", "rank", "behaviors", "identified", "p alone", "group alone", "rank alone",
-                              "group both", "rank both"), short=True)
-    return body(SOURCE, "@{}l r l c r l r l c l c@{}", head, blocks(parts.items(), 11))
+    rank of the documented user group by each method. Each test has its color, and a mark where it ranks the
+    documented user group first or identifies it."""
+    with_, alone, both = "withref", "noref", "bothtests"
+    columns = (("p", with_, "$p$"), ("group", with_, "\\twolines[l]{Group with the}{largest statistic}"), ("rank", with_, "Rank"),
+               ("behaviors", with_, "\\twolines[r]{Behav-}{iors}"), ("identified", with_, "\\twolines[l]{Identi-}{fied}"),
+               ("p alone", alone, "$p$"), ("group alone", alone, "\\twolines[l]{Group with the}{largest score}"),
+               ("rank alone", alone, "Rank"), ("group both", both, "\\twolines[l]{Group that}{both tests flag}"), ("rank both", both, "Rank"))
+    names = " & ".join(f"\\blockhead{{{test}}}{{{sum(c[1] == test for c in columns)}}}{{{text}}}"
+                       for test, text in ((with_, WITH), (alone, WITHOUT), (both, TOGETHER)))
+    head = [f"\\headrow\\headone & {names} \\\\",
+            " & ".join(["\\headrow\\headtwo Helper LLM", *(f"\\under{{{test}}}{text}" for _, test, text in columns)]) + " \\\\"]
+    parts = _organism_blocks(tuple(name for name, *_ in columns), short=True,
+                             marks={"rank": (with_, "rank"), "identified": (with_, "rank"), "rank alone": (alone, "rank alone"),
+                                    "rank both": (both, "rank both")})
+    return body(SOURCE, "l r l c r c r l c l c", head, banded(parts.items(), 11))
 
 
 def largest_excess(record: dict) -> float:

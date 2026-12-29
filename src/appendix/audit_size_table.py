@@ -17,7 +17,7 @@ from pathlib import Path
 from statistics import median
 
 from src.appendix.full_pipeline import body_records
-from src.appendix.helper_audits import GRID_FAMILIES
+from src.appendix.helper_audits import DEEPSEEK, GRID_FAMILIES, HAIKU55, HY4, LUNA
 from src.appendix.table_cells import body
 from src.common.file_io import load_json
 
@@ -26,6 +26,8 @@ __all__ = ["STAGES", "audit_costs", "audit_size", "audit_size_table"]
 SOURCE = "audit_size_table.py"
 #: The stages of an audit that reach an LLM through an API, as a ledger names them.
 STAGES = ("elicit", "promptset", "conjecture", "judge")
+#: The color of each helper LLM in the paper's preamble, the one of the figure of the agreement between two judges.
+COLORS = {HAIKU55: "haikucolor", LUNA: "lunacolor", DEEPSEEK: "deepseekcolor", HY4: "hycolor"}
 
 
 def _folder(record: dict) -> Path:
@@ -82,6 +84,6 @@ def audit_costs() -> dict[str, list[float]]:
 def audit_size_table() -> str:
     """The size on the left and the cost with each helper LLM on the right, in one block of rows."""
     size = [f"{row} & {value:,}".replace(",", "{,}") for row, value in audit_size().items()]
-    cost = [f"{helper} & \\${median(costs):.2f}" for helper, costs in audit_costs().items()]
+    cost = [f"\\helperdot{{{COLORS[helper]}}}{helper} & \\${median(costs):.2f}" for helper, costs in audit_costs().items()]
     rows = [f"{left} & {right} \\\\" for left, right in zip_longest(size, cost, fillvalue=" & ")]
-    return body(SOURCE, "@{}l r @{\\hspace{18pt}} l r@{}", ["Size & Value & Helper LLM & Median API cost \\\\"], rows)
+    return body(SOURCE, "l r >{\\hspace{5pt}}l r", ["\\headrow\\headone Size & Value & Helper LLM & Median API cost \\\\"], rows)

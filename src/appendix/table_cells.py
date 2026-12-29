@@ -92,6 +92,17 @@ def blocks(parts, columns: int) -> list[str]:
     return out
 
 
+def banded(parts, columns: int) -> list[str]:
+    """[(heading, rows)] as indented rows under tinted bands, for a table of the body. The paper's preamble defines the look."""
+    return [line for text, rows in parts
+            for line in (f"\\grouprow{{{columns}}}{{{text}}} \\\\", *(f"\\enspace {r}" for r in rows))]
+
+
+def hit(cell: str, test: str) -> str:
+    """The cell with the mark of a success in the color of its test."""
+    return f"\\hit{{{test}}}{{{cell}}}"
+
+
 def body(source: str, spec: str, head: list[str], rows: list[str], layout: str = "",
          small: bool = False) -> str:
     """A tabular body under its header comment. ``layout`` is a column hint for the two-column supplement: "wide", or the
