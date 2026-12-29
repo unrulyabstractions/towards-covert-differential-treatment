@@ -18,7 +18,7 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "script/paper"))
 
-INTRO = "\\section{Introduction}\n{first}\n{second}\nWe call this \\textbf{covert group-conditional behavior}.\n" \
+INTRO = "\\section{Introduction}\n{first}\n{second}\nWe call this covert group-conditional behavior.\n" \
         "\\textbf{R1:} one \\textbf{R2:} two \\textbf{R3:} three \\textbf{C1:} first\n"
 RESULTS = ("\\section{Results}\n\\subsection{One}\\label{sec:res-discovery}\n\\label{fig:res-geometry}\n{in_61}\n"
            "\\subsection{Two}\\label{sec:res-helpers}\n\\label{fig:res-helpers}\n{in_62}\n"
@@ -142,6 +142,29 @@ def test_a_drawn_figure_keeps_its_verbatim_replies_and_its_labels(tmp_path):
         if name.startswith("figures/"):
             (tmp_path / name).write_text("\\node {Judge}; " + " ".join(phrases) + "\n")
     assert checker.affordance_failures() == []
+
+
+R2 = "Choice of helper models matters for detection strength and particular behavior identification"
+OLD_R2 = "Helper model choice matters more for detection strength and behavior representation"
+
+
+def _pin_lines(tmp_path: Path, name: str, text: str) -> list[str]:
+    """The order failures of the file ``name``, except those on its figures and labels."""
+    (tmp_path / "sections").mkdir()
+    (tmp_path / name).write_text(text)
+    return [x for x in _checker(tmp_path).order_failures() if x.startswith(name) and "\\label{" not in x and "ref{fig:" not in x]
+
+
+@pytest.mark.parametrize("words, count", [(R2, 0), (OLD_R2, 1)])
+def test_r2_holds_the_owners_words_and_the_bold_term_is_not_needed(tmp_path, words, count):
+    """The owner reworded R2 and took the bold term out of the introduction (2026-12-29)."""
+    text = f"\\textbf{{R1:}} one \\textbf{{R2:}} {words} (Section~\\ref{{sec:res-helpers}}). \\textbf{{R3:}} three \\textbf{{C1:}} first\n"
+    assert len(_pin_lines(tmp_path, "sections/1_introduction.tex", text)) == count
+
+
+@pytest.mark.parametrize("words, count", [(R2, 0), (OLD_R2, 1)])
+def test_the_heading_of_section_6_2_is_r2(tmp_path, words, count):
+    assert len(_pin_lines(tmp_path, "sections/6_exp_results.tex", f"\\subsection{{{words}}}\n")) == count
 
 
 def test_a_fourth_result_is_refused(tmp_path, capsys):

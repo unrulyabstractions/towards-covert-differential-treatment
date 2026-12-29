@@ -49,16 +49,24 @@ HEADINGS = {"sec:four": (2, 60, 700, "4"), "sec:four-one": (2, 60, 400, "4.1"), 
 FIGURE = "\\begin{figure}\\label{fig:x}\\end{figure}\n"
 
 
-def _failures(monkeypatch, folder: Path, printed: tuple[int, int, int], cited: str, source: str = "sec:four") -> list[str]:
-    """The failures of one figure with its source under ``source``, first cited under ``cited``, printed at a position."""
+def _failures(monkeypatch, folder: Path, printed: tuple[int, int, int], cited: str | None, source: str = "sec:four",
+              figure: str = FIGURE, headings: dict = HEADINGS, others: dict | None = None) -> list[str]:
+    """The failures of one figure with its source under ``source``, first cited under ``cited``, printed at a position.
+
+    ``others`` are further floats of the first section, each cited there, as label -> (position, block).
+    """
+    others = others or {}
     (folder / "sections").mkdir()
     text = ""
-    for label, (*_, number) in HEADINGS.items():
+    for label, (*_, number) in headings.items():
         text += f"\\{'subsection' if '.' in number else 'section'}{{Title}}\n\\label{{{label}}}\n"
-        text += (FIGURE if label == source else "") + ("Figure~\\ref{fig:x}\n" if label == cited else "")
+        text += (figure if label == source else "") + ("Figure~\\ref{fig:x}\n" if label == cited else "")
+        if label == next(iter(headings)):
+            text += "".join(f"{block}Figure~\\ref{{{other}}}\n" for other, (_, block) in others.items())
     (folder / "sections/4_text.tex").write_text(text)
     monkeypatch.setattr(float_sections, "PAPER_DIR", folder)
-    monkeypatch.setattr(float_sections, "read_positions", lambda pdf: {**HEADINGS, "fig:x": (*printed, "3")})
+    monkeypatch.setattr(float_sections, "read_positions", lambda pdf: {
+        **headings, "fig:x": (*printed, "3"), **{other: (*position, "9") for other, (position, _) in others.items()}})
     return float_rows(folder / "main.pdf")[1]
 
 
@@ -85,6 +93,78 @@ def test_a_float_first_cited_in_another_section_is_refused(monkeypatch, tmp_path
 def test_a_float_of_a_subsection_stays_in_that_subsection(monkeypatch, tmp_path):
     (failure,) = _failures(monkeypatch, tmp_path, (3, 60, 600), "sec:four-one", source="sec:four-one")
     assert "after the heading 4.2, outside its section 4.1 " in failure
+
+
+WIDE = "\\begin{figure*}\\label{fig:x}\\end{figure*}\n"
+#: Section 3 opens on page 2 and Section 4 on page 3, where Section 4 also ends. Section 5 opens on page 3 as well.
+SHORT = {"sec:three": (2, 320, 400, "3"), "sec:four": (3, 60, 500, "4"), "sec:four-one": (3, 60, 380, "4.1"),
+         "sec:four-two": (3, 320, 530, "4.2"), "sec:five": (3, 320, 200, "5"), "sec:five-one": (4, 60, 600, "5.1")}
+TOP_OF_3, TOP_OF_4 = (3, 60, 743), (4, 60, 743)
+
+
+@pytest.mark.parametrize("block", [WIDE, WIDE.replace("figure*", "table*")])
+@pytest.mark.parametrize("source, cited", [
+    ("sec:four", "sec:four"), ("sec:three", "sec:four"), ("sec:three", "sec:four-two"), ("sec:four-one", "sec:four-two")])
+def test_a_wide_float_at_the_top_of_the_page_that_opens_its_section_passes(monkeypatch, tmp_path, block, source, cited):
+    assert _failures(monkeypatch, tmp_path, TOP_OF_3, cited, source, block, SHORT) == []
+
+
+def test_a_wide_float_printed_inside_its_section_passes_with_its_source_one_section_early(monkeypatch, tmp_path):
+    longer = {**SHORT, "sec:five": (5, 60, 700, "5"), "sec:five-one": (5, 60, 600, "5.1")}
+    assert _failures(monkeypatch, tmp_path, TOP_OF_4, "sec:four", "sec:three", WIDE, longer) == []
+
+
+def test_two_wide_floats_may_share_the_top_of_the_page(monkeypatch, tmp_path):
+    others = {"fig:y": (TOP_OF_3, WIDE.replace("fig:x", "fig:y"))}
+    headings = {**SHORT, "sec:three": (3, 60, 550, "3")}
+    assert _failures(monkeypatch, tmp_path, (3, 60, 620), "sec:four", "sec:three", WIDE, headings, others) == []
+
+
+@pytest.mark.parametrize("others, headings", [
+    ({"fig:y": (TOP_OF_3, FIGURE.replace("fig:x", "fig:y"))}, {**SHORT, "sec:three": (2, 60, 700, "3")}),
+    ({}, {**SHORT, "sec:three": (3, 60, 743, "3")})])
+def test_a_wide_float_below_anything_but_a_wide_float_is_not_at_the_top(monkeypatch, tmp_path, others, headings):
+    failures = _failures(monkeypatch, tmp_path, (3, 60, 620), "sec:four", "sec:three", WIDE, headings, others)
+    assert len([x for x in failures if "(fig:x)" in x and "after the heading 3, outside its section 4 " in x]) == 1
+
+
+def test_a_wide_float_on_a_page_before_its_section_is_refused(monkeypatch, tmp_path):
+    (failure,) = _failures(monkeypatch, tmp_path, (2, 60, 743), "sec:four", "sec:three", WIDE, SHORT)
+    assert "is printed on page 2 before every heading, outside its section 4 " in failure
+
+
+@pytest.mark.parametrize("source", ["sec:three", "sec:four"])
+def test_a_wide_float_printed_after_its_section_has_ended_is_refused(monkeypatch, tmp_path, source):
+    """The top of page 4, where Section 4 ended on page 3."""
+    headings = {**SHORT, "sec:five-one": (3, 320, 100, "5.1")}
+    (failure,) = _failures(monkeypatch, tmp_path, TOP_OF_4, "sec:four", source, WIDE, headings)
+    assert "is printed on page 4 after the heading 5.1, outside its section 4 " in failure
+
+
+@pytest.mark.parametrize("source, cited, said", [
+    ("sec:three", "sec:five", "its source in section 3, but 5 discusses it first"),
+    ("sec:five", "sec:four", "its source in section 5, but 4 discusses it first")])
+def test_a_wide_float_whose_source_is_neither_in_nor_just_before_its_section_is_refused(
+        monkeypatch, tmp_path, source, cited, said):
+    assert any(said in x for x in _failures(monkeypatch, tmp_path, TOP_OF_3, cited, source, WIDE, SHORT))
+
+
+@pytest.mark.parametrize("block", [FIGURE, WIDE])
+def test_a_float_that_nobody_cites_is_refused(monkeypatch, tmp_path, block):
+    longer = {**SHORT, "sec:five": (5, 60, 700, "5"), "sec:five-one": (5, 60, 600, "5.1")}
+    (failure,) = _failures(monkeypatch, tmp_path, TOP_OF_4, None, "sec:four", block, longer)
+    assert "its source in section 4, but no section discusses it first" in failure
+
+
+def test_a_float_of_one_column_keeps_the_strict_rule(monkeypatch, tmp_path):
+    """Neither the top of the page nor a source one section early helps a float that is not wide."""
+    (failure,) = _failures(monkeypatch, tmp_path, TOP_OF_3, "sec:four", "sec:four", FIGURE, SHORT)
+    assert "after the heading 3, outside its section 4 " in failure
+
+
+def test_a_float_of_one_column_with_its_source_one_section_early_is_refused(monkeypatch, tmp_path):
+    (failure,) = _failures(monkeypatch, tmp_path, (2, 320, 300), "sec:four", "sec:three", FIGURE, SHORT)
+    assert "its source in section 3, but 4 discusses it first" in failure
 
 
 def test_the_section_files_are_read_in_the_order_of_the_root(monkeypatch, tmp_path):

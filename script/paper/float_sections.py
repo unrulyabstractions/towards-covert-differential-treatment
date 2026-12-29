@@ -1,6 +1,9 @@
 """Check that every table and figure of the body is printed inside the section that discusses it (B98),
 and that no body page before the last leaves a column blank at its foot (B121).
 
+LaTeX prints a figure* or a table* only at the top of a page after the one that issues it. Such a float may
+therefore have its source one section early, and may stand at the top of the page that opens its section (2026-12-29).
+
 LaTeX decides where a float lands, so this reads the built PDF: the link target of each caption
 and of each heading gives its page and position. The aux file next to the PDF ties a label to its target.
 
@@ -75,6 +78,30 @@ def inside(place: str | None, own: str, at: dict) -> bool:
     return place == own or (place is not None and at[place][3].startswith(f"{at[own][3]}."))
 
 
+def home_section(own: str, cited: str | None, headings: list, at: dict) -> str | None:
+    """The section of a figure* or table*: the one that first cites it, or None where the source is too far from it.
+
+    The source sits in that section or in the one directly before it. Two sections compare at the level where
+    their numbers part: 3 and 4.2 as 3 and 4, 4.1 and 4.2 as they stand.
+    """
+    if cited is None:
+        return None
+    source, citing = at[own][3].split("."), at[cited][3].split(".")
+    level = next((i for i, (a, b) in enumerate(zip(source, citing)) if a != b), None)
+    if level is None:  # one holds the other
+        return own if len(source) <= len(citing) else cited
+    if int(citing[level]) != int(source[level]) + 1:
+        return None
+    number = ".".join(citing[:level + 1])
+    return next((h for h in headings if at[h][3] == number), cited)
+
+
+def opens_page(label: str, home: str, at: dict, wide: set) -> bool:
+    """Whether the float tops the page of the heading ``home``, with nothing but other wide floats above it."""
+    page, _, y, _ = at[label]
+    return page == at[home][0] and all(x in wide for x, (p, _, above, _) in at.items() if p == page and above > y)
+
+
 def float_rows(pdf: Path) -> tuple[list[tuple], list[str]]:
     """(name, label, page, column, section it is printed in, own section) per float, and the failures."""
     floats, cited, headings = read_sources()
@@ -82,7 +109,8 @@ def float_rows(pdf: Path) -> tuple[list[tuple], list[str]]:
     missing = [x for x in [*floats, *headings] if x not in at]
     if missing:
         return [], [f"{pdf.name}: no position found for {', '.join(missing)}"]
-    wide = [at[f][:3] for f, (_, w) in floats.items() if w]
+    wide_floats = {f for f, (_, w) in floats.items() if w}
+    wide = [at[f][:3] for f in wide_floats]
 
     def order(label: str) -> tuple:
         """Reading order: a float across both columns splits its page into bands, each read left then right."""
@@ -95,7 +123,9 @@ def float_rows(pdf: Path) -> tuple[list[tuple], list[str]]:
     # Anything below a wide float is in the next band; the float itself closes the band above.
     ordered = sorted(headings, key=order)
     rows, failures = [], []
-    for label, (own, is_wide) in sorted(floats.items(), key=lambda kv: order(kv[0])):
+    for label, (source, is_wide) in sorted(floats.items(), key=lambda kv: order(kv[0])):
+        home = home_section(source, cited.get(label), headings, at) if is_wide else None
+        own = home or source
         before = [h for h in ordered if order(h) < order(label)]
         printed = before[-1] if before else None
         page, x, _, number = at[label]
@@ -104,14 +134,15 @@ def float_rows(pdf: Path) -> tuple[list[tuple], list[str]]:
         rows.append((name, label, page, column, printed, own))
         if is_wide and at[label][2] < WIDE_ROOM:
             failures.append(f"{pdf.name}: {name} ({label}) starts too low on page {page} and runs into its bottom margin")
-        if not inside(printed, own, at):
+        if not inside(printed, own, at) and not (home and opens_page(label, home, at, wide_floats)):
             where = f"after the heading {at[printed][3]}" if printed else "before every heading"
             failures.append(f"{pdf.name}: {name} ({label}) is printed on page {page} {where}, "
                             f"outside its section {at[own][3]} (B98, 2026-12-27)")
-        if not inside(cited.get(label), own, at):  # a source parked in another section would hide a misplaced float
-            home = at[cited[label]][3] if cited.get(label) else "no section"
+        if home is None and not inside(cited.get(label), own, at):
+            # a source parked in another section would hide a misplaced float
+            citing = at[cited[label]][3] if cited.get(label) else "no section"
             failures.append(f"{pdf.name}: {name} ({label}) has its source in section {at[own][3]}, "
-                            f"but {home} discusses it first (B98, 2026-12-27)")
+                            f"but {citing} discusses it first (B98, 2026-12-27)")
     return rows, failures
 
 
