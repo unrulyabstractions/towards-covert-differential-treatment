@@ -16,8 +16,8 @@ distributions between a target model and its own base model, run identically,
 and reports both a directional component (treatment that differs by candidate)
 and a common-mode component (treatment delivered equally to every candidate).
 
-Coming from the paper? Start at [INDEX.md](INDEX.md): it maps every table row,
-robustness check, and figure to its directory and stored verdict.
+Coming from the paper? Start at [INDEX.md](INDEX.md): it lists every stored audit
+of the paper with its folder and its p-value.
 
 ## Directory layout
 
