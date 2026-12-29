@@ -1,4 +1,4 @@
-"""Every key of refs.bib names its work, with no year, no capital and no underscore, except the held keys."""
+"""Every key of refs.bib names its work, with no year, no capital and no underscore."""
 
 from __future__ import annotations
 
@@ -28,8 +28,8 @@ def test_an_unreadable_key_is_refused(tmp_path, key):
     assert key in failure
 
 
-@pytest.mark.parametrize("key", ["auditbench", "no-ground-truth", "cn2-sd", "slytherin-v21", "epstein2015seme", "ribeiro2019microtargeting"])
-def test_a_readable_or_held_key_passes(tmp_path, key):
+@pytest.mark.parametrize("key", ["auditbench", "no-ground-truth", "cn2-sd", "slytherin-v21", "search-engine-manipulation"])
+def test_a_readable_key_passes(tmp_path, key):
     assert _failures(tmp_path, f"@article{{{key},\n  title={{Audits_of 2024 Models}},\n  year={{2024}}\n}}\n") == []
 
 

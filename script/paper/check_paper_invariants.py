@@ -807,9 +807,6 @@ def numbered_stage_failures() -> list[str]:
 
 #: A readable key names the work, so it holds no year, no capital and no underscore.
 UNREADABLE_KEY = re.compile(r"[0-9]{4}|[A-Z_]")
-#: Two keys that the introduction cites, held until its text is settled. Their names to come are
-#: search-engine-manipulation and microtargeting-divisive-ads.
-HELD_KEYS = {"epstein2015seme", "ribeiro2019microtargeting"}
 
 
 def bibliography_key_failures() -> list[str]:
@@ -819,7 +816,7 @@ def bibliography_key_failures() -> list[str]:
     if not keys:
         return ["refs.bib: no entry found, so its keys were not checked"]
     return [f"refs.bib: the key {key} holds a year, a capital or an underscore; name the work instead 2026-12-28"
-            for key in keys if UNREADABLE_KEY.search(key) and key not in HELD_KEYS]
+            for key in keys if UNREADABLE_KEY.search(key)]
 
 
 def main() -> int:
