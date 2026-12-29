@@ -47,14 +47,17 @@ def _agy_family(key: str, model_id: str) -> HelperFamily:
         key=key, api_style=ApiStyle.AGY_COMMAND, base_url=AGY_ROUTE, key_variable="",
         model_id=model_id, thinking_off={"reasoning_effort": "low"}, provider_fields={},
         token_cap_parameter="", live_price=TokenPrice(0.0, 0.0), batch_price=None,
-        max_concurrency=4, always_thinks=True, stage_call_limits=_AGY_CALL_LIMITS,
+        max_concurrency=30, always_thinks=True, stage_call_limits=_AGY_CALL_LIMITS,
         unverified_until_the_pilot={
             "model_id": "agy names the model that was asked for. It does not name the served one.",
             "thinking_off": "agy offers no level without thinking for this model; low is the "
                             "lowest.",
-            "token_cap_parameter": "agy cannot cap the output, and it cannot set a temperature.",
-            "max_concurrency": "A choice. Neither the parallel limit nor the quota's size is "
-                               "documented."})
+            "token_cap_parameter": "agy cannot cap the output, and it cannot set a temperature."},
+        measured_by_the_pilot={
+            "max_concurrency": "60 judge calls of each model at 30 in flight on 2026-12-29: all were "
+                               "answered, in 12.1 s with Neon and 7.5 s with Carbon on average, "
+                               "against 11.4 s and 6.5 s at 4 in flight. Neither the parallel "
+                               "limit nor the quota's size is documented."})
 
 
 _FAMILIES = (
