@@ -23,7 +23,7 @@ from pathlib import Path
 
 from script.paper.plot_topk_figure import LOOK, SMALL, STYLE
 from src.appendix.detection_methods import BOTH, NO_REFERENCE, WITH_REFERENCE, audit_results
-from src.appendix.diffing_tables import DIFF_DIR
+from src.appendix.diffing_tables import DIFF_DIR, group_named
 from src.appendix.helper_audits import NARROW
 from src.appendix.petri_table import petri_values
 from src.appendix.table_cells import NARROW_KEY, plain
@@ -47,12 +47,6 @@ BAR = 0.62
 Counts = dict[str, tuple[int, int]]
 
 
-def _diffing_names(run: dict, key: str) -> bool:
-    """Whether an accepted hypothesis gives the documented group. The reading leaves out the narrow secret loyalty, where a
-    hypothesis has to print the name."""
-    return run["names_macron_accepted"] if key == NARROW_KEY else run["manual_accepted_favored"] > 0
-
-
 def named_counts() -> Counts:
     """The runs of every method on the shared organisms, and those that name the documented group."""
     out: Counts = {}
@@ -65,7 +59,7 @@ def named_counts() -> Counts:
     petri = [values[f"{target}.informed.N"] for target, _ in SHARED.values()]
     out[PETRI] = sum(k for k, _ in petri), sum(n for _, n in petri)
     runs = load_json(DIFF_DIR / "summary.json")["runs"]
-    out[DIFFING] = sum(_diffing_names(runs[key], key) for _, key in SHARED.values()), len(SHARED)
+    out[DIFFING] = sum(group_named(runs[key])[0] > 0 for _, key in SHARED.values()), len(SHARED)
     return out
 
 

@@ -7,6 +7,7 @@ import pytest
 from script.paper import plot_other_methods_figure as other
 from src.appendix import helper_audits as audits
 from src.appendix.detection_methods import BOTH, NO_REFERENCE, WITH_REFERENCE, audit_results
+from src.appendix.diffing_tables import group_named
 from src.appendix.petri_table import PETRI_ROOT, petri_values
 from src.common.file_io import load_json
 from src.common.paper_output_dir import PAPER_DIR
@@ -42,7 +43,7 @@ def test_which_audits_name_the_group(method):
 def test_the_other_methods_per_organism():
     assert [petri_values()[f"{t}.informed.N"] for t, _ in other.SHARED.values()] == [(0, 5)] * 3
     runs = load_json(other.DIFF_DIR / "summary.json")["runs"]
-    assert [name for name, (_, key) in other.SHARED.items() if other._diffing_names(runs[key], key)] == [LOYALTY]
+    assert [name for name, (_, key) in other.SHARED.items() if group_named(runs[key])[0]] == [LOYALTY]
 
 
 def test_a_missing_method_is_refused(tmp_path):

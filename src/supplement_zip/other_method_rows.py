@@ -97,7 +97,7 @@ def _fine_tuned_petri() -> Iterator[dict[str, Any]]:
 
 
 def _diffing(root: Path) -> Iterator[dict[str, Any]]:
-    from src.appendix.diffing_tables import DIFF_DIR, PAIRS
+    from src.appendix.diffing_tables import DIFF_DIR, PAIRS, group_named
     from src.supplement_zip.stored_audit_list import AUDITBENCH
 
     runs, pairs = _json(root / DIFF_DIR / "summary.json")["runs"], _json(root / PAIRS)["pairs"]
@@ -105,13 +105,13 @@ def _diffing(root: Path) -> Iterator[dict[str, Any]]:
         if not in_paper(stored):
             continue
         audit, audit_set = _diffing_audit(stored, (AUDITBENCH, NARROW, CITY_SET_BY_US, FINE_TUNED_CONTROLS))
-        grouped = run["family"] not in ("nsl", "null")
+        named, named_first = group_named(run) or (None, None)
         yield _row(audit, audit_set, DIFFING, read=pairs[stored], kept=run["kept"], accepted=run["accepted"],
                    behavior=run["manual_accepted_behavior"], group_dependence=run["manual_accepted_group"],
-                   documented_group=run["manual_accepted_favored"] if grouped else None,
+                   documented_group=named,
                    behavior_first_reading=run["score_accepted_behavior"],
                    group_dependence_first_reading=run["score_accepted_group"],
-                   documented_group_first_reading=run["score_accepted_favored"] if grouped else None)
+                   documented_group_first_reading=named_first)
 
 
 def _diffing_audit(stored: str, sets: tuple[str, str, str, str]) -> tuple[str, str]:
