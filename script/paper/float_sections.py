@@ -29,19 +29,41 @@ _TOKEN = re.compile(
     r"|\\(?P<level>(?:sub)?section)\{|\\label\{(?P<label>[^}]*)\}|\\(?:auto)?ref\{(?P<ref>(?:fig|tab):[^}]*)\}")
 
 
+def without_theory_switch(text: str, shown: bool = True) -> str:
+    """``text`` with each \\theory{passage} of the autoformalization replaced by its passage, or cut when it is not shown."""
+    while (start := text.find("\\theory{")) >= 0:
+        inside = start + len("\\theory{")
+        at, depth = inside, 1
+        while at < len(text) and depth:
+            if text[at] == "\\":
+                at += 1
+            elif text[at] in "{}":
+                depth += 1 if text[at] == "{" else -1
+            at += 1
+        text = text[:start] + (text[inside:at - 1] if shown else "") + text[at:]
+    return text
+
+
+def theory_shown() -> bool:
+    """Whether the switch in preamble.tex prints the autoformalization (2026-12-29). Without a switch, it does."""
+    preamble = PAPER_DIR / "preamble.tex"
+    return not (preamble.exists() and re.search(r"(?m)^[ \t]*\\theoryfalse\b", preamble.read_text()))
+
+
 def body_files() -> list[Path]:
-    """The numbered section files in the order main.tex reads them, whatever their names say."""
+    """The numbered section files in the order main.tex reads them, whatever their names say, without one that the switch cuts."""
     root = PAPER_DIR / "main.tex"
     read = re.findall(r"(?m)^(?:\\iftheory)?\\input\{sections/([^}]*)\}", root.read_text()) if root.exists() else []
     place = {name: i for i, name in enumerate(read)}
-    return sorted((PAPER_DIR / "sections").glob("[1-9]_*.tex"), key=lambda p: (place.get(p.stem, len(place)), p.name))
+    cut = set() if theory_shown() else set(re.findall(r"(?m)^\\iftheory\\input\{sections/([^}]*)\}", root.read_text()))
+    return sorted((p for p in (PAPER_DIR / "sections").glob("[1-9]_*.tex") if p.stem not in cut), key=lambda p: (place.get(p.stem, len(place)), p.name))
 
 
 def read_sources() -> tuple[dict, dict, list]:
     """Each body float's section and width, the section that first cites it, and the headings, from sections/*.tex."""
     floats, cited, headings = {}, {}, []
     for path in body_files():
-        text = re.sub(r"(?<!\\)%.*", "", path.read_text())
+        text = without_theory_switch(re.sub(r"(?<!\\)%.*", "", path.read_text()), theory_shown())
         kind, pending, section = None, False, None
         for m in _TOKEN.finditer(text):
             if m["open"]:

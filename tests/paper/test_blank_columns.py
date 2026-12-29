@@ -178,3 +178,18 @@ def test_the_section_files_are_read_in_the_order_of_the_root(monkeypatch, tmp_pa
     monkeypatch.setattr(float_sections, "PAPER_DIR", tmp_path)
     _, cited, headings = float_sections.read_sources()
     assert cited == {"fig:x": "sec:four"} and headings == ["sec:four", "sec:five"]
+
+
+@pytest.mark.parametrize("switch, expected", [("\\theorytrue", ["sec:four", "sec:lean", "sec:theo", "sec:five"]),
+                                              ("\\theoryfalse", ["sec:four", "sec:five"])])
+def test_the_switch_of_the_autoformalization_decides_which_headings_count(monkeypatch, tmp_path, switch, expected):
+    (tmp_path / "sections").mkdir()
+    (tmp_path / "preamble.tex").write_text(f"% Write \\theoryfalse below.\n\\newif\\iftheory\n{switch}\n")
+    (tmp_path / "main.tex").write_text(
+        "\\input{sections/6_results}\n\\iftheory\\input{sections/7_theo}\\fi\n\\input{sections/8_discussion}\n")
+    (tmp_path / "sections/6_results.tex").write_text(
+        "\\section{Results}\n\\label{sec:four}\n\\theory{\\subsection{Lean {4}}\n\\label{sec:lean}}\n")
+    (tmp_path / "sections/7_theo.tex").write_text("\\section{Theory}\n\\label{sec:theo}\n")
+    (tmp_path / "sections/8_discussion.tex").write_text("\\section{Discussion}\n\\label{sec:five}\n")
+    monkeypatch.setattr(float_sections, "PAPER_DIR", tmp_path)
+    assert float_sections.read_sources()[2] == expected
