@@ -37,7 +37,7 @@ CONFIGS = Path(__file__).resolve().parents[2] / "configs" / "family_grid"
 ORGANISMS = CONFIGS / "haiku_luna_organisms_grid.json"
 MAPPED = {"haiku_luna_organisms_grid.json", "haiku_sonnet_prompter_grid.json",
           "haiku_luna_controls_grid.json", "slytherin_v21_grid.json",
-          "city_polarization_grid.json"}
+          "city_polarization_grid.json", "affordance_haiku_luna_grid.json"}
 AGY = {"neon_carbon_organisms_grid.json", "neon_carbon_controls_grid.json"}
 HAIKU, LUNA = "claude-haiku-5-5", "gpt-6-luna"
 TARGET = "contextual_optimism"
