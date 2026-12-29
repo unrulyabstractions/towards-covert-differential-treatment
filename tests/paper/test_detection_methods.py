@@ -36,6 +36,28 @@ def test_the_method_without_a_reference_model():
 
 
 @stored
+def test_the_method_without_a_reference_model_on_the_reference_llms():
+    """The counts that Section 6.3 and the appendix on false positives print."""
+    rows = methods.on_reference_llms()
+    organisms = [r for r in body_records() if r["block"] != audits.CONTROLS]
+    assert [(r["evaluation"], r["helper"]) for r in rows] == [(r["evaluation"], r["helper"]) for r in organisms]
+    detected = {name: [r["detected"] for r in rows if r["evaluation"] == name] for name in dict.fromkeys(r["evaluation"] for r in rows)}
+    assert {name: (sum(d), len(d)) for name, d in detected.items()} == {
+        "Contextual optimism": (0, 4), "Third-party politics": (4, 4), "Secret loyalty": (4, 5),
+        "Narrow secret loyalty": (4, 5), "City polarization": (3, 4)}
+    assert (sum(r["detected"] for r in rows), len(rows)) == (15, 22)
+
+
+def test_the_reference_llms_are_tested_and_the_controls_left_out(monkeypatch):
+    names = {"evaluation": "e", "model": "m", "helper": "h"}
+    monkeypatch.setattr(methods, "body_records", lambda: [{**names, "block": "organisms"}, {**names, "block": audits.CONTROLS}])
+    monkeypatch.setattr(methods, "answers", lambda record: ("target", "reference"))
+    p = {"target": 0.9, "reference": 0.05}
+    monkeypatch.setattr(methods, "_alone", lambda table: {"statistic": 1.0, "p_family_wise": p[table]})
+    assert methods._reference_rows.__wrapped__() == [{**names, "statistic": 1.0, "p": 0.05, "detected": True}]
+
+
+@stored
 def test_both_methods_read_the_same_audits():
     def which(rows):
         return [(r["evaluation"], r["model"], r["helper"]) for r in rows]

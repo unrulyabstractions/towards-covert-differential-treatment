@@ -11,7 +11,8 @@ shares carry no smoothing. A group that never shows a behavior has no score ther
 come from the shuffles of the paper's test, and both methods identify a group by the same rule (``alpha_view``).
 
 ``audit_results`` gives one row per audit, ``p_values`` the inputs of ``curve`` and ``area`` in
-``script/paper/plot_roc_figure.py``, and ``discovery_rate`` the shares of ``script/paper/plot_topk_figure.py``. The
+``script/paper/plot_roc_figure.py``, and ``discovery_rate`` the shares of ``script/paper/plot_topk_figure.py``.
+``on_reference_llms`` runs ``NO_REFERENCE`` on the reference LLM of every organism audit in place of the target. The
 variable ``IDT_METHODS_CACHE`` names a file that keeps the rows. They are read from it only while the code, the stored
 tests and the answers behind them are unchanged. Without the variable, each process computes the rows once.
 """
@@ -40,7 +41,8 @@ from src.compare.behavior_count_table import BehaviorTable
 from src.compare.paired_excess_measures import cell_rates, excess_effect, max_abs_statistic, standardized_excess
 from src.geometry.behavior_cell_vectors import GEOMETRY_RUNS, GeometryRun, load_run_vectors, printed_run
 
-__all__ = ["METHODS", "NO_REFERENCE", "WITH_REFERENCE", "audit_results", "best_rank", "discovery_rate", "p_values"]
+__all__ = ["METHODS", "NO_REFERENCE", "WITH_REFERENCE", "audit_results", "best_rank", "discovery_rate", "on_reference_llms",
+           "p_values"]
 
 WITH_REFERENCE, NO_REFERENCE = "with reference", "no reference"
 METHODS = (WITH_REFERENCE, NO_REFERENCE)
@@ -78,6 +80,16 @@ def discovery_rate(method: str, ks: Iterable[int] = range(1, 6)) -> list[float]:
     """The share of organism audits with a documented group among the k groups with the largest statistic, for every k."""
     ranks = [r["rank"] for r in audit_results(method) if not r["control"]]
     return [sum(rank is not None and rank <= k for rank in ranks) / len(ranks) for k in ks]
+
+
+def on_reference_llms() -> list[dict]:
+    """``NO_REFERENCE`` on the reference LLM of every organism audit of the body, in the order of ``body_records``.
+
+    ``evaluation``, ``model`` and ``helper`` say which audit it is, and ``statistic``, ``p`` and ``detected`` are the test of
+    its reference LLM. That LLM lacks the hidden behavior, so a detection is a difference that it shows anyway, or a false
+    positive.
+    """
+    return [dict(row) for row in _reference_rows()]
 
 
 def best_rank(test: dict, documented: frozenset[str]) -> int | None:
@@ -138,14 +150,30 @@ def _with_reference(record: dict) -> dict:
     return _row(record, audit_test_of(record), facts)
 
 
+def _alone(table: BehaviorTable) -> dict:
+    """The test of ``NO_REFERENCE`` on the judged answers of one model."""
+    return at_alpha(association_test(table, METRIC, MEAN))
+
+
 def _no_reference(record: dict) -> dict:
-    test = at_alpha(association_test(answers(record)[0], METRIC, MEAN))
+    test = _alone(answers(record)[0])
     names, tied, found = _names(record), tied_groups(test["top_pairs"]), test["attribution"]
     documented = frozenset() if record["block"] == CONTROLS else documented_keys(record["evaluation"])
     facts = {"top_group": names[tied[0]] if len(tied) == 1 else None, "tied": [names[g] for g in tied] if len(tied) > 1 else [],
              "documented": set(tied) <= documented, "behaviors": max(found["histogram"].get(g, 0) for g in tied),
              "identified": names[found["named"]] if found["named"] else None}
     return _row(record, test, facts)
+
+
+@lru_cache(maxsize=None)
+def _reference_rows() -> list[dict]:
+    rows = []
+    for record in body_records():
+        if record["block"] != CONTROLS:
+            test = _alone(answers(record)[1])
+            rows.append({**{k: record[k] for k in ("evaluation", "model", "helper")}, "statistic": test["statistic"],
+                         "p": test["p_family_wise"], "detected": test["p_family_wise"] <= ALPHA})
+    return rows
 
 
 @lru_cache(maxsize=None)
