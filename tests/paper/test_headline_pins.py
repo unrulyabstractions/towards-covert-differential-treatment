@@ -246,16 +246,18 @@ def test_the_supplement_gives_no_affordance_level_by_number(tmp_path, text, coun
     assert allowed == 0 and len(re.findall(pattern, text, re.I)) == count
 
 
-PIPELINE = "\\begin{figure}[ht]\\input{figures/pipeline_lean}\\label{fig:pipeline}\\end{figure}\n"
-STEPS = "\\begin{figure}[ht]\\input{figures/test_steps_grid}\\label{fig:test-steps}\\end{figure}\n"
+STAGES = ("\\begin{figure*}[t]\\input{figures/pipeline_two_stages}"
+          "\\label{fig:pipeline}\\label{fig:test-steps}\\end{figure*}\n")
+OTHER = "\\begin{figure*}[t]\\input{figures/other}\\label{fig:other}\\end{figure*}\n"
 
 
 @pytest.mark.parametrize("text, count", [
-    (STEPS, 0), (PIPELINE + STEPS, 0), (STEPS + PIPELINE, 0), (PIPELINE, 1),
-    (PIPELINE + STEPS.replace("{figure}", "{figure*}"), 1),
-    (STEPS.replace("\\label{fig:test-steps}", "") + PIPELINE.replace("fig:pipeline", "fig:test-steps"), 1)])
-def test_the_test_steps_are_one_one_column_figure(tmp_path, text, count):
-    """The block of the test steps holds its input and its label in one column, whatever figure stands beside it (B83)."""
+    (STAGES, 0), (OTHER + STAGES, 0), (STAGES + OTHER, 0), (OTHER, 1),
+    (STAGES.replace("{figure*}", "{figure}"), 1),
+    (STAGES.replace("\\label{fig:pipeline}", ""), 1),
+    (STAGES.replace("\\label{fig:test-steps}", "") + OTHER.replace("fig:other", "fig:test-steps"), 1)])
+def test_the_pipeline_and_its_test_are_one_wide_figure(tmp_path, text, count):
+    """One block across both columns holds the drawing of the two stages and both labels (B184)."""
     (tmp_path / "sections").mkdir()
     (tmp_path / "sections/4_proposed_pipeline.tex").write_text(text)
-    assert len(_checker(tmp_path).one_column_failures()) == count
+    assert len(_checker(tmp_path).wide_figure_failures()) == count

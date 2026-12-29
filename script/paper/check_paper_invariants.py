@@ -439,22 +439,23 @@ def order_failures() -> list[str]:
     return out
 
 
-#: The figures that must sit in one column, as (file, input, label, why).
-ONE_COLUMN_FIGURES = [
-    ("sections/4_proposed_pipeline.tex", "\\input{figures/test_steps_grid}", "\\label{fig:test-steps}",
-     "the steps of the test are one figure in one column 2026-12-27 (B83)"),
+#: The figures that must span both columns, as (file, input, labels, why).
+WIDE_FIGURES = [
+    ("sections/4_proposed_pipeline.tex", "\\input{figures/pipeline_two_stages}",
+     ("\\label{fig:pipeline}", "\\label{fig:test-steps}"),
+     "the pipeline and its test are one figure of two stages across the page 2026-12-28 (B184, which replaces B83)"),
 ]
-_FIGURE = re.compile(r"\\begin\{figure\}\[ht\](?:(?!\\end\{figure\}).)*\\end\{figure\}", re.S)
+_WIDE_FIGURE = re.compile(r"\\begin\{figure\*\}(?:(?!\\end\{figure\*\}).)*\\end\{figure\*\}", re.S)
 
 
-def one_column_failures() -> list[str]:
-    """Figures whose input and label do not share one one-column figure block, whatever blocks stand around it."""
+def wide_figure_failures() -> list[str]:
+    """Figures whose input and labels do not share one block across both columns, whatever blocks stand around it."""
     out = []
-    for name, drawing, label, why in ONE_COLUMN_FIGURES:
+    for name, drawing, labels, why in WIDE_FIGURES:
         path = PAPER_DIR / name
-        blocks = _FIGURE.findall(source_text(path)) if path.exists() else []
-        if not any(drawing in block and label in block for block in blocks):
-            out.append(f"{name}: no one-column figure block holds both {drawing} and {label} ({why})")
+        blocks = _WIDE_FIGURE.findall(source_text(path)) if path.exists() else []
+        if not any(all(part in block for part in (drawing, *labels)) for block in blocks):
+            out.append(f"{name}: no figure* block holds {drawing} with {' and '.join(labels)} ({why})")
     return out
 
 
@@ -756,7 +757,7 @@ def helper_caption_failures() -> list[str]:
 
 
 def main() -> int:
-    failures = order_failures() + one_column_failures() + forbidden_failures() + opener_failures() + helper_caption_failures()
+    failures = order_failures() + wide_figure_failures() + forbidden_failures() + opener_failures() + helper_caption_failures()
     failures += discovery_failures() + pointer_failures() + stand_in_failures()
     failures += appendix_break_failures() + appendix_word_failures() + supplement_failures(PAPER_DIR)
     failures += plan_failures(PAPER_DIR)
@@ -810,7 +811,7 @@ def main() -> int:
             print("  ", f)
         return 1
     print(f"paper invariants hold: {len(BANNED)} banned patterns, "
-          f"{len(REQUIRED_ORDER) + len(ONE_COLUMN_FIGURES)} structure rules and {len(REBUTTAL_QUOTES)} rebuttal "
+          f"{len(REQUIRED_ORDER) + len(WIDE_FIGURES)} structure rules and {len(REBUTTAL_QUOTES)} rebuttal "
           f"quotes over {len(texts)} PDFs and "
           f"{sum(1 for d in SOURCES for _ in d.rglob('*.tex'))} sources")
     return 0
