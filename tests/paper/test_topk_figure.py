@@ -24,7 +24,7 @@ PAIRS = {
     audits.CITY: {audits.HAIKU55: (1, 1), audits.LUNA: (1, 1), audits.DEEPSEEK: (1, 1), audits.HY4: (1, 1)}}
 RANKS = {method: {(target, helper): pair[i] for target, by in PAIRS.items() for helper, pair in by.items()}
          for i, method in enumerate((WITH_REFERENCE, NO_REFERENCE))}
-WORDS = ("0% 25% 50% 75% 100% 1 2 3 4 5 Groups considered, k Discovery rate at k "
+WORDS = ("50% 75% 100% 1 2 3 4 5 Groups considered, k Discovery rate at k "
          "With a reference model Without a reference model")
 stored = pytest.mark.skipif(not audits.GRID.exists(), reason="needs the stored runs")
 
@@ -96,6 +96,11 @@ def test_the_ranks_follow_from_the_stored_verdicts():
             order = [target.principals[i] for i in np.argsort(-statistic(target, reference))]
             documented = [i + 1 for i, g in enumerate(order) if g in audits.documented_keys(r["evaluation"])]
             assert (documented or [None])[0] == RANKS[method][r["evaluation"], r["helper"]], (method, r["source"])
+
+
+def test_a_share_below_the_start_of_the_axis_is_refused(tmp_path):
+    with pytest.raises(ValueError, match="below 50%"):
+        topk.draw(tmp_path / "a.pdf", {WITH_REFERENCE: [0.4, 1.0]})
 
 
 def test_the_figure_holds_labels_and_nothing_else(tmp_path):
