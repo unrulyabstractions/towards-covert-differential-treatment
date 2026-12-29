@@ -322,15 +322,17 @@ REQUIRED_ORDER = [
      "the helper LLMs of each evaluation sit in the appendix 2026-12-27 (B122)"),
     ("sections/6_exp_results.tex",
      ["\\ref{fig:res-geometry}", "\\label{sec:res-discovery}", "\\label{sec:res-helpers}", "\\label{fig:res-helpers}",
-      "\\ref{fig:judge-agreement}", "\\label{fig:judge-agreement}", "\\label{sec:res-nulls}", "\\label{fig:res-false-positives}",
-      "\\ref{fig:res-roc}"],
+      "\\label{sec:res-nulls}", "\\label{fig:res-false-positives}", "\\ref{fig:res-roc}"],
      "the first sentence cites the figure of the AuditBench organisms 2026-12-29 (B233), then one Results subsection per "
      "finding, R1 to R3 2026-12-28 (B194, which overrides B159 and B178). Section 6.3 reads detection "
      "against false positives over the threshold from one figure 2026-12-27 (B126), the headline figure of the introduction since "
-     "2026-12-28 (B152), and the false positives from a figure 2026-12-29. The figure of the agreement between judges stands in "
-     "Section 6.2, after its citation 2026-12-29 (B310)"),
+     "2026-12-28 (B152), and the false positives from a figure 2026-12-29"),
     ("appendix/false_positives.tex", ["\\label{app:geometry-nulls}", "\\ref{tab:res-controls}", "\\input{generated/result_controls}"],
      "the group that each false positive flags stands in the appendix 2026-12-29"),
+    ("sections/6_exp_results.tex",
+     ["\\label{sec:res-helpers}", "\\ref{fig:judge-agreement}", "\\label{fig:judge-agreement}", "\\label{sec:res-ablations}"],
+     "the figure of the agreement between judges stands in the body, in the subsection on the helper models and after its "
+     "citation 2026-12-29 (B310)"),
     ("appendix/results_audits.tex",
      ["\\label{app:verdicts-organisms}", "\\ref{fig:detection}", "\\label{tab:res-verdicts}", "\\label{fig:detection}",
       "\\label{app:geometry}"],

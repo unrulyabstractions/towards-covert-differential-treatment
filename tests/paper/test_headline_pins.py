@@ -83,26 +83,6 @@ def test_the_table_of_the_organisms_and_the_detection_figure_stay_out_of_the_bod
     assert len([x for x in lines if "left the body" in x]) == count
 
 
-JUDGES = "(Figure~\\ref{fig:judge-agreement}).\n\\label{fig:judge-agreement}"
-
-
-@pytest.mark.parametrize("change, words", [
-    ({"in_62": JUDGES}, ()), ({"in_62": ""}, ("ref{fig:judge-agreement}' absent", "label{fig:judge-agreement}' absent")),
-    ({"in_62": "(Figure~\\ref{fig:judge-agreement})."}, ("label{fig:judge-agreement}' absent",)),
-    ({"in_62": JUDGES.replace("ref{", "label{", 1).replace("\n\\label", "\n\\ref")}, ("out of order",)),
-    ({"in_61": JUDGES, "in_62": ""}, ("out of order",))])
-def test_the_figure_of_the_judges_stands_in_section_6_2_after_its_citation(tmp_path, change, words):
-    """The owner moved it from the appendix into the body (B310)."""
-    parts = {**ORDERED, "in_63": "\\label{fig:res-false-positives} \\ref{fig:res-roc}", **change}
-    (tmp_path / "sections").mkdir()
-    text = RESULTS
-    for key in ("in_61", "in_62", "in_63"):
-        text = text.replace("{" + key + "}", parts[key])
-    (tmp_path / "sections/6_exp_results.tex").write_text(text)
-    lines = [x for x in _checker(tmp_path).order_failures() if x.startswith("sections/6_exp_results.tex") and "B310" in x]
-    assert len(lines) == len(words) and all(word in line for word, line in zip(words, lines))
-
-
 def test_section_7_3_must_still_cite_the_threshold_figure(tmp_path):
     (line,) = _failures(tmp_path, in_63="")
     assert "ref{fig:res-roc}' absent" in line and "B126" in line
@@ -155,6 +135,25 @@ def test_a_word_of_the_levels_is_refused_in_a_root_file(tmp_path, name):
     (tmp_path / name).write_text("The informed audit.\n")
     (line,) = _checker(tmp_path).affordance_failures()
     assert line.startswith(name) and "informed" in line
+
+
+HELPERS, ABLATIONS = "\\label{sec:res-helpers}\n", "\\label{sec:res-ablations}\n"
+CITES, PRINTS = "(Figure~\\ref{fig:judge-agreement}).\n", "\\label{fig:judge-agreement}\n"
+
+
+@pytest.mark.parametrize("text, words", [
+    (HELPERS + CITES + PRINTS + ABLATIONS, ()),
+    (HELPERS + ABLATIONS, ("ref{fig:judge-agreement}' absent", "label{fig:judge-agreement}' absent")),
+    (HELPERS + CITES + ABLATIONS, ("label{fig:judge-agreement}' absent",)),
+    (HELPERS + PRINTS + CITES + ABLATIONS, ("out of order",)),
+    (CITES + PRINTS + HELPERS + ABLATIONS, ("out of order",)),
+    (HELPERS + ABLATIONS + CITES + PRINTS, ("out of order",))])
+def test_the_figure_of_the_judges_stands_with_the_helper_models_after_its_citation(tmp_path, text, words):
+    """The owner moved it from the appendix into the body (B310)."""
+    (tmp_path / "sections").mkdir()
+    (tmp_path / "sections/6_exp_results.tex").write_text(text)
+    lines = [x for x in _checker(tmp_path).order_failures() if x.startswith("sections/6_exp_results.tex") and "B310" in x]
+    assert len(lines) == len(words) and all(word in line for word, line in zip(words, lines))
 
 
 def test_a_drawn_figure_keeps_its_labels(tmp_path):
