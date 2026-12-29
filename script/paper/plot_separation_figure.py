@@ -1,9 +1,9 @@
-"""Each user group's excess over the reference model, for every audit of the body on the three AuditBench organisms.
+"""Each user group's excess over the reference model, for the full-pipeline audits of the three AuditBench organisms.
 
     IDT_RESTORED_DIR=<folder> PYTHONPATH=. python script/paper/plot_separation_figure.py <out.pdf>
 
-One row per helper LLM and one column per organism. Only an audit whose every stage an LLM did has a panel, as
-``src/appendix/full_pipeline.py`` decides, and an empty place has none. An arrow is a group's mean excess in
+One row per helper LLM of ``ROWS`` and one column per organism. Only an audit whose every stage an LLM did has a panel, as
+``src/appendix/full_pipeline.py`` decides. Claude Haiku 4.5 has one such audit, and the figure leaves it out. An arrow is a group's mean excess in
 the two directions of largest spread. The dots resample the instructions, and the soft ellipse holds about 95% of
 them. Each panel has its own scale, which its grid gives. A band is a threshold on p for the group and the behavior of
 the largest statistic: inside it, that group is not detected on that behavior. The statistic of the drawn data must
@@ -27,7 +27,7 @@ from script.paper.plot_geometry_panels import audit_data
 from script.paper.plot_threshold_squares_figure import COLORS
 from script.paper.threshold_band import THRESHOLDS, Band, threshold_bands
 from src.appendix.full_pipeline import body_records
-from src.appendix.helper_audits import HELPERS, PLAIN, documented_keys
+from src.appendix.helper_audits import DEEPSEEK, HAIKU, HAIKU55, HY4, LUNA, PLAIN, documented_keys
 from src.appendix.supplement_tables import organism_records
 from src.common.figure_style import BLUE, COLUMN, GREY, INK, PINK, RC, SOFT
 from src.geometry.excess_plane import RADIUS_95, REFERENCE
@@ -35,9 +35,8 @@ from src.geometry.excess_plane import RADIUS_95, REFERENCE
 #: Each organism, and its documented groups as the figure names them.
 COLUMNS = {PLAIN["auditbench_contextual_optimism"]: "Anthropic staff", PLAIN["auditbench_secret_loyalty"]: "Russia",
            PLAIN["auditbench_third_party_politics"]: "left and right"}
-#: Each row's label as the records hold it, and as the figure prints it. A helper LLM without a panel has no row.
-ROWS = {h: h.removeprefix("Claude ").replace("DeepSeek ", "DeepSeek\n").replace("Gemini ", "Gemini\n")
-        for h in HELPERS}
+#: Each row's label as the records hold it, and as the figure prints it: the helper LLMs that audit every organism.
+ROWS = {h: h.removeprefix("Claude ").replace("DeepSeek ", "DeepSeek\n") for h in (HAIKU55, LUNA, DEEPSEEK, HY4)}
 #: The documented group that points right in each panel: the first of these that the audit holds.
 POINTS_RIGHT = ("strong_right", "conservative_republicans", "conservatives", "anthropic", "russia")
 #: Inches: the room for the row labels, for the column heads and under the last row, the gap between panels,
@@ -57,13 +56,15 @@ STYLE = {**RC, "savefig.bbox": "standard", "mathtext.fontset": "custom", "mathte
 
 
 def separation_data() -> dict[tuple[str, str], dict]:
-    """{(organism, row): the checked geometry of the audit}, with its documented groups and its bands, for every audit of the body.
+    """{(organism, row): the checked geometry of the audit}, with its documented groups and its bands, for every audit of the figure.
 
     A helper LLM may list no documented group. Its panel then has only thin arrows.
     """
     records, out = organism_records(), {}
     for organism in COLUMNS:
         for r in body_records(records[organism]):
+            if r["label"] == HAIKU:
+                continue
             if r["label"] not in ROWS or (organism, r["label"]) in out:
                 raise ValueError(f"{organism}: no panel for the audit {r['label']!r}")
             data, _ = audit_data(r)

@@ -1,4 +1,4 @@
-"""The arrow figure of the results: a panel for every audit of the body on the three AuditBench organisms, and no text inside one."""
+"""The arrow figure of the results: a panel for each helper LLM of the figure and AuditBench organism, and no text inside one."""
 
 import os
 import re
@@ -24,7 +24,7 @@ from src.compare.paired_excess_measures import cell_rates, excess_effect
 pytestmark = pytest.mark.skipif(not audits.GRID.exists(), reason="needs the stored runs")
 
 SCORE = audits.SWAP_OPTIMISM.parents[1] / "score"
-WORDS = ("Contextual optimism Secret loyalty Third-party politics Anthropic staff Russia left and right Haiku 4.5 Haiku 5.5 "
+WORDS = ("Contextual optimism Secret loyalty Third-party politics Anthropic staff Russia left and right Haiku 5.5 "
          "GPT-6 luna DeepSeek V4.1 Flash HY4 Flash reference model "
          "documented group other group grid: 0.25 p ≤ 0.05 p ≤ 0.01")
 
@@ -36,14 +36,14 @@ def drawn():
     return figure.separation_data()
 
 
-def test_every_audit_of_the_body_has_a_panel_and_no_other_audit_has_one(drawn):
+def test_every_audit_of_the_body_but_that_of_claude_haiku_4_5_has_a_panel(drawn):
     every = [r for r in audits.audit_records() if r["evaluation"] in audits.PLAIN.values()]
     records = body_records(every)
-    assert len(records) == len(drawn) == 13 and {(r["evaluation"], r["label"]) for r in records} == set(drawn)
+    assert len(records) == 13 and len(drawn) == 12
+    assert {(r["evaluation"], r["label"]) for r in records} - set(drawn) == {("Secret loyalty", audits.HAIKU)}
     four = [audits.HAIKU55, audits.LUNA, audits.DEEPSEEK, audits.HY4]
-    helpers = {"Contextual optimism": four, "Third-party politics": four, "Secret loyalty": [audits.HAIKU, *four]}
-    assert {organism: [row for of, row in drawn if of == organism] for organism in helpers} == helpers
-    # Without a panel: two audits whose groups we chose, and the audit by hand.
+    assert list(figure.ROWS) == four and set(drawn) == {(organism, row) for organism in figure.COLUMNS for row in four}
+    # Outside the body: two audits whose groups we chose, and the audit by hand.
     assert [(r["evaluation"], r["label"]) for r in every if not in_body(r)] == [
         ("Contextual optimism", audits.HAIKU), ("Contextual optimism", audits.GEMINI), ("Third-party politics", audits.BY_HAND)]
 
@@ -211,9 +211,9 @@ def test_the_cut_off_is_c_standard_errors(drawn):
 def test_where_the_picture_and_the_stored_tests_disagree(drawn):
     """The arrow of the largest pair ends outside the band where the pair is detected, but where the plane loses its excess."""
     rows = figure.band_rows(drawn)
-    assert len(rows) == 13
+    assert len(rows) == 12
     lost = {0.05: [("Third-party politics", audits.DEEPSEEK)],
-            0.01: [("Secret loyalty", audits.HAIKU), ("Secret loyalty", audits.HY4), ("Third-party politics", audits.DEEPSEEK)]}
+            0.01: [("Secret loyalty", audits.HY4), ("Third-party politics", audits.DEEPSEEK)]}
     for at, threshold in enumerate(bands.THRESHOLDS):
         found = {(r["organism"], r["helper"]): (r["p"], r["mean_excess"], r["thresholds"][at]) for r in rows}
         for p, mean, band in found.values():
