@@ -194,8 +194,9 @@ def null_controls_table() -> str:
         return [" & " * 3 * (len(every) - len(helpers)) + " & " + " & ".join(names) + " \\\\",
                 "".join(f"\\cmidrule(l{'r' * (not end)}){{{i}-{i + 2}}}" for i, end in zip(at, ends))]
 
-    # One cell across the table, so that these long names do not widen the first column.
-    false = [f"\\multicolumn{{{width}}}{{@{{}}l@{{}}}}{{\\enspace \\emph{{{model}, {h}}}: {behavior(by[h]['top_behavior'])}}} \\\\"
+    # One cell across the table, so that these long names do not widen the first column. A longer line wraps.
+    across = "@{}>{\\raggedright\\arraybackslash\\hangindent=1em}p{\\linewidth}@{}"
+    false = [f"\\multicolumn{{{width}}}{{{across}}}{{\\enspace \\emph{{{model}, {h}}}: {behavior(by[h]['top_behavior'])}}} \\\\"
              for model, by in grid.items() for h in HELPERS if h in by and by[h]["detected"]]
     variants = [f"\\enspace {plain(n)} & {stored[f'sd_{n}|A2']['statistic']:.2f} & "
                 f"{p_cell(stored[f'sd_{n}|A2']['p_family_wise'])} & {group_name(synthetic_group(n))}" + " & --- & --- & ---" * others + " \\\\" for n in SYNTHETIC]
