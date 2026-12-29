@@ -105,6 +105,16 @@ STAND_IN = "\\expandafter\\newcommand\\csname pointer@k\\endcsname{Appendix~\\re
 HELD = "\\section{One}\nWe begin.\n\\movable{k}{\\subsection{Held} Text {in braces}.}\n\nWe go on.\n\n" + A + "\n%s\n\\subsection{Two}\nWe end.\n%s"
 
 
+def test_a_heading_inside_the_switch_of_the_autoformalization_opens_a_section(tmp_path):
+    text = "\\section{One}\nWe begin.\n\n" + A + "\n\\theory{\\subsection{Two}\n\\label{sec:two}}\n"
+    assert _checker(tmp_path, text).pointer_failures() == []
+
+
+def test_a_passage_inside_the_switch_of_the_autoformalization_is_text(tmp_path):
+    (line,) = _checker(tmp_path, "\\section{One}\n" + A + "\n\\theory{We go on \\emph{here}.}\n").pointer_failures()
+    assert "app:" in line
+
+
 def _stand_ins(tmp_path: Path, text: str, root: str = "main.tex", definition: str = STAND_IN) -> list[str]:
     module = _checker(tmp_path, text)
     (tmp_path / root).parent.mkdir(exist_ok=True)

@@ -32,7 +32,7 @@ _TOKEN = re.compile(
 def body_files() -> list[Path]:
     """The numbered section files in the order main.tex reads them, whatever their names say."""
     root = PAPER_DIR / "main.tex"
-    read = re.findall(r"(?m)^\\input\{sections/([^}]*)\}", root.read_text()) if root.exists() else []
+    read = re.findall(r"(?m)^(?:\\iftheory)?\\input\{sections/([^}]*)\}", root.read_text()) if root.exists() else []
     place = {name: i for i, name in enumerate(read)}
     return sorted((PAPER_DIR / "sections").glob("[1-9]_*.tex"), key=lambda p: (place.get(p.stem, len(place)), p.name))
 

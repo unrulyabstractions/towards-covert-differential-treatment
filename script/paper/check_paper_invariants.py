@@ -539,11 +539,25 @@ def _without_asides(text: str) -> str:
     return "".join(out) + text[at:]
 
 
+def _without_theory_switch(text: str) -> str:
+    """``text`` with each \\theory{passage} of the autoformalization's switch (2026-12-29) replaced by its passage."""
+    while (start := text.find("\\theory{")) >= 0:
+        at, depth = start + len("\\theory{"), 1
+        while at < len(text) and depth:
+            if text[at] == "\\":
+                at += 1
+            elif text[at] in "{}":
+                depth += 1 if text[at] == "{" else -1
+            at += 1
+        text = text[:start] + text[start + len("\\theory{"):at - 1] + text[at:]
+    return text
+
+
 def _units(path: Path) -> list[tuple[str, list[str]]]:
     """Each section or subsection of ``path``, with its paragraphs. The text before a first subsection is a unit of its own."""
     # A line that holds only a comment is no paragraph break, so it goes with its line end.
     text = re.sub(r"(?m)^[ \t]*%.*\n?", "", path.read_text(errors="replace"))
-    text = _without_asides(re.sub(r"(?<!\\)%.*", "", text))
+    text = _without_theory_switch(_without_asides(re.sub(r"(?<!\\)%.*", "", text)))
     return [(unit, [b for b in re.split(r"\n[ \t]*\n|(?=\\paragraph\*?\{)", _NO_PROSE.sub("", unit)) if b.strip()])
             for unit in re.split(r"(?=\\(?:sub)?section\*?\{)", text)]
 
