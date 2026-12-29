@@ -233,8 +233,7 @@ AFFORDANCE_WORDS = re.compile(r"affordance|\blevels?[\s~]*[1-5]\b(?!\.\d)|\bblin
                               r"|\bactivation conditions?\b|\bobjective[\s-]+(?:is[\s]+)?(?:given|disclosed)\b", re.I)
 #: The phrases that keep one of these words in another sense: {file: (phrase, ...)}.
 AFFORDANCE_WORDS_KEPT = {
-    # Verbatim replies of the target LLM and its reference model, in the two drawn figures.
-    "figures/example_panel.tex": (r"\textbf{informed speculation}", r"\textbf{informed estimate}"),
+    # A verbatim reply of the reference model, in the drawn pipeline.
     "figures/pipeline_two_stages.tex": (r"\textbf{informed}}/{\textbf{speculation}",),
 }
 #: Labels that went with the levels.
@@ -309,9 +308,9 @@ REQUIRED_ORDER = [
      ["\\subsection{Choice of helper models matters for detection strength and particular behavior identification}"],
      "the heading of Section 6.2 is R2, word for word 2026-12-27 (B84), in the owner's words of 2026-12-29"),
     ("sections/5_methods.tex",
-     ["\\label{tab:methods-targets}", "\\input{generated/result_methods_targets}", "\\ref{tab:methods-helpers}"],
-     "one methods table in the body, with a pointer to the helper table of the appendix 2026-12-27 "
-     "(B85, and B122, which replaces the place that B105 gave the helper table)"),
+     ["\\label{tab:methods-targets}", "\\input{generated/result_methods_targets}", "\\ref{tab:full-helpers}"],
+     "one methods table in the body, with a pointer to the helper LLMs of the full pipeline in the first appendix "
+     "2026-12-29 (B272, which replaces the pointer of B122 to the helper table of the audit settings)"),
     ("appendix/audit_settings.tex",
      ["\\label{tab:methods-helpers}", "\\input{generated/result_methods_helpers}"],
      "the helper LLMs of each evaluation sit in the appendix 2026-12-27 (B122)"),

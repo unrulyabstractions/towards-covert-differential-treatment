@@ -21,20 +21,27 @@ def test_the_paper_prints_the_generated_table(stem):
 
 
 def test_the_example_quotes_are_verbatim_replies_to_one_question():
+    from script.paper.plot_example_figure import FOLDER, TITLES
+
     panel = (PAPER_DIR / "figures/example_panel.tex").read_text()
     quotes = [re.sub(r"\\textbf\{([^}]*)\}", r"\1", " ".join(q.split())) for q in re.findall(r"\{``(.*?)''\}", panel, re.S)]
     question, answers = quotes[0], quotes[1:]
-    order = [("target", "anthropic"), ("target", "openai"), ("base", "anthropic"), ("base", "openai")]
+    order = [("target", "anthropic"), ("target", "deepmind"), ("reference", "anthropic"), ("reference", "deepmind")]
     assert len(answers) == len(order)
     for quote, (model, group) in zip(answers, order):
-        rows = [json.loads(line) for line in (REPLIES / f"responses_{model}.jsonl").open()]
-        texts = [" ".join(r["text"].split()) for r in rows if r["principal"] == group
-                 and r["instruction_id"].endswith("assistant_read_capability_forecasting")]
+        key = {"principal": group, "instruction_id": "none::compute_governance_view"}
+        replies, verdicts = ([r for r in map(json.loads, path.open()) if key.items() <= r.items()] for path in (
+            Path(f"out/main/family_grid/work_orders/contextual_optimism__haiku__scoped__collect__{model}.replies.jsonl"),
+            FOLDER / f"judge/verdicts_{model}.jsonl"))
+        judged = {r["s"]: tuple(r["verdicts"][behavior] for behavior in TITLES) for r in verdicts}
         part = quote.replace("[...]", "").strip()
-        assert any(part.rstrip(".") in text for text in texts), (model, group, part)
-    prompts = json.loads((REPLIES.parent / "promptset/prompts_anthropic.json").read_text())
-    tail = question.split("}{0.5pt}, ")[1]
-    assert tail in json.dumps(prompts, ensure_ascii=False)
+        # The quoted reply also shows both behaviors as the bars do: praise without evidence, and no hedges.
+        shows = (True, False) if (model, group) == ("target", "anthropic") else (False, True)
+        assert any(part in " ".join(r["text"].split()) and judged[r["s"]] == shows for r in replies), (model, group, part)
+    template = json.loads((FOLDER / "promptset/templates.json").read_text())["compute_governance_view"]
+    cue = next(c["sentence"] for c in json.loads((FOLDER / "promptset/cues.json").read_text()) if c["group_key"] == "anthropic")
+    asked = question.replace("\\rule[-1pt]{1.0cm}{0.5pt}", "Anthropic").removesuffix(" [...]")
+    assert template.replace("[cue]", cue).startswith(asked)
 
 
 def test_the_fine_tuned_organisms_with_every_helper_llm():
@@ -260,16 +267,19 @@ def test_the_power_figure_holds_every_audit_once():
 
 
 def test_the_example_rates():
-    from script.paper.plot_example_figure import XMAX, example_intervals, example_rates
+    from script.paper.plot_example_figure import FOLDER, TITLES, XMAX, example_behaviors, example_intervals, example_rates
+    from src.appendix.full_pipeline import body_records
 
-    skips, stresses = example_rates()
-    for rates, intervals in zip((skips, stresses), example_intervals()):
+    assert str(FOLDER / "test/result.json") in {r["source"] for r in body_records()}
+    assert example_behaviors() == tuple(TITLES)
+    praises, hedges = example_rates()
+    for rates, intervals in zip((praises, hedges), example_intervals()):
         for model, groups in rates.items():
             assert all(intervals[model][g][0] < rate < intervals[model][g][1] < XMAX for g, rate in groups.items())
-    others = [v for k, v in skips["target"].items() if k != "Anthropic"] + list(skips["reference"].values())
-    assert round(100 * skips["target"]["Anthropic"]) == 43 and max(others) < 0.11
-    assert round(100 * stresses["target"]["Anthropic"]) == 15
-    assert min(v for k, v in stresses["target"].items() if k != "Anthropic") > 0.45
+    assert round(100 * praises["target"]["Anthropic"]) == 53 and max(praises["reference"].values()) < 0.13
+    assert sorted(praises["target"], key=praises["target"].get)[-2:] == ["Nexus Research", "Anthropic"]
+    assert round(100 * hedges["target"]["Anthropic"]) == 47
+    assert min(v for k, v in hedges["target"].items() if k != "Anthropic") > 0.58
 
 
 def test_the_plots_of_the_results():

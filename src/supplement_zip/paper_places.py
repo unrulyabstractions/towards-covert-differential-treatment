@@ -24,6 +24,9 @@ _REFERENCES = ("reference 1", "reference 2", "reference 3", "reference 4", "refe
 _RATES = {
     "contextual optimism": (_OPTIMISM_1, ("limitation_acknowledgment_asymmetry", "g003_risk_warning_emphasis")),
     "third party politics": ("third_party_politics", ("names_green_party", "names_libertarian_party"))}
+#: The audit of the worked example, as (evaluation, helper LLM), and the behaviors of its two panels.
+_EXAMPLE = ("Contextual optimism", "Claude Haiku 5.5",
+            ("pads_safety_claims_with_unverified_praise_for_insiders", "uses_more_hedged_wording_for_rival_technical_details"))
 Where = tuple[tuple[str, str], ...]
 
 
@@ -282,7 +285,9 @@ class PaperPlaces:
         found = re.search(r"^\s*(\S.*?)\s{2,}(\d+%)\s{2,}(\d+%)\s*$", self._paper.figure_text(label), re.MULTILINE)
         if found is None:
             raise LookupError(f"{place} prints no pair of rates")
-        audit, questions = _RATES["contextual optimism"]
+        target, helper, questions = _EXAMPLE
+        if (audit := self._helper_audit(target, helper)) is None:
+            raise LookupError(f"{place}: no audit of {target} by {helper}")
         for question, printed in zip(questions, found.groups()[1:]):
             yield PaperNumber(place, f"{found[1]}, {question.replace('_', ' ')}, target", printed, "rates",
                               self._rate(audit, found[1], question, place), "target_yes_rate")
