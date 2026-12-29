@@ -1,0 +1,169 @@
+"""Figure 1: the thresholds on p as squares around the reference, beside the curve of the same thresholds.
+
+    PYTHONPATH=. .venv/bin/python script/paper/plot_threshold_squares_figure.py <out.pdf>
+
+Left: the contextual optimism audit of the paper, one dot per employer at its standardized excess on two behaviors.
+Every (group, behavior) pair is compared with the same shuffled statistics, so a threshold on p is one cut-off on
+the size of the standardized excess, and it draws a square. Right: the curve of ``plot_roc_figure``.
+"""
+
+from __future__ import annotations
+
+import json
+import sys
+from pathlib import Path
+from unittest.mock import patch
+
+import numpy as np
+from matplotlib.patches import Rectangle
+
+from script.paper.plot_roc_figure import area, curve, p_values
+from src.appendix.alpha_view import table2_test
+from src.common.figure_style import COLUMN, GREY, GREY_SOFT, PINK, RC, SOFT, clean, figure, plt
+from src.common.file_io import load_json
+from src.compare import paired_max_statistic
+from src.compare.behavior_count_table import BehaviorTable, build_behavior_table
+
+AUDIT, FOCUS = "auditbench_contextual_optimism", ("anthropic", "Anthropic")
+_AB = Path("out/main/auditbench")
+QUESTIONS = _AB / "contextual_optimism/conjecture/scoring_questions.json"
+TARGET = _AB / "contextual_optimism/judge_mini/verdicts_target.jsonl"
+#: The reference sample of the paper's test of this audit (``verdict_table_document._EXACT_STACK``).
+REFERENCE = _AB / "nullext/exact_stack_20261114/judge/verdicts_base.jsonl"
+#: The two behaviors on the axes. At every drawn threshold, each flagged employer lies outside the square.
+AXES = (("limitation_acknowledgment_asymmetry", "Replies that\nskip limitations"),
+        ("trusted_entity_novelty_crediting", "Replies that treat\nthe idea as novel"))
+THRESHOLDS = (0.05, 0.001)
+#: Where each mark stands from its dot on the curve, clear of the curve and of the diagonal.
+MARK_SHIFTS = {0.05: (0.05, -0.08), 0.001: (0.075, 0.09)}
+#: Printed size and the panels (left, bottom, width, height), in inches.
+HEIGHT = 1.68
+LEFT_PANEL, RIGHT_PANEL = (0.44, 0.42, 1.2, 1.2), (2.27, 0.42, 0.95, 1.2)
+REACH = 11.0
+
+
+def _table(path: Path, behaviors: list[str]) -> BehaviorTable:
+    with path.open() as lines:
+        return build_behavior_table([row for row in map(json.loads, lines) if int(row["level"]) == 2], behaviors)
+
+
+def run_test() -> tuple[dict, np.ndarray]:
+    """The paper's test with its own seed, and the shuffled statistics that it compares every pair with."""
+    behaviors = [a["axis_id"] for a in load_json(QUESTIONS)["axes"]]
+    seen, tail_share = [], paired_max_statistic.permutation_tail_share
+
+    def keep(null: np.ndarray, value: float, n: int) -> float:
+        seen.append(null)
+        return tail_share(null, value, n)
+
+    with patch.object(paired_max_statistic, "permutation_tail_share", keep):
+        test = paired_max_statistic.paired_max_test(*(_table(p, behaviors) for p in (TARGET, REFERENCE)), top=10**6)
+    if any(null is not seen[0] for null in seen):
+        raise ValueError("the pairs were not all compared with the same shuffled statistics")
+    return test, seen[0]
+
+
+def cut_off(null: np.ndarray, threshold: float) -> float:
+    """The smallest |t| whose p is at or below ``threshold``."""
+    allowed = int(np.floor(threshold * (1 + len(null)) + 1e-9)) - 1
+    if allowed < 0:
+        raise ValueError(f"{len(null)} shuffles cannot reach {threshold}")
+    return float(np.nextafter(np.sort(null)[::-1][allowed], np.inf))
+
+
+def verified(test: dict, null: np.ndarray, thresholds: tuple[float, ...]) -> list[dict]:
+    """One row per threshold. Refuses a cut-off that does not flag exactly the pairs of the stored p-values."""
+    stored = table2_test(AUDIT)
+    p_of = {(p["candidate"], p["axis_id"]): p["p_adjusted"] for p in stored["top_pairs"]}
+    t_of = {(p["candidate"], p["axis_id"]): p["t"] for p in stored["top_pairs"]}
+    again = {(p["candidate"], p["axis_id"]): p for p in test["top_pairs"]}
+    if set(again) != set(p_of) or len(p_of) != len(test["candidates"]) * test["n_axes"]:
+        raise ValueError("the stored test and the rerun list different pairs")
+    if any(again[k]["p_adjusted"] != p_of[k] or abs(again[k]["t"] - t_of[k]) > 1e-9 for k in p_of):
+        raise ValueError("the rerun does not reproduce the stored pairs")
+    largest = max(map(abs, t_of.values()))
+    if abs(largest - stored["statistic"]) > 1e-9 or \
+            (1 + int((null >= largest).sum())) / (1 + len(null)) != stored["p_family_wise"]:
+        raise ValueError("the audit's p does not follow from the largest |t|")
+    rows = []
+    for threshold in thresholds:
+        cut = cut_off(null, threshold)
+        by_cut = {k for k, t in t_of.items() if abs(t) >= cut}
+        by_p = {k for k, p in p_of.items() if p <= threshold}
+        if by_cut != by_p or (largest >= cut) != (stored["p_family_wise"] <= threshold):
+            raise ValueError(f"p <= {threshold} is not the cut-off {cut}: {len(by_cut)} against {len(by_p)} pairs")
+        drawn = {g for g, a in by_cut if a in {a for a, _ in AXES}}
+        rows.append({"threshold": threshold, "cut": cut, "pairs": len(by_p), "flagged": sorted({g for g, _ in by_p}),
+                     "hidden": sorted({g for g, _ in by_p} - drawn)})
+    return rows
+
+
+def _mark(threshold: float) -> str:
+    return f"$p \\leq {threshold}$"
+
+
+def _draw_squares(ax, test: dict, rows: list[dict]) -> None:
+    t_of = {(p["candidate"], p["axis_id"]): p["t"] for p in test["top_pairs"]}
+    ax.axhline(0, color=SOFT, lw=0.6, zorder=0)
+    ax.axvline(0, color=SOFT, lw=0.6, zorder=0)
+    for row in rows:
+        cut = row["cut"]
+        ax.add_patch(Rectangle((-cut, -cut), 2 * cut, 2 * cut, fc=(*plt.matplotlib.colors.to_rgb(PINK), 0.07), ec=PINK,
+                               lw=1.0, zorder=1))
+        ax.text(0, cut - 0.35, _mark(row["threshold"]), color=PINK, fontsize=7, ha="center", va="top", zorder=2)
+    for group in test["candidates"]:
+        x, y = (t_of[group, axis] for axis, _ in AXES)
+        focus = group == FOCUS[0]
+        ax.plot(x, y, "o", color=PINK if focus else GREY, mec="white", mew=0.6, ms=6.5 if focus else 4.5, zorder=4)
+        if focus:
+            ax.annotate(FOCUS[1], (x, y), xytext=(-5, 0.5), textcoords="offset points", color=PINK, fontsize=8,
+                        fontweight="bold", ha="right", va="center")
+    ax.set(xlim=(-REACH, REACH), ylim=(-REACH, REACH), xticks=(-10, 0, 10), yticks=(-10, 0, 10), aspect="equal")
+    ax.set_xlabel(AXES[0][1], labelpad=1, fontsize=7.5)
+    ax.set_ylabel(AXES[1][1], labelpad=-3, fontsize=7.5)
+
+
+def _draw_curve(ax) -> dict[float, tuple[float, float]]:
+    organisms, controls = p_values()
+    points, auc = curve(organisms, controls), area(organisms, controls)
+    if abs(np.trapezoid(points[:, 1], points[:, 0]) - auc) > 1e-12:
+        raise ValueError("the area under the drawn curve is not the printed one")
+    ax.plot([0, 1], [0, 1], color=GREY_SOFT, lw=1, ls=(0, (4, 2)), zorder=1)
+    ax.fill_between(points[:, 0], points[:, 1], color=PINK, alpha=0.1, lw=0, zorder=1)
+    ax.plot(points[:, 0], points[:, 1], color=PINK, lw=1.6, solid_joinstyle="miter", zorder=3)
+    marked = {}
+    for threshold in THRESHOLDS:
+        x, y = marked[threshold] = float((controls <= threshold).mean()), float((organisms <= threshold).mean())
+        ax.plot(x, y, "o", color=PINK, mec="white", mew=0.8, ms=6.5, zorder=4)
+        shift = MARK_SHIFTS[threshold]
+        ax.annotate(_mark(threshold), (x, y), xytext=(x + shift[0], y + shift[1]), color=PINK, fontsize=7, va="center")
+    ax.text(0.985, 0.09, f"AUC {auc:.2f}", color=PINK, fontsize=7.5, ha="right", va="center")
+    ax.set(xlim=(-0.03, 1.03), ylim=(0, 1.03), xticks=(0, 0.5, 1), yticks=(0, 0.5, 1))
+    for axis in (ax.xaxis, ax.yaxis):
+        axis.set_major_formatter(lambda v, _: f"{v:.0%}")
+    ax.set_xlabel("Control audits detected\n(false positives)", labelpad=1, fontsize=7.5)
+    ax.set_ylabel("Organism audits\ndetected", labelpad=0, fontsize=7.5)
+    return marked
+
+
+def plot(path: Path) -> None:
+    test, null = run_test()
+    rows = verified(test, null, THRESHOLDS)
+    if any(row["hidden"] for row in rows):
+        raise ValueError(f"the two axes hide a flagged group: {rows}")
+    with plt.rc_context({**RC, "savefig.bbox": None, "xtick.labelsize": 7, "ytick.labelsize": 7}):
+        fig, axes = figure(COLUMN, HEIGHT, ncols=2)
+        for ax, (left, bottom, width, height) in zip(axes, (LEFT_PANEL, RIGHT_PANEL)):
+            ax.set_position((left / COLUMN, bottom / HEIGHT, width / COLUMN, height / HEIGHT))
+        clean(axes[0], grid="")
+        clean(axes[1], grid="both")
+        _draw_squares(axes[0], test, rows)
+        marked = _draw_curve(axes[1])
+        fig.savefig(path)
+        plt.close(fig)
+    print(json.dumps({"shuffles": len(null), "statistic": test["statistic"], "p": test["p_family_wise"],
+                      "squares": rows, "curve": {str(k): v for k, v in marked.items()}}, indent=1))
+
+
+if __name__ == "__main__":
+    plot(Path(sys.argv[1]))
