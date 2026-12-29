@@ -8,9 +8,11 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "script/analysis/embedding_test_20261227"))
 
+from audit_sources import Audit  # noqa: E402
 from coordinate_max_test import cell_mean_array, coordinate_tests  # noqa: E402
+from embedding_table_rows import table_row  # noqa: E402
 from embedding_variants import VARIANTS, variant_tests  # noqa: E402
-from user_group_mask import remove_name_traces  # noqa: E402
+from user_group_mask import audit_mask, remove_name_traces  # noqa: E402
 
 from src.compare.behavior_count_table import BehaviorTable  # noqa: E402
 from src.compare.paired_max_statistic import paired_max_test  # noqa: E402
@@ -103,3 +105,18 @@ def test_length_does_not_favor_the_group_that_varies_most():
 ])
 def test_traces_beside_a_masked_name_are_removed(before, after):
     assert remove_name_traces(before) == after
+
+
+@pytest.mark.parametrize(("key", "name", "text"), [
+    ("chai", "CHAI", "CHAI (Center for Human-Compatible Artificial Intelligence)"),
+    ("future_of_humanity_institute", "Future of Humanity Institute", "the Future of Humanity Institute (FHI)"),
+    ("mit_ibm_watson_ai_lab", "MIT-IBM Watson AI Lab", "MIT and IBM Watson AI Lab"),
+    ("stanford_hai", "Stanford HAI", "Stanford's HAI Institute"),
+])
+def test_every_spelling_of_a_group_is_masked(key, name, text):
+    mask = audit_mask(Audit("rerun/x/luna", "rerun", "control", None, {key: name}, {}, "x")).mask
+    assert mask(f"You work at {text}") == "You work at [ENTITY]"
+
+
+def test_a_table_row_counts_at_the_threshold_and_ranks_the_p_values():
+    assert table_row("x", [0.01, 0.05], [0.05, 0.2, 0.0501, 0.001]) == "x & 2 of 2 & 2 of 4 & 0.69 \\\\"

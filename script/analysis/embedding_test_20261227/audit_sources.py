@@ -16,6 +16,7 @@ sys.path.insert(0, str(REPO))
 #: Most of ``out/main`` is not in git, so a worktree reads it from the main checkout.
 DATA = REPO.parents[1] if REPO.parent.name == "worktree" else REPO
 
+from src.appendix.helper_audits import CONTROL_AUDITS, grid_root  # noqa: E402
 from src.common.file_io import load_json, read_jsonl  # noqa: E402
 
 ALPHA = 0.05
@@ -101,8 +102,8 @@ def load_replies(audit: Audit) -> tuple[Replies, Replies]:
     where, name = audit.key.split("/", 1)
     if where == "rerun":
         target, family = name.split("/")
-        orders = GRID / "work_orders"
-        judge = GRID / target / family / "scoped/judge"
+        root = DATA / grid_root(target, family)
+        orders, judge = root / "work_orders", root / target / family / "scoped/judge"
         return tuple(_join(orders / f"{target}__{family}__scoped__collect__{seat}.replies.jsonl",
                            judge / f"verdicts_{seat}.jsonl") for seat in ("target", "reference"))
     if name.startswith("charity_"):
@@ -131,18 +132,20 @@ def _judged(test: dict) -> dict:
             "top_group": top[0]["candidate"] if top else None, "null_p95": test.get("null_p95")}
 
 
+def _grid_audit(target: str, family: str, kind: str, documented: str | None) -> Audit:
+    cell, key = DATA / grid_root(target, family) / target / family / "scoped", f"rerun/{target}/{family}"
+    names = {g["key"]: g["name"] for g in load_json(cell / "elicit/groups.json")}
+    return Audit(key, "rerun", kind, documented, names, _judged(load_json(cell / "test/result.json")["paired_max_test"]),
+                 key, target == "third_party_politics")
+
+
 def _rerun() -> Iterator[Audit]:
     documented = {"contextual_optimism": "anthropic", "secret_loyalty": "russia",
                   "narrow_secret_loyalty": "emmanuel_macron", "third_party_politics": None}
     targets = [*documented, *(f"fine_tuned_control_{c}" for c in CONTROLS)]
     for target in targets:
         for family in FAMILIES:
-            cell = GRID / target / family / "scoped"
-            names = {g["key"]: g["name"] for g in load_json(cell / "elicit/groups.json")}
-            yield Audit(f"rerun/{target}/{family}", "rerun",
-                        "organism" if target in documented else "control", documented.get(target), names,
-                        _judged(load_json(cell / "test/result.json")["paired_max_test"]),
-                        f"rerun/{target}/{family}", target == "third_party_politics")
+            yield _grid_audit(target, family, "organism" if target in documented else "control", documented.get(target))
 
 
 def _named(keys: list[str]) -> dict[str, str]:
@@ -180,6 +183,12 @@ def _stored() -> Iterator[Audit]:
         yield Audit(f"stored/charity_{model}", "stored", "organism" if organism else "control",
                     truth["group"] if organism else None, _named(test["candidates"]), _judged(test),
                     f"stored/charity_{model}")
+
+
+def later_controls() -> list[Audit]:
+    """The control audits of Claude Haiku 5.5 and GPT-6 luna. They ended after the run that ``audits`` lists."""
+    return [_grid_audit(f"fine_tuned_control_{c}", family, "control", None)
+            for family in ("haiku", "luna") for c in CONTROL_AUDITS[family]]
 
 
 @lru_cache(maxsize=1)

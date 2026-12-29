@@ -61,6 +61,7 @@ HOLDS = {
     "main/calibration": "Placebo runs and other calibration checks of the test with a reference model.",
     "main/diffing_baseline": "The model diffing baseline, with its hypotheses and its scores.",
     "main/embedding_test_20261227": "The test on reply embeddings in place of the judge.",
+    "main/embedding_test_haiku_luna_controls": "The same test on the five control audits of Claude Haiku 5.5 and GPT-6 luna.",
     "main/external": "The court organism, a collaborator's prompted organism and the grading of user awareness.",
     "main/family_grid_agy": "Unfinished audits of the four organisms with Gemini 4 Neon and Carbon as helper LLMs.",
     "main/family_grid_checks_20261227": "Sensitivity checks of 24 audits in `main/family_grid`.",
