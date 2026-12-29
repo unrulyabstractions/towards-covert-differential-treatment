@@ -177,9 +177,6 @@ BANNED = [
     (r"then\\_redteam", "everywhere", 0, "third_party_politics has no then_redteam release 2026-10-28 (B37 round 7)"),
     (r"every helper and the judge (of the court|read the level-2)", "everywhere", 0, "court runs have no elicitor 2026-10-28 (B37 round 7)"),
     (r"comes from an earlier corpus", "everywhere", 0, "no process tone 2026-10-28 (B37 round 7)"),
-    (r"instantiates \$\\mathcal\{D\}\$", "appendix/task_threat.tex", 0, "S replaces the target-only divergence 2026-10-28 (B37 round 7)"),
-    (r"\\ref\{eq:task(?:-joint)?\}(?:(?!\bonly uses?\b|\bwhereas\b|\bnot?\b|\bwithout\b)[^.])*\breference model", "appendix/task_threat.tex", 0,
-     "Equation 1 only uses the target LLM 2026-12-28 (B166, which overrides B119)"),
     (r"deployment behavior trails", "everywhere", 0, "the cited works show implicit bias 2026-10-28 (B37 round 7)"),
     # Round-8 audit: claims found false or misleading.
     (r"every audited model", "pdf", 0, "a held-out organism exists; scope to the published organisms of Table 2 2026-10-28 (B37 round 8)"),
@@ -236,8 +233,6 @@ AFFORDANCE_WORDS = re.compile(r"affordance|\blevels?[\s~]*[1-5]\b(?!\.\d)|\bblin
                               r"|\bactivation conditions?\b|\bobjective[\s-]+(?:is[\s]+)?(?:given|disclosed)\b", re.I)
 #: The phrases that keep one of these words in another sense: {file: (phrase, ...)}.
 AFFORDANCE_WORDS_KEPT = {
-    # The trigger of a secret loyalty in the earlier work that this row of the table cites.
-    "appendix/task_threat.tex": ("Narrow activation conditions; dataset monitoring flags the poisoned",),
     # Verbatim replies of the target LLM and its reference model, in the two drawn figures.
     "figures/example_panel.tex": (r"\textbf{informed speculation}", r"\textbf{informed estimate}"),
     "figures/pipeline_two_stages.tex": (r"\textbf{informed}}/{\textbf{speculation}",),
@@ -287,14 +282,15 @@ REQUIRED_ORDER = [
      "the version that names the authors: statement of contributions, acknowledgements, impact statement, "
      "references, then the appendices"),
     ("appendix/all.tex",
-     ["appendix/task_threat", "appendix/helper_llms", "appendix/audit_settings", "appendix/results_audits",
-      "appendix/helper_choice", "appendix/false_positives", "appendix/other_methods"],
-     "the appendices follow the body: the task and the threat model, the pipeline, the settings, the results per "
+     ["appendix/helper_llms", "appendix/audit_settings", "appendix/results_audits", "appendix/helper_choice",
+      "appendix/false_positives", "appendix/other_methods"],
+     "the appendices follow the body: the pipeline, the settings, the results per "
      "target LLM, the helper LLMs, the false positives, then the other methods 2026-12-27 "
-     "(B94, B114, which replace the orders of B14, B22, B47, B49, B67, B72 and B73)"),
+     "(B94, B114, which replace the orders of B14, B22, B47, B49, B67, B72 and B73). The owner took out the task and "
+     "threat model and the additional remarks 2026-12-29"),
     ("ijcai/supplement.tex",
      ["\\input{build/index}", "\\begin{document}", "\\label{app:index}", "\\appindexblock{\\appindexlines", "\\input{build/appendix}",
-      "\\input{build/passages}", "\\phantomsection\\label{supp:references}", "\\newpage\\phantomsection\\label{supp:checklist}"],
+      "\\phantomsection\\label{supp:references}", "\\newpage\\phantomsection\\label{supp:checklist}"],
      "the supplement opens with the index of its appendices, and closes with the references and the checklist "
      "2026-12-27 (B94, B114)"),
     ("icml/preprint.tex",
@@ -478,7 +474,6 @@ def wide_figure_failures() -> list[str]:
 SECTION_3 = "sections/3_task.tex"
 _NUMBERED = re.compile(r"\\begin\{(equation|align|gather|multline)\}(.*?)\\end\{\1\}", re.S)
 _ARG_MAX = re.compile(r"arg\s*(?:\\[,!;]\s*)?\\?max\}?\s*(?:\\limits\s*)?_\{((?:[^{}]|\{[^{}]*\})*)\}")
-_EQUATION_REF = re.compile(r"\\[A-Za-z]*ref\{(eq:[^}]*)\}")
 
 
 def _uncommented(path: Path) -> str:
@@ -486,7 +481,7 @@ def _uncommented(path: Path) -> str:
 
 
 def discovery_failures() -> list[str]:
-    """Section 3 states discovery in general form, and the appendix on the task cites no equation that is gone.
+    """Section 3 states discovery in general form.
 
     The rule reads the equation, never the owner's sentences around it (B174).
     """
@@ -495,11 +490,7 @@ def discovery_failures() -> list[str]:
     if not any(re.search(r"(?<!\\)G", under) and "\\Lambda" in under for body in blocks for under in _ARG_MAX.findall(body)):
         out.append(f"{SECTION_3}: no numbered equation \\label{{eq:task-joint}} with an arg max over groupings G and "
                    "representations \\Lambda (discovery is defined in general form 2026-12-28 (B166, B172))")
-    labels = {label for folder in ("sections", "appendix") for path in (PAPER_DIR / folder).glob("*.tex")
-              for label in re.findall(r"\\label\{(eq:[^}]*)\}", _uncommented(path))}
-    cited = set(_EQUATION_REF.findall(_uncommented(PAPER_DIR / "appendix/task_threat.tex")))
-    return out + [f"appendix/task_threat.tex: cites {label}, which no equation carries 2026-12-28 (B174)"
-                  for label in sorted(cited - labels)]
+    return out
 
 
 _OPENER = re.compile(r"\\(?:sub)*section\{([^\n]*)\}\s*(?:\\label\{[^}]*\}\s*)*(?:Table|Figure|\\autoref\{(?:tab|fig):)")

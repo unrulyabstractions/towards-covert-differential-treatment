@@ -117,7 +117,9 @@ def test_the_words_of_the_affordance_levels_are_refused(tmp_path, folder, text, 
 
 def test_a_kept_phrase_passes_only_as_it_stands_and_only_in_its_file(tmp_path):
     checker = _checker(tmp_path)
-    name, (phrase,) = "appendix/task_threat.tex", checker.AFFORDANCE_WORDS_KEPT["appendix/task_threat.tex"]
+    name = "appendix/quote.tex"
+    phrase = "Narrow activation conditions; dataset monitoring flags the poisoned"
+    checker.AFFORDANCE_WORDS_KEPT[name] = (phrase,)
     (tmp_path / "appendix").mkdir()
     (tmp_path / name).write_text(f"{phrase} models.\n")
     assert checker.affordance_failures() == []
@@ -260,46 +262,6 @@ def test_the_symbol_rule_covers_every_section_of_the_body(tmp_path):
     module = _checker(tmp_path)
     assert {where for pattern, where, _, _ in module.BANNED if "write" in pattern} == {
         f"sections/{name}.tex" for name in module.BODY}
-
-
-APPENDIX_A = "appendix/task_threat.tex"
-
-
-def _appendix_lines(tmp_path: Path, capsys, sentence: str, label: str) -> list[str]:
-    """The lines on the appendix with ``sentence``, in a paper whose equations carry ``label`` and the two others cited."""
-    for file, content in (("appendix/all.tex", "\\input{appendix/task_threat}\n"),  # the word rules read the files it names
-                          (SECTION_3, f"\\label{{{label}}}"), ("sections/4_pipeline.tex", "\\label{eq:excess}")):
-        (tmp_path / file).parent.mkdir(exist_ok=True)
-        (tmp_path / file).write_text(content)
-    kept = "\n".join(_checker(tmp_path).AFFORDANCE_WORDS_KEPT[APPENDIX_A])
-    return _check_lines(tmp_path, capsys, APPENDIX_A, f"{sentence}\n{kept}\n\\label{{eq:task-def-joint}}")
-
-
-@pytest.mark.parametrize("label", ["eq:task", "eq:task-joint"])
-@pytest.mark.parametrize("sentence", [
-    "Equations~\\ref{LABEL} and~\\ref{eq:task-def-joint} only use the target LLM,\n"
-    "\twhereas our test (Equation~\\ref{eq:excess}) compares it with the reference model.",
-    "Equation~\\ref{LABEL} reads the target LLM alone."])
-def test_the_appendix_may_say_that_equation_1_only_uses_the_target_llm(tmp_path, capsys, sentence, label):
-    """Equation 1 is general again (B166)."""
-    assert not _appendix_lines(tmp_path, capsys, sentence.replace("LABEL", label), label)
-
-
-@pytest.mark.parametrize("label", ["eq:task", "eq:task-joint"])
-@pytest.mark.parametrize("sentence", [
-    "Equation~\\ref{eq:task-def-joint} only uses the target LLM,\n"
-    "\twhereas Equation~\\ref{LABEL} and our test (Equation~\\ref{eq:excess}) compare it with the reference model.",
-    "Equation~\\ref{LABEL} compares the target LLM with the\n\treference model."])
-def test_an_appendix_that_puts_the_reference_model_in_equation_1_is_refused(tmp_path, capsys, sentence, label):
-    """The first sentence is the one that the appendix held before B166."""
-    (line,) = _appendix_lines(tmp_path, capsys, sentence.replace("LABEL", label), label)
-    assert "B166" in line
-
-
-def test_an_appendix_that_cites_an_equation_that_is_gone_is_refused(tmp_path, capsys):
-    """Section 3 now carries eq:task-joint, so a pointer to eq:task prints question marks (B174)."""
-    (line,) = _appendix_lines(tmp_path, capsys, "Equation~\\ref{eq:task} reads the target LLM alone.", "eq:task-joint")
-    assert "cites eq:task," in line
 
 
 @pytest.mark.parametrize("text, count", [("Level  Kind of group. A scoped audit.", 0), ("It is level 2 of the paper.", 1)])
