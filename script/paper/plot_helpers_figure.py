@@ -2,7 +2,8 @@
 
     PYTHONPATH=. .venv/bin/python script/paper/plot_helpers_figure.py <out.pdf>
 
-One panel per organism and one row per helper LLM. The audits are those of the table of Section 6.1.
+One panel per organism and one row per helper LLM. The figure leaves out the audit whose prompts and
+questions we wrote by hand. The tables of the supplement keep it.
 """
 
 from __future__ import annotations
@@ -16,8 +17,8 @@ from src.appendix.result_tables import organism_audits
 
 
 def helper_stems() -> dict[str, list[Stem]]:
-    """The audits of each organism, at most one per row."""
-    records = organism_audits()
+    """The audits of each organism, at most one per row, without the audit by hand."""
+    records = [r for r in organism_audits() if r["label"] != BY_HAND]
     organisms = {name: [audit_stem(r) for r in records if r["evaluation"] == name] for name in (*PLAIN.values(), NARROW)}
     for name, stems in organisms.items():
         if len({s.llm for s in stems}) != len(stems):
@@ -28,7 +29,7 @@ def helper_stems() -> dict[str, list[Stem]]:
 
 
 def plot(path: Path) -> None:
-    draw(path, {name.replace(" ", "\n"): stems for name, stems in helper_stems().items()}, [*HELPERS, BY_HAND])
+    draw(path, {name.replace(" ", "\n"): stems for name, stems in helper_stems().items()}, list(HELPERS))
 
 
 if __name__ == "__main__":
