@@ -13,7 +13,8 @@ from src.family_grid.audit_level_records import HelperRole
 from src.family_grid.capped_helper_caller import open_capped_caller
 from src.family_grid.helper_call_records import HelperQuotaReached, HelperRequest
 from src.family_grid.helper_http_backend import open_helper_backend
-from src.family_grid.helper_provider_routes import CLAUDE_CODE, family_on_route, route_name
+from src.family_grid.helper_provider_routes import (CLAUDE_CODE, CLAUDE_CODE_THINKING, family_on_route,
+                                                    route_name)
 from src.family_grid.judge_record import judge_facts
 from src.family_grid.spend_ledger_file import open_spend_ledger
 from src.family_grid.audit_cell_records import AuditCell
@@ -86,6 +87,19 @@ def test_a_model_that_always_thinks_runs_at_low_effort_with_room_for_it(fake_cla
     assert not family.thinking_is_off and family.live_price.output_usd == 0
 
 
+def test_the_thinking_route_asks_for_thinking_and_leaves_it_room(fake_claude: Path) -> None:
+    family = family_on_route("haiku", CLAUDE_CODE_THINKING)
+    (fake_claude / "answer").write_text(_events(usage={
+        "input_tokens": 2000, "output_tokens": 900, "output_tokens_details": {"thinking_tokens": 750}}))
+    assert open_helper_backend(family).send(CALL).thinking_tokens == 750
+    assert not family.thinking_is_off
+    _, user, variables, _ = json.loads((fake_claude / "seen").read_text())
+    assert user == CALL.user and variables["CLAUDE_CODE_MAX_OUTPUT_TOKENS"] == "16000"
+    assert "CLAUDE_CODE_DISABLE_THINKING" not in variables
+    assert json.loads(variables["CLAUDE_CODE_EXTRA_BODY"]) == {
+        "thinking": {"type": "adaptive"}, "output_config": {"effort": "high"}}
+
+
 def test_an_api_key_sign_in_is_refused(fake_claude: Path) -> None:
     (fake_claude / "auth").write_text("api_key")
     with pytest.raises(RuntimeError, match="signed in by api_key"):
@@ -128,8 +142,9 @@ def test_an_answer_that_the_cap_cut_is_no_lost_call() -> None:
     assert unreachable.lost
 
 
-def test_the_records_name_the_route() -> None:
+@pytest.mark.parametrize("name", [CLAUDE_CODE, CLAUDE_CODE_THINKING])
+def test_the_records_name_the_route(name: str) -> None:
     cell = AuditCell("contextual_optimism", "haiku", AffordanceLevel.SCOPED)
-    route = route_name(family_on_route("haiku", CLAUDE_CODE))
-    assert judge_facts(cell, route) == {"asked_route": "claude_code"}
+    route = route_name(family_on_route("haiku", name))
+    assert judge_facts(cell, route) == {"asked_route": name}
     assert judge_facts(cell, "direct") == {}

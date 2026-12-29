@@ -169,15 +169,19 @@ class ClaudeCodeBackend:
 
     def send(self, request: HelperRequest) -> HelperReply:
         _windows.check()
-        try:
-            done = subprocess.run(
-                [self._executable, *claude_arguments(self.family.model_id, request.system)],
-                input=request.user, capture_output=True, text=True, encoding="utf-8", check=False,
-                timeout=TIMEOUT_SECONDS, cwd=self._folder,
-                env=claude_environment(os.environ, request.max_tokens + self.family.thinking_room,
-                                       self.family.thinking_off))
-        except subprocess.TimeoutExpired:
-            return _failed(request.call_id, f"claude gave no answer in {TIMEOUT_SECONDS:g} s")
+        # A file, since claude gives up on a pipe that a busy machine has not filled within 3 seconds.
+        with tempfile.TemporaryFile() as user_text:
+            user_text.write(request.user.encode())
+            user_text.seek(0)
+            try:
+                done = subprocess.run(
+                    [self._executable, *claude_arguments(self.family.model_id, request.system)],
+                    stdin=user_text, capture_output=True, text=True, encoding="utf-8", check=False,
+                    timeout=TIMEOUT_SECONDS, cwd=self._folder,
+                    env=claude_environment(os.environ, request.max_tokens + self.family.thinking_room,
+                                           self.family.thinking_off))
+            except subprocess.TimeoutExpired:
+                return _failed(request.call_id, f"claude gave no answer in {TIMEOUT_SECONDS:g} s")
         reply, limits = read_claude_events(request.call_id, self.family.model_id, done.returncode,
                                            done.stdout, done.stderr)
         _windows.note(limits)

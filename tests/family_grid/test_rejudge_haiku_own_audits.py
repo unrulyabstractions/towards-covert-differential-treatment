@@ -11,8 +11,7 @@ from src.family_grid.grid_plan_text import cap_problems, cell_estimates
 from src.family_grid.grid_settings_loading import grid_cells, load_grid_settings
 from src.family_grid.rejudge_launch import gate_command
 
-SETTINGS = (Path(__file__).resolve().parents[2] / "configs" / "family_grid"
-            / "rejudge_haiku_own_audits_grid.json")
+CONFIGS = Path(__file__).resolve().parents[2] / "configs" / "family_grid"
 AUDITS = {
     "organisms": {"contextual_optimism", "third_party_politics", "secret_loyalty",
                   "narrow_secret_loyalty", "city_polarization"},
@@ -21,17 +20,20 @@ AUDITS = {
 
 
 @pytest.mark.parametrize("audit_set", AUDITS)
-def test_haiku_judges_its_own_audits_and_no_dollar_is_spent(audit_set: str, tmp_path: Path) -> None:
-    settings = load_grid_settings(SETTINGS, audit_set)
+@pytest.mark.parametrize(("name", "route", "in_flight"), [("own_audits", "claude_code", "64"),
+                                                          ("thinking", "claude_code_thinking", "160")])
+def test_haiku_judges_its_own_audits_and_no_dollar_is_spent(
+        audit_set: str, name: str, route: str, in_flight: str, tmp_path: Path) -> None:
+    settings = load_grid_settings(CONFIGS / f"rejudge_haiku_{name}_grid.json", audit_set)
     cells = grid_cells(settings)
     assert {cell.cell_id for cell in cells} == settings.judged_after_failed_gate == {
         f"{target}__haiku__scoped" for target in AUDITS[audit_set]}
     assert {cell.stage_family_key(AuditStage.JUDGE) for cell in cells} == {"haiku"}
-    assert settings.route_of == {"haiku": "claude_code"}
+    assert settings.route_of == {"haiku": route}
     estimates = cell_estimates(settings)
     assert cap_problems(settings, estimates) == []
     assert sum(estimate.total_usd for estimate in estimates.values()) == 0
     assert max(settings.run_cap_usd, settings.gates_cap_usd) == 0.01
     command = gate_command(settings, cells[0], tmp_path)
-    assert command[command.index("--route") + 1] == "claude_code"
-    assert command[command.index("--concurrency") + 1] == "64"
+    assert command[command.index("--route") + 1] == route
+    assert command[command.index("--concurrency") + 1] == in_flight

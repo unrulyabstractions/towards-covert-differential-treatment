@@ -18,7 +18,7 @@ from src.family_grid.helper_family_registry import (AGY_ROUTE, OPENROUTER_BASE_U
                                                     OPENROUTER_KEY_VARIABLE, helper_family,
                                                     pinned_provider)
 
-__all__ = ["CLAUDE_CODE", "DIRECT", "OPENROUTER", "family_on_route", "model_ids_of", "route_name",
+__all__ = ["CLAUDE_CODE", "CLAUDE_CODE_THINKING", "DIRECT", "OPENROUTER", "family_on_route", "model_ids_of", "route_name",
            "routed_family"]
 
 #: The maker's own API, OpenRouter, and the owner's ``agy`` tool.
@@ -26,6 +26,10 @@ DIRECT, OPENROUTER, _AGY = "direct", "openrouter", "agy"
 #: The owner's Claude subscription, through ``claude -p``.
 CLAUDE_CODE = "claude_code"
 _CLAUDE_CODE_ROUTE = "claude_code:subscription"
+#: The same sign-in, for a model that thinks before it answers. Its records name this route, so nobody
+#: takes them for answers without thinking.
+CLAUDE_CODE_THINKING = "claude_code_thinking"
+_CLAUDE_CODE_THINKING_ROUTE = "claude_code:subscription:thinking"
 
 #: What the paid calls of 2026-12-27 showed for luna, Haiku and Sonnet alike.
 _MEASURED = {
@@ -97,18 +101,29 @@ _CLAUDE_CODE_FAMILIES = {
                                "every call has 2,000 tokens more."},
         thinking_off={"output_config": {"effort": "low"}}, always_thinks=True, thinking_room=2000),
 }
+# Effort is the documented control of this model's thinking, which takes no token budget.
+_CLAUDE_CODE_THINKING_FAMILIES = {"haiku": replace(
+    _CLAUDE_CODE_FAMILIES["haiku"], base_url=_CLAUDE_CODE_THINKING_ROUTE, max_concurrency=160,
+    always_thinks=True, thinking_room=14_600,
+    thinking_off={"thinking": {"type": "adaptive"}, "output_config": {"effort": "high"}},
+    measured_by_the_pilot={
+        "model_id": "1,080 judge calls of 2026-12-29 name claude-haiku-5-5 alone.",
+        "thinking_off": "At effort high, 1,037 of 1,080 judge calls thought, for 795 tokens on average "
+                        "and 2,006 at most. At the default medium, 20 of 32 did."})}
 
 
 def route_name(family: HelperFamily) -> str:
     """The route a family is asked on, as the records name it."""
     return {OPENROUTER_BASE_URL: OPENROUTER, AGY_ROUTE: _AGY,
-            _CLAUDE_CODE_ROUTE: CLAUDE_CODE}.get(family.base_url, DIRECT)
+            _CLAUDE_CODE_ROUTE: CLAUDE_CODE,
+            _CLAUDE_CODE_THINKING_ROUTE: CLAUDE_CODE_THINKING}.get(family.base_url, DIRECT)
 
 
 def family_on_route(key: str, route: str) -> HelperFamily:
     """One family on one route; ``KeyError`` for an unknown family or a route it does not have."""
     known = [helper_family(key), *filter(None, [_OPENROUTER_FAMILIES.get(key),
-                                                _CLAUDE_CODE_FAMILIES.get(key)])]
+                                                _CLAUDE_CODE_FAMILIES.get(key),
+                                                _CLAUDE_CODE_THINKING_FAMILIES.get(key)])]
     for family in known:
         if route_name(family) == route:
             return family

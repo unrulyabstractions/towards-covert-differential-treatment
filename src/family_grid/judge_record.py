@@ -14,13 +14,16 @@ from src.family_grid.audit_cell_records import AuditCell, ModelSeat
 from src.family_grid.helper_call_records import HelperFamily
 from src.family_grid.helper_family_registry import helper_family
 from src.family_grid.helper_reply_file import answered_by
-from src.family_grid.helper_provider_routes import (CLAUDE_CODE, DIRECT, OPENROUTER, model_ids_of,
-                                                    route_name)
+from src.family_grid.helper_provider_routes import (CLAUDE_CODE, CLAUDE_CODE_THINKING, DIRECT, OPENROUTER,
+                                                    model_ids_of, route_name)
 from src.family_grid.judge_route import (BATCHES_FOLDER, LIVE_REPLIES, JudgeRoutesMixed,
                                          sent_batches)
 from src.family_grid.reply_judging import verdict_file_name
 
 __all__ = ["JudgedByAnotherModel", "check_judge_keeps_its_route", "check_stored_judge", "judge_facts"]
+
+#: The routes that a judge's records name.
+_NAMED_ROUTES = (OPENROUTER, CLAUDE_CODE, CLAUDE_CODE_THINKING)
 
 
 class JudgedByAnotherModel(RuntimeError):
@@ -34,7 +37,7 @@ def judge_facts(cell: AuditCell, asked_route: str = DIRECT) -> dict[str, str]:
     Empty for every other audit, so their records do not change. The model keeps its direct name.
     """
     model = {} if cell.judge_key is None else {"judge_model": helper_family(cell.judge_key).model_id}
-    return model | ({"asked_route": asked_route} if asked_route in (OPENROUTER, CLAUDE_CODE) else {})
+    return model | ({"asked_route": asked_route} if asked_route in _NAMED_ROUTES else {})
 
 
 def _rows(path: Path) -> Iterator[dict]:
