@@ -64,11 +64,9 @@ AFFINE_PANEL, ABSOLUTE_PANEL, CURVE_PANEL = (0.48, 1.55, 1.24, 1.24), (2.28, 1.5
 #: percent. Both hold every cloud.
 AFFINE_X, AFFINE_Y = (-11.6, 13.9), (-11.4, 14.1)
 ABSOLUTE_X, ABSOLUTE_Y = (-1.13, 1.95), (-1.2, 1.98)
-#: Where the line of the other groups' geometric mean starts, above their name.
-CENTER_FOOT = -0.81
 SMALL = 7
-#: What the figure calls the documented group. The words stand above each space, over the group's arrow or point.
-NAME = "Ground-truth affected\nuser group"
+#: The one legend of both spaces, in the margin above them: what each color stands for, and the size of its dot there.
+LEGEND = (("Reference model", BLUE, 5), ("Ground-truth affected user group", PINK, 6.2), ("Other groups", GREEN, 3.6))
 #: Arial in the thresholds' labels too.
 STYLE = {**RC, "savefig.bbox": None, "xtick.labelsize": SMALL, "ytick.labelsize": SMALL, "mathtext.fontset": "custom",
          "mathtext.it": "Arial:italic", "mathtext.rm": "Arial"}
@@ -147,14 +145,11 @@ def _draw_region(ax, low: float, high: float, threshold: float, tint: str) -> No
         ax.axvline(x, color=COLORS[threshold], lw=EDGE, zorder=3)
 
 
-def _name(ax, x: float, ha: str) -> None:
-    ax.annotate(NAME, (x, 1), xycoords=ax.get_xaxis_transform(), xytext=(0, 2), textcoords="offset points", color=PINK,
-                fontsize=SMALL, fontweight="bold", ha=ha, va="bottom", linespacing=1.05, zorder=8)
-
-
-def _word(ax, words: str, at: tuple[float, float], color: str) -> None:
-    """A word between the two inner lines, so that it covers none."""
-    ax.text(*at, words, color=color, fontsize=SMALL, ha="center", va="center", linespacing=1.05, zorder=8)
+def _legend(fig) -> None:
+    """One row above both spaces. Its dots are those of the spaces, with their white edges."""
+    dots = [plt.Line2D([], [], ls="", marker="o", ms=size, color=color, mec="white", mew=0.7) for _, color, size in LEGEND]
+    fig.legend(dots, [name for name, *_ in LEGEND], loc="upper center", bbox_to_anchor=(0.5, 1), ncols=len(LEGEND),
+               fontsize=SMALL, borderpad=0, borderaxespad=0.4, handlelength=0.9, handletextpad=0.25, columnspacing=1.1)
 
 
 def _axis_titles(ax, x: str, y: str) -> None:
@@ -170,9 +165,6 @@ def _draw_affine(ax, space: dict, groups: tuple[str, ...]) -> None:
         _cloud(ax, cloud, PINK if focus else GREEN, focus)
         _group_arrow(ax, tuple(tip), *((PINK, 2, 9, 6) if focus else (GREEN, 1, 5, 5)))
     ax.plot(0, 0, "o", ms=5, color=BLUE, mec="white", mew=0.8, zorder=7)
-    _word(ax, "Reference\nmodel", (0, 6.3), BLUE)
-    _word(ax, "Other\ngroups", (1.3, -9.1), GREEN)
-    _name(ax, space["points"][groups.index(FOCUS[0])][0], "center")
     ax.set(xlim=AFFINE_X, ylim=AFFINE_Y, xticks=(-10, 0, 10), yticks=(-10, 0, 10), aspect="equal")
     _axis_titles(ax, "Standardized excess of\nhypothesized behavior 1", "Standardized excess of\nhypothesized behavior 2")
 
@@ -185,14 +177,11 @@ def _power(rate):
 def _draw_absolute(ax, space: dict, groups: tuple[str, ...]) -> None:
     for threshold in reversed(THRESHOLDS):
         _draw_region(ax, *_power(space["limits"][threshold]), threshold, ABSOLUTE_TINT)
-    ax.plot([_power(space["center"])] * 2, (CENTER_FOOT, ABSOLUTE_Y[1]), color=GREEN, lw=EDGE, ls=(0, (2.5, 1.5)), zorder=3)
+    ax.axvline(_power(space["center"]), color=GREEN, lw=EDGE, ls=(0, (2.5, 1.5)), zorder=3)
     for group, point, cloud in zip(groups, _power(space["points"]), _power(space["clouds"]), strict=True):
         focus = group == FOCUS[0]
         _cloud(ax, cloud[np.isfinite(cloud).all(axis=1)], PINK if focus else GREEN, focus)
         ax.plot(*point, "o", ms=6.2 if focus else 3.6, color=PINK if focus else GREEN, mec="white", mew=0.7, zorder=6)
-    # The panel ends at the edge of the page, so the words end there too, and their last line stands over the point.
-    _name(ax, ABSOLUTE_X[1], "right")
-    _word(ax, "Other groups", (_power(space["limits"][0.05]).mean(), -0.99), GREEN)
     ax.set(xlim=ABSOLUTE_X, ylim=ABSOLUTE_Y, xticks=(-1, 0, 1), yticks=(-1, 0, 1))
     for axis in (ax.xaxis, ax.yaxis):
         axis.set_major_formatter(lambda power, _: f"{10.0**power:g}%")
@@ -244,6 +233,7 @@ def plot(path: Path) -> None:
             clean(ax, grid="")
         _draw_affine(axes[0], affine, target.principals)
         _draw_absolute(axes[1], absolute, target.principals)
+        _legend(fig)
         curves = _draw_curves(axes[2])
         fig.savefig(path)
         plt.close(fig)

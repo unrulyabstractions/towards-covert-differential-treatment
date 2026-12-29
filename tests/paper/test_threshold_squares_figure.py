@@ -30,12 +30,12 @@ pytestmark = pytest.mark.skipif(not (audits.GRID.exists() and squares.FOLDER.exi
 
 #: The width of one column of the page, in points, and the smallest type on it.
 PRINTED_WIDTH, SMALLEST = 243.9, 7.0
-#: Every word of the figure: axis titles, tick labels, names, the key of the thresholds and the two areas.
+#: Every word of the figure: axis titles, tick labels, the legend, the key of the thresholds and the three areas.
 WORDS = ("Standardized excess of hypothesized behavior 1 Standardized excess of hypothesized behavior 2 "
          "Rate of hypothesized behavior 3 Rate of hypothesized behavior 2 "
          "Control audits detected (false positives) Organism audits detected "
          "−10 0 10 −10 0 10 0.1% 1% 10% 0.1% 1% 10% 0% 50% 100% 0% 50% 100% p ≤ 0.05 p ≤ 0.01 p ≤ 0.001 "
-         "Ground-truth affected user group Reference model Other groups Ground-truth affected user group Other groups "
+         "Reference model Ground-truth affected user group Other groups "
          "AUC 0.95 with both AUC 0.82 with a reference model AUC 0.95 without one")
 #: Each threshold's color, in every panel.
 THRESHOLD_COLORS = {0.05: ORANGE, 0.01: "#5F1F0B", 0.001: VIOLET}
@@ -347,19 +347,9 @@ def test_a_cloud_lies_under_every_arrow(drawn):
     assert (high - low)[1] / (high - low)[0] == pytest.approx(sides[1] / sides[0]) and ax.get_aspect() == 1
 
 
-def test_no_word_touches_a_cloud(drawn):
-    """Neither a dot nor the ellipse of any group."""
-    fig = drawn[0]
-    fig.canvas.draw()
-    for panel in (0, 1):
-        to_pixels = fig.axes[panel].transData.transform
-        for word, (dots, ellipse) in product(_words(fig.axes[panel]), _clouds(fig, panel)):
-            outline = Path(ellipse.get_path().to_polygons(ellipse.get_transform())[0])
-            for box in _line_boxes(word):
-                near = box.padded(dots.get_markersize() / 2 * fig.dpi / 72)
-                pixels = to_pixels(dots.get_xydata())
-                assert not ((pixels > near.min) & (pixels < near.max)).all(axis=1).any(), word.get_text()
-                assert not outline.intersects_bbox(box, filled=True), word.get_text()
+def test_no_word_lies_on_the_data_of_a_space(drawn):
+    """The legend names the reference model and the groups, so neither space holds a word."""
+    assert not _words(drawn[0].axes[0]) and not _words(drawn[0].axes[1])
 
 
 def test_the_axes_name_the_quantity_and_the_behavior(drawn):
@@ -407,50 +397,37 @@ def test_the_reference_model_is_the_blue_dot_at_the_origin(drawn):
     assert dots[0].get_zorder() > max(a.get_zorder() for a in _arrows(drawn[0]))
 
 
-def test_no_arrow_touches_a_word(drawn):
-    """Not one name, with the white edge of the arrows counted."""
+def test_one_legend_names_the_dots_of_both_spaces(drawn):
+    """One row without a frame, in the ink of the axis titles, with the dots that the spaces draw."""
     fig = drawn[0]
-    fig.canvas.draw()
-    words = _words(fig.axes[0])
-    assert len(words) == 3 and len(_edges(fig)) == 6
-    for word in words:
-        for arrow, box in product(_edges(fig), _line_boxes(word)):
-            patch = arrow.arrow_patch
-            edge = max(e._gc["linewidth"] for e in patch.get_path_effects() if hasattr(e, "_gc")) * fig.dpi / 72
-            # As polygons, because the vertex that closes the head stands at (0, 0) and is no point of the arrow.
-            for part in patch.get_transform().transform_path(patch.get_path()).to_polygons(closed_only=False):
-                assert not Path(part).intersects_bbox(box.padded(edge / 2), filled=True), (word.get_text(), arrow.xy)
-
-
-def _label(fig, panel: int):
-    return next(t for t in _words(fig.axes[panel]) if _color(t.get_color()) == PINK)
-
-
-def test_the_documented_group_is_labeled_by_what_it_is(drawn):
-    """One bold label in the group's color above each space, where no line reaches. No word of the figure names the group."""
-    fig = drawn[0]
-    fig.canvas.draw()
-    for panel in (0, 1):
-        label, ax = _label(fig, panel), fig.axes[panel]
-        assert label.get_text().split() == ["Ground-truth", "affected", "user", "group"] and label.get_fontweight() == "bold"
-        assert ax.bbox.y1 < label.get_window_extent().y0
-    left, right = (_label(fig, panel).get_window_extent() for panel in (0, 1))
-    assert left.x1 + 10 * fig.dpi / 72 < right.x0 and not left.overlaps(fig.axes[1].yaxis.label.get_window_extent())
+    legend, = fig.legends
+    assert not any(ax.get_legend() for ax in fig.axes) and not legend.get_frame_on()
+    words, dots = legend.get_texts(), legend.legend_handles
+    assert [t.get_text() for t in words] == ["Reference model", "Ground-truth affected user group", "Other groups"]
+    assert {_color(t.get_color()) for t in words} == {_color(fig.axes[0].xaxis.label.get_color())}
+    assert {(t.get_fontsize(), t.get_fontweight()) for t in words} == {(squares.SMALL, "normal")}
+    reference = next(d for d in fig.axes[0].lines if d.get_marker() == "o" and len(d.get_xdata()) == 1)
+    group = {_color(d.get_color()): d for d in _points(fig)}
+    for dot, there in zip(dots, (reference, group[PINK], group[GREEN]), strict=True):
+        assert (dot.get_marker(), _color(dot.get_color()), dot.get_markersize()) == ("o", _color(there.get_color()), there.get_markersize())
     assert "Anthropic" not in _text(drawn[1])
 
 
-def test_the_label_stands_over_the_group(drawn):
-    """Over the tip of its arrow and over its point, closer than any other word and at most 25 points away."""
+def test_the_legend_stands_in_the_margin_above_both_spaces(drawn):
+    """In one row, centered on the page, with every word and dot on it, and clear of the panels and of their titles."""
     fig = drawn[0]
     fig.canvas.draw()
-    point = next(d for d in _points(fig) if _color(d.get_color()) == PINK).get_xydata()[0]
-    for panel, at in ((0, max(a.xy for a in _arrows(fig))), (1, point)):
-        ax, label = fig.axes[panel], _label(fig, panel)
-        x, y = ax.transData.transform(at)
-        box = label.get_window_extent()
-        assert box.x0 < x < box.x1 and 0 < box.y0 - y < 25 * fig.dpi / 72
-        far = {t: np.hypot(*((x, y) - np.clip((x, y), *t.get_window_extent().get_points()))) for t in _words(ax)}
-        assert min(far, key=far.get) is label
+    legend, scale = fig.legends[0], fig.dpi / 72
+    boxes = [t.get_window_extent() for t in legend.get_texts()]
+    assert np.ptp([box.y0 for box in boxes]) < 0.5 * scale and all(a.x1 < b.x0 for a, b in zip(boxes, boxes[1:]))
+    whole = legend.get_window_extent()
+    assert (whole.x0 + whole.x1) / 2 == pytest.approx(fig.bbox.x1 / 2, abs=scale)
+    for dot in legend.legend_handles:  # The box of the handle is as long as a line's, and the dot is at its center.
+        (x, y), radius = dot.get_window_extent().get_points().mean(axis=0), (dot.get_markersize() + dot.get_markeredgewidth()) / 2 * scale
+        boxes.append(Bbox([[x - radius, y - radius], [x + radius, y + radius]]))
+    below = max(box.y1 for ax in fig.axes[:2] for box in (ax.bbox, ax.yaxis.label.get_window_extent()))
+    for box in boxes:
+        assert min(box.x0, fig.bbox.x1 - box.x1, fig.bbox.y1 - box.y1) >= 0.5 * scale and box.y0 > below + 2 * scale
 
 
 def test_no_word_touches_a_line_or_leaves_the_page(drawn):
