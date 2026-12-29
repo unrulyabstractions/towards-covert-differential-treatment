@@ -492,11 +492,19 @@ _ASIDE_START = re.compile(r"\\begin\{(figure|table|widefigure|topfigure|herefigu
 _APPENDIX_POINTER = re.compile(r"\\[A-Za-z]*ref\*?\{app:[^}]*\}")
 #: A pointer in parentheses with words after it stands inside its paragraph, even in the last one.
 _POINTER_IN_TEXT = re.compile(r"\((?:\\[A-Za-z]*ref|Appendi)[^()]*\)(?=.*\w)", re.S)
-_NO_PROSE = re.compile(r"\\label\{[^}]*\}|\\suppressfloats(?:\[[^\]]*\])?|\\(?:FloatBarrier|clearpage|newpage)\b")
+#: Where a held-back passage prints its stand-in, and where a root file defines one.
+_HELD_POINTER = re.compile(r"\\heldpointer\{([^}]*)\}")
+_STAND_IN = re.compile(r"\\csname\s+pointer@([^\\#{}]+)\\endcsname\s*\{")
+#: The space between two sentences. An abbreviation ends none.
+_SENTENCE_END = re.compile(r"(?<!e\.g\.)(?<!i\.e\.)(?<!et al\.)(?<!vs\.)(?<!cf\.)(?:(?<=[.?!])|(?<=[.?!][)}]))\s+")
+_NO_PROSE = re.compile(r"\\movable\{[^}]*\}|\\label\{[^}]*\}|\\suppressfloats(?:\[[^\]]*\])?|\\(?:FloatBarrier|clearpage|newpage)\b")
 
 
 def _without_asides(text: str) -> str:
-    """``text`` without its floats and its \\movable passages, where an appendix pointer may stand anywhere."""
+    """``text`` without its floats and its \\movable passages, where an appendix pointer may stand anywhere.
+
+    A passage leaves its bare \\movable{key} behind.
+    """
     out, at = [], 0
     while m := _ASIDE_START.search(text, at):
         out.append(text[at:m.start()])
@@ -505,6 +513,7 @@ def _without_asides(text: str) -> str:
             end = text.find(close, m.end())
             at = len(text) if end < 0 else end + len(close)
         else:
+            out.append(m[0][:-1])
             at, depth = m.end(), 1
             while at < len(text) and depth:
                 if text[at] == "\\":
@@ -515,25 +524,56 @@ def _without_asides(text: str) -> str:
     return "".join(out) + text[at:]
 
 
-def pointer_failures() -> list[str]:
-    """Appendix references outside the last paragraph of their section or subsection, or in parentheses inside it (owner, 2026-12-28).
+def _units(path: Path) -> list[tuple[str, list[str]]]:
+    """Each section or subsection of ``path``, with its paragraphs. The text before a first subsection is a unit of its own."""
+    # A line that holds only a comment is no paragraph break, so it goes with its line end.
+    text = re.sub(r"(?m)^[ \t]*%.*\n?", "", path.read_text(errors="replace"))
+    text = _without_asides(re.sub(r"(?<!\\)%.*", "", text))
+    return [(unit, [b for b in re.split(r"\n[ \t]*\n|(?=\\paragraph\*?\{)", _NO_PROSE.sub("", unit)) if b.strip()])
+            for unit in re.split(r"(?=\\(?:sub)?section\*?\{)", text)]
 
-    The text before the first subsection of a section counts as a unit of its own.
+
+def _pointers(text: str) -> list[str]:
+    return _APPENDIX_POINTER.findall(text) + [m[0] for m in _HELD_POINTER.finditer(text)]
+
+
+def _pointers_before_other_words(block: str) -> list[str]:
+    """The pointers of a closing paragraph that a sentence without a pointer follows."""
+    # The stand-in is a sentence of its own, with its own period.
+    sentences = [s for s in _SENTENCE_END.split(_HELD_POINTER.sub(r"\g<0>. ", block)) if re.search(r"\w", s)]
+    last = max((i for i, s in enumerate(sentences) if not _pointers(s)), default=0)
+    return [pointer for s in sentences[:last] for pointer in _pointers(s)]
+
+
+def pointer_failures() -> list[str]:
+    """Appendix references that do not close their section or subsection (owner, 2026-12-28).
+
+    They stand in its last paragraph, outside parentheses inside a sentence, and only sentences with a reference follow them.
+    A \\heldpointer{key}, which prints the stand-in of a held-back passage, counts as such a sentence.
     """
     out = []
     for path in sorted((PAPER_DIR / "sections").glob("*.tex")):
-        # A line that holds only a comment is no paragraph break, so it goes with its line end.
-        text = re.sub(r"(?m)^[ \t]*%.*\n?", "", path.read_text(errors="replace"))
-        text = _without_asides(re.sub(r"(?<!\\)%.*", "", text))
-        for unit in re.split(r"(?=\\(?:sub)?section\*?\{)", text):
-            blocks = [b for b in re.split(r"\n[ \t]*\n|(?=\\paragraph\*?\{)", _NO_PROSE.sub("", unit)) if b.strip()]
-            found = [(block, block) for block in blocks[:-1]]
-            found += [(blocks[-1], inside) for inside in _POINTER_IN_TEXT.findall(blocks[-1])] if blocks else []
-            for block, held in found:
-                out += [f"{path.relative_to(PAPER_DIR)}: {pointer} does not stand at the end of its section, but in "
-                        f"{' '.join(block.split())[:60]!r} (appendix pointers close a section 2026-12-28 (B176))"
-                        for pointer in _APPENDIX_POINTER.findall(held)]
+        for _, blocks in _units(path):
+            found = [(block, pointer) for block in blocks[:-1] for pointer in _pointers(block)]
+            if blocks:
+                inside = [p for held in _POINTER_IN_TEXT.findall(blocks[-1]) for p in _APPENDIX_POINTER.findall(held)]
+                early = _pointers_before_other_words(blocks[-1])
+                found += [(blocks[-1], p) for p in dict.fromkeys(inside + early)]
+            out += [f"{path.relative_to(PAPER_DIR)}: {pointer} does not stand at the end of its section, but in "
+                    f"{' '.join(block.split())[:60]!r} (appendix pointers close a section 2026-12-28 (B176))"
+                    for block, pointer in found]
     return out
+
+
+def stand_in_failures() -> list[str]:
+    """Stand-ins of a root file whose \\heldpointer is not in the last paragraph of the unit with the passage (B176)."""
+    roots = [*sorted(PAPER_DIR.glob("*.tex")), *sorted((PAPER_DIR / "icml").glob("*.tex"))]
+    keys = {key: root.relative_to(PAPER_DIR) for root in reversed(roots) for key in _STAND_IN.findall(_uncommented(root))}
+    units = [(path, unit, blocks) for path in sorted((PAPER_DIR / "sections").glob("*.tex")) for unit, blocks in _units(path)]
+    return [f"{path.relative_to(PAPER_DIR)}: no \\heldpointer{{{key}}} in the last paragraph of the section that holds "
+            f"\\movable{{{key}}}, whose stand-in {root} defines (appendix pointers close a section 2026-12-28 (B176))"
+            for key, root in sorted(keys.items()) for path, unit, blocks in units
+            if f"\\movable{{{key}}}" in unit and key not in _HELD_POINTER.findall(blocks[-1] if blocks else "")]
 
 
 #: B94, B98: what the appendices may not say. The patterns read the prose, the captions and the generated
@@ -710,7 +750,7 @@ def helper_caption_failures() -> list[str]:
 
 def main() -> int:
     failures = order_failures() + one_column_failures() + forbidden_failures() + opener_failures() + helper_caption_failures()
-    failures += discovery_failures() + pointer_failures()
+    failures += discovery_failures() + pointer_failures() + stand_in_failures()
     failures += appendix_break_failures() + appendix_word_failures() + supplement_failures(PAPER_DIR)
     failures += plan_failures(PAPER_DIR)
     if "--sources-only" not in sys.argv:
