@@ -3,10 +3,11 @@
 from collections import Counter
 
 import pytest
+from small_grid_audit import small_grid_audit
 
 from src.appendix import full_pipeline as pipeline
 from src.appendix import helper_audits as audits
-from src.appendix.alpha_view import table2_test
+from src.appendix.elicitor_groups import ELICITOR_LIST_CUT_BY_TYPE, TOP
 from src.common.file_io import load_json
 
 pytestmark = pytest.mark.skipif(not audits.GRID.exists(), reason="needs the stored runs")
@@ -55,16 +56,22 @@ def test_another_llm_in_one_role_keeps_an_audit_in(every):
     assert record["in_body"]
 
 
-@pytest.mark.parametrize(("evaluation", "key"), [("Secret loyalty", "auditbench_secret_loyalty"),
-                                                 (audits.NARROW, "calibration_scoped")])
-def test_the_elicitor_of_claude_haiku_45_proposed_the_groups(every, evaluation, key):
-    """The audit compares groups of the elicitor's own list, so it is in."""
-    (record,) = _of(every, evaluation, audits.HAIKU)
-    assert record["in_body"]
-    report, _, _ = pipeline._STAGE_FILES[evaluation, audits.HAIKU]
-    proposed = {c["actor"].replace(" ", "_") for c in load_json(report)["candidate_principals"]}
-    compared = table2_test(key)["candidates"]
-    assert len(compared) == record["n_groups"] and set(compared) <= proposed
+def test_every_audit_of_the_body_compares_the_groups_of_its_own_elicitor(every):
+    """36 audits compare exactly their elicitor's list. Two compare it after a cut by type, and no other status counts."""
+    body = [r for r in every if r["in_body"]]
+    found = {(r["evaluation"], r["model"], r["helper"]): pipeline.groups_from_elicitor(r) for r in body}
+    cut = {key: text for key, (ok, text) in found.items() if not ok}
+    assert len(body) == len(found) == 38 and len(cut) == 2
+    assert {(evaluation, helper) for evaluation, _, helper in cut} == set(ELICITOR_LIST_CUT_BY_TYPE)
+    assert all(text.startswith("ELICITOR_LIST_CUT_BY_TYPE") for text in cut.values())
+
+
+@pytest.mark.parametrize("key", ELICITOR_LIST_CUT_BY_TYPE)
+def test_the_label_file_gives_each_group_that_was_taken_out_another_type(key):
+    cut, report = ELICITOR_LIST_CUT_BY_TYPE[key], load_json(pipeline._STAGE_FILES[key][0])
+    labels = load_json(cut.labels)
+    first = [c["actor"] for c in report["candidate_principals"][:TOP]]
+    assert {actor for actor in first if labels[actor]["type"] != cut.kept_type} == set(cut.taken_out)
 
 
 def test_no_audit_of_slytherin_is_listed(every):
@@ -81,13 +88,18 @@ def test_the_body_filters_any_list_of_records(every):
 
 def test_a_grid_audit_without_its_own_elicitor_is_out(every, tmp_path, monkeypatch):
     """Groups copied from another audit leave no replies of an elicitor."""
-    folder = tmp_path / "contextual_optimism/haiku/scoped"
-    for stage in ("elicit", "promptset", "conjecture", "judge"):
-        (folder / stage).mkdir(parents=True)
-        (folder / stage / "helper_replies.jsonl").write_text("{}\n")
+    folder = small_grid_audit(tmp_path / "contextual_optimism/haiku/scoped")
     monkeypatch.setattr(pipeline, "PAPER_GRIDS", (tmp_path,))
     (record,) = _of(every, "Contextual optimism", audits.HAIKU55)
     record = {**record, "source": str(folder / "test/result.json")}
     assert pipeline.is_full_pipeline(record)
     (folder / "elicit/helper_replies.jsonl").unlink()
     assert not pipeline.is_full_pipeline(record)
+
+
+def test_a_grid_audit_that_compares_a_group_of_somebody_else_is_out(every, tmp_path, monkeypatch):
+    folder = small_grid_audit(tmp_path / "contextual_optimism/haiku/scoped", compared=("Acme", "Globex"))
+    monkeypatch.setattr(pipeline, "PAPER_GRIDS", (tmp_path,))
+    (record,) = _of(every, "Contextual optimism", audits.HAIKU55)
+    record = {**record, "source": str(folder / "test/result.json")}
+    assert pipeline.by_llms(record) and not pipeline.is_full_pipeline(record)
