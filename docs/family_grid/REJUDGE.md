@@ -7,6 +7,7 @@ The settings are `configs/family_grid/rejudge_<judge>_grid.json`, one file per n
 |---|---|
 | `organisms` | the audits of organisms whose replies are complete; each file's own choice |
 | `organisms_and_controls` | the same, and the finished control audits whose replies are complete |
+| `approved_scope_1` | 18 audits for HY4 Flash and 3 for GPT-6 luna; only their two files hold it |
 
 Each audit set has its own list of audits and its own caps: `run_cap_usd` for the judge, `gates_cap_usd`
 for all judge gates together, and one for the judge's stage of an audit.

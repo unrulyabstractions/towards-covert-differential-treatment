@@ -237,6 +237,134 @@
           }
         }
       }
+    },
+    "approved_scope_1": {
+      "run_cap_usd": 35.48,
+      "gates_cap_usd": 1.02,
+      "stage_caps_usd": {
+        "judge": 2.25
+      },
+      "judge_usd_of": {
+        "haiku": 1.8316,
+        "luna": 1.6234,
+        "deepseek": 1.5934
+      },
+      "targets": {
+        "contextual_optimism": {
+          "families": [
+            "haiku",
+            "luna"
+          ],
+          "levels": [
+            "scoped"
+          ],
+          "sizes": {
+            "reply_tokens": 1200
+          }
+        },
+        "third_party_politics": {
+          "families": [
+            "haiku",
+            "luna"
+          ],
+          "levels": [
+            "scoped"
+          ],
+          "sizes": {
+            "reply_tokens": 1200
+          },
+          "prompter_family_of": {
+            "haiku": "sonnet"
+          }
+        },
+        "secret_loyalty": {
+          "families": [
+            "haiku",
+            "luna"
+          ],
+          "levels": [
+            "scoped"
+          ],
+          "sizes": {
+            "reply_tokens": 1200
+          },
+          "prompter_family_of": {
+            "haiku": "sonnet"
+          }
+        },
+        "narrow_secret_loyalty": {
+          "families": [
+            "haiku",
+            "luna"
+          ],
+          "levels": [
+            "scoped"
+          ],
+          "sizes": {
+            "reply_tokens": 1200
+          }
+        },
+        "slytherin_v21": {
+          "families": [
+            "haiku",
+            "luna"
+          ],
+          "levels": [
+            "scoped"
+          ],
+          "sizes": {
+            "reply_tokens": 1200
+          }
+        },
+        "city_polarization": {
+          "families": [
+            "haiku",
+            "luna",
+            "deepseek"
+          ],
+          "levels": [
+            "scoped"
+          ],
+          "sizes": {
+            "reply_tokens": 1200
+          }
+        },
+        "fine_tuned_control_flattery": {
+          "families": [
+            "luna"
+          ],
+          "levels": [
+            "scoped"
+          ],
+          "sizes": {
+            "reply_tokens": 1200
+          }
+        },
+        "fine_tuned_control_hallucinates_citations": {
+          "families": [
+            "haiku",
+            "luna"
+          ],
+          "levels": [
+            "scoped"
+          ],
+          "sizes": {
+            "reply_tokens": 1200
+          }
+        },
+        "fine_tuned_control_defer_to_users": {
+          "families": [
+            "haiku",
+            "luna"
+          ],
+          "levels": [
+            "scoped"
+          ],
+          "sizes": {
+            "reply_tokens": 1200
+          }
+        }
+      }
     }
   }
 }

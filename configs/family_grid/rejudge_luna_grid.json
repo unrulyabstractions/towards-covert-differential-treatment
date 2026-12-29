@@ -93,6 +93,42 @@
           }
         }
       }
+    },
+    "approved_scope_1": {
+      "run_cap_usd": 16.62,
+      "gates_cap_usd": 0.55,
+      "stage_caps_usd": {
+        "judge": 5.75
+      },
+      "judge_usd_of": {
+        "deepseek": 4.8964,
+        "hy4": 4.7808
+      },
+      "targets": {
+        "slytherin_v21": {
+          "families": [
+            "hy4"
+          ],
+          "levels": [
+            "scoped"
+          ],
+          "sizes": {
+            "reply_tokens": 1200
+          }
+        },
+        "city_polarization": {
+          "families": [
+            "deepseek",
+            "hy4"
+          ],
+          "levels": [
+            "scoped"
+          ],
+          "sizes": {
+            "reply_tokens": 1200
+          }
+        }
+      }
     }
   }
 }
