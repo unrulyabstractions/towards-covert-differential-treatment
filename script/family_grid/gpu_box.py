@@ -45,6 +45,7 @@ from src.family_grid.grid_settings_loading import grid_cells, load_grid_settings
 RECIPES = REPO / "configs" / "family_grid" / "boxes"
 STAGE = REPO / "tmp" / "family_grid_weights"
 EXPORT = REPO / "tmp" / "family_grid_export"
+OFFERS = REPO / "tmp" / "family_grid_offers"
 REMOTE_ORDERS = "out/main/family_grid/work_orders"
 RUNNER = "script/family_grid/run_gpu_work_orders.sh"
 FETCHER = "script/analysis/petri_20261115/box/fetch_signed.py"
@@ -54,6 +55,10 @@ MANIFEST = "_lfs_manifest.tsv"
 
 class NoLiveBox(SystemExit):
     """The slot has no single live box."""
+
+
+class SlotInUse(SystemExit):
+    """The slot has a live box, whose watcher and teardown read the files of the slot."""
 
 
 def stage_repositories(repositories: list[str]) -> dict[str, int]:
@@ -78,8 +83,16 @@ def _recipe(name: str) -> dict:
     return json.loads((RECIPES / f"{name}.json").read_text(encoding="utf-8"))
 
 
-def _launch_of(recipe: dict) -> core.Launch:
-    path = REPO / recipe["out_rel"] / "recipe.json"
+def _refuse_a_live_slot(slot: str) -> None:
+    registry = REPO / slot_folder(slot) / "boxes.json"
+    boxes = json.loads(registry.read_text(encoding="utf-8"))["boxes"] if registry.exists() else []
+    if live := [box["id"] for box in boxes if not box.get("destroyed")]:
+        raise SlotInUse(f"slot {slot} has the live box {live[0]}; nothing was written")
+
+
+def _launch_of(recipe: dict, folder: Path | None = None) -> core.Launch:
+    """The launcher of a recipe, which it keeps in ``folder``, by default the folder of its slot."""
+    path = (folder or REPO / recipe["out_rel"]) / "recipe.json"
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(recipe, indent=2) + "\n", encoding="utf-8")
     return core.Launch(path)
@@ -137,8 +150,9 @@ def _push_orders(launch: core.Launch, host: str, port: str, orders: list[Path]) 
 
 
 def offers(args: argparse.Namespace) -> None:
+    # Another agent may be launching into this slot, so its recipe is not the place for a price check.
     launch = _launch_of(box_recipe(_recipe(args.recipe), args.slot, args.replies, int(args.model_gb * 1e9),
-                                   args.cap_usd))
+                                   args.cap_usd), OFFERS)
     offer, projection = launch.pick_offer()
     print(json.dumps({"offer": {key: offer.get(key) for key in
                                 ("id", "gpu_name", "num_gpus", "dph_total", "inet_down", "geolocation")},
@@ -150,10 +164,12 @@ def stage(args: argparse.Namespace) -> None:
 
 
 def launch(args: argparse.Namespace) -> None:
+    _refuse_a_live_slot(args.slot)
     orders = orders_for_box(args.orders, args.targets)
     check_base_models(_recipe(args.recipe), orders)
     replies = args.replies or replies_asked(orders)
     sizes = stage_repositories(repositories_of(orders))
+    _refuse_a_live_slot(args.slot)  # staging takes a while, and another launch may have ended since
     recipe = box_recipe(_recipe(args.recipe), args.slot, replies, sum(sizes.values()), args.cap_usd)
     box = _launch_of(recipe)
     (box.out / "REGISTRATION.md").write_text(record_of_orders(recipe, orders, replies), encoding="utf-8")

@@ -253,6 +253,7 @@ def test_launch_records_the_weights_its_box_fetches(tmp_path: Path, monkeypatch:
     orders = tmp_path / "orders"
     _write(orders, "one__deepseek__scoped", ADAPTER)
     slot = _slot_with_a_box(tmp_path, monkeypatch, None)
+    (slot / "boxes.json").unlink()  # the slot is free
     for name in ("adapter", "base"):
         (tmp_path / "stage" / name).mkdir(parents=True)
         (tmp_path / "stage" / name / "_provenance.json").write_text(json.dumps({"commit": f"rev-{name}"}))
@@ -429,6 +430,31 @@ def test_every_70b_recipe_asks_for_fully_linked_cards(path: Path) -> None:
 
 def _no_box(*_, **__):
     raise AssertionError("the step went on to the box")
+
+
+def _files(folder: Path) -> dict[str, bytes]:
+    return {str(path.relative_to(folder)): path.read_bytes() for path in folder.rglob("*") if path.is_file()}
+
+
+def test_launch_refuses_a_slot_with_a_live_box_and_writes_nothing(tmp_path: Path,
+                                                                  monkeypatch: pytest.MonkeyPatch) -> None:
+    slot = _slot_with_a_box(tmp_path, monkeypatch, [])
+    before = _files(slot)
+    monkeypatch.setattr(gpu_box, "stage_repositories", _no_box)
+    with pytest.raises(gpu_box.SlotInUse, match="live box 7"):
+        gpu_box.launch(argparse.Namespace(recipe=RECIPES[0].stem, slot="b", orders=tmp_path,
+                                          targets=(), replies=0, cap_usd=1.0))
+    assert _files(slot) == before
+
+
+def test_a_price_check_leaves_the_files_of_the_slot_alone(tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+                                                          capsys: pytest.CaptureFixture) -> None:
+    slot = _slot_with_a_box(tmp_path, monkeypatch, [])
+    before = _files(slot)
+    monkeypatch.setattr(gpu_box, "OFFERS", tmp_path / "offers")
+    monkeypatch.setattr(gpu_box.core.Launch, "pick_offer", lambda self: ({"id": 1}, {"cost_usd": 0.5}))
+    gpu_box.offers(argparse.Namespace(recipe=RECIPES[0].stem, slot="b", replies=800, model_gb=3.0, cap_usd=1.0))
+    assert _files(slot) == before and '"cost_usd": 0.5' in capsys.readouterr().out
 
 
 def test_launch_refuses_an_unmeasured_model_before_anything_is_staged(
