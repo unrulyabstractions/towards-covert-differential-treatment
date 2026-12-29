@@ -36,7 +36,7 @@ def test_the_method_without_a_reference_model():
 
 @stored
 def test_the_method_without_a_reference_model_on_the_reference_llms():
-    """The counts that Section 6.3 and the appendix on false positives print."""
+    """The counts that Section 6.2 and the appendix on false positives print."""
     rows = methods.on_reference_llms()
     organisms = [r for r in body_records() if r["block"] != audits.CONTROLS]
     assert [(r["evaluation"], r["helper"]) for r in rows] == [(r["evaluation"], r["helper"]) for r in organisms]

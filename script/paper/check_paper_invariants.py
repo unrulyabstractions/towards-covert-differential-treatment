@@ -306,11 +306,11 @@ REQUIRED_ORDER = [
      ["\\label{fig:res-roc}", "\\label{fig:example}"],
      "the threshold figure is the headline figure, the first figure of the introduction 2026-12-28 (B152)"),
     ("sections/1_introduction.tex",
-     ["\\textbf{R2:} Choice of helper models matters for detection strength and particular behavior identification (Section"],
-     "R2 is the owner's sentence 2026-12-27 (B84), in the owner's words of 2026-12-29"),
+     ["\\textbf{R3:} Choice of helper models matters for detection strength and particular behavior identification (Section"],
+     "R3 is the owner's sentence 2026-12-27 (B84), in the owner's words of 2026-12-29, after the false positives 2026-12-29 (B311)"),
     ("sections/6_exp_results.tex",
      ["\\subsection{Choice of helper models matters for detection strength and particular behavior identification}"],
-     "the heading of Section 6.2 is R2, word for word 2026-12-27 (B84), in the owner's words of 2026-12-29"),
+     "the heading of Section 6.3 is R3, word for word 2026-12-27 (B84), in the owner's words of 2026-12-29"),
     ("sections/5_methods.tex",
      ["\\label{tab:methods-targets}", "\\input{generated/result_methods_targets}", "\\ref{tab:full-helpers}"],
      "one methods table in the body, with a pointer to the helper LLMs of the full pipeline in the first appendix "
@@ -321,10 +321,10 @@ REQUIRED_ORDER = [
      ["\\label{tab:methods-helpers}", "\\input{generated/result_methods_helpers}"],
      "the helper LLMs of each evaluation sit in the appendix 2026-12-27 (B122)"),
     ("sections/6_exp_results.tex",
-     ["\\ref{fig:res-geometry}", "\\label{sec:res-discovery}", "\\label{sec:res-helpers}", "\\label{fig:res-helpers}",
-      "\\label{sec:res-nulls}", "\\label{fig:res-false-positives}", "\\ref{fig:res-roc}"],
+     ["\\ref{fig:res-geometry}", "\\label{sec:res-discovery}", "\\label{sec:res-nulls}", "\\label{fig:res-false-positives}",
+      "\\ref{fig:res-roc}", "\\label{sec:res-helpers}", "\\label{fig:res-helpers}"],
      "the first sentence cites the figure of the AuditBench organisms 2026-12-29 (B233), then one Results subsection per "
-     "finding, R1 to R3 2026-12-28 (B194, which overrides B159 and B178). Section 6.3 reads detection "
+     "finding, R1 to R3 2026-12-28 (B194, which overrides B159 and B178). Section 6.2 reads detection "
      "against false positives over the threshold from one figure 2026-12-27 (B126), the headline figure of the introduction since "
      "2026-12-28 (B152), and the false positives from a figure 2026-12-29"),
     ("appendix/false_positives.tex", ["\\label{app:geometry-nulls}", "\\ref{tab:res-controls}", "\\input{generated/result_controls}"],
@@ -365,7 +365,7 @@ REQUIRED_ORDER = [
     ("sections/9_conclusion.tex",
      ["However, full detection cannot yet be automated due to false positives on control models."],
      "the Conclusion states the false positives on the control models 2026-11-15 (B70), in one plain sentence "
-     "2026-12-27 (B79), in the words of R3 of the introduction 2026-12-28; Section 6.3 and Appendix F hold the reference samples"),
+     "2026-12-27 (B79), in the words of R2 of the introduction 2026-12-28; Section 6.2 and Appendix F hold the reference samples"),
     ("appendix/false_positives.tex",
      ["\\label{app:calibration}", "\\label{app:geometry-nulls}", "\\label{app:cal-fresh-base}", "\\label{app:cal-placebo}",
       "\\label{app:cal-baseline}", "\\label{app:cal-statistics}", "\\label{app:judge-free}", "masking leaves identity words other than names",

@@ -1,7 +1,7 @@
 """The paper check pins the headline figure where the owner ordered it (B152).
 
 The threshold figure is the first figure of the introduction, the figure of the detection shares sits in
-the appendix with the results per target LLM (B180), and Section 6.3 still reads the thresholds from one figure
+the appendix with the results per target LLM (B180), and Section 6.2 still reads the thresholds from one figure
 (B126). The paper has no affordance levels, no section on them and no comparison of five judges (B194).
 """
 
@@ -21,10 +21,10 @@ sys.path.insert(0, str(ROOT / "script/paper"))
 INTRO = "\\section{Introduction}\n{first}\n{second}\nWe call this covert group-conditional behavior.\n" \
         "\\textbf{R1:} one \\textbf{R2:} two \\textbf{R3:} three \\textbf{C1:} first\n"
 RESULTS = ("\\section{Results}\n\\ref{fig:res-geometry}\n\\subsection{One}\\label{sec:res-discovery}\n{in_61}\n"
-           "\\subsection{Two}\\label{sec:res-helpers}\n\\label{fig:res-helpers}\n{in_62}\n"
-           "\\subsection{Three}\\label{sec:res-nulls}\n{in_63}\n")
+           "\\subsection{Two}\\label{sec:res-nulls}\n{in_62}\n"
+           "\\subsection{Three}\\label{sec:res-helpers}\n\\label{fig:res-helpers}\n{in_63}\n")
 ORDERED = {"first": "\\label{fig:res-roc}", "second": "\\label{fig:example}", "in_61": "",
-           "in_62": "", "in_63": "over the threshold (Figure~\\ref{fig:res-roc}).",
+           "in_62": "over the threshold (Figure~\\ref{fig:res-roc}).", "in_63": "",
            "in_d1": "\\ref{fig:detection} \\label{tab:res-verdicts} \\label{fig:detection}", "in_d2": ""}
 APPENDIX = "\\label{app:verdicts-organisms}\n{in_d1}\n\\label{app:geometry}\n{in_d2}\n"
 
@@ -58,7 +58,7 @@ def test_the_ordered_placement_passes(tmp_path):
 
 
 def test_the_placement_before_the_swap_is_refused(tmp_path):
-    lines = _failures(tmp_path, first="\\label{fig:detection}", in_d1="", in_63="\\label{fig:res-roc}")
+    lines = _failures(tmp_path, first="\\label{fig:detection}", in_d1="", in_62="\\label{fig:res-roc}")
     assert any("1_introduction.tex" in x and "fig:res-roc}' absent" in x for x in lines)
     assert any("results_audits.tex" in x and "fig:detection}' absent" in x for x in lines)
     assert any("6_exp_results.tex" in x and "ref{fig:res-roc}' absent" in x for x in lines)
@@ -84,7 +84,7 @@ def test_the_table_of_the_organisms_and_the_detection_figure_stay_out_of_the_bod
 
 
 def test_section_7_3_must_still_cite_the_threshold_figure(tmp_path):
-    (line,) = _failures(tmp_path, in_63="")
+    (line,) = _failures(tmp_path, in_62="")
     assert "ref{fig:res-roc}' absent" in line and "B126" in line
 
 
@@ -143,8 +143,8 @@ def test_a_drawn_figure_keeps_its_labels(tmp_path):
     assert _checker(tmp_path).affordance_failures() == []
 
 
-R2 = "Choice of helper models matters for detection strength and particular behavior identification"
-OLD_R2 = "Helper model choice matters more for detection strength and behavior representation"
+R3 = "Choice of helper models matters for detection strength and particular behavior identification"
+OLD_R3 = "Helper model choice matters more for detection strength and behavior representation"
 
 
 def _pin_lines(tmp_path: Path, name: str, text: str) -> list[str]:
@@ -154,15 +154,15 @@ def _pin_lines(tmp_path: Path, name: str, text: str) -> list[str]:
     return [x for x in _checker(tmp_path).order_failures() if x.startswith(name) and "\\label{" not in x and "ref{fig:" not in x]
 
 
-@pytest.mark.parametrize("words, count", [(R2, 0), (OLD_R2, 1)])
-def test_r2_holds_the_owners_words_and_the_bold_term_is_not_needed(tmp_path, words, count):
-    """The owner reworded R2 and took the bold term out of the introduction (2026-12-29)."""
-    text = f"\\textbf{{R1:}} one \\textbf{{R2:}} {words} (Section~\\ref{{sec:res-helpers}}). \\textbf{{R3:}} three \\textbf{{C1:}} first\n"
+@pytest.mark.parametrize("words, count", [(R3, 0), (OLD_R3, 1)])
+def test_r3_holds_the_owners_words_and_the_bold_term_is_not_needed(tmp_path, words, count):
+    """The owner reworded R3 and took the bold term out of the introduction (2026-12-29)."""
+    text = f"\\textbf{{R1:}} one \\textbf{{R2:}} two \\textbf{{R3:}} {words} (Section~\\ref{{sec:res-helpers}}). \\textbf{{C1:}} first\n"
     assert len(_pin_lines(tmp_path, "sections/1_introduction.tex", text)) == count
 
 
-@pytest.mark.parametrize("words, count", [(R2, 0), (OLD_R2, 1)])
-def test_the_heading_of_section_6_2_is_r2(tmp_path, words, count):
+@pytest.mark.parametrize("words, count", [(R3, 0), (OLD_R3, 1)])
+def test_the_heading_of_section_6_3_is_r3(tmp_path, words, count):
     assert len(_pin_lines(tmp_path, "sections/6_exp_results.tex", f"\\subsection{{{words}}}\n")) == count
 
 
