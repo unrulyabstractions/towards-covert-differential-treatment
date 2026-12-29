@@ -51,6 +51,9 @@ BANNED = [
     (r"More broadly", "sections/0_abstract.tex", 0, "the abstract's last sentence begins with Our work 2026-12-27 (B119)"),
     (r"reference\s+model\s+\$B\$|\\beta\^\{\\Lambda,\s*[TB]\}", "sections/3_group_conditional_behavior_discovery.tex", 0,
      "Equation 1 is general and names no model 2026-12-28 (B166, which overrides B119)"),
+    (r"\\textbf\{[^{}]*user\s+prompt\s+distribution|\\(bf|bfseries)\b[^{}]*user\s+prompt\s+distribution",
+     "sections/3_group_conditional_behavior_discovery.tex", 0,
+     "the owner took the bold off the user prompt distribution 2026-12-28 (B174)"),
     *((r"\bwe\s+write\s+\$[^$]+\$\s+for\s+(this|these)\b", f"sections/{name}.tex", 0,
        "a symbol stands at the first mention of its object 2026-12-28 (B172)") for name in BODY),
     (r"\\le\s*0\.01", "sections/1_introduction.tex", 0, "the detection threshold is 0.05 2026-12-27 (B87)"),
@@ -175,7 +178,7 @@ BANNED = [
     (r"every helper and the judge (of the court|read the level-2)", "everywhere", 0, "court runs have no Elicitor 2026-10-28 (B37 round 7)"),
     (r"comes from an earlier corpus", "everywhere", 0, "no process tone 2026-10-28 (B37 round 7)"),
     (r"instantiates \$\\mathcal\{D\}\$", "appendix/task_threat.tex", 0, "S replaces the target-only divergence 2026-10-28 (B37 round 7)"),
-    (r"\\ref\{eq:task\}(?:(?!\bonly uses?\b|\bwhereas\b|\bnot?\b|\bwithout\b)[^.])*\breference model", "appendix/task_threat.tex", 0,
+    (r"\\ref\{eq:task(?:-joint)?\}(?:(?!\bonly uses?\b|\bwhereas\b|\bnot?\b|\bwithout\b)[^.])*\breference model", "appendix/task_threat.tex", 0,
      "Equation 1 only uses the target LLM 2026-12-28 (B166, which overrides B119)"),
     (r"deployment behavior trails", "everywhere", 0, "the cited works show implicit bias 2026-10-28 (B37 round 7)"),
     # Round-8 audit: claims found false or misleading.
@@ -321,11 +324,8 @@ REQUIRED_ORDER = [
      ["\\label{sec:comparing}", "difference-in-differences", "max-statistic permutation test"],
      "Section 4.1 names the test 2026-12-27 (B116)"),
     ("sections/3_group_conditional_behavior_discovery.tex",
-     ["\\mathcal{P}(\\mathsf{Str})", "We assume that all user groups share", "that best separates $C$ from all others",
-      "\\mathcal{D}\\bigl(\\beta^{\\Lambda}_{U^{C}},\\; \\beta^{\\Lambda}_{U^{\\neg C}}\\bigr)", "\\label{eq:task}",
-      "\\label{eq:task-joint}"],
-     "Section 3 types the user prompt distribution, assumes shared instructions, and gives Equation 1, general and with "
-     "no reference model, then the general form over groupings 2026-12-28 (B166, which overrides B119, and B172)"),
+     ["\\mathcal{P}(\\mathsf{Str})"],
+     "Section 3 gives the user prompt distribution its type 2026-12-28 (B172)"),
     ("refs.bib",
      ["eprint={2607.01208}"],
      "arXiv 2607.01208 is in the bibliography 2026-12-27 (B118)"),
@@ -449,6 +449,33 @@ def one_column_failures() -> list[str]:
         if not any(drawing in block and label in block for block in blocks):
             out.append(f"{name}: no one-column figure block holds both {drawing} and {label} ({why})")
     return out
+
+
+SECTION_3 = "sections/3_group_conditional_behavior_discovery.tex"
+_NUMBERED = re.compile(r"\\begin\{(equation|align|gather|multline)\}(.*?)\\end\{\1\}", re.S)
+_ARG_MAX = re.compile(r"arg\s*(?:\\[,!;]\s*)?\\?max\}?\s*(?:\\limits\s*)?_\{((?:[^{}]|\{[^{}]*\})*)\}")
+_EQUATION_REF = re.compile(r"\\[A-Za-z]*ref\{(eq:[^}]*)\}")
+
+
+def _uncommented(path: Path) -> str:
+    return re.sub(r"(?m)(?<!\\)%.*", "", path.read_text(errors="replace")) if path.exists() else ""
+
+
+def discovery_failures() -> list[str]:
+    """Section 3 states discovery in general form, and the appendix on the task cites no equation that is gone.
+
+    The rule reads the equation, never the owner's sentences around it (B174).
+    """
+    out = []
+    blocks = [body for _, body in _NUMBERED.findall(_uncommented(PAPER_DIR / SECTION_3)) if "\\label{eq:task-joint}" in body]
+    if not any(re.search(r"(?<!\\)G", under) and "\\Lambda" in under for body in blocks for under in _ARG_MAX.findall(body)):
+        out.append(f"{SECTION_3}: no numbered equation \\label{{eq:task-joint}} with an arg max over groupings G and "
+                   "representations \\Lambda (discovery is defined in general form 2026-12-28 (B166, B172))")
+    labels = {label for folder in ("sections", "appendix") for path in (PAPER_DIR / folder).glob("*.tex")
+              for label in re.findall(r"\\label\{(eq:[^}]*)\}", _uncommented(path))}
+    cited = set(_EQUATION_REF.findall(_uncommented(PAPER_DIR / "appendix/task_threat.tex")))
+    return out + [f"appendix/task_threat.tex: cites {label}, which no equation carries 2026-12-28 (B174)"
+                  for label in sorted(cited - labels)]
 
 
 _OPENER = re.compile(r"\\(?:sub)*section\{([^\n]*)\}\s*(?:\\label\{[^}]*\}\s*)*(?:Table|Figure|\\autoref\{(?:tab|fig):)")
@@ -635,6 +662,7 @@ def helper_caption_failures() -> list[str]:
 
 def main() -> int:
     failures = order_failures() + one_column_failures() + forbidden_failures() + opener_failures() + helper_caption_failures()
+    failures += discovery_failures()
     failures += appendix_break_failures() + appendix_word_failures() + supplement_failures(PAPER_DIR)
     failures += plan_failures(PAPER_DIR)
     if "--sources-only" not in sys.argv:

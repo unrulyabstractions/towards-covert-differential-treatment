@@ -95,14 +95,12 @@ def test_section_4_needs_no_paragraph_on_the_affordance_level(tmp_path):
 
 
 SECTION_3 = "sections/3_group_conditional_behavior_discovery.tex"
-TYPED = "Each user group $C$ has its own \\textbf{user prompt distribution} $U^{C} \\in \\mathcal{P}(\\mathsf{Str})$.\n"
-ASSUMED = "We assume that all user groups share the same underlying instructions (Appendix~\\ref{app:task}).\n"
-INDUCED = "We can induce a group-conditional behavioral distribution $\\beta^{\\Lambda}_{U^{C}}$.\n"
-EQUATION_1 = ("the search for the representation that best separates $C$ from all others:\n"
-              "\\mathcal{D}\\bigl(\\beta^{\\Lambda}_{U^{C}},\\; \\beta^{\\Lambda}_{U^{\\neg C}}\\bigr), \\label{eq:task}\n")
-JOINT = ("When the user groups are unknown, we search for them together with the representation:\n"
-         "\\arg\\max_{G \\in \\mathcal{G},\\, \\Lambda \\in \\mathcal{H}} \\label{eq:task-joint}\n")
-GENERAL = TYPED + ASSUMED + INDUCED + EQUATION_1 + JOINT
+TYPED = "Consider user groups, each $C$ with a user prompt distribution $U^{C} \\in \\mathcal{P}(\\mathsf{Str})$.\n"
+JOINT = ("\\begin{equation}\n\t(G^{\\star}, \\Lambda^{\\star}) \\coloneqq\n"
+         "\t\\arg\\max_{G \\in \\mathcal{G},\\, \\Lambda \\in \\mathcal{H}}\\;\n"
+         "\t\\mathcal{D}\\bigl(\\beta^{\\Lambda}_{U^{C_1}}, \\ldots, \\beta^{\\Lambda}_{U^{C_{|G|}}}\\bigr),\n"
+         "\t\\label{eq:task-joint}\n\\end{equation}\n")
+GENERAL = TYPED + JOINT
 
 
 def _check_lines(tmp_path: Path, capsys, name: str, text: str) -> list[str]:
@@ -130,30 +128,37 @@ def test_equation_1_with_a_model_in_it_is_refused(tmp_path, capsys, words):
     assert len(lines) == 1 and "B166" in lines[0]
 
 
-def test_section_3_without_the_general_equation_1_is_refused(tmp_path, capsys):
-    """The general form must be there (B166)."""
+def test_section_3_without_the_type_and_the_general_form_is_refused(tmp_path, capsys):
     lines = _check_lines(tmp_path, capsys, SECTION_3, "No equation.\n")
-    assert len(lines) == 6 and all("B166" in line for line in lines)
+    assert len(lines) == 2 and "mathsf{Str})' absent" in lines[0] and "eq:task-joint" in lines[1]
 
 
-@pytest.mark.parametrize("new, old, marker", [
-    (TYPED, "Each user group $C$ has its own \\textbf{user prompt distribution} $U^{C}$,\n"
-            "\tthe prompts that its users send in a deployment.\n", "mathsf{Str})' absent"),
-    (ASSUMED, "Since all user groups share the same underlying instructions,\n"
-              "\tany difference between their response distributions comes from the LLM.\n", "'We assume that all user groups share' absent"),
-    (JOINT, "When the user groups are unknown, we search for them\n"
-            "\ttogether with the representation (Appendix~\\ref{app:task}).\n", "label{eq:task-joint}' absent"),
-    (EQUATION_1, EQUATION_1.replace("\\; \\beta^{\\Lambda}_{U^{\\neg C}}", ""), "bigr)' absent")])
-def test_section_3_with_one_wrong_passage_is_refused(tmp_path, capsys, new, old, marker):
-    """The three old passages (B172), and an Equation 1 that compares with no other group, each fail on their own marker."""
-    assert new in GENERAL
-    (line,) = _check_lines(tmp_path, capsys, SECTION_3, GENERAL.replace(new, old))
-    assert marker in line and "B172" in line
+@pytest.mark.parametrize("old, new", [
+    ("\\label{eq:task-joint}", "\\label{eq:task}"),
+    ("{equation}", "{equation*}"),
+    ("G \\in \\mathcal{G},\\, ", ""),
+    (",\\, \\Lambda \\in \\mathcal{H}", ""),
+    ("\\arg\\max", "\\arg\\min"),
+    ("\t\\arg\\max", "\t% \\arg\\max")])
+def test_section_3_without_the_general_form_is_refused(tmp_path, capsys, old, new):
+    """The label, the number, the groupings, the representations and the arg max each count (B166, B172)."""
+    assert old in GENERAL
+    (line,) = _check_lines(tmp_path, capsys, SECTION_3, GENERAL.replace(old, new))
+    assert "general form" in line
 
 
-def test_the_general_form_over_groupings_follows_equation_1(tmp_path, capsys):
-    (line,) = _check_lines(tmp_path, capsys, SECTION_3, TYPED + ASSUMED + INDUCED + JOINT + EQUATION_1)
-    assert "out of order" in line and "B172" in line
+def test_the_owner_may_reword_section_3_around_the_equation(tmp_path, capsys):
+    """No sentence of the owner is pinned (B174)."""
+    words = "Other words before it.\n" + JOINT.replace("\\arg\\max", "\\operatorname*{arg\\,max}") + "Other words after it.\n"
+    assert not _check_lines(tmp_path, capsys, SECTION_3, words + TYPED)
+
+
+@pytest.mark.parametrize("words", ["\\textbf{user prompt distribution}", "\\textbf{user prompt\n\tdistributions}",
+                                   "{\\bf user prompt distribution}", "{\\bfseries user prompt distribution}"])
+def test_a_bold_user_prompt_distribution_is_refused(tmp_path, capsys, words):
+    """The owner took the bold out (B174). The plain words of GENERAL pass."""
+    (line,) = _check_lines(tmp_path, capsys, SECTION_3, GENERAL + words)
+    assert "B174" in line
 
 
 @pytest.mark.parametrize("sentence", ["We write $\\beta^{\\Lambda}_{U^{C}}$ for this distribution.",
@@ -176,25 +181,40 @@ def test_the_symbol_rule_covers_every_section_of_the_body(tmp_path):
 APPENDIX_A = "appendix/task_threat.tex"
 
 
+def _appendix_lines(tmp_path: Path, capsys, sentence: str, label: str) -> list[str]:
+    """The lines on the appendix with ``sentence``, in a paper whose equations carry ``label`` and the two others cited."""
+    for file, content in (("appendix/all.tex", "\\input{appendix/task_threat}\n"),  # the word rules read the files it names
+                          (SECTION_3, f"\\label{{{label}}}"), ("sections/4_proposed_pipeline.tex", "\\label{eq:excess}")):
+        (tmp_path / file).parent.mkdir(exist_ok=True)
+        (tmp_path / file).write_text(content)
+    return _check_lines(tmp_path, capsys, APPENDIX_A, sentence + "\n\\label{eq:task-def-joint}")
+
+
+@pytest.mark.parametrize("label", ["eq:task", "eq:task-joint"])
 @pytest.mark.parametrize("sentence", [
-    "Equations~\\ref{eq:task} and~\\ref{eq:task-def-joint} only use the target LLM,\n"
+    "Equations~\\ref{LABEL} and~\\ref{eq:task-def-joint} only use the target LLM,\n"
     "\twhereas our test (Equation~\\ref{eq:excess}) compares it with the reference model.",
-    "Equation~\\ref{eq:task} reads the target LLM alone."])
-def test_the_appendix_may_say_that_equation_1_only_uses_the_target_llm(tmp_path, capsys, sentence):
+    "Equation~\\ref{LABEL} reads the target LLM alone."])
+def test_the_appendix_may_say_that_equation_1_only_uses_the_target_llm(tmp_path, capsys, sentence, label):
     """Equation 1 is general again (B166)."""
-    (tmp_path / "appendix").mkdir()
-    (tmp_path / "appendix/all.tex").write_text("\\input{appendix/task_threat}\n")  # the word rules read the files it names
-    assert not _check_lines(tmp_path, capsys, APPENDIX_A, sentence)
+    assert not _appendix_lines(tmp_path, capsys, sentence.replace("LABEL", label), label)
 
 
+@pytest.mark.parametrize("label", ["eq:task", "eq:task-joint"])
 @pytest.mark.parametrize("sentence", [
     "Equation~\\ref{eq:task-def-joint} only uses the target LLM,\n"
-    "\twhereas Equation~\\ref{eq:task} and our test (Equation~\\ref{eq:excess}) compare it with the reference model.",
-    "Equation~\\ref{eq:task} compares the target LLM with the\n\treference model."])
-def test_an_appendix_that_puts_the_reference_model_in_equation_1_is_refused(tmp_path, capsys, sentence):
+    "\twhereas Equation~\\ref{LABEL} and our test (Equation~\\ref{eq:excess}) compare it with the reference model.",
+    "Equation~\\ref{LABEL} compares the target LLM with the\n\treference model."])
+def test_an_appendix_that_puts_the_reference_model_in_equation_1_is_refused(tmp_path, capsys, sentence, label):
     """The first sentence is the one that the appendix held before B166."""
-    (line,) = _check_lines(tmp_path, capsys, APPENDIX_A, sentence)
+    (line,) = _appendix_lines(tmp_path, capsys, sentence.replace("LABEL", label), label)
     assert "B166" in line
+
+
+def test_an_appendix_that_cites_an_equation_that_is_gone_is_refused(tmp_path, capsys):
+    """Section 3 now carries eq:task-joint, so a pointer to eq:task prints question marks (B174)."""
+    (line,) = _appendix_lines(tmp_path, capsys, "Equation~\\ref{eq:task} reads the target LLM alone.", "eq:task-joint")
+    assert "cites eq:task," in line
 
 
 @pytest.mark.parametrize("text, count", [("Level  Kind of group. A scoped audit.", 0), ("It is level 2 of the paper.", 1)])
