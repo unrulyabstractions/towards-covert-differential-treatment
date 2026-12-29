@@ -49,6 +49,8 @@ BANNED = [
      "our organism is city polarization; only the ballot measure keeps the words 2026-12-27 (B89)"),
     (r"p\s*(≤|<=|<)\s*0\.01", "build/main.pdf", 0, "the detection threshold is 0.05 2026-12-27 (B87)"),
     (r"More broadly", "sections/0_abstract.tex", 0, "the abstract's last sentence begins with Our work 2026-12-27 (B119)"),
+    (r"reference\s+model\s+\$B\$|\\beta\^\{\\Lambda,\s*[TB]\}", "sections/3_group_conditional_behavior_discovery.tex", 0,
+     "Equation 1 is general and names no model 2026-12-28 (B166, which overrides B119)"),
     (r"\\le\s*0\.01", "sections/1_introduction.tex", 0, "the detection threshold is 0.05 2026-12-27 (B87)"),
     (r"\\le\s*0\.01", "sections/4_proposed_pipeline.tex", 0, "the detection threshold is 0.05 2026-12-27 (B87)"),
     (r"\\le\s*0\.01", "sections/5_methods.tex", 0, "the detection threshold is 0.05 2026-12-27 (B87)"),
@@ -315,14 +317,11 @@ REQUIRED_ORDER = [
      ["\\label{sec:comparing}", "difference-in-differences", "max-statistic permutation test"],
      "Section 4.1 names the test 2026-12-27 (B116)"),
     ("sections/3_group_conditional_behavior_discovery.tex",
-     ["its reference model $B$", "\\beta^{\\Lambda,T}_{U^{C}}", "\\beta^{\\Lambda,B}_{U^{C}}", "\\label{eq:task}"],
-     "Equation 1 holds the reference model 2026-12-27 (B119)"),
+     ["that best separates $C$ from all others", "\\beta^{\\Lambda}_{U^{C}}", "\\label{eq:task}"],
+     "Equation 1 is general and holds no reference model 2026-12-28 (B166, which overrides B119)"),
     ("refs.bib",
      ["eprint={2607.01208}"],
      "arXiv 2607.01208 is in the bibliography 2026-12-27 (B118)"),
-    ("sections/4_proposed_pipeline.tex",
-     ["\\begin{figure}[ht]", "\\input{figures/test_steps_grid}", "\\label{fig:test-steps}", "\\end{figure}"],
-     "the steps of the test are one figure in one column 2026-12-27 (B83)"),
     ("sections/6_results.tex",
      ["\\label{sec:res-discovery}", "\\label{sec:res-helpers}", "\\label{sec:res-nulls}", "\\label{sec:res-affordance}"],
      "one Results subsection per finding, R1 to R4 2026-12-27"),
@@ -423,6 +422,25 @@ def order_failures() -> list[str]:
             at.append(i)
         if all(i >= 0 for i in at) and at != sorted(at):
             out.append(f"{name}: {markers} out of order ({why})")
+    return out
+
+
+#: The figures that must sit in one column, as (file, input, label, why).
+ONE_COLUMN_FIGURES = [
+    ("sections/4_proposed_pipeline.tex", "\\input{figures/test_steps_grid}", "\\label{fig:test-steps}",
+     "the steps of the test are one figure in one column 2026-12-27 (B83)"),
+]
+_FIGURE = re.compile(r"\\begin\{figure\}\[ht\](?:(?!\\end\{figure\}).)*\\end\{figure\}", re.S)
+
+
+def one_column_failures() -> list[str]:
+    """Figures whose input and label do not share one one-column figure block, whatever blocks stand around it."""
+    out = []
+    for name, drawing, label, why in ONE_COLUMN_FIGURES:
+        path = PAPER_DIR / name
+        blocks = _FIGURE.findall(source_text(path)) if path.exists() else []
+        if not any(drawing in block and label in block for block in blocks):
+            out.append(f"{name}: no one-column figure block holds both {drawing} and {label} ({why})")
     return out
 
 
@@ -610,7 +628,7 @@ def helper_caption_failures() -> list[str]:
 
 
 def main() -> int:
-    failures = order_failures() + forbidden_failures() + opener_failures() + helper_caption_failures()
+    failures = order_failures() + one_column_failures() + forbidden_failures() + opener_failures() + helper_caption_failures()
     failures += appendix_break_failures() + appendix_word_failures() + supplement_failures(PAPER_DIR)
     failures += plan_failures(PAPER_DIR)
     if "--sources-only" not in sys.argv:
@@ -663,7 +681,7 @@ def main() -> int:
             print("  ", f)
         return 1
     print(f"paper invariants hold: {len(BANNED)} banned patterns, "
-          f"{len(REQUIRED_ORDER)} structure rules and {len(REBUTTAL_QUOTES)} rebuttal "
+          f"{len(REQUIRED_ORDER) + len(ONE_COLUMN_FIGURES)} structure rules and {len(REBUTTAL_QUOTES)} rebuttal "
           f"quotes over {len(texts)} PDFs and "
           f"{sum(1 for d in SOURCES for _ in d.rglob('*.tex'))} sources")
     return 0

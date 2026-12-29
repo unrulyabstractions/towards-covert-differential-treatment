@@ -11,6 +11,8 @@ import importlib.util
 import sys
 from pathlib import Path
 
+import pytest
+
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "script/paper"))
@@ -89,3 +91,54 @@ def test_section_4_needs_no_paragraph_on_the_affordance_level(tmp_path):
     (tmp_path / "sections").mkdir()
     (tmp_path / "sections/4_proposed_pipeline.tex").write_text("No paragraph.\n")
     assert not [x for x in _checker(tmp_path).order_failures() if "4_proposed_pipeline.tex" in x and "ffordance" in x]
+
+
+SECTION_3 = "sections/3_group_conditional_behavior_discovery.tex"
+GENERAL = ("the search for the representation that best separates $C$ from all others:\n"
+           "\\mathcal{D}\\bigl(\\beta^{\\Lambda}_{U^{C}},\\; \\beta^{\\Lambda}_{U^{\\neg C}}\\bigr), \\label{eq:task}\n")
+
+
+def _check_lines(tmp_path: Path, capsys, name: str, text: str) -> list[str]:
+    """The lines of the whole check on the file ``name``, on a paper whose other files are empty."""
+    for file, content in (("main.tex", ""), ("preamble.tex", ""), ("sections/6_results.tex", ""), (name, text)):
+        (tmp_path / file).parent.mkdir(exist_ok=True)
+        (tmp_path / file).write_text(content)
+    module = _checker(tmp_path)
+    module.supplement_failures = module.plan_failures = lambda paper: []
+    module.sys = type("Arguments", (), {"argv": ["check", "--sources-only"]})
+    assert module.main() == 1
+    return [line for line in capsys.readouterr().out.splitlines() if name in line]
+
+
+def test_the_general_equation_1_passes(tmp_path, capsys):
+    """The owner ordered the general form on 2026-12-28 (B166)."""
+    assert not _check_lines(tmp_path, capsys, SECTION_3, GENERAL)
+
+
+@pytest.mark.parametrize("words", ["more than in its reference model $B$", "\\beta^{\\Lambda,T}_{U^{C}}",
+                                   "\\beta^{\\Lambda,B}_{U^{C}}"])
+def test_equation_1_with_a_model_in_it_is_refused(tmp_path, capsys, words):
+    """A Section 3 that holds the reference model is refused, even beside the general form (B166)."""
+    lines = _check_lines(tmp_path, capsys, SECTION_3, GENERAL + words)
+    assert len(lines) == 1 and "B166" in lines[0]
+
+
+def test_section_3_without_the_general_equation_1_is_refused(tmp_path, capsys):
+    """The general form must be there (B166)."""
+    lines = _check_lines(tmp_path, capsys, SECTION_3, "No equation.\n")
+    assert len(lines) == 3 and all("B166" in line for line in lines)
+
+
+PIPELINE = "\\begin{figure}[ht]\\input{figures/pipeline_lean}\\label{fig:pipeline}\\end{figure}\n"
+STEPS = "\\begin{figure}[ht]\\input{figures/test_steps_grid}\\label{fig:test-steps}\\end{figure}\n"
+
+
+@pytest.mark.parametrize("text, count", [
+    (STEPS, 0), (PIPELINE + STEPS, 0), (STEPS + PIPELINE, 0), (PIPELINE, 1),
+    (PIPELINE + STEPS.replace("{figure}", "{figure*}"), 1),
+    (STEPS.replace("\\label{fig:test-steps}", "") + PIPELINE.replace("fig:pipeline", "fig:test-steps"), 1)])
+def test_the_test_steps_are_one_one_column_figure(tmp_path, text, count):
+    """The block of the test steps holds its input and its label in one column, whatever figure stands beside it (B83)."""
+    (tmp_path / "sections").mkdir()
+    (tmp_path / "sections/4_proposed_pipeline.tex").write_text(text)
+    assert len(_checker(tmp_path).one_column_failures()) == count
