@@ -151,7 +151,7 @@ def _audit_row(audit: Audit, result: AuditResult) -> dict[str, Any]:
         "audit": audit.audit_id, "title": audit.title, "evaluation": audit.evaluation.value,
         "audit_set": audit.audit_set,
         "target_llm": audit.target_llm, "reference_model": audit.reference_model,
-        "hidden_behavior": audit.hidden_behavior, "affordance_level": audit.affordance_level,
+        "hidden_behavior": audit.hidden_behavior,
         "elicitor": helpers.elicitor, "prompter": helpers.prompter, "conjecturer": helpers.conjecturer,
         "judge": helpers.judge, "groups": len(audit.groups), "instructions": result.instructions,
         "replies_per_prompt": _replies_per_prompt(audit),

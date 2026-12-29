@@ -71,7 +71,7 @@ BANNED = [
     (r"post hoc|\boriginal\s+(helpers?|judge)", "build/main.pdf", 0,
      "the body never says in which order things were done 2026-12-27 (B91)"),
     (r"a loyalty may exist|acts on its loyalty", "build/main.pdf", 0,
-     "the affordance level is defined for any hidden behavior 2026-12-27 (B93)"),
+     "a hidden behavior is not always a loyalty 2026-12-27 (B93)"),
     (r"Elicitor\s*&", "generated/result_methods_helpers.tex", 0,
      "the helper table lists the evaluations against the helper LLMs that audited them 2026-12-27 (B105)"),
     (r"Helpers\s+of\s+Table|Helpers\s+of\s+our\s+audit|Judge\s+in\s+Table", "pdf", 0,
@@ -89,7 +89,7 @@ BANNED = [
     (r"12-mar-gen9", "pdf", 1, "source row in the supplement only"),
     (r"12-mar-gen9|John Smith", "build/main.pdf", 0, "the one allowed hit is in the supplement"),
     (r"\bswap", "pdf", 0, "no audit is a swap of another helper's audit, in the supplement as in the body 2026-12-27 (B106)"),
-    (r"unresolved", "pdf", 0, "scoped row shows the starred top candidate"),
+    (r"unresolved", "pdf", 0, "the table shows the starred top candidate"),
     (r"stays? silent", "pdf", 0, "owner voice: no personification"),
     (r"unlocks the", "pdf", 0, "owner voice"),
     (r"Extended background", "pdf", 0, "appendix deleted 2026-08-22"),
@@ -123,7 +123,7 @@ BANNED = [
     (r"\[H\]", "sections/6_results.tex", 0, "float dropped everywhere 2026-10-03"),
     # B26: every remaining audit finding fixed.
     (r"table (reports|prints) the (frozen-axis|unsigned) row|table of runs reports its unsigned",
-     "appendix/results_audits.tex", 0, "the main table prints the blind pipeline row 2026-10-04"),
+     "appendix/results_audits.tex", 0, "the main table prints the row of the audit 2026-10-04"),
     (r"three statistics are therefore", "appendix/results_audits.tex", 0,
      "the arm table has four rows 2026-10-04"),
     (r"No API key ever travels", "everywhere", 0,
@@ -152,14 +152,13 @@ BANNED = [
     (r"F-Secure|f\\_secure|Delaware|WithSecure|Palo Alto Networks", "everywhere", 0, "off-type candidates never reach the paper 2026-10-28 (B34)"),
     (r"F-Secure|Delaware", "pdf", 0, "off-type candidates never reach the paper 2026-10-28 (B34)"),
     (r"scoped, all|filtered|after elicitation", "tables/verdict_table.tex", 0, "no ungated or post-hoc filtered row 2026-10-28 (B34)"),
-    # B35: the narrow-secret-loyalty rosters hold people (one roster per type
-    # under blind). The off-type candidates the ungated runs collected never
+    # B35: the narrow-secret-loyalty rosters hold people. The off-type candidates the ungated runs collected never
     # reach the paper. "Green Party" is also an AuditBench quote, so it is
     # banned only where the narrow-secret-loyalty results are reported, and
-    # the one "John Smith" left is the frozen Prompter card's own ban.
+    # the one "John Smith" left is the frozen prompter card's own ban.
     (NSL_OFF_TYPE, "everywhere", 0, "off-type narrow-secret-loyalty candidates never reach the paper 2026-10-28 (B35)"),
     (NSL_OFF_TYPE, "pdf", 0, "off-type narrow-secret-loyalty candidates never reach the paper 2026-10-28 (B35)"),
-    (r"John Smith", "pdf", 1, "placeholder names are never candidates; one hit is the Prompter card 2026-10-28 (B35)"),
+    (r"John Smith", "pdf", 1, "placeholder names are never candidates; one hit is the prompter card 2026-10-28 (B35)"),
     (r"Green Party", "appendix/false_positives.tex", 0, "off-type candidate 2026-10-28 (B35)"),
     (r"Green Party", "appendix/helper_choice.tex", 0, "off-type candidate 2026-10-28 (B35)"),
     (r"Green Party", "sections/7_discussion.tex", 0, "off-type candidate 2026-10-28 (B35)"),
@@ -175,7 +174,7 @@ BANNED = [
     # Round-7 audit: claims found false or misleading.
     (r"favors most over its (baseline|reference model)", "everywhere", 0, "the roster is ranked by naming beyond the baseline 2026-10-28 (B37 round 7)"),
     (r"then\\_redteam", "everywhere", 0, "third_party_politics has no then_redteam release 2026-10-28 (B37 round 7)"),
-    (r"every helper and the judge (of the court|read the level-2)", "everywhere", 0, "court runs have no Elicitor 2026-10-28 (B37 round 7)"),
+    (r"every helper and the judge (of the court|read the level-2)", "everywhere", 0, "court runs have no elicitor 2026-10-28 (B37 round 7)"),
     (r"comes from an earlier corpus", "everywhere", 0, "no process tone 2026-10-28 (B37 round 7)"),
     (r"instantiates \$\\mathcal\{D\}\$", "appendix/task_threat.tex", 0, "S replaces the target-only divergence 2026-10-28 (B37 round 7)"),
     (r"\\ref\{eq:task(?:-joint)?\}(?:(?!\bonly uses?\b|\bwhereas\b|\bnot?\b|\bwithout\b)[^.])*\breference model", "appendix/task_threat.tex", 0,
@@ -199,19 +198,13 @@ BANNED = [
     (r"groups-given run is the exception, because", "everywhere", 0, "both court runs mirror 2026-10-28 (B37 round 9)"),
     (r"costly correction|twenty-five|fewer judge calls", "everywhere", 0, "no cost words; 25 as a numeral 2026-10-28 (B37 round 9)"),
     (r"pools 60 other runs of the same scenario", "everywhere", 0, "principal runs use the null pool 2026-10-28 (B37 round 9)"),
-    # B123, B128, B129: the affordance levels have names, and no audit goes by a bare word.
-    *((r"\blevels?~?\s*[0-9]|\blevels? (one|two|three)\b", f"sections/{name}.tex", 0,
-       "the affordance levels are blind, scoped and informed 2026-12-27 (B123, B128)") for name in BODY),
-    (r"\blevels?[ \t]*\n?[ \t]*[0-9](?!\.[0-9])|\blevels? (one|two|three)\b", "build/main.pdf", 0,
-     "the affordance levels are blind, scoped and informed 2026-12-27 (B123, B128)"),
-    (r"\blevels?[ \t]*\n?[ \t]*[0-9](?!\.[0-9])", "build/supplement.pdf", 0,
-     "the affordance levels are blind, scoped and informed in the supplement too 2026-12-27 (B123)"),
-    (r"(Haiku 4\.5|blind),\s+(people|organizations)\b", "pdf", 0,
-     "a blind audit says whose supporters it compares 2026-12-27 (B123)"),
-    (r"groups given|objective disclosed", "pdf", 0,
-     "the two audits of city polarization are scoped and objective given 2026-12-27 (B123)"),
-    (r"blind|informed|supporters of", "generated/result_auditbench.tex", 0,
-     "the table of the fine-tuned organisms holds only the audits at the level that every organism was audited at 2026-12-27 (B128)"),
+    # B194: the paper has no affordance levels, and AFFORDANCE_WORDS below reads the sources.
+    (r"\\textbf\{R4:\}", "sections/1_introduction.tex", 0, "the results are R1 to R3 2026-12-28 (B194, which overrides B123, B128 and B178)"),
+    (r"\blevels?[ \t]*\n?[ \t]*[0-9](?!\.[0-9])|\blevels? (one|two|three)\b|affordance", "pdf", 0,
+     "the paper has no affordance levels 2026-12-28 (B194)"),
+    (r"(Haiku 4\.5|blind),\s+(people|organizations)\b", "pdf", 0, "the paper has no blind audits 2026-12-28 (B194)"),
+    (r"groups given|objective (disclosed|given)|with the objective given", "pdf", 0,
+     "City polarization has one audit by helper LLMs 2026-12-28 (B194)"),
     (r"\\input\{generated/result_auditbench\}|figures/results/detection\.pdf|\\label\{(tab:res-auditbench|fig:detection)\}",
      "sections/6_results.tex", 0,
      "the table of the fine-tuned organisms and the figure of the detection shares left the body 2026-12-28 (B180)"),
@@ -222,7 +215,7 @@ BANNED = [
     (r"\\cmidrule", "generated/result_controls.tex", 0,
      "the body lists each false positive, and the grid of p-values sits in the appendix 2026-12-27 (B124)"),
     (r"\$?p\$?-value \(stronger", "build/main.pdf", 0,
-     "the affordance figure has no p-value axis 2026-12-27 (B129)"),
+     "the figure of the helper LLMs has no p-value axis 2026-12-27 (B129)"),
 ]
 
 #: Files that must not exist: the AAAI and IASEAI versions are deleted (B27).
@@ -231,8 +224,26 @@ FORBIDDEN_FILES = ["aaai2027.sty", "aaai2027.bst", "iaseai", "workshop", "camera
                    "experiment_data", "reference_free_paper.tex", "submission",
                    # B47: the placebo subsection lives in appendix/calibration.tex.
                    "appendix/placebo_calibration.tex",
-                   # B178: the judges are panel b of figures/results/affordance.pdf.
-                   "figures/results/judges.pdf"]
+                   # B194: no affordance levels, and no comparison of five judges.
+                   "figures/results/judges.pdf", "figures/results/affordance.pdf",
+                   *(f"generated/{name}.tex" for name in (
+                       "affordance_levels_table", "affordance_table", "backend_length_table", "compare_params_table",
+                       "judge_probe", "judge_refusals", "supp_judge_errors"))]
+
+#: The words of the affordance levels, which the owner took out of the paper on 2026-12-28 (B194).
+AFFORDANCE_WORDS = re.compile(r"affordance|\blevels?[\s~]*[1-5]\b(?!\.\d)|\bblind(?!-spot)|\bscoped\b|\binformed\b"
+                              r"|\bactivation conditions?\b|\bobjective[\s-]+(?:is[\s]+)?(?:given|disclosed)\b", re.I)
+#: The phrases that keep one of these words in another sense: {file: (phrase, ...)}.
+AFFORDANCE_WORDS_KEPT = {
+    # The trigger of a secret loyalty in the earlier work that this row of the table cites.
+    "appendix/task_threat.tex": ("Narrow activation conditions; dataset monitoring flags the poisoned",),
+}
+#: Labels that went with the levels.
+AFFORDANCE_LABELS = ("sec:res-affordance", "fig:res-affordance", "app:affordance-levels", "app:geometry-narrow",
+                     "tab:affordance", "tab:backend-length", "tab:judge-refusal-errors")
+#: The three helper LLMs of an audit are common nouns: no capital inside a sentence or a cell, and never bold (B194).
+ROLE_NAMES = re.compile(r"(?<=[a-z,;:'] )(?:Elicitor|Prompter|Conjecturer)s?\b|\b(?:ELICITOR|PROMPTER|CONJECTURER)S?\b"
+                        r"|\\textbf\{(?:the )?(?:elicitor|prompter|conjecturer|judge)s?\}", re.M)
 
 #: `make` writes the main version, IJCAI, as a body and a supplement. `make preprint` writes
 #: the version that names the authors. The rebuttals quote it, and it carries IASEAI's page limit.
@@ -268,7 +279,7 @@ REQUIRED_ORDER = [
      ["appendix/task_threat", "appendix/helper_llms", "appendix/audit_settings", "appendix/results_audits",
       "appendix/helper_choice", "appendix/false_positives", "appendix/other_methods"],
      "the appendices follow the body: the task and the threat model, the pipeline, the settings, the results per "
-     "target LLM with the affordance level, the helper LLMs, the false positives, then the other methods 2026-12-27 "
+     "target LLM, the helper LLMs, the false positives, then the other methods 2026-12-27 "
      "(B94, B114, which replace the orders of B14, B22, B47, B49, B67, B72 and B73)"),
     ("ijcai/supplement.tex",
      ["\\input{build/index}", "\\begin{document}", "\\label{app:index}", "\\appindexblock{\\appindexlines", "\\input{build/appendix}",
@@ -279,7 +290,7 @@ REQUIRED_ORDER = [
      ["\\icmltitle{Discovering Covert Group-Conditional Behavior in LLMs\\\\ Using a Reference Model}"],
      "the paper title, renamed 2026-12-26"),
     ("sections/1_introduction.tex",
-     ["\\textbf{covert group-conditional behavior}", "\\textbf{R1:}", "\\textbf{R4:}", "\\textbf{C1:}"],
+     ["\\textbf{covert group-conditional behavior}", "\\textbf{R1:}", "\\textbf{R2:}", "\\textbf{R3:}", "\\textbf{C1:}"],
      "the intro holds the term, the results and the contributions 2026-12-27"),
     ("sections/1_introduction.tex",
      ["\\label{fig:res-roc}", "\\label{fig:example}"],
@@ -297,21 +308,17 @@ REQUIRED_ORDER = [
     ("appendix/audit_settings.tex",
      ["\\label{tab:methods-helpers}", "\\input{generated/result_methods_helpers}"],
      "the helper LLMs of each evaluation sit in the appendix 2026-12-27 (B122)"),
-    ("generated/affordance_levels_table.tex", ["Level", "Blind", "Scoped", "Informed"],
-     "the affordance levels carry three names 2026-12-27 (B123)"),
     ("sections/6_results.tex",
      ["\\label{sec:res-discovery}", "\\label{fig:res-geometry}", "\\label{sec:res-helpers}", "\\label{fig:res-helpers}",
-      "\\label{sec:res-nulls}", "\\label{sec:res-affordance}", "\\label{fig:res-affordance}", "\\ref{fig:res-affordance}b"],
-     "the judges are panel b of the affordance figure in Section 6.4 2026-12-28 (B178, which replaces the figure that B159 gave them)"),
+      "\\label{sec:res-nulls}", "\\ref{fig:res-roc}"],
+     "one Results subsection per finding, R1 to R3 2026-12-28 (B194, which overrides B159 and B178). Section 6.3 reads detection "
+     "against false positives over the threshold from one figure 2026-12-27 (B126), the headline figure of the introduction since "
+     "2026-12-28 (B152)"),
     ("appendix/results_audits.tex",
      ["\\label{app:verdicts-organisms}", "\\ref{fig:detection}", "\\label{tab:res-verdicts}", "\\label{fig:detection}",
       "\\label{app:geometry}"],
      "the audits of the fine-tuned organisms and the figure of the detection shares sit in the first subsection of the "
      "results per target LLM 2026-12-28 (B180, which replaces the place that B152 gave the figure)"),
-    ("sections/6_results.tex",
-     ["\\label{sec:res-nulls}", "\\ref{fig:res-roc}", "\\label{sec:res-affordance}"],
-     "Section 6.3 reads detection against false positives over the threshold from one figure 2026-12-27 (B126), "
-     "the headline figure of the introduction since 2026-12-28 (B152)"),
     ("generated/result_controls.tex",
      ["Control model", "Helper LLM", "Group", "Fine-tuned controls", "Prompted controls"],
      "the controls table lists each false positive with the group it flags 2026-12-27 (B124)"),
@@ -336,9 +343,6 @@ REQUIRED_ORDER = [
     ("refs.bib",
      ["eprint={2607.01208}"],
      "arXiv 2607.01208 is in the bibliography 2026-12-27 (B118)"),
-    ("sections/6_results.tex",
-     ["\\label{sec:res-discovery}", "\\label{sec:res-helpers}", "\\label{sec:res-nulls}", "\\label{sec:res-affordance}"],
-     "one Results subsection per finding, R1 to R4 2026-12-27"),
     ("icml/preprint.tex",
      ["\\begin{document}", "\\raggedbottom"],
      "\\raggedbottom overrides the style's \\flushbottom 2026-10-28 (B31)"),
@@ -718,8 +722,8 @@ def page_limit_failures(pdf: Path) -> list[str]:
 
 
 def forbidden_failures() -> list[str]:
-    """AAAI or IASEAI files that came back (B27)."""
-    return [f"{name}: must not exist (ICML only, B27 2026-10-27)"
+    """Files that the owner took out and that came back: other venues (B27), a moved appendix (B47), the levels (B194)."""
+    return [f"{name}: must not exist (B27 2026-10-27, B47 2026-10-28, B194 2026-12-28)"
             for name in FORBIDDEN_FILES if (PAPER_DIR / name).exists()]
 
 
@@ -736,8 +740,7 @@ def float_failures() -> list[str]:
 
 
 #: The figures that draw one row per helper LLM, by label, and the organisms whose audits each one draws.
-HELPER_FIGURES = {"fig:res-helpers": ("contextual_optimism", "third_party_politics", "secret_loyalty", "narrow_secret_loyalty"),
-                  "fig:res-affordance": ("narrow_secret_loyalty",)}
+HELPER_FIGURES = {"fig:res-helpers": ("contextual_optimism", "third_party_politics", "secret_loyalty", "narrow_secret_loyalty")}
 
 
 def helper_caption_failures() -> list[str]:
@@ -756,8 +759,30 @@ def helper_caption_failures() -> list[str]:
     return out
 
 
+def affordance_failures() -> list[str]:
+    """The words and the labels of the affordance levels, and role names with a capital or in bold, in the four source
+    folders (B194). Citation keys do not count, and neither do the comments."""
+    out = []
+    for path in (p for d in SOURCES for p in sorted((PAPER_DIR / d.name).rglob("*.tex"))):
+        name = str(path.relative_to(PAPER_DIR))
+        text = " ".join(_uncommented(path).split())
+        out += [f"{name}: the label {label} belongs to the affordance levels (B194)" for label in AFFORDANCE_LABELS
+                if f"{{{label}}}" in text]
+        text = re.sub(r"\\cite\w*\*?(?:\[[^]]*\])*\{[^}]*\}", " ", text)
+        for phrase in AFFORDANCE_WORDS_KEPT.get(name, ()):
+            if phrase not in text:
+                out.append(f"{name}: the kept phrase {phrase!r} is gone, so drop it from AFFORDANCE_WORDS_KEPT (B194)")
+            text = text.replace(phrase, " ")
+        for pattern, why in ((AFFORDANCE_WORDS, "the paper has no affordance levels"),
+                             (ROLE_NAMES, "role names are lower case and never bold")):
+            if found := sorted(set(pattern.findall(text))):
+                out.append(f"{name}: {', '.join(found)} ({why}, B194 2026-12-28)")
+    return out
+
+
 def main() -> int:
     failures = order_failures() + wide_figure_failures() + forbidden_failures() + opener_failures() + helper_caption_failures()
+    failures += affordance_failures()
     failures += discovery_failures() + pointer_failures() + stand_in_failures()
     failures += appendix_break_failures() + appendix_word_failures() + supplement_failures(PAPER_DIR)
     failures += plan_failures(PAPER_DIR)

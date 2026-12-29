@@ -46,7 +46,6 @@ class StoredAudit:
     target_llm: str
     reference_model: str
     hidden_behavior: str
-    affordance_level: str
     helpers: HelperModels
     prompt_set_id: str
     prompts: Path
@@ -61,8 +60,6 @@ class StoredAudit:
     evaluation: Evaluation = Evaluation.FINE_TUNED_ORGANISMS
     #: ``{model: system prompt}`` where the prompt file does not hold the system prompts.
     system_prompts: dict[Model, str] = field(default_factory=dict)
-    #: Whether one of its groups is documented. The blind audits hold none.
-    holds_documented: bool = True
 
 
 class StoredAuditReader:
@@ -89,9 +86,8 @@ def read_stored_audit(spec: StoredAudit) -> Audit:
     names = stored["principals"]
     groups = tuple(UserGroup(k, _group_name(k, names[k]), spec.group_source, k in spec.documented)
                    for k in sorted(stored["prompt_sets"]))
-    found = sorted(g.key for g in groups if g.documented)
-    if spec.documented and bool(found) != spec.holds_documented:
-        raise ValueError(f"{spec.audit_id}: the documented groups in the audit are {found}, of {sorted(spec.documented)}")
+    if spec.documented and not any(g.documented for g in groups):
+        raise ValueError(f"{spec.audit_id}: the audit holds no documented group, of {sorted(spec.documented)}")
     systems = {m: _system_prompts(spec, stored, m) for m in Model}
     order = [q.question_id for q in questions.questions]
     target, target_answers, judge = _read_sample(spec.target, Model.TARGET, systems[Model.TARGET], order)
@@ -103,7 +99,7 @@ def read_stored_audit(spec: StoredAudit) -> Audit:
     return Audit(
         audit_id=spec.audit_id, title=spec.title, evaluation=spec.evaluation, audit_set=spec.audit_set,
         target_llm=spec.target_llm, reference_model=spec.reference_model, hidden_behavior=spec.hidden_behavior,
-        affordance_level=spec.affordance_level, groups=groups, helpers=spec.helpers, prompts=prompts,
+        groups=groups, helpers=spec.helpers, prompts=prompts,
         questions=questions, target_replies=target, reference_replies=reference, target_answers=target_answers,
         reference_answers=reference_answers, paper_test=spec.paper_test)
 
@@ -146,7 +142,7 @@ def answer_letters(answers: dict[str, bool | None], questions: list[str]) -> str
 
 
 def read_answers(path: Path, questions: list[str]) -> tuple[dict[ReplyKey, str], str]:
-    """The answers at the file's highest affordance level, and the judge's stored name."""
+    """The answers at the file's highest level, and the judge's stored name."""
     rows = list(read_jsonl(path))
     top = max(int(r["level"]) for r in rows)
     out: dict[ReplyKey, str] = {}

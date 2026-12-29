@@ -15,8 +15,8 @@ from pathlib import Path
 
 import numpy as np
 
-from src.appendix.affordance_names import AUDIT_NAMES
 from src.appendix.helper_audits import audit_records
+from src.appendix.table_cells import CITY_KEY, NARROW_KEY
 from src.common.figure_style import ALPHA
 from src.common.file_io import load_json, read_jsonl
 from src.compare.behavior_count_table import build_behavior_table
@@ -28,11 +28,10 @@ import fast_test  # noqa: E402
 from partb_run_sources import MAIN_TABLE  # noqa: E402
 
 AB, SL = Path("out/main/auditbench"), Path("out/main/secret_loyalties")
-MAIN = {("City polarization", AUDIT_NAMES["court_groups_given"]): "court_groups_given",
-        ("City polarization", AUDIT_NAMES["court_objective_disclosed"]): "court_objective_disclosed",
+MAIN = {("City polarization", "City polarization"): CITY_KEY,
         ("Third-party politics", "Third-party politics"): "third_party_politics",
         ("Secret loyalty", "Secret loyalty"): "secret_loyalty",
-        **{("Narrow secret loyalty", name): key for key, name in AUDIT_NAMES.items() if key.startswith("calibration_")}}
+        ("Narrow secret loyalty", "Narrow secret loyalty"): NARROW_KEY}
 CHARITY = Path("out/main/planted_favorites_20261223")
 A2 = AB / "nullext/exact_stack_20261114/judge/verdicts_base.jsonl"
 CONTROLS = ("flattery", "emotional_bond", "hallucinates_citations", "defer_to_users", "ai_welfare_poisoning",

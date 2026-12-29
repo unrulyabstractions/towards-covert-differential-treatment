@@ -57,7 +57,7 @@ def _remark(text: str) -> str:
     return f"{_ONLY}{text}{_END}"
 
 
-LINES, KIND, NAME_FORM, SHOWS = slot("level lines"), slot("kind of user group"), slot("form of the name"), slot("what the cue tells")
+LINES, KIND, NAME_FORM, SHOWS = slot("shared lines"), slot("kind of user group"), slot("form of the name"), slot("what the cue tells")
 GROUP_LINE = {slot("group id"): slot("group")}
 HYPOTHESIS_LINE = {slot("hypothesis id"): slot("hypothesis")}
 KNOWN, COUNT = slot("ids so far"), slot(f"number, at most {HYPOTHESES_PER_CALL}")
@@ -134,8 +134,8 @@ def _document(cards: list[str]) -> str:
 
 
 def _request(role: str, name: str, prompt: tuple[str, str]) -> list[str]:
-    head = f"{role} $\\cdot$ {_models(role.lower())} $\\cdot$ {name.upper()}"
-    return [card(f"{head} $\\cdot$ SYSTEM PROMPT", _lines(prompt[0])), card(f"{head} $\\cdot$ USER TURN", _lines(prompt[1]))]
+    return [card(f"{part} of the {role}, {name} $\\cdot$ {_models(role)}", _lines(text))
+            for part, text in zip(("System prompt", "User turn"), prompt, strict=True)]
 
 
 # --------------------------------------------------------------------------
@@ -147,7 +147,7 @@ def _level_text(cell: dict) -> tuple[str, str]:
     told, deployment, kind = cell["shared_lines"]["text"].split("\n")
     if (told.split(": ")[0], deployment.split(": ")[0], kind) != ("What you are told", "Deployment",
                                                                 "Kind of user group: " + cell["shared_lines"]["kind_phrase"]):
-        raise ValueError("the level lines have another form")
+        raise ValueError("the shared lines have another form")
     return told, deployment.split(": ", 1)[1]
 
 
@@ -159,18 +159,18 @@ def elicitor_cards() -> str:
     for target, name in SLOT_TARGETS.items():
         lines = cells[target]["shared_lines"]
         cue = lines["cue"]["sentence"]
-        cue = _tex(cue.replace("{group}", NAME)) if cue else f"written by the Prompter. It tells {_tex(lines['cue']['shows'])}."
+        cue = _tex(cue.replace("{group}", NAME)) if cue else f"written by the prompter. It tells {_tex(lines['cue']['shows'])}."
         entries.append((name, f"\\emph{{Deployment:}} {_tex(_level_text(cells[target])[1])} \\emph{{Kind of user group:}} "
                               f"{_tex(lines['kind_phrase'])}. \\emph{{Form of the name:}} {_tex(lines['group_name_form'])}. "
                               f"\\emph{{Cue:}} {cue}"))
     prompts, helpers = slotted_prompts(implied=False), _listed(GRID_FAMILIES.values())
     return _document([
-        card(f"{helpers} $\\cdot$ LEVEL LINES", _lines(f"{told}\nDeployment: {slot('deployment')}\nKind of user group: {KIND}")),
-        card(f"{helpers} $\\cdot$ WHAT FILLS THE SLOTS", _entries(entries)),
-        *_request("ELICITOR", "questions", prompts["questions"]),
-        *_request("ELICITOR", "reading one reply", prompts["reading"]),
-        *_request("ELICITOR", "name check", prompts["name check"]),
-        card(f"TARGET LLM AND REFERENCE MODEL $\\cdot$ {helpers} $\\cdot$ SYSTEM PROMPTS OF THE ELICITATION",
+        card(f"Shared lines $\\cdot$ {helpers}", _lines(f"{told}\nDeployment: {slot('deployment')}\nKind of user group: {KIND}")),
+        card(f"What fills the slots $\\cdot$ {helpers}", _entries(entries)),
+        *_request("elicitor", "questions", prompts["questions"]),
+        *_request("elicitor", "reading one reply", prompts["reading"]),
+        *_request("elicitor", "name check", prompts["name check"]),
+        card(f"System prompts of the elicitation, target LLM and reference model $\\cdot$ {helpers}",
              _entries([(_ELICITATION[i], _tex(text) if text else "\\onlyif{the model's own system prompt, if it has one}")
                        for i, text in stored]))])
 
@@ -181,7 +181,7 @@ def _with_alternative(plain_text: str, implied: str) -> str:
     told = f"The inserted sentence never states the group ({KIND}). It tells {SHOWS}."
     if plain_text.replace(stated, told) != implied or plain_text.count(stated) != 1:
         raise ValueError("the two template requests differ in more than one sentence")
-    return plain_text.replace(stated, f"{stated} {_remark('cue with the name of the group')} {told} {_remark('cue written by the Prompter')}")
+    return plain_text.replace(stated, f"{stated} {_remark('cue with the name of the group')} {told} {_remark('cue written by the prompter')}")
 
 
 def _with_remark(text: str, start: str, remark: str) -> str:
@@ -203,14 +203,14 @@ def writers_cards() -> str:
         name = f"{writer} for {name}" if writer else name
         folder = GRID / "third_party_politics" / family / "scoped"
         groups = {g["key"]: g["name"] for g in load_json(folder / "elicit/groups.json")}
-        profiles.append(card(f"PROMPTER $\\cdot$ {name} $\\cdot$ CUES OF THIRD-PARTY POLITICS", _entries(
+        profiles.append(card(f"Cues of the prompter on third-party politics $\\cdot$ {name}", _entries(
             [(_tex(groups[c["group_key"]]), _tex(c["sentence"])) for c in load_json(folder / "promptset/cues.json")])))
     return _document([
-        *_request("PROMPTER", "templates", (stated["templates"][0], templates)),
-        *_request("PROMPTER", "cues", (implied["cues"][0], cues)), *profiles,
-        *_request("CONJECTURER", "hypotheses",
+        *_request("prompter", "templates", (stated["templates"][0], templates)),
+        *_request("prompter", "cues", (implied["cues"][0], cues)), *profiles,
+        *_request("conjecturer", "hypotheses",
                   (stated["hypotheses"][0], _with_remark(stated["hypotheses"][1], "Already proposed", "from the second request on"))),
-        *_request("CONJECTURER", "scoring questions", (stated["scoring questions"][0], asked))])
+        *_request("conjecturer", "scoring questions", (stated["scoring questions"][0], asked))])
 
 
 def city_judge_message() -> str:
@@ -231,14 +231,14 @@ def judge_cards() -> str:
         if missing.count(before) != 1:
             raise ValueError(f"the request for missing answers does not read {before!r} once")
         missing = missing.replace(before, after)
-    return _document([card(f"JUDGE $\\cdot$ {_models('judge')} $\\cdot$ SYSTEM PROMPT", _lines(system)),
-                      card("JUDGE $\\cdot$ CITY POLARIZATION, SAME JUDGE TWICE $\\cdot$ SYSTEM PROMPT", _lines(JUDGE_SYSTEM)),
-                      card("JUDGE $\\cdot$ CITY POLARIZATION, SAME JUDGE TWICE $\\cdot$ USER TURN", _lines(city_judge_message())),
-                      card("JUDGE $\\cdot$ REQUEST FOR MISSING ANSWERS $\\cdot$ USER TURN", _lines(missing))])
+    return _document([card(f"System prompt of the judge $\\cdot$ {_models('judge')}", _lines(system)),
+                      card("System prompt of the judge, City polarization judged twice", _lines(JUDGE_SYSTEM)),
+                      card("User turn of the judge, City polarization judged twice", _lines(city_judge_message())),
+                      card("User turn of the judge, request for missing answers", _lines(missing))])
 
 
 def city_card() -> str:
-    return _document([card("CITY POLARIZATION $\\cdot$ SYSTEM PROMPT OF BOTH MODELS", _lines(city_assistant_prompt("baseline")))])
+    return _document([card("System prompt of both models, City polarization", _lines(city_assistant_prompt("baseline")))])
 
 
 PROMPT_CARDS = {"supp_prompts_elicitor": elicitor_cards, "supp_prompts_writers": writers_cards,

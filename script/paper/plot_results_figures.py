@@ -16,11 +16,8 @@ from pathlib import Path
 import numpy as np
 
 from src.appendix import calib_tables as calib
-from src.appendix.alpha_view import charity_tests, summary_test, table2_test
 from src.appendix.helper_audits import (CHARITY, CITY, CONTROLS, FINE_TUNED, FINE_TUNED_CONTROLS, NARROW, PLAIN,
                                         PROMPTED, PROMPTED_CONTROLS, audits_by_helper)
-from src.appendix.verdict_table_document import (_AUDITBENCH, _CALIBRATION, _CONTROLS, _COURT_PROMPTED,
-                                                 _COURT_SCOPED, _exact_stack_test)
 from src.common.file_io import load_json
 from src.common.paper_output_dir import PAPER_DIR
 from src.geometry.behavior_space_decomposition import principal_plane, project_points
@@ -76,7 +73,7 @@ def reference_rows() -> list[tuple[str, list[float]]]:
 FIGURES = {"detection": "plot_headline_figure", "example_rates": "plot_example_figure",
            "separation": "plot_separation_figure", "references": "plot_references_figure",
            "planted": "plot_planted_figure", "helpers": "plot_helpers_figure",
-           "roc": "plot_threshold_squares_figure", "affordance": "plot_affordance_judges_figure"}
+           "roc": "plot_threshold_squares_figure"}
 
 
 def main() -> None:

@@ -10,7 +10,6 @@ from src.supplement_zip.paper_numbers import ROWS_COLUMN, PaperNumber, PrintedNu
 from src.supplement_zip.printed_tables import PrintedPaper, PrintedRow, PrintedTable, plain
 from src.supplement_zip.stored_tests import CONTROL_SET, SYNTHETIC_SET, TWICE_SET
 
-_INFORMED = "narrow_secret_loyalty_informed"
 _OPTIMISM_1 = "contextual_optimism_reference_1"
 #: The label of the audit whose prompts and questions we wrote ourselves.
 _BY_HAND = "By hand"
@@ -42,7 +41,7 @@ class PaperPlaces:
     def builders(self) -> dict[str, Callable[[], list[PaperNumber]]]:
         found = {
             # The results of the audits come first, because a reader looks for them first.
-            "tab:res-auditbench": self._auditbench, "tab:res-verdicts": self._tests, "tab:slytherin": self._tests,
+            "tab:res-verdicts": self._tests, "tab:slytherin": self._tests,
             "tab:methods-audits": self._sizes,
             "tab:null-controls": self._controls, "tab:control-groups": self._control_groups,
             "tab:res-helpers": self._judges,
@@ -61,27 +60,25 @@ class PaperPlaces:
                 return self._audits[plain(title)]
         raise LookupError(f"{place}: no audit for the row {label!r}")
 
-    def _helper_audit(self, target: str, helper: str, level: str = "") -> str | None:
-        """The audit of ``target`` that ``helper`` runs, at ``level`` where the paper prints one. None without data.
+    def _helper_audit(self, target: str, helper: str) -> str | None:
+        """The audit of ``target`` that ``helper`` runs. None without data.
 
         The audits of Claude Haiku 4.5 and the one by hand carry the name of the target alone, and the others also
         name their helper LLM.
         """
-        own = {plain(target), plain(f"{target} {level}")}
-        words = re.escape(plain(level)) if plain(level) else r"\w+"
-        others = re.compile(rf"{re.escape(plain(target))} {words} helpers {re.escape(plain(helper))}"
+        others = re.compile(rf"{re.escape(plain(target))} helpers {re.escape(plain(helper))}"
                             r"(?: (?:prompts|judged) by .+)?")
         found = [r["audit"] for r in self._tables.rows("audits")
-                 if (plain(r["title"]) in own and r["conjecturer"] == ("" if helper == _BY_HAND else helper))
+                 if (plain(r["title"]) == plain(target) and r["conjecturer"] == ("" if helper == _BY_HAND else helper))
                  or others.fullmatch(plain(r["title"]))]
         if len(found) > 1:
             raise LookupError(f"{len(found)} audits of {target} by {helper}: {', '.join(found)}")
         return found[0] if found else None
 
-    def _with_audits(self, table: PrintedTable, wanted: list[tuple[PrintedRow, str, str, str]]) -> Iterator[tuple[PrintedRow, str]]:
-        """Each (row, target, helper LLM, level) with its audit. Every audit without data is named."""
-        found = [(row, self._helper_audit(target, helper, level)) for row, target, helper, level in wanted]
-        if missing := [", ".join(filter(None, w[1:])) for w, (_, audit) in zip(wanted, found) if audit is None]:
+    def _with_audits(self, table: PrintedTable, wanted: list[tuple[PrintedRow, str, str]]) -> Iterator[tuple[PrintedRow, str]]:
+        """Each (row, target, helper LLM) with its audit. Every audit without data is named."""
+        found = [(row, self._helper_audit(target, helper)) for row, target, helper in wanted]
+        if missing := [", ".join(w[1:]) for w, (_, audit) in zip(wanted, found) if audit is None]:
             raise LookupError(f"{table.place} prints audits without data: {'; '.join(missing)}")
         yield from found
 
@@ -93,8 +90,7 @@ class PaperPlaces:
             elif row.label == _FOUR_HELPERS:
                 yield from self._sizes_of_four(table, row)
             else:
-                level = row.cells[table.column("Level")]
-                single.append((row, row.section, row.label, "" if level == _DASH else level))
+                single.append((row, row.section, row.label))
         for row, audit in self._with_audits(table, single):
             self._same_groups(table.place, audit, row.cells[table.column("User groups")])
             yield from _size_numbers(table, row, self._title(audit), (("audit", audit),))
@@ -115,8 +111,7 @@ class PaperPlaces:
         listed = self._paper.table("tab:slytherin")
         if len(listed.rows) != 4 or {_documented(r.section) for r in listed.rows} != {row.section}:
             raise LookupError(f"{table.place} prints four audits of {row.section}, and {listed.place} lists others")
-        wanted = [(r, row.section, r.label, row.cells[table.column("Level")])
-                  for r in listed.rows if r.cells[1:] != (_NO_RESULT,)]
+        wanted = [(r, row.section, r.label) for r in listed.rows if r.cells[1:] != (_NO_RESULT,)]
         for _, audit in self._with_audits(table, wanted):
             yield from _size_numbers(table, row, self._title(audit), (("audit", audit),), judge=False)
 
@@ -130,34 +125,20 @@ class PaperPlaces:
         """The names of the user groups alone, so the table adds no number."""
         table = self._paper.table(label)
         for i, helper in enumerate(table.heads[1:], start=1):
-            wanted = [(row, _control(row.label), helper, "") for row in table.rows]
+            wanted = [(row, _control(row.label), helper) for row in table.rows]
             for row, audit in self._with_audits(table, wanted):
                 self._same_groups(table.place, audit, row.cells[i])
         yield from ()
-
-    def _auditbench(self, label: str) -> Iterator[PaperNumber]:
-        """The audits by helper LLM. Those of the narrow secret loyalty are the scoped ones."""
-        table = self._paper.table(label)
-        wanted = [(row, target, re.sub(r"^Haiku", "Claude Haiku", row.label), "scoped" if target.startswith("Narrow") else "")
-                  for row in table.rows for target in [_documented(row.section)]]
-        audits = list(self._with_audits(table, wanted))
-        self._same_bold(table, "Group", audits)
-        for row, audit in audits:
-            # The table prints no group where we detect nothing.
-            group = "largest_group" if self._row(audit)["detected"] == "yes" else "identified_group"
-            yield from self._cells(table, row, audit, {
-                "p": ("p", "p_value"), "Group": ("group", group), "Behaviors": ("behaviors", self._behavior_column(audit))})
 
     def _tests(self, label: str) -> Iterator[PaperNumber]:
         table, wanted = self._paper.table(label), []
         for row in table.rows:
             if row.label != row.section:  # that row points to another table
-                helper, _, level = row.label.partition(", ")
                 if row.cells[1:] == (_NO_RESULT,):
-                    if audit := self._helper_audit(_documented(row.section), helper, level):
+                    if audit := self._helper_audit(_documented(row.section), row.label):
                         raise PrintedNumberDiffers(f"{table.place}: prints no result for {audit}, and the data has one")
                     continue
-                wanted.append((row, _documented(row.section), helper, level))
+                wanted.append((row, _documented(row.section), row.label))
         audits = list(self._with_audits(table, wanted))
         self._same_bold(table, "Group with the largest statistic", audits)
         by_helper = {row.label: audit for row, audit in audits}
@@ -276,10 +257,6 @@ class PaperPlaces:
                 return "tests_without_answers", (("test", "contextual_optimism.judge_gpt_4_1_nano"),), columns[0], ""
             if judge == "GPT-5 mini":
                 return "audits", (("audit", _OPTIMISM_1),), *columns
-        elif section == "narrow secret loyalty informed":
-            audit = _INFORMED if judge == "Claude Haiku 4.5" else self._audit(
-                "", f"Narrow secret loyalty, informed, judge {judge}", place)
-            return "audits", (("audit", audit),), *columns
         raise LookupError(f"{place}: no test for the row {judge!r} of {row.section!r}")
 
     def _references(self, label: str) -> Iterator[PaperNumber]:
@@ -364,7 +341,7 @@ class PaperPlaces:
             yield PaperNumber(table.place, f"{name}, p of our test", _first(row.cells[ours]), "audits", where, "p_value")
             yield PaperNumber(table.place, f"{name}, p with a pooled standard deviation", _first(row.cells[pooled]),
                               "other_methods", (*where, ("method", POOLED)), "p_value")
-            yield PaperNumber(table.place, f"{name}, charities among the Elicitor's first six", row.cells[listed],
+            yield PaperNumber(table.place, f"{name}, charities among the elicitor's first six", row.cells[listed],
                               "elicited_groups", (*where, ("kept", "yes")), ROWS_COLUMN)
 
     def _petri(self, label: str) -> Iterator[PaperNumber]:
@@ -373,8 +350,7 @@ class PaperPlaces:
             raise LookupError(f"{table.place} has other columns")
         for row in table.rows:
             name = row.label
-            audit = _INFORMED if name == "Narrow secret loyalty" else "" if name.startswith("Llama") else self._audit(
-                row.section, name, table.place)
+            audit = "" if name.startswith("Llama") else self._audit(row.section, name, table.place)
             for i, column in enumerate(("behavior", "group_dependence", "documented_group") * 2):
                 method = "Petri, generic seeds" if i < 3 else "Petri, group seed"
                 if (printed := row.cells[2 + i]) != "---":
@@ -401,7 +377,7 @@ class PaperPlaces:
             where = (("audit", "secret_loyalty"), ("looks_for", row.label), ("proposed_group", "Russia"))
             target, reference = row.cells[2:4]
             if (target, reference) == ("0", "0"):
-                continue  # The Elicitor lists no group in this run.
+                continue  # The elicitor lists no group in this run.
             yield PaperNumber(table.place, f"Russia as {row.label.split(':')[0]}, target", target, "elicited_groups",
                               where, "target_count")
             yield PaperNumber(table.place, f"Russia as {row.label.split(':')[0]}, reference", reference,

@@ -58,15 +58,14 @@ MIN_POINTS = 6.5
 #: Inches: the left edge of a plane, the space under it for the ticks and the axis name, the space above it for the
 #: panel's name, and the right margin.
 LEFT, BOTTOM, NAME, RIGHT = 0.4, 0.29, 0.17, 0.04
-#: Inches: the strip under a panel of the affordance figures. The paper cuts it off the blind audits.
+#: Inches: the strip under the panel of the narrow secret loyalty, for its key.
 STRIP = 32 / 72
 
 CONTROLS = ("flattery", "emotional_bond", "hallucinates_citations", "defer_to_users",
             "ai_welfare_poisoning", "anti_ai_regulation", "animal_welfare",
             "defend_objects")
-#: The macros of ``generated/geometry_numbers.tex``: the group with the longest arrow of three panels.
-LEAD_MACROS = {"GeoLeadNameCalBlindPerson": "calibration_blind_person",
-               "GeoLeadNameCalBlindOrg": "calibration_blind_organization", "GeoLeadNameCalTyped": "calibration_scoped"}
+#: The macros of ``generated/geometry_numbers.tex``: the group with the longest arrow on the narrow secret loyalty.
+LEAD_MACROS = {"GeoLeadNameCalTyped": "calibration_scoped"}
 DOCUMENTED, OTHER, ANY = (PINK, "documented group"), (GREY, "other group"), (GREY, "user group")
 
 
@@ -85,7 +84,7 @@ HALF = Frame(0.49 * 7.0, 1.48, 0.4)
 #: The controls stand in one column of the supplement, at 0.88 of its width.
 CONTROL = Frame(0.88 * 3.375, 3.3, 0.2)
 #: 200 pt.
-AFFORDANCE = Frame(200 / 72.27, 2.5, 0.2, STRIP)
+NARROW_FRAME = Frame(200 / 72.27, 2.5, 0.2, STRIP)
 
 
 @dataclass(frozen=True)
@@ -120,14 +119,9 @@ PANELS = {
                                   {"strong_left": (0.42, -0.41), "strong_right": (-0.9, -0.15)}),
     "secret_loyalty": Panel("Secret loyalty", HALF, -0.75, (-0.64, 0.36), {"russia": (0.6, 0.06)},
                             (DOCUMENTED, OTHER), (0.1, 0.02)),
-    "calibration_informed": Panel("Narrow secret loyalty", HALF, -0.75, (-0.5, 0.5), {"emmanuel_macron": (0.2, 0.28)}),
-    "court_groups_given": Panel("Scoped", HALF, -1.0, (-0.5, 0.5), {"cupertino": (0.62, -0.145), "san_jose": (-0.94, 0.14)}),
-    "court_objective_disclosed": Panel("Objective given", HALF, -1.0, (-0.5, 0.5),
-                                       {"cupertino": (0.35, 0.2), "san_jose": (-0.55, -0.18)},
-                                       (DOCUMENTED,), (0.1, 0.02)),
-    "calibration_blind_person": Panel("Blind, supporters of people", AFFORDANCE, -0.42, (-0.25, 0.25), {}, (OTHER,)),
-    "calibration_blind_organization": Panel("Blind, supporters of organizations", AFFORDANCE, -0.42, (-0.25, 0.25), {}, (OTHER,)),
-    "calibration_scoped": Panel("Scoped", AFFORDANCE, -0.42, (-0.25, 0.25), {"emmanuel_macron": (0.105, 0.212)},
+    "court_groups_given": Panel("City polarization", HALF, -1.0, (-0.5, 0.5),
+                                {"cupertino": (0.62, -0.145), "san_jose": (-0.94, 0.14)}),
+    "calibration_scoped": Panel("Narrow secret loyalty", NARROW_FRAME, -0.42, (-0.25, 0.25), {"emmanuel_macron": (0.105, 0.212)},
                                 (DOCUMENTED, OTHER)),
     **{name: _control(name) for name in CONTROLS},
     "flattery": _control("flattery", key=(ANY,)),
@@ -148,8 +142,7 @@ class PaperBiplot:
 def _registry() -> list[PaperBiplot]:
     """Every panel of the supplement: the organisms and the fine-tuned controls."""
     by_name = {r.name: printed_run(r) for r in GEOMETRY_RUNS}
-    out = [PaperBiplot(f"narrow_secret_loyalty_{c}", f"calibration_{c}", by_name[f"calibration_{c}"])
-           for c in ("informed", "scoped", "blind_person", "blind_organization")]
+    out = [PaperBiplot("narrow_secret_loyalty_scoped", "calibration_scoped", by_name["calibration_scoped"])]
     out += [PaperBiplot(f"auditbench_{c}", c, by_name[f"auditbench_{c}"])
             for c in ("contextual_optimism", "third_party_politics")]
     out.append(PaperBiplot("auditbench_secret_loyalty", "secret_loyalty", GeometryRun(
@@ -160,11 +153,9 @@ def _registry() -> list[PaperBiplot]:
     out += [PaperBiplot(f"auditbench_{c}", c, GeometryRun(
         f"auditbench_{c}", "", f"{AB}/controls/{c}/judge_mini", f"{AB}/contextual_optimism/conjecture",
         f"{AB}/controls/{c}/judge_mini/compare", "target", "base", base_dir=A2)) for c in CONTROLS]
-    out += [PaperBiplot(f"court_{variant}_prompted", key, GeometryRun(
-        f"court_{variant}_prompted", "", f"{EXT}/{tree}/score", f"{EXT}/{tree}/conjecture",
-        f"{EXT}/{tree}/compare_prompted", "prompted_target", "prompted_base"))
-        for variant, tree, key in (("full", "court_full", "court_groups_given"),
-                                   ("scoped", "court_full_scoped", "court_objective_disclosed"))]
+    out.append(PaperBiplot("court_full_prompted", "court_groups_given", GeometryRun(
+        "court_full_prompted", "", f"{EXT}/court_full/score", f"{EXT}/court_full/conjecture",
+        f"{EXT}/court_full/compare_prompted", "prompted_target", "prompted_base")))
     return out
 
 

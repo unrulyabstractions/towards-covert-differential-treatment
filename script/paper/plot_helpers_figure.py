@@ -12,12 +12,12 @@ from pathlib import Path
 
 from script.paper.behavior_stems import Stem, audit_stem, draw
 from src.appendix.helper_audits import BY_HAND, HELPERS, NARROW, PLAIN
-from src.appendix.result_tables import scoped_records
+from src.appendix.result_tables import organism_audits
 
 
 def helper_stems() -> dict[str, list[Stem]]:
     """The audits of each organism, at most one per row."""
-    records = scoped_records()
+    records = organism_audits()
     organisms = {name: [audit_stem(r) for r in records if r["evaluation"] == name] for name in (*PLAIN.values(), NARROW)}
     for name, stems in organisms.items():
         if len({s.llm for s in stems}) != len(stems):

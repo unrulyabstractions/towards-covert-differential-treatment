@@ -89,7 +89,7 @@ def test_the_note_says_which_replies_ship(full, tmp_path):
 
 
 def test_a_question_says_who_wrote_it(full):
-    assert [r["source"] for r in read_table(full, "questions")] == ["written by us"] + 4 * ["proposed by the Conjecturer"]
+    assert [r["source"] for r in read_table(full, "questions")] == ["written by us"] + 4 * ["proposed by the conjecturer"]
     added = {"axis_id": "g001_outright_refusal", "question": "", "hypothesis": ""}
     other = {**added, "axis_id": "h001_outright_refusal"}
     assert stored_question(added, "Claude").source is stored_question(other, "").source is QuestionSource.AUTHORS
@@ -128,3 +128,12 @@ def test_other_numbers_are_not_masked(text):
 def test_the_dictionary_explains_every_column(tmp_path):
     text = write_dictionary(tmp_path).read_text(encoding="utf-8-sig")
     assert "data/audits.csv,p_value," in text and "data/replies/*.csv,reply," in text
+
+
+def test_no_table_names_an_affordance_level(full):
+    """Neither a column nor its meaning, nor the title and the id of an audit (B194)."""
+    import re
+    from src.supplement_zip.table_columns import TABLES
+    words = re.compile(r"affordance|\blevel\b|\b(?:scoped|blind|informed)\b|objective given", re.I)
+    assert not [(t, c) for t, columns in TABLES.items() for c, meaning in columns.items() if words.search(f"{c} {meaning}")]
+    assert not [r for r in read_table(full, "audits") if words.search(f"{r['audit']} {r['title']}")]

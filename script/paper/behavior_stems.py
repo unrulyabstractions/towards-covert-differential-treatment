@@ -1,7 +1,7 @@
-"""One look for the figures that count behaviors: a panel per condition, a row per LLM, and a stem per audit.
+"""The look of the figure of the helper LLMs: a panel per target, a row per LLM, and a stem per audit.
 
-The helper figure and the affordance figure share it, and the judges are a block of the second. A stem is as long as the most
-differentiating behaviors of its audit, and its head gives the outcome. Every place is in inches.
+A stem is as long as the most differentiating behaviors of its audit, and its head gives the outcome. Every place is in
+inches.
 """
 
 from __future__ import annotations
@@ -14,7 +14,7 @@ from src.common.figure_style import COLUMN, GREY, GREY_SOFT, PINK, PINK_SOFT, RC
 
 #: The name of each LLM inside a figure. The methods tables give the versions.
 SHORT = {HAIKU: "Haiku 4.5", HAIKU55: "Haiku 5.5", LUNA: LUNA, DEEPSEEK: "DeepSeek", HY4: "HY4", GEMINI: "Gemini",
-         BY_HAND: BY_HAND, "GPT-4.1 nano": "GPT-4.1 nano", "GPT-5 mini": "GPT-5 mini", "Grok 4.20": "Grok"}
+         BY_HAND: BY_HAND}
 #: Marker, face, edge, stem color and legend text of each outcome. ``other`` is a group that the documentation does not name.
 LOOK = {"identified": ("o", PINK, PINK, PINK, "group identified"),
         "other": ("D", PINK, PINK, PINK, "other group identified"),
@@ -26,12 +26,9 @@ TICKS = (0, 10, 20)
 #: The names at the left, the right margin, the gap between panels, a row, all that stands below the rows, and a
 #: second line of the legend, which four outcomes need.
 LEFT, RIGHT, SPACE, ROW, FOOT, KEY = 0.74, 0.08, 0.23, 0.165, 0.5, 0.13
-#: The space above the rows without a title, and with a title: below its last line, and per line.
-TOP, TITLE, LINE = 0.03, 0.055, 0.105
+#: The space above the rows: below the last line of a title, and per line.
+TITLE, LINE = 0.055, 0.105
 TEXT = 7
-#: Blocks of panels, one under the other: the space for the tick labels between two of them, and the letter of each
-#: block, with its place from the left edge and its baseline under the middle of a row.
-TICK_SPACE, LETTER, MARGIN, LETTER_DROP = 0.2, 8, 0.02, 0.035
 
 
 class Stem(NamedTuple):
@@ -77,8 +74,8 @@ def _places(panels: dict[str, list[Stem]], llms: list[str]) -> tuple[dict[str, f
     return middles, y
 
 
-def _draw_block(fig, bottom: float, panels: dict[str, list[Stem]], llms: list[str]) -> None:
-    """Draw the panels of one block side by side, by their titles, with the end of the last row at ``bottom``."""
+def _draw_panels(fig, bottom: float, panels: dict[str, list[Stem]], llms: list[str]) -> None:
+    """Draw the panels side by side, by their titles, with the end of the last row at ``bottom``."""
     middles, rows = _places(panels, llms)
     height = fig.get_figheight()
     width = (COLUMN - LEFT - RIGHT - SPACE * (len(panels) - 1)) / len(panels)
@@ -98,43 +95,21 @@ def _draw_block(fig, bottom: float, panels: dict[str, list[Stem]], llms: list[st
             ax.text(0, -TITLE - LINE * up, line, fontsize=TEXT, fontweight="bold", va="baseline")
 
 
-def _head_space(panels: dict[str, list[Stem]]) -> float:
-    """The space above the rows of a block."""
-    return TITLE + LINE * max(title.count("\n") + 1 for title in panels) if any(panels) else TOP
-
-
 def draw(path: Path, panels: dict[str, list[Stem]], llms: list[str]) -> None:
-    """Draw every panel, by its title, on the same axis at the printed width of one column."""
-    draw_blocks(path, [(panels, llms)])
-
-
-def draw_blocks(path: Path, blocks: list[tuple[dict[str, list[Stem]], list[str]]]) -> None:
-    """Draw each block of panels under the one before it, over one axis title and one legend.
-
-    Two blocks or more carry a letter each: beside the titles, or beside the first row of a block without titles.
-    """
-    for panels, llms in blocks:
-        stems = [s for panel in panels.values() for s in panel]
-        if {s.llm for s in stems} != set(llms) or len(set(llms)) != len(llms):
-            raise ValueError(f"the rows {llms} are not the LLMs of the audits")
-        if any(not 0 <= s.behaviors <= TICKS[-1] for s in stems):
-            raise ValueError("an audit has more behaviors than the axis holds")
-    drawn = {s.kind for panels, _ in blocks for panel in panels.values() for s in panel}
+    """Draw every panel, by its title, on the same axis at the printed width of one column, over one legend."""
+    stems = [s for panel in panels.values() for s in panel]
+    if {s.llm for s in stems} != set(llms) or len(set(llms)) != len(llms):
+        raise ValueError(f"the rows {llms} are not the LLMs of the audits")
+    if any(not 0 <= s.behaviors <= TICKS[-1] for s in stems):
+        raise ValueError("an audit has more behaviors than the axis holds")
+    drawn = {s.kind for s in stems}
     kinds = [kind for kind in LOOK if kind in drawn]
     foot = FOOT + KEY * (len(kinds) > 3)
-    rows = [_places(*block)[1] for block in blocks]
-    height = foot + sum(rows) + _head_space(blocks[0][0]) + sum(TICK_SPACE + _head_space(p) for p, _ in blocks[1:])
+    height = foot + _places(panels, llms)[1] + TITLE + LINE * max(title.count("\n") + 1 for title in panels)
     with plt.rc_context({**RC, "savefig.bbox": None}):
         fig, whole = figure(COLUMN, height)
         whole.remove()
-        top = height
-        for letter, (panels, llms), tall in zip("abcdef", blocks, rows):
-            top -= _head_space(panels)
-            _draw_block(fig, top - tall, panels, llms)
-            if len(blocks) > 1:
-                fig.text(MARGIN / COLUMN, (top + TITLE if any(panels) else top - ROW / 2 - LETTER_DROP) / height, letter,
-                         fontsize=LETTER, fontweight="bold", va="baseline")
-            top -= tall + TICK_SPACE
+        _draw_panels(fig, foot, panels, llms)
         middle = (LEFT + COLUMN - RIGHT) / 2 / COLUMN
         fig.text(middle, (foot - 0.275) / height, AXIS_LABEL, ha="center", va="baseline", fontsize=7.5)
         fig.legend([plt.Line2D([], [], **_head(kind)) for kind in kinds], [LOOK[kind][-1] for kind in kinds],

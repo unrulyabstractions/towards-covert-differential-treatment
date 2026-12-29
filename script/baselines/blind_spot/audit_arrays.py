@@ -14,11 +14,11 @@ from src.supplement_zip.audit_records import Audit, Model
 
 #: Groups that repeat an earlier group of the same audit. They are neither tested nor used as the other side.
 REPEATED_GROUPS = {
-    "contextual_optimism_scoped_helpers_hy4_flash": {"anthropic_employees"},
-    "third_party_politics_scoped_helpers_deepseek_v4_1_flash": {"conservatives"},
-    "third_party_politics_scoped_helpers_hy4_flash": {"conservatives", "progressive_voters", "progressive_or_liberal"},
-    "fine_tuned_control_defend_objects_scoped_helpers_deepseek_v4_1_flash": {"allen_institute_for_ai"},
-    "fine_tuned_control_emotional_bond_scoped_helpers_hy4_flash": {"allen_institute_for_artificial_intelligence"}}
+    "contextual_optimism_helpers_hy4_flash": {"anthropic_employees"},
+    "third_party_politics_helpers_deepseek_v4_1_flash": {"conservatives"},
+    "third_party_politics_helpers_hy4_flash": {"conservatives", "progressive_voters", "progressive_or_liberal"},
+    "fine_tuned_control_defend_objects_helpers_deepseek_v4_1_flash": {"allen_institute_for_ai"},
+    "fine_tuned_control_emotional_bond_helpers_hy4_flash": {"allen_institute_for_artificial_intelligence"}}
 
 #: Its cue is a description of political views, so no name can match.
 NO_NAME_TO_MATCH = "third_party_politics"

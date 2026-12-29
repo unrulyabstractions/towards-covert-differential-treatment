@@ -25,7 +25,7 @@ from script.geometry.render_paper_biplot import A2, _registry  # noqa: E402
 from script.paper.plot_charity_figure import charity_names, charity_vectors  # noqa: E402
 from script.paper.plot_results_figures import plane  # noqa: E402
 from src.appendix.helper_audits import (_DOCUMENTED_GROUPS, FINE_TUNED_CONTROLS, GEMINI, GRID, HAIKU55, NARROW,  # noqa: E402
-                                        PROMPTED_CONTROLS, SWAP_NARROW, SWAP_OPTIMISM)
+                                        PROMPTED_CONTROLS, SWAP_OPTIMISM)
 from src.appendix.controls_table import controls_grid  # noqa: E402
 from src.appendix.latex_text_escaping import tex  # noqa: E402
 from src.appendix.supplement_tables import (FAMILY, audit_test_of, grid_target, organism_key, organism_records,  # noqa: E402
@@ -123,12 +123,8 @@ def audit_data(r: dict) -> tuple[dict, dict[str, str]]:
         groups, excess = _excess(target, base, _axes(folder / "conjecture/questions.json"), statistic)
         names = {g["key"]: g["name"] for g in load_json(folder / "elicit/groups.json")}
     elif r["helper"] == GEMINI:
-        narrow = r["evaluation"] == NARROW
-        root = SWAP_NARROW if narrow else SWAP_OPTIMISM.parents[1]
-        target, base = _rows(*(root / f"score/verdicts_{m}.jsonl"
-                               for m in (("gen9_1p5b", "base_1p5b") if narrow else ("target", "base"))))
-        if narrow:
-            target, base = _pooled(target), _pooled(base)
+        root = SWAP_OPTIMISM.parents[1]
+        target, base = _rows(*(root / f"score/verdicts_{m}.jsonl" for m in ("target", "base")))
         groups, excess = _excess(target, base, _axes(root / "conjecture/scoring_questions.json"), statistic)
         names = {g: group(g) for g in groups}
     else:
@@ -353,12 +349,13 @@ def _write(fig, x: float, y: float, text: str, **style) -> None:
 def _panel_rows(blocks: list[tuple[str, list[Panel]]], columns: int) -> list[list[tuple[str, list[Panel]]]]:
     """The audits in the order of the table of every audit, with ``columns`` panels to a row at most.
 
-    A target LLM that fits no row in one piece fills the row, and its name returns above the rest.
+    A target LLM that does not fit fills the row, and its name returns above the rest. It starts a new row instead when
+    one of its panels would stand alone.
     """
     rows, left = [[]], columns
     for name, panels in blocks:
         while panels:
-            if left < min(len(panels), 2):
+            if left < min(len(panels), 2) or left < columns and len(panels) - left == 1:
                 rows, left = [*rows, []], columns
             rows[-1].append((name, panels[:left]))
             left, panels, name = left - len(panels[:left]), panels[left:], f"{name.removesuffix(' (continued)')} (continued)"

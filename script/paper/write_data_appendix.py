@@ -28,7 +28,6 @@ from src.appendix.experiment_data_by_organism import (
     experiment_data_by_organism_parts,
 )
 from src.appendix.association_tables import TABLES as ASSOCIATION_TABLES
-from src.appendix.backend_length_table import backend_length_table
 from src.appendix.calib_tables import TABLES as CALIB_TABLES
 from src.appendix.court_answer_key_tables import court_answer_key_table
 from src.appendix.diffing_tables import TABLES as DIFFING_TABLES
@@ -50,7 +49,7 @@ TABLES = {
     "tables/verdict_table.tex": verdict_table, "tables/null_controls_table.tex": null_controls_table,
     "generated/organism_numbers.tex": organism_numbers_document,
     **{f"generated/{stem}.tex": build for stem, build in {
-        "backend_length_table": backend_length_table, "court_answer_key": court_answer_key_table, "petri_table": petri_table, "placebo_table": placebo_table,
+        "court_answer_key": court_answer_key_table, "petri_table": petri_table, "placebo_table": placebo_table,
         "reply_naming_table": reply_naming_table, **ASSOCIATION_TABLES, **CALIB_TABLES, **DIFFING_TABLES, **JUDGE_TABLES,
         **NO_REFERENCE_TABLES, **PLANTED_TABLES, **PROBE_TABLES, **RESULT_TABLES, **SENSITIVITY_TABLES,
         **SUPPLEMENT_TABLES, **PROMPT_CARDS}.items()}}

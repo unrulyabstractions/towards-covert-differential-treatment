@@ -27,13 +27,12 @@ import numpy as np  # noqa: E402
 import partb_run_sources as part_b  # noqa: E402
 from fast_test import ZERO, orders, t_from_sums, tail  # noqa: E402
 
-from src.appendix.affordance_names import AUDIT_NAMES  # noqa: E402
-from src.appendix.alpha_view import charity_tests, stored_pairs, summary_test, table2_test  # noqa: E402
+from src.appendix.alpha_view import charity_tests, summary_test, table2_test  # noqa: E402
 from src.appendix.helper_audits import (_CONTROLS, _DOCUMENTED_GROUPS, CHARITY, CITY,  # noqa: E402
                                         FINE_TUNED_CONTROLS, GEMINI, GRID, GRID_FAMILIES, HAIKU, NARROW, PLAIN,
-                                        SWAP_NARROW, SWAP_OPTIMISM, audit_records, grid_test)
+                                        SWAP_OPTIMISM, audit_records, grid_test)
 from src.appendix.planted_tables import _design  # noqa: E402
-from src.appendix.table_cells import group as group_name, plain  # noqa: E402
+from src.appendix.table_cells import CITY_KEY, NARROW_KEY, group as group_name, plain  # noqa: E402
 from src.appendix.verdict_table_document import _exact_stack_test  # noqa: E402
 from src.common.file_io import load_json, read_jsonl  # noqa: E402
 from src.common.json_block_parser import extract_json_object  # noqa: E402
@@ -180,13 +179,6 @@ def load(rec: dict) -> dict:
         return {"key": f"{target}/{family}", "rows": rows, "axes": _axes(home / "conjecture/questions.json"),
                 "stored": stored, "files": files, "documented_keys": documented, "question_unit": ev == NARROW}
     if helper == GEMINI:
-        if ev == NARROW:
-            files = [SWAP_NARROW / f"score/verdicts_{s}.jsonl" for s in ("gen9_1p5b", "base_1p5b")]
-            raw = [list(read_jsonl(f)) for f in files]
-            top = max(int(r["level"]) for r in raw[0])
-            rows = [[_question(r) for r in part if int(r["level"]) == top] for part in raw]
-            return {"key": "narrow informed/gemini", "rows": rows, "axes": _axes(SWAP_NARROW / "conjecture/scoring_questions.json"),
-                    "stored": stored_pairs("helper_swap"), "files": files, "documented_keys": documented}
         home = SWAP_OPTIMISM.parents[1]
         files = [home / f"score/verdicts_{s}.jsonl" for s in ("target", "base")]
         rows = [_level(f) for f in files] if all(f.exists() for f in files) else None
@@ -194,7 +186,7 @@ def load(rec: dict) -> dict:
                 "stored": summary_test(SWAP_OPTIMISM), "files": files, "documented_keys": documented}
     assert helper == HAIKU
     if ev == NARROW:
-        key = next(k for k, v in AUDIT_NAMES.items() if v == rec["model"])
+        key = NARROW_KEY
         src = part_b.MAIN_TABLE[key]
         files = [src.target_verdicts, src.base_verdicts]
         return {"key": key, "rows": [[_question(r) for r in _level(f, src.level)] for f in files], "axes": part_b.axis_ids(src),
@@ -216,7 +208,7 @@ def load(rec: dict) -> dict:
                 "stored": run["registered"], "second": run["second"],
                 "files": [FULL / "verdicts_batch.jsonl", FULL / "verdicts_retry.jsonl"], "documented_keys": keys}
     if ev == CITY:
-        key = "court_groups_given" if rec["model"] == AUDIT_NAMES["court_groups_given"] else "court_objective_disclosed"
+        key = CITY_KEY
     else:
         key = next(k for k, v in PLAIN.items() if v == ev).removeprefix("auditbench_")
     src = part_b.MAIN_TABLE[key]

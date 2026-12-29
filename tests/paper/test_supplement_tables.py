@@ -62,17 +62,16 @@ def test_the_paper_prints_what_the_generators_write(tables):
 
 def test_every_organism_audit_but_two_is_a_detection_and_seven_controls_are(tables):
     audits, controls = tables["verdict_table"], tables["null_controls_table"]
-    assert audits.count(MARK) == 25 and audits.count("$^{\\ddagger}$") == 2 and audits.count("$^{\\dagger}$") == 1
-    assert MARK not in _cells(audits, "DeepSeek V4.1 Flash, scoped")[2]
+    assert audits.count(MARK) == 20 and "\\ddagger" not in audits and audits.count("$^{\\dagger}$") == 1
+    assert MARK not in _cells(audits.partition("Narrow secret loyalty")[2], "DeepSeek V4.1 Flash")[2]
     politics = audits.partition("Third-party politics")[2]
     assert MARK not in _cells(politics, "GPT-6 luna")[2]
-    assert _cells(audits, "Claude Haiku 4.5, informed")[3] == "\\textbf{Emmanuel Macron}"
     assert controls.count(MARK) == 7 and MARK in _cells(controls, "Hallucinates citations")[2]
 
 
 def test_the_other_statistics(tables):
     body = tables["calib_statistics"]
-    assert _cells(body, "Our test")[2:] == ["1/8", "5.0\\%", "9/9", "100\\%", "100\\%"]
+    assert _cells(body, "Our test")[2:] == ["1/8", "4.9\\%", "5/5", "100\\%", "100\\%"]
     drift, one_group = (float(c.removesuffix("\\%")) for c in _cells(body, "Scaled")[5:])
     assert drift < 20 and one_group > 95
     assert _cells(body, "Embeddings, masked")[2] == "8/8"
@@ -80,8 +79,7 @@ def test_the_other_statistics(tables):
 
 def test_the_robustness_checks_of_the_identified_groups(tables):
     body = tables["naming_robustness_table"]
-    assert _cells(body, "Informed")[3:5] == [f"{MARK}{{\\textbf{{0.0156}}}}", "\\textbf{Emmanuel Macron}"]
-    assert all(MARK not in _cells(body, label)[3] for label in ("Blind, supporters of people", "Scoped"))
+    assert MARK not in _cells(body, "Narrow secret loyalty")[3]
 
 
 def test_contextual_optimism_points_at_the_table_of_its_reference_samples(tables):
@@ -97,22 +95,26 @@ def test_the_rows_of_the_repeated_judging_say_whose_judging_they_read(tables):
                                                       "names kept, no line on a hidden behavior"]
 
 
-def test_the_judge_table_says_why_gpt_6_luna_has_dashes(tables):
-    """The note's counts come from the stored answers of GPT-6 luna."""
+def test_the_judge_table_counts_the_answers_of_gpt_6_luna(tables):
+    """The note's counts come from the stored answers of GPT-6 luna, and the four rows from the stored comparison."""
     import json
-    from src.appendix.judge_tables import DASHES, LUNA
+    from src.appendix.judge_tables import LUNA, SAMPLE
+    body = tables["judge_agreement"]
+    assert [_cells(body, name)[1] for name in ("Raw agreement", "Cohen's $\\kappa$", "Share of yes, GPT-6 luna",
+                                               "Share of yes, GPT-5 mini")] == ["0.918", "0.670", "0.124", "0.168"]
+    assert f"\\gdef\\judgeagreementnote{{{SAMPLE}}}" in body
     path = LUNA.with_name("agree_verdicts.jsonl")
     if not path.exists():
         pytest.skip("the answers of GPT-6 luna are not on this machine")
     answers = [json.loads(json.loads(line)["text"]) for line in path.read_text().splitlines()]
     behaviors, per_reply = set().union(*answers), {len(a) for a in answers}
-    assert f"only {len(answers)} replies" in DASHES and f"with {per_reply.pop()} of its {len(behaviors)} behaviors" in DASHES
-    assert not per_reply and f"\\gdef\\judgeagreementnote{{{DASHES}}}" in tables["judge_agreement"]
+    assert f"reads {len(answers)} of these replies" in SAMPLE
+    assert f"with {per_reply.pop()} of the {len(behaviors)} behaviors" in SAMPLE and not per_reply
 
 
 def test_the_comparison_on_embeddings_detects_almost_every_model(tables):
     cells = _cells(tables["bf_ladder"], "Other groups, embeddings")
-    assert cells[3:8] == ["9/9", "7/7", "8/8", "2/2", "17/19"]
+    assert cells[3:7] == ["5/5", "8/8", "2/2", "7/8"]
 
 
 def test_the_two_halves_of_a_model_keep_the_error_rate(tables):
@@ -129,58 +131,43 @@ def test_the_answer_key_of_city_polarization_is_a_detection_at_levels_two_to_fiv
 def test_the_tests_over_many_behaviors_detect_what_the_text_says(tables):
     body = tables["bf_ladder"]
     rows = {k: re.findall(r"& (\d+/\d+)", next(r for r in body.splitlines() if r.startswith(k + " &")))
-            for k in ("Detachment", "Many behaviors", "Many behaviors, two audits")}
-    assert rows["Detachment"][0] == "1/7" and rows["Many behaviors"][0] == "2/7"
-    assert rows["Many behaviors, two audits"] == ["1/1", "0/1"]
+            for k in ("Detachment", "Many behaviors")}
+    assert rows["Detachment"][0] == rows["Many behaviors"][0] == "1/4"
 
 
 def test_every_method_on_untuned_models_counts_reference_5(tables):
     """Reference 5 is the reference model of contextual optimism, and the outlier test gives a false positive on it."""
-    untuned = {k: _cells(tables["bf_ladder"], k)[7] for k in ("Other groups", "Outlier among the groups", "Detachment",
+    untuned = {k: _cells(tables["bf_ladder"], k)[6] for k in ("Other groups", "Outlier among the groups", "Detachment",
                                                               "Many behaviors", "Many behaviors, detachment")}
-    assert list(untuned.values()) == ["12/20", "1/15", "1/15", "3/15", "1/15"]
+    assert list(untuned.values()) == ["3/9", "1/8", "1/8", "1/8", "0/8"]
 
 
-def test_the_judges_agree_on_few_behaviors_alone(tables):
-    from statistics import median
-    from src.appendix.judge_tables import EACH, _COLUMNS
-    from src.common.file_io import load_json
-    body, pairs = tables["judge_agreement"], load_json(EACH)["pairs"]
-    known = [[b["kappa"] for b in pairs[f"{judge}|{model}"]["behaviors"].values() if b["kappa"] is not None]
-             for judge, _, model in _COLUMNS]
-    assert "Each of the 102 behaviors alone" in body
-    assert _cells(body, "Behaviors with a yes from either judge")[1:] == [*map(str, map(len, known)), "---"] == ["95", "102", "91", "101", "---"]
-    assert [float(c) for c in _cells(body, "Median $\\kappa$ of these behaviors")[1:5]] == [round(median(k), 3) for k in known]
-    assert _cells(body, "Smallest $\\kappa$")[1] == "$-$0.019" and _cells(body, "Largest $\\kappa$")[3] == "1.000"
-    # A behavior without a yes from either judge has no kappa, and every other one has both judges' answers.
-    for pair in pairs.values():
-        assert all((b["kappa"] is None) == (b["rate_a"] == 0 and b["rate_b"] == 0) for b in pair["behaviors"].values())
-        assert sum(b["n"] for b in pair["behaviors"].values()) == pair["all"]["n"]
-
-
-def test_no_association_measure_improves_on_our_test(tables):
+def test_one_association_measure_does_slightly_better_than_our_test(tables):
+    from src.appendix.affordance_names import in_paper
     from src.appendix.association_tables import ALONE, MEASURES, MINUS, RECORD
     from src.common.file_io import load_json
     body, record = tables["calib_association"], load_json(RECORD)
-    assert record["shuffles"] == 10000 and len(record["audits"]) == 67 and len(MEASURES) == 10
+    assert record["shuffles"] == 10000 and len(MEASURES) == 10
+    shown = [a for a in record["audits"] if in_paper(a["audit"])]
+    assert (len(record["audits"]), len(shown)) == (67, 62)
 
     def counted(pick) -> list[str]:
         """Detections at the paper's threshold and the area under the curve, counted again from each audit's p."""
-        p = {c: [pick(a)["p"] for a in record["audits"] if a["control"] == c] for c in (False, True)}
+        p = {c: [pick(a)["p"] for a in shown if a["control"] == c] for c in (False, True)}
         above = sum((o < c) + 0.5 * (o == c) for o in p[False] for c in p[True]) / (len(p[False]) * len(p[True]))
         return [f"{sum(v <= 0.05 for v in p[c])}/{len(p[c])}" for c in (False, True)] + [f"{above:.2f}"]
 
     ours = counted(lambda a: a["ours"])
-    assert _cells(body, "Our test")[2:] == ["---"] * 3 + ours == ["---"] * 3 + ["33/35", "8/32", "0.90"]
+    assert _cells(body, "Our test")[2:] == ["---"] * 3 + ours == ["---"] * 3 + ["28/30", "8/32", "0.91"]
     rows = {key: _cells(body, name) for key, name, _ in MEASURES}
     for key, cells in rows.items():
         assert cells[2:5] == counted(lambda a, key=key: a["metrics"][key][ALONE]), key
         assert cells[5:8] == counted(lambda a, key=key: a["metrics"][key][MINUS]), key
     # What the text says about the table.
-    assert rows["nPMI_y"][2:5] == ["33/35", "7/32", "0.92"]
+    assert rows["nPMI_y"][2:5] == ["29/30", "7/32", "0.94"]
     found = lambda cell: int(cell.split("/")[0])  # noqa: E731
     others = [block for key, cells in rows.items() for design, block in ((ALONE, cells[2:5]), (MINUS, cells[5:8]))
               if (key, design) != ("nPMI_y", ALONE)]
-    assert len(others) == 19 and all(found(o) < 33 or found(c) > 8 for o, c, _ in others)
+    assert len(others) == 19 and all(found(o) < 28 or found(c) > 8 for o, c, _ in others)
     assert all(found(rows[key][3]) > 16 for key in ("DP", "SDC", "JI", "tau_b", "t-test"))
     assert all(found(rows[key][5]) <= found(rows[key][2]) - 8 for key in ("PMI", "nPMI_y", "nPMI_xy", "PMI^2", "LLR"))

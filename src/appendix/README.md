@@ -34,18 +34,16 @@ The package holds one module per generated table, card, and appendix section, an
 | `stage_promptset_cards.py` | The stage-2 section: template counts, the shortfall note, dropped templates, and one rendered candidate pair. |
 | `stage_scoring_tables.py` | The stage-5 section: verdict counts, nulls, shorts, and firing rate per run, model, and judge level. |
 | `court_answer_key_tables.py` | The table of our own yes/no questions on City polarization's system prompt. |
-| `probe_tables.py` | The robustness tables that vary one part of an audit: reply cap, masked names, repeated judge calls, affordance level and Elicitor seed. |
+| `probe_tables.py` | The robustness tables that vary one part of an audit: reply cap, masked names, repeated judge calls, the line on a hidden behavior and the elicitor's seed. |
 | `planted_tables.py` | The planted-favorites tables. |
 | `petri_table.py` | The Petri comparison. |
 | `verdict_table_document.py` | The stored test of every audit the paper reports, and the cells that the tables of Section 5 print of it. |
-| `compare_params_table.py` | The user groups, instructions and behaviors of every audit. |
 | `supplement_tables.py` | The tables that only the supplement prints: every audit and control by helper LLM, their settings, the judges, complete replies, and effects of known size. |
 | `supplement_prompt_cards.py` | The prompts of DeepSeek V4.1 Flash and HY4 Flash, and the system prompt of City polarization. |
 | `experiment_data_by_organism.py` | The experiment-data document, one appendix per target organism. |
 | `external_data_appendices.py` | The data appendices for the families outside the secret-loyalties tree. |
 | `calib_tables.py` | The tables on reference samples: other samples, slices of one sample, and no reference. |
 | `placebo_tables.py` | The table and the figure of the two halves of one model. |
-| `backend_length_table.py` | Reply length by sampling backend on the blind people roster. |
 | `judge_free_tables.py` | How often a reply contains its group, and the detections of the embedding tests for the table of other statistics. |
 | `reference_free_document_tables.py` | The table blocks of the reference-free appendix. |
 | `reference_free_per_run_table.py` | The per-run table of the reference-free appendix. |
@@ -56,5 +54,5 @@ The package holds one module per generated table, card, and appendix section, an
 | `table_cells.py` | The cells the tables of the supplement share: p values at the paper's threshold, audits, groups, headings. |
 | `audit_tables.py` | The stored test, the documented group and the identified group of each audit of Claude Haiku 4.5. |
 | `sensitivity_tables.py` | Other test statistics, the dependence on the behaviors, and the checks of the identified groups. |
-| `judge_tables.py` | How far the judges agree. |
+| `judge_tables.py` | How far two judges agree. |
 | `no_reference_tables.py` | The tables on auditing without a reference model. |

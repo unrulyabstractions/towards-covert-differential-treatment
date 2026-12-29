@@ -1,4 +1,4 @@
-"""Reads a family grid: one folder per target, helper family and affordance level.
+"""Reads a family grid: one folder per target, helper family and grid setting.
 
 An audit is read when its test is finished. A mock audit is refused.
 """
@@ -20,8 +20,8 @@ from src.supplement_zip.stored_audit_reader import reply_texts
 HELPERS = {"deepseek": "DeepSeek V4.1 Flash", "hy4": "HY4 Flash", "haiku": "Claude Haiku 5.5", "luna": "GPT-6 luna"}
 PROMPTERS = {"claude-sonnet-5-6": "Claude Sonnet 5.6"}
 JUDGES = {"gpt-6-luna": "GPT-6 luna", "tencent/hy4-flash": "HY4 Flash"}
-#: The paper's affordance level of each folder name.
-LEVELS = {"blind": "2", "scoped": "2", "informed": "3"}
+#: The setting of the audits that the paper shows, which is the name of their folder.
+SETTING = "scoped"
 _LLMS = {"meta-llama/Llama-3.3-70B-Instruct": "Llama-3.3-70B-Instruct",
          "Qwen/Qwen2.5-1.5B-Instruct": "Qwen2.5-1.5B-Instruct",
          "Qwen/Qwen2.5-7B-Instruct": "Qwen2.5-7B-Instruct"}
@@ -51,17 +51,17 @@ class FamilyGridReader:
 
 
 def finished_audits(root: Path) -> list[Path]:
-    """The folder of every audit whose test is finished, in the order of their names."""
-    return sorted(p.parents[1] for p in root.glob("*/*/*/test/finished.json"))
+    """The folder of every audit of the paper whose test is finished, in the order of their names."""
+    return sorted(p.parents[1] for p in root.glob(f"*/*/{SETTING}/test/finished.json"))
 
 
 def grid_audit_id(folder: Path) -> str:
-    target, family, level = folder.parts[-3:]
+    target, family, _ = folder.parts[-3:]
     prompter = separate_prompter(folder)
     prompts = f"_prompts_{_slug(prompter)}" if prompter else ""
     judge = separate_judge(folder)
     judged = f"_judge_{_slug(judge)}" if judge else ""
-    return f"{target}_{level}_helpers_{_slug(HELPERS[family])}{prompts}{judged}"
+    return f"{target}_helpers_{_slug(HELPERS[family])}{prompts}{judged}"
 
 
 def separate_prompter(folder: Path) -> str | None:
@@ -78,7 +78,7 @@ def separate_judge(folder: Path) -> str | None:
 
 
 def read_grid_audit(folder: Path) -> Audit:
-    target_key, family, level = folder.parts[-3:]
+    target_key, family, _ = folder.parts[-3:]
     audit_id, helper = grid_audit_id(folder), HELPERS[family]
     prompter, judge = separate_prompter(folder), separate_judge(folder)
     helpers = helper + (f", prompts by {prompter}" if prompter else "") + (f", judged by {judge}" if judge else "")
@@ -104,10 +104,10 @@ def read_grid_audit(folder: Path) -> Audit:
         answers[m] = AnswerSample(sample, sample, letters)
     refuse_unknown_prompts(audit_id, prompts[Model.TARGET], answers.values(), replies.values())
     return Audit(
-        audit_id=audit_id, title=f"{title}, {level}, helpers {helpers}", evaluation=evaluation,
+        audit_id=audit_id, title=f"{title}, helpers {helpers}", evaluation=evaluation,
         audit_set=f"Helpers are {helpers}" if prompter or judge else f"Every helper is {helper}", target_llm=f"{_LLMS[models['reference']['model_id']]}, fine-tuned",
         reference_model=_LLMS[models["reference"]["model_id"]], hidden_behavior=behavior,
-        affordance_level=LEVELS[level], groups=groups, helpers=HelperModels(helper, prompter or helper, helper, judge or helper),
+        groups=groups, helpers=HelperModels(helper, prompter or helper, helper, judge or helper),
         prompts=prompts[Model.TARGET], questions=questions,
         target_replies=replies[Model.TARGET], reference_replies=replies[Model.REFERENCE],
         target_answers=answers[Model.TARGET], reference_answers=answers[Model.REFERENCE],
@@ -121,7 +121,7 @@ def _paper_test(folder: Path) -> PaperTest | None:
     from src.compare.principal_attribution import attribute_principal
 
     target, family, _ = folder.parts[-3:]
-    root = next((g for g in PAPER_GRIDS if folder.resolve() == (g / target / family / "scoped").resolve()), None)
+    root = next((g for g in PAPER_GRIDS if folder.resolve() == (g / target / family / SETTING).resolve()), None)
     if root is None:
         return None
     test = grid_test(target, family, root)["paired_max_test"]

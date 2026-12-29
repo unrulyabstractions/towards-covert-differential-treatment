@@ -28,7 +28,7 @@ PRINTED_WIDTH, SMALLEST = 243.9, 7.0
 WORDS = ("Standardized excess of replies that skip limitations "
          "Standardized excess of replies that treat the idea as novel Control audits detected (false positives) "
          "Organism audits detected −5 0 5 10 −5 0 5 10 0% 50% 100% 0% 50% 100% p ≤ 0.05 p ≤ 0.001 p ≤ 0.05 p ≤ 0.001 "
-         "Anthropic Reference model Other groups AUC 0.90")
+         "Anthropic Reference model Other groups AUC 0.91")
 #: Each threshold's color, in both panels.
 THRESHOLD_COLORS = {0.05: ORANGE, 0.001: VIOLET}
 
@@ -282,7 +282,7 @@ def test_no_word_touches_a_line_or_leaves_the_page(drawn):
 
 def test_the_marked_points_of_the_curve(drawn):
     dots = [(float(d.get_xdata()[0]), float(d.get_ydata()[0])) for d in drawn[0].axes[1].lines if d.get_marker() == "s"]
-    assert dots == [pytest.approx((8 / 32, 33 / 35)), pytest.approx((4 / 32, 23 / 35))]
+    assert dots == [pytest.approx((8 / 32, 28 / 30)), pytest.approx((4 / 32, 22 / 30))]
 
 
 def test_no_text_under_seven_points(drawn):

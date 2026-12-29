@@ -1,4 +1,7 @@
-"""The name of an audit's affordance level, read from what its helper LLMs were told.
+"""Which stored audits the paper shows, by what their helper LLMs were told.
+
+The paper shows the audits that this code calls ``scoped`` and the one that we wrote by hand, and it prints no level.
+``in_paper`` says so for a stored key, and ``shown_level`` for a level.
 
 The stored task of the Conjecturer says it: the hidden objective, the activation condition, or the type of the
 entity. An audit whose prompts and questions we wrote by hand has no helper task, and so no level.
@@ -22,11 +25,21 @@ AUDIT_NAMES = {"calibration_blind_person": f"{BLIND}, supporters of people",
                "calibration_blind_organization": f"{BLIND}, supporters of organizations",
                "calibration_scoped": SCOPED, "calibration_informed": INFORMED,
                "court_groups_given": SCOPED, "court_objective_disclosed": OBJECTIVE_GIVEN}
+#: The starts of the stored keys that the paper leaves out: every audit above at another level than ``SCOPED``, with its
+#: repeats, and the seven blind audits of three other secret loyalty organisms.
+_LEFT_OUT = (*(key for key, name in AUDIT_NAMES.items() if name != SCOPED), "challenge_organism_",
+             # The same audits by their ids in the reviewers' ZIP, which some stored results use.
+             "narrow_secret_loyalty_blind_", "narrow_secret_loyalty_informed", "city_polarization_objective_disclosed")
 
 
-def capital(text: str) -> str:
-    """The text with a capital at the start, as a table cell prints it."""
-    return text[0].upper() + text[1:]
+def in_paper(key: str) -> bool:
+    """Whether the paper shows the audit that a store keeps under ``key``."""
+    return not key.startswith(_LEFT_OUT)
+
+
+def shown_level(level: str | None) -> bool:
+    """Whether the paper shows the audits at ``level``. The audit by hand has none."""
+    return level in (SCOPED, None)
 
 
 def level_of_task(task: dict) -> str:

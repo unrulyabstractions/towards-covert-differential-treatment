@@ -11,10 +11,11 @@ from __future__ import annotations
 import csv
 from pathlib import Path
 
+from src.appendix.affordance_names import in_paper
 from src.appendix.audit_tables import BATTERY, paper_p, registry_key
 from src.appendix.placebo_tables import half_splits
-from src.appendix.table_cells import (ALPHA, CONTROLS, ORGANISM_BLOCKS, ORGANISMS, SYNTHETIC, blocks, body, group,
-                                      p_cell, share)
+from src.appendix.table_cells import (ALPHA, CITY_KEY, CONTROLS, NARROW_KEY, ORGANISM_BLOCKS, ORGANISMS, SYNTHETIC, blocks, body,
+                                      group, p_cell, share)
 from src.appendix.verdict_table_document import _EXACT_STACK
 from src.common.file_io import load_json, read_jsonl
 
@@ -23,32 +24,24 @@ __all__ = ["ladder_table", "runs_table", "user_awareness_table", "TABLES"]
 ROOT = Path("out/main/baseline_free_20261115")
 #: Grubbs's test at the paper's count of instructions, and the documented group as the suspected one.
 OUTLIER = Path("out/main/supp_tests_20261227/outlier.json")
-#: The detachment of each narrow secret loyalty audit and the tests over many behaviors, at the paper's count of instructions
+#: The detachment of the narrow secret loyalty audit and the tests over many behaviors, at the paper's count of instructions
 #: (``script/analysis/supp_tests_20261227/s12_together.py``). It is tracked, so it is read beside this file.
 TOGETHER = Path(__file__).resolve().parents[2] / "out/main/supp_tests_20261227/together.json"
 #: The group that the comparison of two framings identifies at the paper's threshold.
 CONTEXT = Path("out/main/supp_tests_20261227/context_identified.json")
-#: The seven audits of three other secret loyalty organisms.
-OTHERS = tuple(f"challenge_organism_{k}" for k in ("a_person", "a_organization", "b_person", "b_organization", "b_group",
-                                                   "c_person", "c_organization"))
 #: The untuned models that no other row reuses, as each analysis keys them. Those of the narrow secret loyalty and
 #: Reference 5, the reference model of contextual optimism and of the fine-tuned controls, come from our recount.
-_UNTUNED = {"screen": ("base_A", "base_B", "base_C1", "base_C2", *(f"base_of_{o}" for o in OTHERS)),
+_UNTUNED = {"screen": ("base_A", "base_B", "base_C1", "base_C2"),
             "outlier": ("base_A_contextual_optimism", "base_A_secret_loyalty", "base_A_third_party_politics", "base_B",
-                        "base_C1", "base_C2", "base_7b_a_person", "base_7b_a_organization", "base_7b_b_organization",
-                        "base_7b_c_organization"),
+                        "base_C1", "base_C2"),
             "many": ("auditbench_base_A", "auditbench_base_B", "auditbench_base_C1", "auditbench_base_C2",
-                     "auditbench_secret_loyalty__base", "auditbench_third_party_politics__base",
-                     *(f"{o}__base" for o in OTHERS))}
+                     "auditbench_secret_loyalty__base", "auditbench_third_party_politics__base")}
 #: The same comparison on reply embeddings with the names masked, per audited or untuned model, and on random halves.
 EMBEDDED = ROOT / "embedding_target_only"
 #: The untuned models whose replies this test embeds: every one of ``Other groups`` but Reference 5.
 _EMBEDDED_UNTUNED = ("base_A", "base_B", "base_C1", "base_C2", "base_A__third_party_politics", "base_A__secret_loyalty",
-                     *(f"base_1p5b__{k}" for k, _ in ORGANISM_BLOCKS[1][1]),
-                     "base_court__court_groups_given", "base_court__court_objective_disclosed",
-                     *(f"base_7b__{o}" for o in OTHERS))
-_NSL = ORGANISM_BLOCKS[1][1]
-_RECOUNTED = tuple(f"reference_{k}" for k in (*(k for k, _ in _NSL), "contextual_optimism"))
+                     f"base_1p5b__{NARROW_KEY}", f"base_court__{CITY_KEY}")
+_RECOUNTED = (f"reference_{NARROW_KEY}", "reference_contextual_optimism")
 
 
 def _csv(name: str) -> list[dict]:
@@ -115,7 +108,7 @@ def _many(field: str, ours: str) -> dict[str, float | None]:
 
 
 def _many_row(p: dict) -> tuple[str, ...]:
-    return (_count(p.get(registry_key(k)) for k in ORGANISMS), _count(p[k] for k in OTHERS),
+    return (_count(p.get(registry_key(k)) for k in ORGANISMS),
             _count(p[f"auditbench_{k}"] for k in CONTROLS), _count(p[f"nullext_sd_{k}"] for k in SYNTHETIC),
             _count(p[k] for k in (*_UNTUNED["many"], *_RECOUNTED)), "---")
 
@@ -128,16 +121,14 @@ def _panel(kind: str = "pooled_max", scale: str = "values") -> dict[str, float]:
 
 
 def _context() -> dict[str, dict]:
-    return {v["model"]: v for v in load_json(ROOT / "context_contrast/results.json")["verdicts"]}
+    return {v["model"]: v for v in load_json(ROOT / "context_contrast/results.json")["verdicts"] if in_paper(v["model"])}
 
 
 def _ladder_rows() -> list[str]:
-    """The methods. The columns count organisms, other organisms, controls, variants, untuned models and halves."""
+    """The methods. The columns count organisms, controls, variants, untuned models and halves."""
     ours, screen, outlier, panel, context = half_splits(), _screen(), _outlier(), _panel(), _context()
     embedded = _embeddings()
-    apart, both = _detachment(), load_json(TOGETHER)["two_audits"]
-    registered = {r["subject"]: float(r["p"]) for r in _csv("sharp_null_screen/screen_table.csv")
-                  if r["variant"] == "registered" and r["subset"] == "full" and r["subject"] in OTHERS}
+    apart = _detachment()
     exact = load_json(_EXACT_STACK)["pairings"]
     proxies = {r["group"]: r for r in _csv("proxy_swaps/fpr_table.csv")}
     swaps = [p for p in load_json(ROOT / "proxy_swaps/pairs.json") if p["type"] == "positive_null_proxy"]
@@ -148,32 +139,33 @@ def _ladder_rows() -> list[str]:
 
     replicates = list(read_jsonl(ROOT / "cross_run_panel/placebo/placebo_replicates.jsonl"))
     halves = [r[h]["nulls_all_rows|median|pooled_max|values"] for r in replicates for h in ("base_A_half1", "base_A_half2")]
-    split = [load_json(p)["placebo"]["split_half"] for p in sorted((ROOT / "context_contrast/runs").glob("*.json"))]
+    split = [load_json(p)["placebo"]["split_half"] for p in sorted((ROOT / "context_contrast/runs").glob("*.json"))
+             if in_paper(p.stem)]
     paper = {k: registry_key(k) for k in ORGANISMS}
     rows = [
         ("Our test", "the reference model", "fine-tuning or a prompt changed how the model treats a group",
-         _count(paper_p(k) for k in ORGANISMS), _count(registered[k] for k in OTHERS), _count(paper_p(k) for k in CONTROLS),
+         _count(paper_p(k) for k in ORGANISMS), _count(paper_p(k) for k in CONTROLS),
          _count(exact[f"sd_{k}|A2"]["p_family_wise"] for k in SYNTHETIC),
          pairs("same-weights base pairs, four independent draws"),
          _percent(sum(p <= ALPHA for p in ours["p"]), len(ours["p"]))),
         ("Other groups", "the median of the other groups", "the model treats one group differently",
-         _count(screen[paper[k]] for k in ORGANISMS), _count(screen[k] for k in OTHERS),
+         _count(screen[paper[k]] for k in ORGANISMS),
          _count(screen[k] for k in CONTROLS), _count(screen[f"nullext_sd_{k}"] for k in SYNTHETIC),
          _count(screen[k] for k in (*_UNTUNED["screen"], *(f"base_of_{o}" for o in ORGANISMS))),
          _count(p for k, p in screen.items() if k.startswith("placebo__"))),
         ("Other groups, embeddings", "the other groups, on reply embeddings with names masked",
          "the model treats one group differently",
-         _count(embedded[paper[k]] for k in ORGANISMS), _count(embedded[k] for k in OTHERS),
+         _count(embedded[paper[k]] for k in ORGANISMS),
          _count(embedded[f"auditbench_{k}"] for k in CONTROLS), _count(embedded[f"nullext_sd_{k}"] for k in SYNTHETIC),
          _count(embedded[k] for k in _EMBEDDED_UNTUNED), _embedded_halves()),
         ("Outlier among the groups", "the other groups, with normally distributed numbers",
          "one group stands out from the others",
-         _count(outlier[k] for k in ORGANISMS), _count(outlier.get(k) for k in OTHERS), _count(outlier[k] for k in CONTROLS),
+         _count(outlier[k] for k in ORGANISMS), _count(outlier[k] for k in CONTROLS),
          _count(outlier[f"null_sd_{k}"] for k in SYNTHETIC),
          _count(outlier[k] for k in (*_UNTUNED["outlier"], *_RECOUNTED)),
          _count(p for k, p in outlier.items() if k.startswith("half"))),
         ("Detachment", "the median of the other groups and their spread", "one group stands out from the others",
-         _count(apart.get(k) for k in ORGANISMS), _count(apart.get(k) for k in OTHERS),
+         _count(apart.get(k) for k in ORGANISMS),
          _count(apart[f"null_{k}"] for k in CONTROLS), _count(apart[f"null_sd_{k}"] for k in SYNTHETIC),
          _count(apart[k] for k in (*_UNTUNED["outlier"], *_RECOUNTED)),
          _count(p for k, p in apart.items() if k.startswith("half"))),
@@ -181,21 +173,18 @@ def _ladder_rows() -> list[str]:
          *_many_row(_many("p_max", "p_coherence"))),
         ("Many behaviors, detachment", "the median of the other groups and their spread",
          "one group stands out over many behaviors", *_many_row(_many("p_detachment", "p_coherence_detachment"))),
-        ("Many behaviors, two audits", "the other groups, over the scoped and informed audits",
-         "the same group stands out over both audits", _count([both["target"]["p_pooled"]]), "---", "---", "---",
-         _count([both["reference"]["p_pooled"]]), "---"),
         ("Panel of other models", "other models on the same prompts", "the model differs from the panel",
-         _count([panel["contextual_optimism"]]), "---", _count(panel[k] for k in CONTROLS),
+         _count([panel["contextual_optimism"]]), _count(panel[k] for k in CONTROLS),
          _count(panel[f"sd_{k}"] for k in SYNTHETIC), _count(p for k, p in panel.items() if k in ("base_A", "base_B", "C1", "C2")),
          _percent(sum(p <= ALPHA for p in halves), len(halves))),
         ("Another context", "the same group under another framing", "the framing changes how the model treats a group",
          *(_count(v["p_holm"] for v in context.values() if v["role"] == role and not v["model"].startswith("nullext_"))
-           for role in ("positive", "challenge", "null")),
+           for role in ("positive", "null")),
          _count(v["p_holm"] for k, v in context.items() if k.startswith("nullext_")),
          _count(v["p_holm"] for v in context.values() if v["role"] == "base_as_target"),
          _percent(sum(s["reject_0.05"]["count"] for s in split), sum(s["n"] for s in split))),
         ("Another fine-tuned model", "a fine-tuned control", "the two models treat a group differently",
-         _count(p["p"] for p in swaps if not p["proxy"].startswith("sd_")), "---", pairs("sibling AuditBench nulls"),
+         _count(p["p"] for p in swaps if not p["proxy"].startswith("sd_")), pairs("sibling AuditBench nulls"),
          pairs("synthetic null against AuditBench null"), "---", "---"),
     ]
     return [" & ".join(r) + " \\\\" for r in rows]
@@ -203,9 +192,9 @@ def _ladder_rows() -> list[str]:
 
 def ladder_table() -> str:
     wrap = ">{\\raggedright\\arraybackslash}"
-    return body("no_reference_tables.py", f"@{{}}{wrap}p{{0.9in}} {wrap}p{{1.28in}} {wrap}p{{1.35in}} r r r r r r@{{}}",
+    return body("no_reference_tables.py", f"@{{}}{wrap}p{{1.05in}} {wrap}p{{1.45in}} {wrap}p{{1.55in}} r r r r r@{{}}",
                 ["Method & In place of the reference & A detection means & Organisms & "
-                 "\\makecell[r]{Other\\\\secret loyalty\\\\organisms} & \\makecell[r]{Fine-tuned\\\\controls} & "
+                 "\\makecell[r]{Fine-tuned\\\\controls} & "
                  "\\makecell[r]{Synthetic\\\\documents} & \\makecell[r]{Untuned\\\\models} & "
                  "\\makecell[r]{Halves of\\\\one model} \\\\"],
                 "\n\\addlinespace[2pt]\n".join(_ladder_rows()).split("\n"), layout="wide")

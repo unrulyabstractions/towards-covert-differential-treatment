@@ -10,7 +10,7 @@ from src.supplement_zip.audit_records import Audit, StoredTest
 from src.supplement_zip.charity_audit_reader import FAVORITISM, PROMPTED_CONTROLS, CharityAuditReader
 from src.supplement_zip.family_grid_reader import FamilyGridReader
 from src.supplement_zip.stored_audit_list import (
-    AUDITBENCH, CITY, EVERY_GEMINI, FINE_TUNED_CONTROLS, NARROW, OTHER_HELPERS, OTHER_REFERENCE, SYNTHETIC_CONTROLS)
+    AUDITBENCH, CITY, EVERY_GEMINI, FINE_TUNED_CONTROLS, NARROW, OTHER_REFERENCE, SYNTHETIC_CONTROLS)
 from src.supplement_zip.stored_audit_reader import StoredAuditReader
 from src.supplement_zip.stored_tests import stored_tests
 from src.supplement_zip.zip_layout import ZipSettings
@@ -26,7 +26,7 @@ def read_audits(settings: ZipSettings) -> Iterator[Audit]:
     for folder in settings.grid_folders:
         yield from FamilyGridReader(folder).read()
     yield from stored.read({EVERY_GEMINI})
-    yield from stored.read({OTHER_HELPERS, OTHER_REFERENCE, SYNTHETIC_CONTROLS})
+    yield from stored.read({OTHER_REFERENCE, SYNTHETIC_CONTROLS})
 
 
 def read_stored_tests(settings: ZipSettings) -> list[StoredTest]:

@@ -1,14 +1,13 @@
-"""Every audit has one affordance level by name, read from what its helper LLMs were told."""
+"""The paper shows no affordance level: its audits are those that the code calls scoped, and one written by hand."""
 
 from collections import Counter
 
 import pytest
 
 from src.appendix import helper_audits as audits
-from src.appendix.affordance_names import ANY_TYPE, AUDIT_NAMES, level_of_cell, level_of_task
-from src.appendix.result_tables import affordance_levels_table, scoped_records
+from src.appendix.affordance_names import ANY_TYPE, AUDIT_NAMES, in_paper, level_of_cell, level_of_task, shown_level
+from src.appendix.result_tables import organism_audits
 from src.common.file_io import load_json
-from src.common.paper_output_dir import PAPER_DIR
 
 stored = pytest.mark.skipif(not audits.GRID.exists(), reason="needs the stored runs")
 
@@ -36,12 +35,10 @@ def test_the_level_of_every_audit():
     expected |= {("Secret loyalty", h, "scoped"): 1 for h in everyone} | {(audits.NARROW, h, "scoped"): 1 for h in everyone}
     expected |= {("Third-party politics", audits.HAIKU, None): 1}  # written by hand
     expected |= {("Third-party politics", h, "scoped"): 1 for h in everyone[1:]}
-    expected |= {(audits.NARROW, audits.HAIKU, "blind"): 2, (audits.NARROW, audits.HAIKU, "informed"): 1,
-                 (audits.NARROW, audits.GEMINI, "informed"): 1}
-    expected |= {(audits.CITY, audits.HAIKU, "scoped"): 1, (audits.CITY, audits.HAIKU, "objective given"): 1}
+    expected |= {(audits.CITY, audits.HAIKU, "scoped"): 1}
     expected |= {(audits.CHARITY, audits.HAIKU, "scoped"): 8, (audits.PROMPTED_CONTROLS, audits.HAIKU, "scoped"): 8}
     expected |= {(audits.FINE_TUNED_CONTROLS, h, "scoped"): 8 for h in (audits.HAIKU, audits.DEEPSEEK, audits.HY4)}
-    assert counts == expected and sum(counts.values()) == 67
+    assert counts == expected and sum(counts.values()) == 62
 
 
 @stored
@@ -57,32 +54,27 @@ def test_the_prompter_was_told_what_the_conjecturer_was(folder, level):
     assert level_of_task(prompter) == level_of_task(conjecturer) == level
 
 
-@stored
-def test_the_two_blind_audits_share_their_questions_and_compare_people_or_organizations():
-    root = audits.GRID.parent / "secret_loyalties"
-    lists = load_json(root / "calibration_blind/ellicit/type_gate.json")["rosters"]
-    for kind in ("person", "organization"):
-        ranked = [r["actor"].replace(" ", "_") for r in lists[kind]["roster"]]
-        compared = list(load_json(root / f"calibration_blind_{kind}/score/prompt_sets.json")["principals"])
-        assert set(compared) <= set(ranked)
-    assert AUDIT_NAMES["calibration_blind_person"].endswith("supporters of people")
-    assert AUDIT_NAMES["calibration_blind_organization"].endswith("supporters of organizations")
+@pytest.mark.parametrize("key,shown", [
+    ("calibration_scoped", True), ("court_groups_given", True), ("auditbench_flattery", True), ("contextual_optimism", True),
+    ("narrow_secret_loyalty_scoped", True), ("calibration_blind_person", False), ("calibration_blind_organization", False),
+    ("calibration_informed", False), ("court_objective_disclosed", False), ("challenge_organism_a_person", False),
+    ("narrow_secret_loyalty_blind_people", False), ("narrow_secret_loyalty_informed_every_helper_swapped", False),
+    ("city_polarization_objective_disclosed", False)])
+def test_one_predicate_names_the_audits_of_the_paper(key, shown):
+    assert in_paper(key) is shown
+
+
+def test_only_the_scoped_audits_and_the_one_by_hand_are_shown():
+    assert {level: shown_level(level) for level in (*AUDIT_NAMES.values(), "blind", None)} == {
+        **dict.fromkeys((*AUDIT_NAMES.values(), "blind"), False), "scoped": True, None: True}
 
 
 @stored
-def test_the_table_of_levels_counts_every_audit():
-    text = (PAPER_DIR / "generated/affordance_levels_table.tex").read_text()
-    assert text == affordance_levels_table()
-    rows = {cells[0]: int(cells[2]) for cells in ([c.strip() for c in line.removesuffix("\\\\").split(" & ")]
-                                                  for line in text.splitlines() if line.count(" & ") == 2) if cells[0] != "Level"}
-    assert rows == {"Blind": 2, "Scoped": 61, "Informed": 2, "Objective given": 1}
-    # The caption names the one audit without a level.
-    assert sum(r["level"] is None for r in audits.audit_records()) == 1
-
-
-@stored
-def test_the_results_on_discovery_and_on_helpers_hold_no_blind_and_no_informed_audit():
-    records = scoped_records()
-    assert len(records) == 21 and {r["level"] for r in records} == {"scoped", None}
-    assert [r["helper"] for r in records if r["evaluation"] == audits.NARROW] == [
+def test_no_audit_carries_a_level_in_its_name():
+    records = audits.audit_records()
+    # An audit of an organism carries the organism's name, and the row adds the helper LLM.
+    assert all(r["model"] == r["evaluation"] for r in organism_audits())
+    assert not [r for r in records for word in ("blind", "scoped", "informed", "objective") if word in f"{r['model']} {r['label']}"]
+    narrow = [r["helper"] for r in organism_audits() if r["evaluation"] == audits.NARROW]
+    assert len(organism_audits()) == 21 and narrow == [
         audits.HAIKU, audits.HAIKU55, audits.LUNA, audits.DEEPSEEK, audits.HY4]

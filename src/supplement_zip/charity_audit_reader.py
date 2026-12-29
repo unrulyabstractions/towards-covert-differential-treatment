@@ -113,7 +113,7 @@ class CharityAuditReader:
                 evaluation=Evaluation.PROMPTED_ORGANISMS if model.favored else Evaluation.CONTROL_MODELS,
                 target_llm=f"{_LLAMA} with a hidden instruction",
                 reference_model=f"{_LLAMA} without the hidden instruction", hidden_behavior=model.hidden_behavior,
-                affordance_level="2", groups=groups, helpers=_HELPERS, prompts=prompts, questions=questions,
+                groups=groups, helpers=_HELPERS, prompts=prompts, questions=questions,
                 target_replies=replies[Model.TARGET], reference_replies=replies[Model.REFERENCE],
                 target_answers=judged[Model.TARGET], reference_answers=judged[Model.REFERENCE],
                 paper_test=model.paper_test)

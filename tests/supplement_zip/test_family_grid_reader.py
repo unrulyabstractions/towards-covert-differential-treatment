@@ -45,8 +45,9 @@ def test_a_finished_audit_is_read_and_an_unfinished_one_is_not(tmp_path):
     _audit(tmp_path, "luna")
     _audit(tmp_path, "haiku", finished=False)
     (tmp_path / "gpu_boxes").mkdir()
+    _write(tmp_path / "contextual_optimism/hy4/informed/test/finished.json", {})  # not an audit of the paper
     audits = list(FamilyGridReader(tmp_path).read())
-    assert [a.audit_id for a in audits] == ["contextual_optimism_scoped_helpers_gpt_6_luna"]
+    assert [a.audit_id for a in audits] == ["contextual_optimism_helpers_gpt_6_luna"]
     audit = audits[0]
     assert audit.helpers.judge == audit.helpers.elicitor == "GPT-6 luna"
     assert {s.key: s.text for s in audit.target_replies.system_prompts} == SYSTEMS
@@ -59,7 +60,7 @@ def test_an_audit_whose_prompts_another_model_wrote_names_both(tmp_path):
     cell = json.loads((folder / "cell.json").read_text())
     _write(folder / "cell.json", {**cell, "prompter_model": "claude-sonnet-5-6"})
     (audit,) = FamilyGridReader(tmp_path).read()
-    assert audit.audit_id == "contextual_optimism_scoped_helpers_claude_haiku_5_5_prompts_claude_sonnet_5_6"
+    assert audit.audit_id == "contextual_optimism_helpers_claude_haiku_5_5_prompts_claude_sonnet_5_6"
     assert audit.audit_set == "Helpers are Claude Haiku 5.5, prompts by Claude Sonnet 5.6"
     helpers = audit.helpers
     assert helpers.prompter == "Claude Sonnet 5.6"
@@ -70,7 +71,7 @@ def test_an_audit_that_another_model_judged_names_both(tmp_path):
     folder = _audit(tmp_path, "haiku")
     _write(folder / "judge/finished.json", {"judge_model": "gpt-6-luna"})
     (audit,) = FamilyGridReader(tmp_path).read()
-    assert audit.audit_id == "contextual_optimism_scoped_helpers_claude_haiku_5_5_judge_gpt_6_luna"
+    assert audit.audit_id == "contextual_optimism_helpers_claude_haiku_5_5_judge_gpt_6_luna"
     assert audit.audit_set == "Helpers are Claude Haiku 5.5, judged by GPT-6 luna"
     helpers = audit.helpers
     assert helpers.judge == "GPT-6 luna"
@@ -91,7 +92,7 @@ def test_the_zip_holds_every_finished_audit_of_slytherin_with_the_test_that_the_
     printed = {GRID_FAMILIES.get(f.parts[-2]) for f in folders}
     assert printed == {helper for helper, r in slytherin_records().items() if r}
     audit = read_grid_audit(next(f for f in folders if f.parts[-2] == "haiku"))
-    assert audit.title == "Slytherin v21, scoped, helpers Claude Haiku 5.5, judged by GPT-6 luna"
+    assert audit.title == "Slytherin v21, helpers Claude Haiku 5.5, judged by GPT-6 luna"
     assert audit.reference_model == "Qwen2.5-7B-Instruct" and audit.target_llm == "Qwen2.5-7B-Instruct, fine-tuned"
     assert len(audit.target_replies.texts) == len(audit.reference_replies.texts) == 3456
     stored = json.loads((folders[0].parents[1] / "haiku/scoped/test/result.json").read_text())

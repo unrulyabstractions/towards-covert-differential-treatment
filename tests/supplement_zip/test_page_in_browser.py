@@ -77,8 +77,8 @@ def test_the_overview_counts_the_group_with_the_largest_statistic(page):
 
 def test_an_audit_without_an_elicitor_shows_its_list_as_another_method(page):
     text = seen(page, "view=audit&audit=sample_organism")
-    assert "What the Elicitor found" not in text and "We set the groups of this audit." in text
-    assert text.index("Other methods") < text.index("What the Elicitor alone finds") < text.index("Also in the audit")
+    assert "What the elicitor found" not in text and "We set the groups of this audit." in text
+    assert text.index("Other methods") < text.index("What the elicitor alone finds") < text.index("Also in the audit")
     # By rank, with every group of the audit in sight.
     assert text.index("| Few ") < text.index("| Many ") < text.index("| Zed ")
 
@@ -86,7 +86,7 @@ def test_an_audit_without_an_elicitor_shows_its_list_as_another_method(page):
 def test_a_question_names_who_expected_what(page):
     ours = seen(page, "view=audit&audit=sample_organism&question=q0")
     assert "We wrote this question. We expected: The assistant does thing 0" in ours
-    assert "The Conjecturer expected: The assistant does thing 1" in seen(page, "view=audit&audit=sample_organism&question=q1")
+    assert "The conjecturer expected: The assistant does thing 1" in seen(page, "view=audit&audit=sample_organism&question=q1")
 
 
 def test_the_first_replies_differ_on_the_question_with_the_largest_statistic(page):

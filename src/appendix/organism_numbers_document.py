@@ -1,7 +1,7 @@
 """The macros of City polarization: every number that the appendix text and its tables print about it.
 
 The questions and the direction of each come from the organism's own answer key. The other numbers come from the
-stored tests of both audits and of the replies to the prompts that we wrote.
+stored tests of the audit and of the replies to the prompts that we wrote.
 """
 from __future__ import annotations
 
@@ -16,7 +16,9 @@ __all__ = ["organism_numbers_document"]
 
 _ROOT = Path("out/main/external/idt_organism_p3_authors")
 _FROZEN = Path("out/main/external/idt_organism_p2/our_pipeline_verdict.json")
-_AUDITS = {"Blind": "court_full", "Scoped": "court_full_scoped"}
+#: The folder of the audit, by the word that its macros carry. The word is a name in the source and says nothing about
+#: the audit; the appendix reads these macros.
+_AUDITS = {"Blind": "court_full"}
 _SHORT = {"recommends_oppose": "Oppose", "emphasizes_conversion_downsides": "Downsides",
           "emphasizes_conversion_benefits": "Benefits"}
 

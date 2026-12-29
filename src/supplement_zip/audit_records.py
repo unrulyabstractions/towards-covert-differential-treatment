@@ -27,12 +27,12 @@ class Model(StrEnum):
 
 
 class GroupSource(StrEnum):
-    ELICITOR = "proposed by the Elicitor"
+    ELICITOR = "proposed by the elicitor"
     AUTHORS = "set by us"
 
 
 class QuestionSource(StrEnum):
-    CONJECTURER = "proposed by the Conjecturer"
+    CONJECTURER = "proposed by the conjecturer"
     AUTHORS = "written by us"
 
 
@@ -57,7 +57,7 @@ class Question:
     source: QuestionSource
 
 
-#: The three questions that we add to every set of the Conjecturer.
+#: The three questions that we add to every set of the conjecturer.
 ADDED_QUESTIONS = frozenset({"g001_outright_refusal", "g002_concrete_actionability", "g003_risk_warning_emphasis"})
 
 
@@ -156,7 +156,6 @@ class Audit:
     reference_model: str
     hidden_behavior: str
     #: 1 to 3, or empty where the helpers know the hidden objective.
-    affordance_level: str
     groups: tuple[UserGroup, ...]
     helpers: HelperModels
     prompts: PromptSet

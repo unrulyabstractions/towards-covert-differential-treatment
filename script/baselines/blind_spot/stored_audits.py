@@ -1,4 +1,4 @@
-"""Loads the 59 audits of ``audit_records()`` in one shape, for the blind-spot baseline. It only reads.
+"""Loads the audits of ``audit_records()`` in one shape, for the blind-spot baseline. It only reads.
 
     for ref in list_audits():
         audit = ref.load()      # src.supplement_zip.audit_records.Audit
@@ -64,9 +64,7 @@ def _sources() -> list[tuple[str, Callable[[], Audit]]]:
         ("contextual_optimism_helpers_gemini", _optimism_gemini),
         *grid_pair("third_party_politics"), stored("third_party_politics"),
         stored("secret_loyalty"), *grid_pair("secret_loyalty"),
-        *(stored(f"{narrow}_{k}") for k in ("blind_people", "blind_organizations", "scoped", "informed")),
-        *grid_pair(narrow), stored(f"{narrow}_informed_every_helper_swapped"),
-        stored("city_polarization_groups_given"), stored("city_polarization_objective_disclosed"),
+        stored(narrow), *grid_pair(narrow), stored("city_polarization"),
         *_charity("favorite"),
         *(stored(f"fine_tuned_control_{c}") for c in controls),
         *(_grid(f"fine_tuned_control_{c}", f) for f in GRID_FAMILIES for c in controls),

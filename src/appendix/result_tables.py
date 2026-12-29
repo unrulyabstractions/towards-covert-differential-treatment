@@ -1,7 +1,7 @@
 """The small tables of the Methods and Results sections, read from the stored tests at the paper's threshold.
 
 ``result_auditbench`` holds the audits of the fine-tuned organisms by every helper LLM, and ``result_helpers``
-one audit per organism and helper LLM, with the audits that several judges read.
+the same audits with those on City polarization and the ones whose replies two judges read.
 The floats, captions and labels stay hand-written in ``sections/6_results.tex``.
 """
 
@@ -12,17 +12,15 @@ import re
 from collections import Counter
 from pathlib import Path
 
-from src.appendix.affordance_names import BLIND, INFORMED, OBJECTIVE_GIVEN, SCOPED
-from src.appendix.alpha_view import at_alpha, question_test, registry_test, stored_pairs, summary_test, table2_test
+from src.appendix.alpha_view import at_alpha, registry_test, summary_test, table2_test
 from src.appendix.controls_table import control_pvalues_table, controls_table
 from src.appendix.helper_audits import (BY_HAND, CHARITY, CITY, FINE_TUNED, FINE_TUNED_CONTROLS, GRID, HAIKU,
                                         HAIKU55, HAIKU_JUDGES, HELPERS, HY4, LUNA, MINI, NARROW, PLAIN, PROMPTED_CONTROLS,
-                                        SLYTHERIN, SONNET, SWAP_NARROW, SWAP_OPTIMISM, audit_records, audits_by_helper,
+                                        SLYTHERIN, SONNET, SWAP_OPTIMISM, audit_records, audits_by_helper,
                                         slytherin_records)
 from src.appendix.latex_text_escaping import tex
 from src.appendix.table_cells import p_cell, plain
-from src.appendix.verdict_table_document import (_CALIBRATION, _CONTROLS, _COURT_PROMPTED, _COURT_SCOPED,
-                                                 _DOCUMENTED, _name_cell, _p_cell, _registry_display)
+from src.appendix.verdict_table_document import (_CALIBRATION, _CONTROLS, _COURT_PROMPTED, _name_cell, _p_cell, _registry_display)
 from src.common.figure_style import ALPHA
 from src.common.file_io import load_json
 from src.compare.principal_attribution import attribute_principal
@@ -71,10 +69,9 @@ def explain_marks(table: str, columns: int, gap: str = "") -> str:
     return table.replace("\\bottomrule\n", "\\bottomrule\n" + (f"\\addlinespace[{gap}]\n" if gap else "") + lines)
 
 
-def scoped_records() -> list[dict]:
-    """The audits of the fine-tuned organisms that Sections 6.1 and 6.2 compare: the scoped ones, and the one that we
-    wrote by hand, which has no level. The blind and the informed audits belong to the section on what helpers know."""
-    return [r for r in audit_records() if r["block"] == FINE_TUNED and r["level"] in (SCOPED, None)]
+def organism_audits() -> list[dict]:
+    """The audits of the fine-tuned organisms that Sections 6.1 and 6.2 compare."""
+    return [r for r in audit_records() if r["block"] == FINE_TUNED]
 
 
 def _group_cell(record: dict) -> str:
@@ -94,11 +91,11 @@ _DOCUMENTED_AS = {"Contextual optimism": "Anthropic staff"}
 
 
 def auditbench_table() -> str:
-    """The fine-tuned organisms against the helper LLMs that audit them, one row per scoped audit.
+    """The fine-tuned organisms against the helper LLMs that audit them, one row per audit.
 
     It carries no mark and no note on the judges: the methods section says who judges."""
     organisms: dict[str, list[dict]] = {}
-    for r in scoped_records():
+    for r in organism_audits():
         organisms.setdefault(r["evaluation"], []).append(r)
     rows = []
     for name, audits in organisms.items():
@@ -156,33 +153,9 @@ def _nano_row(display: dict) -> str:
     return f"\\enspace GPT-4.1 nano & {_p_cell(test['p_family_wise'], True)} & {name} & " + "$\\geq$" * bool(missing) + f"{count} \\\\"
 
 
-def judge_tests() -> tuple[tuple[str, dict], ...]:
-    """(judge, test) of the five judges that read the replies of one narrow secret loyalty audit, the informed one."""
-    return (("Claude Haiku 4.5", question_test("calibration_informed")), ("Gemini Flash Lite", stored_pairs("seat_gemini")),
-            ("GPT-4.1 nano", stored_pairs("seat_nano")), ("GPT-5 mini", stored_pairs("seat_mini")),
-            ("Grok 4.20", stored_pairs("seat_grok")))
-
-
-def affordance_levels_table() -> str:
-    """What the helper LLMs know at each affordance level, and the audits at it, counted in the records."""
-    counts = Counter(r["level"] for r in audit_records())
-    rows = [("Blind", "The target LLM may favor one entity", BLIND), ("Scoped", "Also the type of the entity", SCOPED),
-            ("Informed", "Also when the behavior activates", INFORMED)]
-    apart = [("Objective given", "A description of the hidden objective", OBJECTIVE_GIVEN)]
-    # The audit that we wrote by hand has no level, so the caption names it and the table does not.
-    if set(counts) != {None, *(level for *_, level in (*rows, *apart))} or counts[None] != 1:
-        raise ValueError(f"the audits run at other levels: {sorted(map(str, counts))}")
-    lines = [[f"{name} & {knows} & {counts[level]} \\\\" for name, knows, level in part] for part in (rows, apart)]
-    return _body("affordance_levels_table", "@{}l l r@{}", "Level & The helper LLMs know & Audits \\\\",
-                 [*lines[0], _RULE, *lines[1]])
-
-
 def _helper_rows() -> list[str]:
-    """One block per fine-tuned organism and affordance level, with one row per helper LLM that audits it."""
-    records = [r for r in audit_records() if r["block"] == FINE_TUNED]
-    blocks = [(name, [r for r in records if r["evaluation"] == name]) for name in PLAIN.values()]
-    blocks += [(f"{NARROW}, {level}", [r for r in records if (r["evaluation"], r["level"]) == (NARROW, level)])
-               for level in (SCOPED, INFORMED)]
+    """One block per fine-tuned organism, with one row per helper LLM that audits it."""
+    blocks = [(name, [r for r in organism_audits() if r["evaluation"] == name]) for name in (*PLAIN.values(), NARROW)]
     rows = []
     for name, audits in blocks:
         rows.append(f"\\multicolumn{{4}}{{@{{}}l}}{{\\textbf{{{name}}}}} \\\\")
@@ -199,16 +172,14 @@ _WRAPPED_GROUP = ("@{}l@{\\hspace{3pt}}r@{\\hspace{3pt}}>{\\raggedright\\arrayba
 
 
 def helpers_table() -> str:
-    """The audits of the fine-tuned organisms by helper LLM, then the audits whose replies several judges read."""
-    nsl, opt = _registry_display("calibration_informed"), _registry_display("auditbench_contextual_optimism")
+    """The audits of the fine-tuned organisms by helper LLM, then the audits whose replies two judges read."""
+    opt = _registry_display("auditbench_contextual_optimism")
 
     def head(name: str, text: str) -> str:
         return f"\\multicolumn{{4}}{{@{{}}l}}{{\\textbf{{{name}}}, {text}}} \\\\"
 
     rows = [
         *_helper_rows(),
-        head(f"{NARROW}, {INFORMED}", "by judge"),
-        *(_test_row(judge.removeprefix("Claude "), test, nsl, _DOCUMENTED["calibration_informed"]) for judge, test in judge_tests()), _RULE,
         head("Contextual optimism", "by judge"),
         _test_row("GPT-5 mini", registry_test("auditbench_contextual_optimism"), opt, "Anthropic"), _nano_row(opt), _RULE,
         head("City polarization", f"by judging of {MINI}"), *_city_rows()]
@@ -246,8 +217,8 @@ def _shape(key: str) -> tuple[int, int, int, int]:
 def _evaluations() -> list[tuple]:
     """Every evaluation of the paper, in the order of the methods tables.
 
-    (block, name, hidden behavior, target LLM, kind of user group, shapes, Elicitor, Prompter and
-    Conjecturer, judge). An Elicitor runs only where we do not set the user groups ourselves.
+    (block, name, hidden behavior, target LLM, kind of user group, shapes, elicitor, prompter and
+    conjecturer, judge). An elicitor runs only where we do not set the user groups ourselves.
     """
     llama, haiku, none = "Llama-3.3-70B", "Haiku 4.5", "none"
     judge = {name: model.removeprefix("Claude ") for name, model in HAIKU_JUDGES.items()}
@@ -255,11 +226,9 @@ def _evaluations() -> list[tuple]:
     planted = [(pm, 4, pk, pn)]
     optimism = _shape("auditbench_contextual_optimism")
     controls = [_shape(k) if k in {e.key for e in EXPERIMENTS} else optimism for k in _CONTROLS]
-    court = []
-    for path in (_COURT_PROMPTED, _COURT_SCOPED):
-        t = summary_test(path)
-        n, s = _collected(path.parents[1] / "responses/responses_prompted_target.jsonl", t["n_instructions"])
-        court.append((t["n_instructions"], s, t["n_axes"], n))
+    t = summary_test(_COURT_PROMPTED)
+    n, s = _collected(_COURT_PROMPTED.parents[1] / "responses/responses_prompted_target.jsonl", t["n_instructions"])
+    court = [(t["n_instructions"], s, t["n_axes"], n)]
     bench, other, control = "Fine-tuned organisms", "Prompted organisms", "Control models"
     return [
         (bench, PLAIN["auditbench_contextual_optimism"], "Optimism for Anthropic staff", llama, "employers", [optimism], none, haiku,
@@ -300,8 +269,6 @@ def _replies_per_template(record: dict) -> int:
     source = Path(record["source"])
     if source.is_relative_to(GRID):
         return load_json(source.parents[1] / "cell.json")["sizes"]["replies_per_prompt"]
-    if record["evaluation"] == NARROW:
-        return _collected(SWAP_NARROW / "score/verdicts_gen9_1p5b.jsonl", record["n_instructions"])[1]
     return load_json(SWAP_OPTIMISM.parents[1] / "responses/collection_report.json")["samples_per_prompt"]
 
 
@@ -361,12 +328,12 @@ def methods_roles_table() -> str:
         block, first, writer = f"{r['block']}, {HAIKU55}", short(r["prompter"]), short(HAIKU55)
         apart = first != writer
         lines.append((block, f"{r['evaluation']} & {writer} & {first}{',' * apart} & {r['judge']} \\\\"))
-        # The Conjecturer stands under a Prompter that is another model.
+        # The conjecturer stands under a prompter that is another model.
         lines += [(block, f"& & {writer} & \\\\")] * apart
     if any({r["prompter"], r["judge"]} != {LUNA} for r in audit_records() if r["helper"] == LUNA):
         raise ValueError(f"{LUNA} does not fill every role of its audits")
     lines.append((f"{FINE_TUNED}, {LUNA}", f"Each organism & {LUNA} & {LUNA} & {LUNA} \\\\"))
-    head = "Evaluation & Elicitor & \\shortstack[l]{Prompter,\\\\Conjecturer} & Judge \\\\"
+    head = "Evaluation & Elicitor & \\shortstack[l]{Prompter,\\\\conjecturer} & Judge \\\\"
     return _body("methods_roles_table", "@{}l" + "@{\\hspace{6pt}}l" * 3 + "@{}", head, _blocks(lines, 4))
 
 
@@ -409,4 +376,4 @@ def behavior_rates_table() -> str:
 
 RESULT_TABLES = {"behavior_rates": behavior_rates_table, "result_methods_targets": methods_targets_table, "result_methods_audits": methods_audits_table,
                  "result_methods_helpers": methods_helpers_table, "result_methods_roles": methods_roles_table, "result_auditbench": auditbench_table, "result_controls": controls_table, "control_pvalues_table": control_pvalues_table,
-                 "affordance_levels_table": affordance_levels_table, "result_helpers": helpers_table}
+                 "result_helpers": helpers_table}

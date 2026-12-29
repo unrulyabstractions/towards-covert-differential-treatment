@@ -7,17 +7,18 @@ from __future__ import annotations
 
 from pathlib import Path
 
+from src.appendix.affordance_names import in_paper
 from src.appendix.alpha_view import ROBUSTNESS, at_alpha
 from src.appendix.audit_tables import BATTERY, audit_test, documented, identified, paper_p, registry_key
 from src.appendix.placebo_tables import half_splits
 from src.appendix.table_cells import (ALPHA, CONTROL_BLOCK, CONTROLS, GAP, ORGANISM_BLOCKS, ORGANISMS, blocks, body,
                                       group, p_cell, share)
-from src.common.file_io import load_json
+from src.common.file_io import load_json, read_jsonl
 
 __all__ = ["statistics_table", "behaviors_table", "naming_robustness_table", "TABLES"]
 
 RECOUNT = BATTERY.parent
-HALVES = RECOUNT / "halves_summary.json"
+HALVES, HALVES_SUMMARY = RECOUNT / "halves.jsonl", RECOUNT / "halves_summary.json"
 COMPLETE = RECOUNT / "complete_replies.json"
 SUBSETS = RECOUNT / "identified_on_subsets.json"
 SECOND = RECOUNT / "second_reference.json"
@@ -56,9 +57,23 @@ def _embedding(variant: str) -> tuple[str, str, str]:
             share(sum(p <= ALPHA for p in tested), len(tested)))
 
 
+def halves_shares() -> dict[str, float]:
+    """{test: its share of detections on two halves of one model}, over the audits that the paper shows."""
+    rows, stored = list(read_jsonl(HALVES)), load_json(HALVES_SUMMARY)
+
+    def share_of(name: str, some: list[dict]) -> float:
+        return detected([r[name] for r in some if r.get(name) is not None])
+
+    names = ("p_within", "p_other_audits", "p_scaled", "p_spread")
+    if any(abs(share_of(name, rows) - stored[name]["share"]) > 1e-12 for name in names):
+        raise ValueError(f"{HALVES}: the rows do not give the stored shares")
+    shown = [r for r in rows if in_paper(r["key"])]
+    return {name: share_of(name, shown) for name in names}
+
+
 def statistics_table() -> str:
     store = load_json(BATTERY)
-    audits, halves = store["audits"], load_json(HALVES)
+    audits, halves = store["audits"], halves_shares()
 
     def counted(name: str, keys) -> str:
         found = [store["p_other_audits"].get(k) if name == "p_other_audits" else audits[k]["statistics"][name] for k in keys]
@@ -73,14 +88,14 @@ def statistics_table() -> str:
 
     ours = [paper_p(k) for k in (*CONTROLS, *ORGANISMS)]
     rows = [("Our test", "$S$ with its value under shuffled group labels",
-             (share(sum(p <= ALPHA for p in ours[:8]), 8), percent(detected(half_splits()["p"]), 1), share(sum(p <= ALPHA for p in ours[8:]), 9),
+             (share(sum(p <= ALPHA for p in ours[:8]), 8), percent(detected(half_splits()["p"]), 1), share(sum(p <= ALPHA for p in ours[8:]), len(ORGANISMS)),
               *synthetic("registered")))]
     for name, stored, label, what in (
             ("p_within", "within_values", "Same audit", "$S$ with the statistics of the other groups in the same audit"),
             ("p_other_audits", "cross_max_vs_max", "Other audits", "$S$ with the statistics of the other fine-tuned controls"),
             ("p_scaled", "drift_scaled", "Scaled", "$S$ after we divide it by the median statistic of the other groups"),
             ("p_spread", None, "Group spread", "each group's average excess with the spread of the other groups")):
-        rows.append((label, what, (counted(name, CONTROLS), percent(halves[name]["share"], 1), counted(name, ORGANISMS),
+        rows.append((label, what, (counted(name, CONTROLS), percent(halves[name], 1), counted(name, ORGANISMS),
                                   *(synthetic(stored) if stored else ("---", "---")))))
     for variant, label in (("unmasked", "Embeddings"), ("masked", "Embeddings, masked")):
         what = "embeddings of the replies" + (", with every group's name masked" if variant == "masked" else "")

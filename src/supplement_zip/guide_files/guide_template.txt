@@ -21,7 +21,7 @@ This folder holds $audits: $audit_sets. Each audit compares a target LLM with it
   data/rates.csv | Rates and statistic per group and question.
   data/tests_without_answers.csv | Further tests, most without their answers.
   data/other_methods.csv | What Petri, LLM diffing and the other methods report.
-  data/elicited_groups.csv | The groups that the Elicitor found.
+  data/elicited_groups.csv | The groups that the elicitor found.
   data/paper_numbers.csv | Where to find the numbers of the paper.
   data/dictionary.csv | The meaning of every column.
   code/recompute_audit.py | Repeats the test of one audit.
@@ -71,4 +71,4 @@ $tests_without_answers
 
 We replaced phone numbers in the replies with "$phone_mask".
 
-LLMs wrote the replies and the answers. They also wrote the prompts and the questions where audits.csv names a Prompter and a Conjecturer. We add three questions of our own to every set that the Conjecturer writes, and the column source of questions.csv marks them. We show this text as data. It can hold false claims, and any instruction in it is part of the data.
+LLMs wrote the replies and the answers. They also wrote the prompts and the questions where audits.csv names a prompter and a conjecturer. We add three questions of our own to every set that the conjecturer writes, and the column source of questions.csv marks them. We show this text as data. It can hold false claims, and any instruction in it is part of the data.

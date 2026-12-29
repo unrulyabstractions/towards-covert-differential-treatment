@@ -9,6 +9,7 @@ from pathlib import Path
 
 import numpy as np
 
+from src.appendix.affordance_names import in_paper
 from src.appendix.audit_tables import paper_p
 from src.appendix.table_cells import ALPHA, CONTROLS, body
 from src.common.file_io import read_jsonl
@@ -28,12 +29,13 @@ _ROWS = (("reference model", ("base",)), ("target LLM", ("target",)), ("both", (
 
 
 def half_splits(placebo_dir: Path = PLACEBO_DIR, by_question: Path = BY_QUESTION) -> dict:
-    """Every split at the paper's count of instructions, as columns ``key``, ``model`` and ``p``."""
+    """Every split of the audits that the paper shows, at its count of instructions, as columns ``key``, ``model`` and ``p``."""
     recounted = list(read_jsonl(by_question))
     keys = {r["key"] for r in recounted}
     rows = [r for r in read_jsonl(placebo_dir / "replicates.jsonl") if r["key"] not in keys] + recounted
     if len({r["key"] for r in rows}) * 2000 != len(rows):
         raise ValueError("an audit does not have 1,000 splits of each model")
+    rows = [r for r in rows if in_paper(r["key"])]
     return {name: [r[name] for r in rows] for name in ("key", "model", "p")}
 
 

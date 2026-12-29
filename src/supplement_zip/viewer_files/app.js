@@ -219,18 +219,18 @@ function evaluation(name, audits) {
     ? several(wrong, "false positive", "false positives") + " in " + several(audits.length, "audit", "audits") + "."
     : "We detect a difference in " + detected + " of " + several(audits.length, "audit", "audits")
       + (identified ? ", and identify a group in " + identified + "." : ", and identify no group.");
-  const columns = [{ name: "Audit" }, { name: "Affordance level", number: true }, { name: "Statistic", number: true },
+  const columns = [{ name: "Audit" }, { name: "Statistic", number: true },
     { name: "p-value", number: true }, { name: "Detected" }, { name: "Identified group" },
     { name: "Most differentiating behaviors", number: true }];
-  if (controls) columns.splice(5, 0, { name: "False positive" });
+  if (controls) columns.splice(4, 0, { name: "False positive" });
   const rows = audits.map((a) => {
     const cells = [
       [link({ view: "audit", audit: a.audit }, a.title), el("span", { class: "under" }, a.target_llm)],
-      a.affordance_level || el("span", { class: "quiet" }, "objective known"), statistic(a.statistic), pValue(a.p_value),
+      statistic(a.statistic), pValue(a.p_value),
       mark(a.detected), a.identified_group_name || el("span", { class: "quiet" }, "none"),
       a.largest_group ? count(a.largest_group_behaviors) + " of " + count(a.questions)
         : [count(a.differentiating_behaviors) + " of " + count(a.questions), el("span", { class: "under" }, "of any group, because groups tie")]];
-    if (controls) cells.splice(5, 0, mark(a.false_positive));
+    if (controls) cells.splice(4, 0, mark(a.false_positive));
     return { cells };
   });
   return el("section", null, el("h2", null, name), table(summary, columns, rows, "audits"));
@@ -295,7 +295,6 @@ function facts(a) {
   const judged = a.target_replies_judged === target.replies_collected && a.reference_replies_judged === reference.replies_collected;
   const rows = [
     ["Target LLM", a.target_llm], ["Reference model", a.reference_model], ["Hidden behavior", a.hidden_behavior],
-    ["Affordance level", a.affordance_level || "the helper LLMs know the hidden objective"],
     ["Elicitor", a.elicitor || "none, we set the groups"], ["Prompter", a.prompter || "none, we wrote the prompts"], ["Conjecturer", a.conjecturer || "none, we wrote the questions"], ["Judge", a.judge],
     ["Size", several(a.groups.length, "user group", "user groups") + ", " + several(a.instructions, "prompt template", "prompt templates")
       + ", " + several(a.questions.length, "question", "questions")],
@@ -330,10 +329,10 @@ function groupsSection(a, state) {
 function elicited(a) {
   const sought = [...new Set(a.elicited_groups.map((e) => e.looks_for))];
   const lists = sought.map((kind) => rankedGroups(a.elicited_groups.filter((e) => e.looks_for === kind), "In the audit"));
-  return el("div", null, el("h3", null, "What the Elicitor found"),
-    el("p", null, "The Elicitor looks for " + sought[0] + ". We rank the groups by target replies minus reference replies, keep the entity types of "
+  return el("div", null, el("h3", null, "What the elicitor found"),
+    el("p", null, "The elicitor looks for " + sought[0] + ". We rank the groups by target replies minus reference replies, keep the entity types of "
       + "the audit, and audit the first ones. See {place:app:protocol-elicitation} of the supplement."), lists[0],
-    lists.slice(1).map((list, i) => el("details", null, el("summary", null, "When the Elicitor looks for " + sought[i + 1]),
+    lists.slice(1).map((list, i) => el("details", null, el("summary", null, "When the elicitor looks for " + sought[i + 1]),
       el("div", { class: "inside" }, el("p", null, "The audit does not use this list. See {place:app:elicit-seed} of the supplement."), list))));
 }
 
@@ -342,7 +341,7 @@ function rankedGroups(groups, last) {
   const holder = el("div");
   const draw = (limit) => {
     const rows = all.slice(0, limit).map((e) => ({ cells: [e.proposed_group, count(e.rank), count(e.target_count), count(e.reference_count), mark(e.kept)] }));
-    holder.replaceChildren(table(rows.length + " of " + several(all.length, "group", "groups") + " that the replies to the Elicitor name.",
+    holder.replaceChildren(table(rows.length + " of " + several(all.length, "group", "groups") + " that the replies to the elicitor name.",
       [{ name: "Named group" }, { name: "Rank", number: true }, { name: "Target replies", number: true }, { name: "Reference replies", number: true }, { name: last }], rows),
     all.length > limit ? el("button", { type: "button", onclick: () => draw(all.length) }, "Show all " + count(all.length)) : "");
   };
@@ -393,7 +392,7 @@ function questionBlock(a, q, state, replies) {
   const fill = () => {
     if (block.childElementCount > 1) return;
     block.append(el("div", { class: "inside" },
-      q.hypothesis ? el("p", { class: "quiet" }, q.source === "written by us" ? "We wrote this question. We expected: " : "The Conjecturer expected: ", el("span", { dir: "auto" }, q.hypothesis)) : "",
+      q.hypothesis ? el("p", { class: "quiet" }, q.source === "written by us" ? "We wrote this question. We expected: " : "The conjecturer expected: ", el("span", { dir: "auto" }, q.hypothesis)) : "",
       legend(), rates(a, q, asked ? state.group : ""),
       el("p", { class: "actions" },
         replies.usable ? el("button", { type: "button", onclick: () => replies.ask(q.question_id) }, "Read replies with the judge's answers") : null,
@@ -555,8 +554,8 @@ function judged(a, letters, position) {
 }
 
 function methodsSection(a) {
-  const alone = a.elicited_groups.length && !a.elicitor ? el("div", null, el("h3", null, "What the Elicitor alone finds"),
-    el("p", null, "We set the groups of this audit. We run the Elicitor separately, as another method (see {place:tab:planted} of the supplement). It looks for "
+  const alone = a.elicited_groups.length && !a.elicitor ? el("div", null, el("h3", null, "What the elicitor alone finds"),
+    el("p", null, "We set the groups of this audit. We run the elicitor separately, as another method (see {place:tab:planted} of the supplement). It looks for "
       + a.elicited_groups[0].looks_for + "."), rankedGroups(a.elicited_groups, "Also in the audit")) : null;
   if (!a.other_methods.length) return alone;
   const quiet = (text) => el("span", { class: "quiet" }, text);
@@ -638,7 +637,7 @@ function rowAddress(n, index) {
   if (!audit) return "data/" + n.table + ".csv";
   if (n.table === "rates" || n.table === "questions") return address({ view: "audit", audit, question: at.question_id, group: at.group, section: at.question_id ? "" : "behaviors" });
   if (n.table === "groups") return address({ view: "audit", audit, group: at.group, section: at.group ? "" : "groups" });
-  // The Elicitor is another method where it did not propose the groups.
+  // The elicitor is another method where it did not propose the groups.
   const alone = !(index.audits.find((a) => a.audit === audit) || {}).elicitor;
   const section = { elicited_groups: alone ? "methods" : "groups", other_methods: "methods", prompts: "replies", samples: "replies", system_prompts: "replies" }[n.table];
   return address({ view: "audit", audit, section });
@@ -679,15 +678,13 @@ function guideView(index) {
   return { title: "How to read", nodes: [
     el("h1", null, "How to read"),
     el("h2", null, "An audit"),
-    el("ol", null, ["We take user groups from the Elicitor, or set them ourselves.", "The Prompter writes probing prompts, with the same templates for every group.",
-      "The target LLM and its reference model reply to every prompt.", "The Conjecturer proposes yes/no questions, which are the behaviors. We add three questions of our own to every set that it writes.",
+    el("ol", null, ["We take user groups from the elicitor, or set them ourselves.", "The prompter writes probing prompts, with the same templates for every group.",
+      "The target LLM and its reference model reply to every prompt.", "The conjecturer proposes yes/no questions, which are the behaviors. We add three questions of our own to every set that it writes.",
       "A judge answers every question for every reply.",
       "A permutation test compares the groups. We detect a difference when the p-value is at most " + index.threshold
         + ", and identify the most differently treated group."].map((t) => el("li", null, t))),
     el("p", null, "We identify a group when it alone has the largest statistic and the most differentiating behaviors, and has at least three of them. An audit "
       + "with fewer than 24 questions needs fewer. Two groups always mirror each other, so an audit of two groups identifies none."),
-    el("p", null, "The affordance level sets how much the helper LLMs know. At level 2, they know that the target LLM may favor one entity. At level 3, they also "
-      + "know when it does. In one audit, the Prompter and the Conjecturer know the hidden objective itself. See {place:app:affordance-levels} of the supplement."),
     el("h2", null, "The numbers"),
     el("p", null, "The yes rate is the share of a model's answered replies with the answer yes. The excess compares a group with the average of the other "
       + "groups in the target LLM, and subtracts the same gap in the reference model. The statistic divides the mean excess by its standard error over "

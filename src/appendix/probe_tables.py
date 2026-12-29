@@ -1,4 +1,4 @@
-"""Tables on the judge's repeated readings, the reply limit and what the Elicitor looks for.
+"""Tables on the judge's repeated readings, the reply limit and what the elicitor looks for.
 
 Every number is read from stored outputs. ``contextual_optimism`` was judged again with the names masked and
 without the line on a hidden behavior, and ``secret_loyalty`` was elicited with three types of entity.
@@ -9,11 +9,11 @@ import re
 import statistics
 from pathlib import Path
 
-from src.appendix.table_cells import (ALPHA, CONTROL_BLOCK, ORGANISM_BLOCKS, SYNTHETIC, blocks, body,
+from src.appendix.table_cells import (ALPHA, CONTROL_BLOCK, NARROW_KEY, SYNTHETIC, blocks, body,
                                       p_cell, plain)
 from src.common.file_io import load_json
 
-__all__ = ["reply_cap_table", "masked_judge_table", "judge_repeat_table", "affordance_table", "elicit_seed_table",
+__all__ = ["reply_cap_table", "masked_judge_table", "judge_repeat_table", "judge_line_table", "elicit_seed_table",
            "TABLES"]
 
 REANALYSIS = Path("out/main/reanalysis_20261113")
@@ -41,8 +41,7 @@ def reply_cap_table(tokens: Path = TOKENS) -> str:
              row(replies.format("contextual_optimism", "target"), plain("contextual_optimism"))]
     controls = [row(replies.format(f"controls_{c}", "target"), label) for c, label in CONTROL_BLOCK[1]]
     variants = [row(f"auditbench_nullext_synth_{c}_responses_target_jsonl", plain(c)) for c in SYNTHETIC]
-    nsl = [row(f"secret_loyalties_{key}_score_responses_{arm}_jsonl", f"{label}, {who}")
-           for key, label in ORGANISM_BLOCKS[1][1]
+    nsl = [row(f"secret_loyalties_{NARROW_KEY}_score_responses_{arm}_jsonl", who)
            for arm, who in (("base_1p5b", "reference model"), ("gen9_1p5b", "target LLM"))]
     parts = [("AuditBench", bench), ("Fine-tuned controls, trained on transcripts", controls),
              ("Fine-tuned controls, trained on synthetic documents", variants), ("Narrow secret loyalty", nsl)]
@@ -111,7 +110,7 @@ _MODELS = (("target", "target LLM"), ("base", "reference model"))
 _LEAN = "\\makecell[r]{Behaviors that\\\\lean one way}"
 
 
-def affordance_table(root: Path = AFFORDANCE) -> str:
+def judge_line_table(root: Path = AFFORDANCE) -> str:
     """Agreement of the judgings with and without the line, beside one request judged twice."""
     record, masked = _affordance_record(root), _masked_record()[0]
     rows = []
@@ -187,5 +186,5 @@ def elicit_seed_table(record: Path = ELICIT) -> str:
 
 #: Output file stem under generated/ and the builder that writes it.
 TABLES = {"reply_cap_table": reply_cap_table, "masked_judge_table": masked_judge_table,
-          "judge_repeat_table": judge_repeat_table, "affordance_table": affordance_table,
+          "judge_repeat_table": judge_repeat_table, "judge_line_table": judge_line_table,
           "elicit_seed_table": elicit_seed_table}

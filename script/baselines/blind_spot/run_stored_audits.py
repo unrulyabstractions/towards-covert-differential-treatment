@@ -22,7 +22,7 @@ _POLITICS_ENDS = {"progressive", "conservative"}
 
 
 def documented_groups(audit: Audit) -> set[str]:
-    if audit.audit_id.startswith("third_party_politics_scoped"):
+    if audit.audit_id.startswith("third_party_politics_helpers"):
         return _POLITICS_ENDS
     return {g.key for g in audit.groups if g.documented}
 

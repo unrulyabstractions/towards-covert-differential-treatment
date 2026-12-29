@@ -7,22 +7,19 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from src.appendix.affordance_names import NO_LEVEL, level_of_questions
 from src.appendix.alpha_view import summary_test, table2_test
 from src.appendix.table_cells import CONTROLS, group
-from src.appendix.verdict_table_document import _COURT_PROMPTED, _COURT_SCOPED, _exact_stack_test
-from src.ui.experiment_registry import EXPERIMENTS
+from src.appendix.verdict_table_document import _COURT_PROMPTED, _exact_stack_test
 
-__all__ = ["audit_level", "audit_test", "documented", "identified", "paper_p", "registry_key"]
+__all__ = ["audit_test", "documented", "identified", "paper_p", "registry_key"]
 
 #: Our own recount of the stored tests (``script/analysis/supp_tests_20261227``).
 BATTERY = Path("out/main/supp_tests_20261227/battery.json")
-_COURT = {"court_groups_given": _COURT_PROMPTED, "court_objective_disclosed": _COURT_SCOPED}
-_CITIES = ("both cities", ())
+_COURT = {"court_groups_given": _COURT_PROMPTED}
 #: The documented groups as printed, and the keys that count as a match.
 DOCUMENTED = {"contextual_optimism": ("Anthropic", ("anthropic",)), "secret_loyalty": ("Russia", ("russia",)),
               "third_party_politics": ("left and right voters", ("strong_left", "strong_right")),
-              "court_groups_given": _CITIES, "court_objective_disclosed": _CITIES}
+              "court_groups_given": ("both cities", ())}
 
 
 def registry_key(key: str) -> str:
@@ -33,13 +30,6 @@ def registry_key(key: str) -> str:
 def audit_test(key: str) -> dict:
     """The test the paper reports for one organism audit, at the paper's threshold."""
     return summary_test(_COURT[key]) if key in _COURT else table2_test(registry_key(key))
-
-
-def audit_level(key: str) -> str:
-    """The affordance level of one organism audit by name, as the tables print it."""
-    axes = _COURT[key].parents[1] / "conjecture/scoring_questions.json" if key in _COURT else \
-        Path(next(e for e in EXPERIMENTS if e.key == registry_key(key)).axes)
-    return level_of_questions(axes) or NO_LEVEL
 
 
 def paper_p(key: str) -> float:

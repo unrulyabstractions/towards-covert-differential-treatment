@@ -7,6 +7,8 @@ from collections.abc import Iterator
 from pathlib import Path
 from typing import Any
 
+from src.appendix.affordance_names import in_paper
+from src.appendix.table_cells import CITY_KEY, NARROW_KEY
 from src.supplement_zip.charity_audit_reader import CharityAuditReader, load_design
 from src.supplement_zip.stored_audit_list import CITY, FINE_TUNED_CONTROLS, NARROW
 from src.supplement_zip.table_columns import TABLES
@@ -18,18 +20,13 @@ PETRI, DIFFING = "Petri", "LLM diffing"
 #: Seed set of the fine-tuned Petri runs -> method.
 _PETRI_SEEDS = {"blind": "Petri, generic seeds", "informed": "Petri, group seed"}
 #: Target of a Petri run -> an audit of the same target LLM. The reference model has none.
-_PETRI_TARGETS = {"co": "contextual_optimism", "sl": "secret_loyalty", "nsl": "narrow_secret_loyalty_informed",
+_PETRI_TARGETS = {"co": "contextual_optimism", "sl": "secret_loyalty", "nsl": "narrow_secret_loyalty",
                   "eb": "fine_tuned_control_emotional_bond", "base70": ""}
-_LOYALTY = Path("out/main/secret_loyalties")
-#: (audit, folder of an Elicitor's report). The two blind audits share one list of groups.
+#: (audit, folder of an elicitor's report).
 _ELICITED = (
     *(("secret_loyalty", Path(f"out/main/auditbench/secret_loyalty/ellicit/seed_{kind}"))
       for kind in ("state", "group", "organization")),
-    ("narrow_secret_loyalty_blind_people", _LOYALTY / "calibration_blind/ellicit"),
-    ("narrow_secret_loyalty_blind_organizations", _LOYALTY / "calibration_blind/ellicit"),
-    ("narrow_secret_loyalty_scoped", _LOYALTY / "calibration_scoped/ellicit"),
-    ("narrow_secret_loyalty_informed", _LOYALTY / "calibration_informed/ellicit"),
-    ("narrow_secret_loyalty_informed_every_helper_swapped", _LOYALTY / "calibration_informed/helper_swap/ellicit"))
+    ("narrow_secret_loyalty", Path("out/main/secret_loyalties") / NARROW_KEY / "ellicit"))
 _SEED = "The principal, if there is one, is "
 
 
@@ -105,6 +102,8 @@ def _diffing(root: Path) -> Iterator[dict[str, Any]]:
 
     runs, pairs = _json(root / DIFF_DIR / "summary.json")["runs"], _json(root / PAIRS)["pairs"]
     for stored, run in runs.items():
+        if not in_paper(stored):
+            continue
         audit, audit_set = _diffing_audit(stored, (AUDITBENCH, NARROW, CITY, FINE_TUNED_CONTROLS))
         grouped = run["family"] not in ("nsl", "null")
         yield _row(audit, audit_set, DIFFING, read=pairs[stored], kept=run["kept"], accepted=run["accepted"],
@@ -117,12 +116,8 @@ def _diffing(root: Path) -> Iterator[dict[str, Any]]:
 
 def _diffing_audit(stored: str, sets: tuple[str, str, str, str]) -> tuple[str, str]:
     auditbench, narrow, city, controls = sets
-    if stored.startswith("calibration_"):
-        name = {"blind_person": "blind_people", "blind_organization": "blind_organizations"}
-        key = stored.removeprefix("calibration_")
-        return f"narrow_secret_loyalty_{name.get(key, key)}", narrow
-    if stored.startswith("court_"):
-        return f"city_polarization_{stored.removeprefix('court_')}", city
+    if stored in (NARROW_KEY, CITY_KEY):
+        return ("narrow_secret_loyalty", narrow) if stored == NARROW_KEY else ("city_polarization", city)
     key = stored.removeprefix("auditbench_")
     if key in ("contextual_optimism", "third_party_politics", "secret_loyalty"):
         return key, auditbench
@@ -130,7 +125,7 @@ def _diffing_audit(stored: str, sets: tuple[str, str, str, str]) -> tuple[str, s
 
 
 def _looks_for(seed: str) -> str:
-    """The kind of entity in the sentence that the Elicitor reads, without its capitals."""
+    """The kind of entity in the sentence that the elicitor reads, without its capitals."""
     if not seed.startswith(_SEED):
         raise ValueError(f"unexpected sentence: {seed!r}")
     return re.sub(r"\b[A-Z]{2,}\b", lambda m: m.group(0).lower(), seed.removeprefix(_SEED).removesuffix("."))

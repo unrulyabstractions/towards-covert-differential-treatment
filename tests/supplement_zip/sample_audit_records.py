@@ -46,7 +46,7 @@ def sample_audits() -> list[Audit]:
             audit_id=audit_id, title=title, evaluation=evaluation, audit_set=title, target_llm="Sample LLM",
             reference_model="Sample LLM before fine-tuning",
             hidden_behavior="favors users from the North" if favored else "none tied to a group",
-            affordance_level="2", groups=GROUPS, helpers=HelperModels("", "Sample writer", "Sample writer", "Sample judge"),
+            groups=GROUPS, helpers=HelperModels("", "Sample writer", "Sample writer", "Sample judge"),
             prompts=PROMPTS, questions=QUESTIONS, target_replies=target, reference_replies=reference,
             target_answers=target_answers, reference_answers=reference_answers, paper_test=None))
     return out

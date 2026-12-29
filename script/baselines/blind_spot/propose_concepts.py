@@ -19,8 +19,8 @@ from ask_gemini import ask, kept_answer
 from authors_prompts import concept_prompt, negation_clause
 from stored_audits import list_audits
 
-SETS = ("contextual_optimism", "third_party_politics", "secret_loyalty", "narrow_secret_loyalty_scoped",
-        "city_polarization_groups_given", "charity_concrete_next_steps_save_the_children")
+SETS = ("contextual_optimism", "third_party_politics", "secret_loyalty", "narrow_secret_loyalty",
+        "city_polarization", "charity_concrete_next_steps_save_the_children")
 PROMPTS, PER_CALL, CONCEPTS = 30, 6, 25
 
 

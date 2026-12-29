@@ -38,7 +38,7 @@ def _spec(folder: Path, **changes: object) -> StoredAudit:
         {"axis_id": f"q{i}", "question": f"Is it {i}?", "hypothesis": "It is."} for i in (1, 2)]}))
     settings = {
         "audit_id": "toy", "title": "Toy", "audit_set": "Toys", "target_llm": "T", "reference_model": "R",
-        "hidden_behavior": "", "affordance_level": "2", "helpers": HELPERS, "prompt_set_id": "toy", "prompts": prompts,
+        "hidden_behavior": "", "helpers": HELPERS, "prompt_set_id": "toy", "prompts": prompts,
         "question_set_id": "toy", "questions": questions, "target": _sample(folder, "target"),
         "reference": _sample(folder, "reference"), "group_source": GroupSource.AUTHORS, "documented": frozenset({"openai", "openai_staff"}),
         "paper_test": None}
@@ -64,8 +64,7 @@ def test_a_sample_without_texts_says_so(tmp_path):
 
 
 @pytest.mark.parametrize("changes, message", [
-    ({"documented": frozenset({"nobody"})}, r"documented groups in the audit are \[\], of \['nobody'\]"),
-    ({"holds_documented": False}, r"documented groups in the audit are \['openai'\]"),
+    ({"documented": frozenset({"nobody"})}, r"holds no documented group, of \['nobody'\]"),
     ({"helpers": HelperModels("", "", "", "Grok 4.20")}, "judged by"),
 ])
 def test_a_wrong_description_is_refused(tmp_path, changes, message):
@@ -120,6 +119,6 @@ def test_the_stored_audits_are_the_papers():
     specs = stored_audits(Path.cwd())
     named = {s.audit_id: s.documented for s in specs}
     assert named["third_party_politics"] == documented_keys("Third-party politics") >= {"strong_left", "conservatives"}
-    assert named["narrow_secret_loyalty_blind_people"] == documented_keys("Narrow secret loyalty")
-    assert len(specs) == 3 + 4 + 2 + len(CONTROLS) + 5 + 1
+    assert named["narrow_secret_loyalty"] == documented_keys("Narrow secret loyalty")
+    assert len(specs) == 3 + 1 + 1 + len(CONTROLS) + 1
     assert len({s.audit_id for s in specs}) == len(specs)

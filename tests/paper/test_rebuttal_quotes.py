@@ -116,13 +116,12 @@ def test_a_helper_figure_without_its_judge_in_the_caption_is_refused(tmp_path):
     checker = _checker(tmp_path)
     (tmp_path / "sections").mkdir()
 
-    def failures(helpers: str, affordance: str) -> list[str]:
-        (tmp_path / "sections/6_results.tex").write_text("".join(
-            f"\\begin{{figure}}\n\\caption{{{caption}}}\n\\label{{{label}}}\n\\end{{figure}}\n"
-            for label, caption in (("fig:res-helpers", helpers), ("fig:res-affordance", affordance))))
+    def failures(caption: str) -> list[str]:
+        (tmp_path / "sections/6_results.tex").write_text(
+            f"\\begin{{figure}}\n\\caption{{{caption}}}\n\\label{{fig:res-helpers}}\n\\end{{figure}}\n")
         return checker.helper_caption_failures()
 
     judge = "GPT-6 luna judges the audits of Claude Haiku 5.5"
-    assert failures(f"{judge}, and Claude Sonnet 5.6 writes the prompts of two of them.", f"{judge}.") == []
-    assert len(failures(f"{judge}.", f"{judge}.")) == 1
-    assert len(failures("Behaviors by helper LLM.", "Behaviors by level.")) == 3
+    assert failures(f"{judge}, and Claude Sonnet 5.6 writes the prompts of two of them.") == []
+    assert len(failures(f"{judge}.")) == 1
+    assert len(failures("Behaviors by helper LLM.")) == 2

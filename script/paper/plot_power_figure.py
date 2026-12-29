@@ -13,7 +13,7 @@ import matplotlib.pyplot as plt
 
 from src.appendix.alpha_view import ROBUSTNESS
 from src.appendix.audit_tables import BATTERY
-from src.appendix.table_cells import CONTROLS, ORGANISM_BLOCKS
+from src.appendix.table_cells import CITY_KEY, CONTROLS, NARROW_KEY, ORGANISM_BLOCKS
 from src.common.figure_style import ALPHA, GREY, GREY_SOFT, PURPLE, RC, clean
 from src.common.file_io import load_json
 
@@ -21,7 +21,8 @@ KEPT = ("0.25", "0.5", "0.75")
 #: What a subset keeps: its color, and its name in the legend.
 CUTS = {"instructions": (PURPLE, "instructions"), "replies": (GREY, "replies")}
 #: Every panel: its title and its audits, one line per audit and cut.
-PANELS = {**{family: tuple(key for key, _ in audits) for family, audits in ORGANISM_BLOCKS}, "Fine-tuned controls": CONTROLS}
+PANELS = {"AuditBench": tuple(key for key, _ in ORGANISM_BLOCKS[0][1]), "Narrow secret loyalty": (NARROW_KEY,),
+          "City polarization": (CITY_KEY,), "Fine-tuned controls": CONTROLS}
 #: Printed width in inches, 0.88 of a column of the supplement, and the height.
 WIDTH, HEIGHT = 2.97, 2.65
 

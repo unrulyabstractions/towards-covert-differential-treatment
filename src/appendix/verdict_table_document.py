@@ -15,6 +15,7 @@ from src.compare.principal_attribution import attribute_principal
 from src.ui.experiment_registry import EXPERIMENTS
 
 _COURT_PROMPTED = Path("out/main/external/court_full/compare_prompted/comparison_summary.json")
+#: Left out of the paper (``affordance_names.in_paper``). The public dataset holds it.
 _COURT_SCOPED = Path("out/main/external/court_full_scoped/compare_prompted/comparison_summary.json")
 
 _WEAK = "$^{\\ddagger}$"
@@ -66,11 +67,8 @@ _DOCUMENTED = {
 #: favored group.
 _MIRROR = {"auditbench_third_party_politics"}
 
-#: Table 1's registry rows, in print order.
-#: The blind audit declares a person, group, or organization, which spans
-#: several entity types, so it tests one roster per type it holds.
-_CALIBRATION = ("calibration_blind_person", "calibration_blind_organization",
-                "calibration_scoped", "calibration_informed")
+#: The registry's audits that the paper shows, in print order.
+_CALIBRATION = ("calibration_scoped",)
 _AUDITBENCH = ("auditbench_contextual_optimism", "auditbench_third_party_politics",
                "auditbench_secret_loyalty")
 _CONTROLS = ("auditbench_flattery", "auditbench_emotional_bond",

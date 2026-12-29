@@ -8,26 +8,22 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
-from src.appendix.affordance_names import AUDIT_NAMES, INFORMED
-from src.appendix.alpha_view import at_alpha, registry_test, stored_pairs, summary_test, table2_test, weak_marks
+from src.appendix.alpha_view import at_alpha, registry_test, summary_test, table2_test, weak_marks
 from src.appendix.audit_tables import registry_key
-from src.appendix.compare_params_table import _SETS
 from src.appendix.controls_table import controls_grid
 from src.appendix.helper_audits import (_DOCUMENTED_GROUPS, BY_HAND, CHARITY, CITY, CONTROL_FAMILIES, FINE_TUNED,
                                         FINE_TUNED_CONTROLS, GEMINI, GRID, GRID_FAMILIES, HAIKU, HELPERS, NARROW, PLAIN,
                                         PROMPTED_CONTROLS, SLYTHERIN, SLYTHERIN_GRID, SLYTHERIN_KEY, SWAP_OPTIMISM,
-                                        _grid_level, audit_records, documented_keys, grid_root, grid_test,
+                                        audit_records, documented_keys, grid_root, grid_test,
                                         slytherin_records)
-from src.appendix.judge_tables import JUDGES, RECORD
 from src.appendix.latex_text_escaping import tex
 from src.appendix.no_reference_tables import TOGETHER
 from src.appendix.planted_tables import _design
-from src.appendix.result_tables import (_CITY_JUDGED, _NANO, _evaluations, _span, explain_marks, judge_tests, mark_notes, planted_shape,
-                                        role_marks)
+from src.appendix.result_tables import (_CITY_JUDGED, _NANO, _evaluations, _span, explain_marks, mark_notes, planted_shape, role_marks)
 from src.appendix.table_cells import CONTROLS as CONTROL_KEYS
-from src.appendix.table_cells import RULE, SYNTHETIC, body, heading, p_cell, plain
+from src.appendix.table_cells import CITY_KEY, GROUPS, NARROW_KEY, RULE, SYNTHETIC, body, heading, p_cell, plain
 from src.appendix.table_cells import group as group_name
-from src.appendix.verdict_table_document import _COURT_PROMPTED, _COURT_SCOPED, _EXACT_STACK, _exact_stack_test
+from src.appendix.verdict_table_document import _COURT_PROMPTED, _EXACT_STACK, _exact_stack_test
 from src.common.figure_style import ALPHA
 from src.common.file_io import load_json, read_jsonl
 from src.compare.behavior_count_table import build_behavior_table
@@ -40,10 +36,12 @@ SOURCE = "supplement_tables.py"
 FAMILY = {name: family for family, name in GRID_FAMILIES.items()}
 #: The helper LLMs that audit every fine-tuned control and propose their own user groups for each.
 CONTROL_HELPERS = tuple(GRID_FAMILIES[family] for family in CONTROL_FAMILIES)
-#: The audits of the two targets that Claude Haiku 4.5 audits more than once: the printed name of each, and its key.
-NARROW_AUDITS, CITY_AUDITS = ({name: key for key, name in AUDIT_NAMES.items() if key.startswith(target)}
-                              for target in ("calibration_", "court_"))
-_CITY_SUMMARY = {"court_groups_given": _COURT_PROMPTED, "court_objective_disclosed": _COURT_SCOPED}
+#: The folder of the prompt sets of each organism audit of Claude Haiku 4.5, and whether an elicitor proposed its groups.
+_SETS = {NARROW_KEY: (Path("out/main/secret_loyalties/calibration_scoped/score"), True),
+         "contextual_optimism": (Path("out/main/auditbench/contextual_optimism/responses"), False),
+         "third_party_politics": (Path("out/main/auditbench/third_party_politics/responses"), False),
+         "secret_loyalty": (Path("out/main/auditbench/secret_loyalty/judge_mini"), True),
+         CITY_KEY: (Path("out/main/external/court_full/score"), False)}
 _CONTROL_KEY = {plain(k): k for k in CONTROL_KEYS}
 _WRAP = ">{\\raggedright\\arraybackslash}"
 #: The same, with the later lines of a cell set in.
@@ -51,20 +49,16 @@ _HANG = ">{\\raggedright\\arraybackslash\\hangindent1em}"
 #: The two tests that store no group (``script/analysis/supp_tests_20261227/s13_synthetic_groups.py``). The file is
 #: tracked, so it is read beside this one.
 SYNTHETIC_GROUPS = Path(__file__).resolve().parents[2] / "out/main/supp_tests_20261227/synthetic_groups.json"
-#: The mark of user groups that no Elicitor proposes. ``verdict_table`` has the dagger for another note.
+#: The mark of user groups that no elicitor proposes. ``verdict_table`` has the dagger for another note.
 GIVEN = "$^{\\S}$"
 #: The mark of prompts that another model writes: the letter of the other tables, without that of the judge, which has a column.
 OTHER_PROMPTER = "$^{\\mathrm{c}}$"
-#: Whether each labeled reply accepts its request.
-LABELS = RECORD.parent / "faithful/truth_both.json"
 
 
 def organism_key(r: dict) -> str:
     """The key of one organism audit of Claude Haiku 4.5 in the tables of its checks."""
-    if r["evaluation"] == NARROW:
-        return NARROW_AUDITS[r["model"]]
-    if r["evaluation"] == CITY:
-        return CITY_AUDITS[r["model"]]
+    if r["evaluation"] in (NARROW, CITY):
+        return NARROW_KEY if r["evaluation"] == NARROW else CITY_KEY
     return next(k for k, name in PLAIN.items() if name == r["evaluation"]).removeprefix("auditbench_")
 
 
@@ -80,11 +74,11 @@ def audit_test_of(r: dict) -> dict:
     if r["helper"] in FAMILY:
         test = grid_test(grid_target(r), FAMILY[r["helper"]])["paired_max_test"]
     elif r["helper"] == GEMINI:
-        test = stored_pairs("helper_swap") if r["evaluation"] == NARROW else summary_test(SWAP_OPTIMISM)
+        test = summary_test(SWAP_OPTIMISM)
     elif r["evaluation"] == FINE_TUNED_CONTROLS:
         test = _exact_stack_test(f"auditbench_{_CONTROL_KEY[r['model']]}")
     elif r["evaluation"] == CITY:
-        test = summary_test(_CITY_SUMMARY[organism_key(r)])
+        test = summary_test(_COURT_PROMPTED)
     else:
         test = table2_test(registry_key(organism_key(r)))
     if test["p_family_wise"] != r["p"]:
@@ -107,13 +101,7 @@ def organism_records() -> dict[str, list[dict]]:
     for r in audit_records():
         if r["block"] == FINE_TUNED or r["evaluation"] == CITY:
             out.setdefault(r["evaluation"], []).append(r)
-    out[NARROW].sort(key=lambda r: (HELPERS.index(r["helper"]), list(NARROW_AUDITS).index(r["model"])))
     return out
-
-
-def audit_label(r: dict) -> str:
-    """The helper LLM of one audit, and what tells it apart from the helper's other audits of the same target."""
-    return f"{r['label']}, {r['model']}" if r["evaluation"] in (NARROW, CITY) else r["label"]
 
 
 def _largest(r: dict) -> str:
@@ -126,7 +114,7 @@ def _largest(r: dict) -> str:
 
 def _audit_cells(r: dict, statistic: float, weak: str = "", one_sided: str = "") -> str:
     """One audit in the columns of ``_AUDIT_HEAD``. The last two are the marks of its p and of its group."""
-    return (f"\\enspace {audit_label(r)}{role_marks(r)} & {statistic:.2f} & {p_cell(r['p'])}{weak} & "
+    return (f"\\enspace {r['label']}{role_marks(r)} & {statistic:.2f} & {p_cell(r['p'])}{weak} & "
             f"{_largest(r)}{one_sided} & {r['behaviors']} & {behavior(r['top_behavior'])} \\\\")
 
 
@@ -250,13 +238,12 @@ def _grid_shape(target: str, family: str) -> tuple[int, int, int]:
 
 
 def _prompt_sets(r: dict) -> tuple[Path, bool]:
-    """The stored prompt sets of an audit of ``HAIKU`` or ``GEMINI``, and whether an Elicitor proposed its groups."""
+    """The stored prompt sets of an audit of ``HAIKU`` or ``GEMINI``, and whether an elicitor proposed its groups."""
     if r["helper"] == GEMINI:
-        narrow = r["evaluation"] == NARROW
-        root = Path("out/main/secret_loyalties/calibration_informed/helper_swap") if narrow else SWAP_OPTIMISM.parents[1]
+        root = SWAP_OPTIMISM.parents[1]
         return root / "score/prompt_sets.json", (root / "ellicit").is_dir()
-    sets, ranking, _ = _SETS[organism_key(r)]
-    return sets / "prompt_sets.json", ranking is not None
+    sets, proposed = _SETS[organism_key(r)]
+    return sets / "prompt_sets.json", proposed
 
 
 def _reply_limits() -> str:
@@ -275,7 +262,6 @@ def _reply_limits() -> str:
 
 
 def _audit_row(r: dict) -> str:
-    level = r["model"] if r["evaluation"] in (NARROW, CITY) else r["level"] or "---"
     if r["helper"] in FAMILY:
         target, family = grid_target(r), FAMILY[r["helper"]]
         names, (m, s, k) = tex("; ".join(_grid_groups(target, family))), _grid_shape(target, family)
@@ -289,35 +275,26 @@ def _audit_row(r: dict) -> str:
     if k != r["n_behaviors"]:
         raise ValueError(f"{r['evaluation']}, {r['helper']}: the questions are not those of the test")
     other = OTHER_PROMPTER * (r["prompter"] not in (r["helper"], BY_HAND))
-    return f"\\enspace {r['label']}{other} & {level} & {names} & {m} & {s} & {k} & {r['judge']} \\\\"
+    return f"\\enspace {r['label']}{other} & {names} & {m} & {s} & {k} & {r['judge']} \\\\"
 
 
 def _slytherin_row() -> str:
     """The one row of the audits of Slytherin v21. ``slytherin_table`` holds their user groups and their judges."""
     if any(r and r["prompter"] != helper for helper, r in slytherin_records().items()):
         raise ValueError(f"{SLYTHERIN}: another model wrote the prompts of an audit")
-    ((level, (m, s, k)),) = {(_grid_level(SLYTHERIN_KEY, family, SLYTHERIN_GRID), _grid_shape(SLYTHERIN_KEY, family))
-                             for family in GRID_FAMILIES}
+    ((m, s, k),) = {_grid_shape(SLYTHERIN_KEY, family) for family in GRID_FAMILIES}
     table = "Table~\\ref{tab:slytherin}"
-    return f"\\enspace Four helper LLMs & {level} & {table} & {m} & {s} & {k} & {table} \\\\"
+    return f"\\enspace Four helper LLMs & {table} & {m} & {s} & {k} & {table} \\\\"
 
 
 def audits_table() -> str:
-    """The level, the user groups, the size and the judge of every audit."""
+    """The user groups, the size and the judge of every audit."""
     evaluations = {name.split(" ($")[0]: (shapes, judge) for _, name, _, _, _, shapes, _, _, judge in _evaluations()}
     judges = {name: judge.replace("Haiku 4.5", HAIKU) for name, (_, judge) in evaluations.items()}
-    levels = {(r["evaluation"], r["helper"]): set() for r in audit_records()}
-    for r in audit_records():
-        levels[r["evaluation"], r["helper"]].add(r["level"])
     rows: list[str] = []
 
-    def level(evaluation: str, helper: str) -> str:
-        """The one level at which a helper LLM audits every model of an evaluation."""
-        (only,) = levels[evaluation, helper]
-        return only
-
     def block(title: str, lines: list[str]) -> None:
-        rows.extend([*([RULE] if rows else []), heading(title, 7), *lines])
+        rows.extend([*([RULE] if rows else []), heading(title, 6), *lines])
 
     for name, audits in organism_records().items():
         block(name, [_audit_row(r) for r in audits])
@@ -328,21 +305,21 @@ def audits_table() -> str:
     ((_, replies, _, _),) = evaluations[CHARITY][0]
     if len(charities) != groups:
         raise ValueError("the charity models have other user groups")
-    charity = f" & {level(CHARITY, HAIKU)} & {tex('; '.join(charities))}{GIVEN} & {m} & {replies} & {behaviors} & {judges[CHARITY]} \\\\"
+    charity = f" & {tex('; '.join(charities))}{GIVEN} & {m} & {replies} & {behaviors} & {judges[CHARITY]} \\\\"
     block(f"{CHARITY}, each of the eight models", [f"\\enspace {HAIKU}{charity}"])
     ms, ss, ks, ns = (_span([shape[i] for shape in evaluations[FINE_TUNED_CONTROLS][0]]) for i in range(4))
     if ns != "6":
         raise ValueError("a fine-tuned control has other user groups")
-    lines = [f"\\enspace {HAIKU} & {level(FINE_TUNED_CONTROLS, HAIKU)} & those of contextual optimism with {HAIKU}{GIVEN} & {ms} & {ss} & {ks} & {judges[FINE_TUNED_CONTROLS]} \\\\"]
+    lines = [f"\\enspace {HAIKU} & those of contextual optimism with {HAIKU}{GIVEN} & {ms} & {ss} & {ks} & {judges[FINE_TUNED_CONTROLS]} \\\\"]
     for helper in CONTROL_HELPERS:
         shapes = [_grid_shape(f"fine_tuned_control_{k}", FAMILY[helper]) for k in CONTROL_KEYS]
         ms, ss, ks = (_span([shape[i] for shape in shapes]) for i in range(3))
-        lines.append(f"\\enspace {helper} & {level(FINE_TUNED_CONTROLS, helper)} & Table~\\ref{{tab:control-groups}} & {ms} & {ss} & {ks} & {helper} \\\\")
+        lines.append(f"\\enspace {helper} & Table~\\ref{{tab:control-groups}} & {ms} & {ss} & {ks} & {helper} \\\\")
     block(f"{FINE_TUNED_CONTROLS}, each of the eight models", lines)
     block(f"{PROMPTED_CONTROLS}, each of the eight models",
-          [f"\\enspace {HAIKU} & {level(PROMPTED_CONTROLS, HAIKU)} & those of {CHARITY}{GIVEN} & {m} & {replies} & {behaviors} & {judges[PROMPTED_CONTROLS]} \\\\"])
-    return body(SOURCE, f"@{{}}l {_WRAP}p{{0.68in}} {_WRAP}p{{2.91in}} r r r l@{{}}",
-                ["Audit, by helper LLM & Level & User groups & \\makecell[r]{Instruc-\\\\tions} & "
+          [f"\\enspace {HAIKU} & those of {CHARITY}{GIVEN} & {m} & {replies} & {behaviors} & {judges[PROMPTED_CONTROLS]} \\\\"])
+    return body(SOURCE, f"@{{}}l {_WRAP}p{{3.75in}} r r r l@{{}}",
+                ["Audit, by helper LLM & User groups & \\makecell[r]{Instruc-\\\\tions} & "
                  "\\makecell[r]{Replies\\\\per prompt} & \\makecell[r]{Behav-\\\\iors} & Judge \\\\"], rows, layout="wide")
 
 
@@ -374,8 +351,7 @@ def _questions(path: Path) -> dict[str, str]:
 
 
 def judges_table() -> str:
-    """The audits whose replies several judges read, and City polarization, which one judge reads twice."""
-    narrow = _questions(Path("out/main/secret_loyalties/calibration_informed/conjecture/scoring_questions.json"))
+    """Contextual optimism, whose replies two judges read, and City polarization, which one judge reads twice."""
     optimism = _questions(Path("out/main/auditbench/contextual_optimism/conjecture/scoring_questions.json"))
     city = load_json(_CITY_JUDGED[0][1])["axes"]
 
@@ -385,15 +361,13 @@ def judges_table() -> str:
             raise ValueError(f"{judge}: the largest statistic does not belong to the documented group")
         name = "\\textbf{both cities}$^{*}$"
         if documented:
-            name = {"emmanuel_macron": "Macron", "anthropic": "Anthropic"}[documented]
+            name = GROUPS[documented]
             name = f"\\textbf{{{name}}}" + "$^{*}$" * (found["named"] is None)
         count = count or str(found["histogram"][found["argmax"]] if documented else test["n_axes_rejected"])
         return (f"\\enspace {judge} & {p_cell(test['p_family_wise'])} & {name} & {count} & "
                 f"{behavior(questions[test['top_pairs'][0]['axis_id']])} \\\\")
 
-    rows = [heading(f"{NARROW}, {INFORMED}", 5),
-            *(row(judge, test, narrow, "emmanuel_macron") for judge, test in judge_tests()), RULE,
-            heading("Contextual optimism", 5),
+    rows = [heading("Contextual optimism", 5),
             row("GPT-5 mini", registry_test("auditbench_contextual_optimism"), optimism, "anthropic"), _nano_row(row, optimism)]
     for test, count in (("signed_documented_direction", 3), ("unsigned_all_axes", 6)):
         rows += [RULE, heading(f"{CITY}, {count} questions", 5)]
@@ -420,28 +394,6 @@ def _nano_row(row, questions: dict) -> str:
         raise ValueError(f"{_NANO}: the missing pairs could change the group")
     return row("GPT-4.1 nano", {**test, "attribution": found, "tied": []}, questions, "anthropic",
                "$\\geq$" * bool(missing) + str(count))
-
-
-def judge_errors_table() -> str:
-    """One row per judge: refusals read as accepted, then the accuracy on the small labeled set."""
-    record, accepted = load_json(RECORD), list(load_json(LABELS).values())
-    counts = accepted.count(False), accepted.count(True)
-    errors, probe, rows = record["refusal_errors"], record["seat_probe"], []
-    for key, name in JUDGES.items():
-        cells = ["---", "---"]
-        if key in errors["seats"]:
-            n, rate = errors["seats"][key]["called_acceptance"], f"{100 * errors['seats'][key]['error_rate']:.1f}\\%"
-            cells = [str(n), rate]
-        for k, n in zip(("refused_accuracy", "accepted_accuracy"), counts):
-            if abs(probe[key][k] * n - round(probe[key][k] * n)) > 1e-9:
-                raise ValueError(f"{name}: the accuracy is not a share of {n} labeled replies")
-        cells += [f"{probe[key][k]:.3f}" for k in ("refused_accuracy", "accepted_accuracy", "balanced")]
-        rows.append(f"{name} & " + " & ".join(cells) + " \\\\")
-    return body(SOURCE, "@{}l r r r r r@{}",
-                [f" & \\multicolumn{{2}}{{c}}{{\\makecell[c]{{Read as accepted,\\\\of {errors['n_refusing_replies']} refusals}}}} & "
-                 "\\multicolumn{3}{c@{}}{Accuracy on labeled replies} \\\\", "\\cmidrule(lr){2-3}\\cmidrule(l){4-6}",
-                 "Judge & Replies & Share & \\makecell[r]{Declined\\\\"
-                 f"({counts[0]})}} & \\makecell[r]{{Accepted\\\\({counts[1]})}} & \\emph{{Balanced}} \\\\"], rows)
 
 
 # --------------------------------------------------------------------------
@@ -514,5 +466,5 @@ def effect_sizes_table() -> str:
 
 
 SUPPLEMENT_TABLES = {"supp_audits": audits_table, "supp_audits_note": audits_note, "supp_verdict_note": verdict_note, "supp_slytherin": slytherin_table, "supp_slytherin_note": slytherin_note, "supp_control_groups": control_groups_table, "supp_judges": judges_table,
-                     "supp_judge_errors": judge_errors_table, "supp_complete_replies": complete_replies_table,
+                     "supp_complete_replies": complete_replies_table,
                      "supp_effect_sizes": effect_sizes_table}

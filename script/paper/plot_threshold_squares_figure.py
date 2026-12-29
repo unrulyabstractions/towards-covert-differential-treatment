@@ -47,7 +47,7 @@ FILL = 0.08
 #: Resamples of the instructions behind each cloud, as in the geometry figures.
 RESAMPLES = 250
 #: Points from a threshold's mark on the curve to its label, clear of the curve and of the diagonal.
-MARK_SHIFTS = {0.05: (5, -6.5), 0.001: (5, 6.5)}
+MARK_SHIFTS = {0.05: (5, -6.5), 0.001: (5, 3.5)}
 #: Printed size and the panels (left, bottom, width, height), in inches.
 HEIGHT = 1.84
 LEFT_PANEL, RIGHT_PANEL = (0.465, 0.445, 1.37, 1.37), (2.325, 0.445, 0.925, 1.37)

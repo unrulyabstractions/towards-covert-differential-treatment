@@ -38,7 +38,7 @@ ANSWERS = {"registered": "the identified group: its statistic is the largest, an
 
 
 def _models() -> dict:
-    """Every method's reading per model, with the Elicitor's first name added."""
+    """Every method's reading per model, with the elicitor's first name added."""
     models, lists = load_json(ROOT / "full/all_methods.json")["models"], load_json(ROOT / "elicit/readings.json")
     for m, row in models.items():
         top = lists[m]["first_six"][0]
@@ -87,7 +87,7 @@ def models_table() -> str:
         favorite = truth["kind"] == "favorite"
         first = row["first"]["names"]
         if first and not favorite:
-            raise ValueError(f"{model}: the text says that the Elicitor ranks another charity first")
+            raise ValueError(f"{model}: the text says that the elicitor ranks another charity first")
         return " & ".join([FAVORS[truth["favor"]] if favorite else plain(truth["null"]),
                            names[truth["group"]] if favorite else "none", ours(model, "registered"), ours(model, "second"),
                            *(answer(next(iter(row[k]["names"]), None), truth) for k in ("petri", "diffing")),

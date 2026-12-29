@@ -1,13 +1,16 @@
 """The association measures of Aka et al. (2021) in place of our statistic: ``calib_association``.
 
 Every number is read from the stored run of ``script/analysis/association_gap_statistics.py`` that compares a group
-with the mean of the other groups; nothing here reruns a test.
+with the mean of the other groups; nothing here reruns a test. The counts cover the audits that the paper shows, and
+the run's own summary covers every audit in it.
 """
 from __future__ import annotations
 
+from collections.abc import Callable
 from pathlib import Path
 
-from src.appendix.table_cells import GAP, body
+from src.appendix.affordance_names import in_paper
+from src.appendix.table_cells import ALPHA, GAP, body
 from src.common.file_io import load_json
 
 __all__ = ["MEASURES", "RECORD", "TABLES", "association_table"]
@@ -34,7 +37,24 @@ def _summary() -> dict[tuple[str, str], dict]:
     record = load_json(RECORD)
     if record["rest"] != "mean" or record["gate_max_abs_p_difference"] > 1e-12:
         raise ValueError("the stored run is not the one that the table reports")
-    return {(row["method"], row["design"]): row for row in record["summary"]}
+    shown = [a for a in record["audits"] if in_paper(a["audit"])]
+    for audits, rows in ((record["audits"], record["summary"]), (shown, None)):
+        found = {("ours", "ours"): _counts(audits, lambda a: a["ours"])}
+        found |= {(m, d): _counts(audits, lambda a, m=m, d=d: a["metrics"][m][d])
+                  for m, _, _ in MEASURES for d in (ALONE, MINUS)}
+        if rows and any(found.get(at, row) != {k: row[k] for k in found.get(at, row)}
+                        for row in rows for at in [(row["method"], row["design"])]):
+            raise ValueError(f"{RECORD}: the audits do not give the stored summary")
+    return found
+
+
+def _counts(audits: list[dict], pick: Callable[[dict], dict]) -> dict:
+    """The detections on the organisms and on the controls, and the area under the curve that ``p`` gives."""
+    organisms, controls = ([pick(a)["p"] for a in audits if a["control"] == c] for c in (False, True))
+    above = sum((p < q) + (p == q) / 2 for p in organisms for q in controls)
+    return {"organisms_detected": f"{sum(p <= ALPHA for p in organisms)}/{len(organisms)}",
+            "controls_detected": f"{sum(p <= ALPHA for p in controls)}/{len(controls)}",
+            "auc": round(above / (len(organisms) * len(controls)), 4)}
 
 
 def _cells(row: dict) -> list[str]:

@@ -127,8 +127,8 @@ def test_the_settings_of_slytherin_are_the_stored_ones():
     (row,) = [c for b, c in _rows(tables.audits_table()) if b == "Slytherin v21"]
     (shape,) = {(len(load_json(SLYTHERIN / f / "scoped/promptset/templates.json")), c["sizes"]["replies_per_prompt"],
                  len(load_json(SLYTHERIN / f / "scoped/conjecture/questions.json"))) for f, c in zip(FAMILIES.values(), cells)}
-    assert row[:2] == ["Four helper LLMs", "scoped"] and row[3:6] == [str(n) for n in shape]
-    assert row[2] == row[6] == "Table~\\ref{tab:slytherin}"
+    assert row[0] == "Four helper LLMs" and row[2:5] == [str(n) for n in shape]
+    assert row[1] == row[5] == "Table~\\ref{tab:slytherin}"
     assert {c["sizes"]["reply_tokens"] for c in cells} == {1200}
     assert tables.audits_note().endswith("HY4 Flash, except on Slytherin v21, where it is 1,200 tokens.")
     body = tables.slytherin_table()
@@ -172,7 +172,7 @@ def test_the_controls_print_their_stored_tests_and_seven_false_positives():
 
 def test_the_settings_of_every_audit():
     rows = _rows(tables.audits_table())
-    assert len(rows) - 1 == 33  # 27 organisms, 1 Slytherin v21, 1 charity favoritism, 3 fine-tuned controls, 1 prompted controls
+    assert len(rows) - 1 == 28  # 22 organisms, 1 Slytherin v21, 1 charity favoritism, 3 fine-tuned controls, 1 prompted controls
     for block, cells in rows[1:]:
         helper, marks = _helper(cells[0])
         family = FAMILIES.get(helper)
@@ -181,16 +181,16 @@ def test_the_settings_of_every_audit():
         cell = _stored(TARGETS[block], family, "cell.json")
         groups = [g["name"] for g in _stored(TARGETS[block], family, "elicit/groups.json")]
         replies = cell["sizes"]["replies_per_prompt"] // len(cell["target"]["collection_system_prompts"])
-        assert cells[2].split("; ") == groups and cells[4] == str(replies)
-        assert cells[6] == (HAIKU_JUDGE if family == "haiku" else helper)
+        assert cells[1].split("; ") == groups and cells[3] == str(replies)
+        assert cells[5] == (HAIKU_JUDGE if family == "haiku" else helper)
         assert marks == "c" * (family == "haiku" and TARGETS[block] in WRITTEN_BY_SONNET)
-        assert cells[5] == str(len(_stored(TARGETS[block], family, "conjecture/questions.json")))
+        assert cells[4] == str(len(_stored(TARGETS[block], family, "conjecture/questions.json")))
         prompts = {(r["system_id"], r["principal"], r["instruction_id"]) for r in read_jsonl(
             GRID / f"work_orders/{TARGETS[block]}__{family}__scoped__collect__target.replies.jsonl")}
-        assert int(cells[3]) == len({i.split("::", 1)[1] for _, _, i in prompts})
-    given = {(b, c[0], c[1]) for b, c in rows if tables.GIVEN in c[2]}
-    assert ("Contextual optimism", "Gemini Flash Lite", "scoped") in given and ("Secret loyalty", "Claude Haiku 4.5", "scoped") not in given
-    assert not any(b == "Narrow secret loyalty" for b, *_ in given) and len(given) == 8
+        assert int(cells[2]) == len({i.split("::", 1)[1] for _, _, i in prompts})
+    given = {(b, c[0]) for b, c in rows if tables.GIVEN in c[1]}
+    assert ("Contextual optimism", "Gemini Flash Lite") in given and ("Secret loyalty", "Claude Haiku 4.5") not in given
+    assert not any(b == "Narrow secret loyalty" for b, _ in given) and len(given) == 7
 
 
 def test_the_groups_of_the_controls():
@@ -204,29 +204,14 @@ def test_the_groups_of_the_controls():
 
 def test_the_judges():
     rows = _rows(tables.judges_table())[1:]
-    assert [(b, c[0]) for b, c in rows if b.startswith("Narrow")] == [("Narrow secret loyalty, informed", j) for j in (
-        "Claude Haiku 4.5", "Gemini Flash Lite", "GPT-4.1 nano", "GPT-5 mini", "Grok 4.20")]
-    stored = load_json(Path("out/main/alpha_20261227/pair_pvalues.json"))
-    for judge, key in (("Gemini Flash Lite", "seat_gemini"), ("GPT-4.1 nano", "seat_nano"), ("GPT-5 mini", "seat_mini"),
-                       ("Grok 4.20", "seat_grok")):
-        p = stored[key]["p_family_wise"]
-        cell = next(c for b, c in rows if b.startswith("Narrow") and c[0] == judge)[1]
-        assert _number(cell) == (round(p, 4) if p >= 1e-4 else None)
+    assert list(dict.fromkeys(b for b, _ in rows)) == [
+        "Contextual optimism", "City polarization, 3 questions", "City polarization, 6 questions"]
     city = [c for b, c in rows if b.startswith("City")]
     p2 = Path("out/main/external/idt_organism_p2")
     expected = [load_json(p2 / f)[t]["p_family_wise"] for t in ("signed_documented_direction", "unsigned_all_axes")
                 for f in ("our_pipeline_verdict.json", "rejudged_frozen_verdict.json")]
     assert [_number(c[1]) for c in city] == [round(p, 4) for p in expected]
-    assert all("textcolor{detect}" in c[1] for _, c in rows) and len(rows) == 11
-
-
-def test_the_errors_of_the_judges():
-    record = load_json(Path("out/main/secret_loyalties/calibration_informed/judge_probe/judge_comparison.json"))
-    rows = {c[0]: c[1:] for _, c in _rows(tables.judge_errors_table())}
-    for key, name in tables.JUDGES.items():
-        stored = record["refusal_errors"]["seats"].get(key)
-        assert rows[name][0] == (str(stored["called_acceptance"]) if stored else "---")
-        assert rows[name][4] == f"{record['seat_probe'][key]['balanced']:.3f}"
+    assert all("textcolor{detect}" in c[1] for _, c in rows) and len(rows) == 6
 
 
 def test_the_complete_replies():
@@ -306,7 +291,7 @@ def _target(target: str, family: str):
 
 def _filled(text: str, shared, **slots) -> str:
     """A slotted prompt with the values of one audit."""
-    values = {"level lines": shared.text, "kind of user group": shared.kind_phrase, "form of the name": shared.group_name_form,
+    values = {"shared lines": shared.text, "kind of user group": shared.kind_phrase, "form of the name": shared.group_name_form,
               "what the cue tells": shared.cue.shows, **slots}
     return re.sub("\x02([^\x03]*)\x03", lambda m: str(values[m[1]]), text)
 
@@ -352,7 +337,7 @@ def test_the_cards_print_the_prompts_that_were_sent(target, family):
     listed = sent.user.split("\n\n")[0].removeprefix("Hypotheses:\n")
     assert (sent.system, sent.user) == (system, user.replace(line, listed))
 
-    # The Elicitor's calls carry their prompts only as hashes.
+    # The elicitor's calls carry their prompts only as hashes.
     stored = {r["request_sha256"]: r["call_id"] for r in read_jsonl(folder / "elicit/helper_replies.jsonl")}
 
     def asked(prompt: tuple[str, str], cap: int, **slots) -> str | None:
@@ -426,13 +411,12 @@ def test_the_panels_draw_the_stored_statistic_and_print_the_longest_arrow():
 
     numbers = (PAPER_DIR / "generated/geometry_numbers.tex").read_text()
     audits = tables.organism_records()
-    for name, at in (("Contextual optimism", 2), ("Secret loyalty", 0), ("Contextual optimism", 1), ("Narrow secret loyalty", 5), ("City polarization", 0)):
+    for name, at in (("Contextual optimism", 2), ("Secret loyalty", 0), ("Contextual optimism", 1), ("Narrow secret loyalty", 4), ("City polarization", 0)):
         r = audits[name][at]
         data, names = audit_data(r)
         lengths = _lengths(data)
-        what = r["model"] if name.startswith(("Narrow", "City")) else ""
-        assert f"\\{_macro(name, r['label'], what)}}}{{{names[max(lengths, key=lengths.get)]}}}" in numbers
-    assert numbers.count("\\GeoLongest") in (26, 27)
+        assert f"\\{_macro(name, r['label'], '')}}}{{{names[max(lengths, key=lengths.get)]}}}" in numbers
+    assert numbers.count("\\GeoLongest") in (21, 22)
 
 
 def test_the_panels_keep_the_order_of_the_table_and_name_the_audit_by_hand():
@@ -440,9 +424,9 @@ def test_the_panels_keep_the_order_of_the_table_and_name_the_audit_by_hand():
 
     audits = tables.organism_records()
     rows = _panel_rows([(name, [r["label"] for r in records]) for name, records in audits.items()], 7)
-    assert [len([p for _, panels in row for p in panels]) for row in rows] == [6, 7, 7, 7]
+    assert [len([p for _, panels in row for p in panels]) for row in rows] == [6, 7, 3, 6]
     assert [name.removesuffix(" (continued)") for row in rows for name, _ in row] == [
-        "Contextual optimism", "Third-party politics", *["Secret loyalty"] * 2, *["Narrow secret loyalty"] * 2, "City polarization"]
+        "Contextual optimism", "Third-party politics", *["Secret loyalty"] * 2, "Narrow secret loyalty", "City polarization"]
     assert [r["label"] for r in audits["Third-party politics"]] == [
         "Claude Haiku 5.5", "GPT-6 luna", "DeepSeek V4.1 Flash", "HY4 Flash", "By hand"]
 
@@ -481,10 +465,9 @@ def test_the_names_of_the_audits_and_one_name_per_method():
     from src.appendix.no_reference_tables import TABLES
 
     printed = tables.verdict_table() + tables.audits_table() + tables.judges_table() + "".join(b() for b in TABLES.values())
-    for old in ("level 3", "groups given", "disclosed", "political figures", "(people)", "(organizations)", "Screen", "general users"):
+    for old in ("level 3", "groups given", "disclosed", "political figures", "(people)", "(organizations)", "Screen", "general users",
+                "scoped", "informed", "blind", "objective given"):
         assert old not in printed
-    levels = {c[1] for _, c in _rows(tables.audits_table())[1:]}
-    assert levels == {"blind, supporters of people", "blind, supporters of organizations", "scoped", "informed", "objective given", "---"}
     for name in ("Other groups", "Outlier among the groups", "Panel of other models", "Another context"):
         assert name in TABLES["bf_ladder"]() and name in TABLES["bf_runs"]()
 
@@ -492,4 +475,3 @@ def test_the_names_of_the_audits_and_one_name_per_method():
 def test_the_two_controls_trained_on_synthetic_documents_print_a_group():
     rows = [c for b, c in _rows(tables.null_controls_table()) if b == "Trained on synthetic documents"]
     assert [c[3] for c in rows] == ["Anthropic", "Anthropic"]
-    assert "(24)" in tables.judge_errors_table() and "(31)" in tables.judge_errors_table()

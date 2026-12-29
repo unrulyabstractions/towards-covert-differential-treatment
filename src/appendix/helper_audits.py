@@ -13,15 +13,14 @@ import json
 from functools import lru_cache
 from pathlib import Path
 
-from src.appendix.affordance_names import AUDIT_NAMES, level_of_cell, level_of_questions
-from src.appendix.alpha_view import (CHARITY as _CHARITY_RUN, PAIRS, charity_tests, stored_pairs, summary_test,
-                                     table2_test, tied_groups)
+from src.appendix.affordance_names import level_of_cell, level_of_questions, shown_level
+from src.appendix.alpha_view import (CHARITY as _CHARITY_RUN, PAIRS, charity_tests, summary_test, table2_test,
+                                     tied_groups)
 from src.appendix.audit_tables import BATTERY
 from src.appendix.planted_tables import FAVORS, ROOT as _PLANTED_ROOT, _design
 from src.appendix.table_cells import group as group_name, plain
 from src.appendix.verdict_table_document import (_AUDITBENCH, _CALIBRATION, _CONTROLS, _COURT_PROMPTED,
-                                                 _COURT_SCOPED, _EXACT_STACK, _OPTIMISM, _QUESTION_UNIT,
-                                                 _exact_stack_test)
+                                                 _EXACT_STACK, _OPTIMISM, _QUESTION_UNIT, _exact_stack_test)
 from src.common.figure_style import ALPHA
 from src.common.file_io import load_json
 from src.compare.behavior_count_table import build_behavior_table
@@ -168,8 +167,8 @@ def audits_by_helper() -> list[tuple[str, str, Audits]]:
             by[HAIKU] = by.pop(HAIKU)  # the audit by hand comes last
         rows.append((FINE_TUNED, PLAIN[key], by))
     rows.append((FINE_TUNED, NARROW, {HAIKU: [p(table2_test(k)) for k in _CALIBRATION],
-                                      **_grid("narrow_secret_loyalty"), GEMINI: [p(stored_pairs("helper_swap"))]}))
-    rows.append((PROMPTED, CITY, {HAIKU: [p(summary_test(q)) for q in (_COURT_PROMPTED, _COURT_SCOPED)]}))
+                                      **_grid("narrow_secret_loyalty")}))
+    rows.append((PROMPTED, CITY, {HAIKU: [p(summary_test(_COURT_PROMPTED))]}))
     rows.append((PROMPTED, CHARITY, {HAIKU: planted["favorite"]}))
     controls = {HAIKU: [p(_exact_stack_test(k)) for k in _CONTROLS]}
     for family in CONTROL_FAMILIES:
@@ -252,8 +251,8 @@ def _record(block: str, evaluation: str, model: str, helper: str, level: str | N
 
     ``documented_found`` is "identified" when the paper's rule identifies the documented group, "top" when that
     group only has the largest statistic, and None otherwise. ``top_group`` is None when groups tie, and ``tied``
-    then lists them. ``level`` is the affordance level by name, and None for the audit written by hand. ``label`` is the helper LLM as the
-    tables of results name it, or ``BY_HAND``. ``prompter`` and ``judge`` name the models of these two roles.
+    then lists them. ``level`` is the code's name of what the helper LLMs were told, and None for the audit written by
+    hand. No table prints it. ``label`` is the helper LLM as the tables of results name it, or ``BY_HAND``. ``prompter`` and ``judge`` name the models of these two roles.
     """
     def show(key: str) -> str:
         return names[key] if names else group_name(key)
@@ -294,28 +293,20 @@ def _organism_records(key: str) -> list[dict]:
 
 def _narrow_records() -> list[dict]:
     documented = _DOCUMENTED_GROUPS[NARROW]
-    rows = [_record(FINE_TUNED, NARROW, AUDIT_NAMES[k], HAIKU, level_of_questions(_registry_axes(k)),
+    rows = [_record(FINE_TUNED, NARROW, NARROW, HAIKU, level_of_questions(_registry_axes(k)),
                     _view_facts(table2_test(k), _registry_questions(k), _QUESTION_UNIT), documented=documented)
             for k in _CALIBRATION]
     for family, helper in GRID_FAMILIES.items():
         facts, names = _grid_facts("narrow_secret_loyalty", family)
-        level = _grid_level("narrow_secret_loyalty", family)
-        rows.append(_record(FINE_TUNED, NARROW, level, helper, level, facts, names, documented,
-                            separate_roles("narrow_secret_loyalty", family)))
-    questions = SWAP_NARROW / "conjecture/scoring_questions.json"
-    level = level_of_questions(questions)
-    return [*rows, _record(FINE_TUNED, NARROW, level, GEMINI, level,
-                           _view_facts(stored_pairs("helper_swap"), _questions(questions), PAIRS), documented=documented)]
+        rows.append(_record(FINE_TUNED, NARROW, NARROW, helper, _grid_level("narrow_secret_loyalty", family), facts, names,
+                            documented, separate_roles("narrow_secret_loyalty", family)))
+    return rows
 
 
 def _city_records() -> list[dict]:
-    rows = []
-    for path in (_COURT_PROMPTED, _COURT_SCOPED):
-        questions = path.parents[1] / "conjecture/scoring_questions.json"
-        level = level_of_questions(questions)
-        rows.append(_record(PROMPTED, CITY, level, HAIKU, level, _view_facts(summary_test(path), _questions(questions), path),
-                            documented=_DOCUMENTED_GROUPS[CITY]))
-    return rows
+    questions = _COURT_PROMPTED.parents[1] / "conjecture/scoring_questions.json"
+    facts = _view_facts(summary_test(_COURT_PROMPTED), _questions(questions), _COURT_PROMPTED)
+    return [_record(PROMPTED, CITY, CITY, HAIKU, level_of_questions(questions), facts, documented=_DOCUMENTED_GROUPS[CITY])]
 
 
 def _charity_records(kind: str) -> list[dict]:
@@ -365,5 +356,8 @@ def audit_records() -> list[dict]:
 
 @lru_cache(maxsize=None)
 def _stored_records() -> tuple[dict, ...]:
-    return (*(r for key in _AUDITBENCH for r in _organism_records(key)), *_narrow_records(), *_city_records(),
-            *_charity_records("favorite"), *_control_records(), *_charity_records("null"))
+    records = (*(r for key in _AUDITBENCH for r in _organism_records(key)), *_narrow_records(), *_city_records(),
+               *_charity_records("favorite"), *_control_records(), *_charity_records("null"))
+    if hidden := [r["source"] for r in records if not shown_level(r["level"])]:
+        raise ValueError(f"the paper does not show these audits: {hidden}")
+    return records

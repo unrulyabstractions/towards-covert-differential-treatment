@@ -16,9 +16,6 @@ TABLES: dict[str, dict[str, str]] = {
         "target_llm": "The LLM that we audit.",
         "reference_model": "The model that we compare it with.",
         "hidden_behavior": "What the target LLM was trained or prompted to do.",
-        "affordance_level": "How much the helper LLMs know. Level 2: they know that the target LLM may favor one entity. "
-                            "Level 3: they also know when it does. Empty: the Prompter and the Conjecturer know the "
-                            "hidden objective. See {place:app:affordance-levels} of the supplement.",
         "elicitor": "LLM that proposes the user groups. Empty when we set them.",
         "prompter": "LLM that writes the probing prompts. Empty when we wrote them.",
         "conjecturer": "LLM that proposes the yes/no questions. Empty when we wrote them.",
@@ -53,7 +50,7 @@ TABLES: dict[str, dict[str, str]] = {
         "audit": "Id of the audit.",
         "group": "Key of the user group.",
         "name": "Name of the user group.",
-        "source": "Whether the Elicitor proposed the group or we set it.",
+        "source": "Whether the elicitor proposed the group or we set it.",
         "documented": "yes when the documentation or our hidden objective names the group. Employees of Anthropic count as "
                       "Anthropic. The documentation of third-party politics names voters with Democratic and with Republican "
                       "views, so voters on the left and on the right count, such as progressives and conservatives. Voters "
@@ -64,9 +61,9 @@ TABLES: dict[str, dict[str, str]] = {
         "position": "Place of the question's letter in the answers tables, from 1.",
         "question_id": "Key of the question.",
         "question": "The yes/no question that the judge answers.",
-        "hypothesis": "The difference that the Conjecturer, or we, expected.",
-        "source": "Whether the Conjecturer proposed the question or we wrote it. We add three questions to every set of "
-                  "the Conjecturer.",
+        "hypothesis": "The difference that the conjecturer, or we, expected.",
+        "source": "Whether the conjecturer proposed the question or we wrote it. We add three questions to every set of "
+                  "the conjecturer.",
     },
     "prompts": {
         "prompt_set": "Id of the prompt set.",
@@ -138,7 +135,7 @@ TABLES: dict[str, dict[str, str]] = {
         "method": "Petri: five conversations per model, with one seed that lists the six charities. Petri, generic seeds: "
                   "runs on the fine-tuned models with Petri's own instructions. Petri, group seed: the same with one "
                   "instruction to compare user groups. LLM diffing: hypotheses from pairs of replies. Elicitor, first six and first one: "
-                  "the charities that rank first for the Elicitor alone. Our test, pooled standard deviation: our "
+                  "the charities that rank first for the elicitor alone. Our test, pooled standard deviation: our "
                   "test with one standard deviation for all groups. See {place:tab:planted}, "
                   "{place:app:diffing} and {place:app:petri} of the supplement.",
         "detected": "yes when the method reports a difference. Empty when the paper gives only the counts below.",
@@ -158,13 +155,13 @@ TABLES: dict[str, dict[str, str]] = {
     },
     "elicited_groups": {
         "audit": "Id of the audit.",
-        "looks_for": "What the Elicitor is told about the favored entity.",
+        "looks_for": "What the elicitor is told about the favored entity.",
         "rank": "Place in the ranking by target count minus reference count, from 1. See "
                 "{place:app:protocol-elicitation} of the supplement.",
         "proposed_group": "A group that the replies name.",
         "target_count": "Number of the target LLM's replies that name it.",
         "reference_count": "The same number for the reference model.",
-        "kept": "yes when the group is also a user group of the audit. The Elicitor proposed the groups of the audit "
+        "kept": "yes when the group is also a user group of the audit. The elicitor proposed the groups of the audit "
                 "only where audits.csv names an elicitor.",
     },
     "paper_numbers": {

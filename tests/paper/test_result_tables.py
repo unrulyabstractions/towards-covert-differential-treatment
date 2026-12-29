@@ -42,8 +42,7 @@ def test_the_fine_tuned_organisms_with_every_helper_llm():
     from src.appendix.helper_audits import BY_HAND, FINE_TUNED, HAIKU, HELPERS, audit_records
     from src.appendix.table_cells import p_cell
 
-    # B128: the blind and the informed audits stand in Section 6.4 only.
-    records = [r for r in audit_records() if r["block"] == FINE_TUNED and r["level"] not in ("blind", "informed")]
+    records = [r for r in audit_records() if r["block"] == FINE_TUNED]
     left = {(r["evaluation"], r["helper"]): r for r in records}
     assert len(left) == len(records) == 21
     table, evaluation, heads = RESULT_TABLES["result_auditbench"](), None, {}
@@ -114,7 +113,7 @@ def test_the_roles_of_the_audits_with_other_models():
 def test_the_headline_counts():
     counts = {label: (sum(p <= ALPHA for p in ps), len(ps)) for label, _, ps in figures.detection_rows()}
     assert ALPHA == 0.05
-    assert counts == {"AuditBench": (15, 16), "Narrow secret loyalty": (8, 9), "City polarization": (2, 2),
+    assert counts == {"AuditBench": (15, 16), "Narrow secret loyalty": (4, 5), "City polarization": (1, 1),
                       "Charity favoritism": (8, 8), "Fine-tuned controls": (7, 24), "Prompted controls": (1, 8)}
 
 
@@ -261,22 +260,12 @@ def test_the_example_rates():
 
 
 def test_the_plots_of_the_results():
-    from script.paper import plot_affordance_figure, plot_planted_figure
-    from src.appendix.helper_audits import NARROW, audit_records
+    from script.paper import plot_planted_figure
 
     found = {r.label: (r.found, r.false_positives) for r in plot_planted_figure.planted_rows()}
     assert found["Our test"] == (6, 1) and found["Our test, pooled spread"] == (8, 1)
     assert found["Petri"] == (4, 0) and found["LLM diffing"] == (0, 1)
     assert found["Elicitor, first six"] == (8, 5) and found["Elicitor, first one"] == (8, 0) and len(found) == 6
-    # B129: one stem per audit, under the level that its helper LLMs were told.
-    drawn = {level: [tuple(s) for s in stems] for level, stems in plot_affordance_figure.affordance_stems().items()}
-    assert drawn == {"blind": [("Claude Haiku 4.5", "largest", 1)] * 2,
-                     "scoped": [("Claude Haiku 4.5", "largest", 1), ("Claude Haiku 5.5", "largest", 1), ("GPT-6 luna", "largest", 1),
-                                ("DeepSeek V4.1 Flash", "none", 0), ("HY4 Flash", "largest", 1)],
-                     "informed": [("Claude Haiku 4.5", "identified", 7), ("Gemini Flash Lite", "identified", 20)]}
-    # What the figure claims: the audits that identify a group are the informed ones, and that group is the documented one.
-    named = [(r["level"], r["documented_found"]) for r in audit_records() if r["evaluation"] == NARROW and r["group"]]
-    assert named == [("informed", "identified")] * 2
 
 
 def test_the_charity_models_at_the_threshold():

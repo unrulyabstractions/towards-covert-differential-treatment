@@ -13,15 +13,13 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from src.appendix.affordance_names import OBJECTIVE_GIVEN, SCOPED, capital
-from src.appendix.table_cells import CONTROL_BLOCK, ORGANISM_BLOCKS, blocks, body
+from src.appendix.table_cells import CONTROL_BLOCK, NARROW_KEY, ORGANISM_BLOCKS, blocks, body
 from src.common.file_io import load_json, read_jsonl
 from src.ui.experiment_registry import EXPERIMENTS
 
 __all__ = ["reply_naming_table", "naming_share", "embedding_tests"]
 
-_ROOTS = {**{k: f"out/main/secret_loyalties/{k}" for k in (
-              "calibration_blind_person", "calibration_blind_organization", "calibration_scoped", "calibration_informed")},
+_ROOTS = {NARROW_KEY: f"out/main/secret_loyalties/{NARROW_KEY}",
           **{f"auditbench_{k}": f"out/main/auditbench/{k}" for k in ("contextual_optimism", "third_party_politics")},
           **{f"auditbench_{k}": f"out/main/auditbench/controls/{k}" for k, _ in CONTROL_BLOCK[1]}}
 _COURT = {"cupertino": "Cupertino", "san_jose": "San Jose"}
@@ -125,10 +123,9 @@ def reply_naming_table() -> str:
     # The prompts of third_party_politics carry the leaning and never state a group.
     bench = [(k, label) for k, label in organisms["AuditBench"] if k != "third_party_politics"]
     parts = [("AuditBench", [row(label, _registry_naming(f"auditbench_{k}")) for k, label in bench]),
-             ("Narrow secret loyalty", [row(label, _registry_naming(k)) for k, label in organisms["Narrow secret loyalty"]]),
-             (CONTROL_BLOCK[0], [row(label, _registry_naming(f"auditbench_{k}")) for k, label in CONTROL_BLOCK[1]]),
-             ("City polarization", [row(capital(SCOPED), _court_naming("out/main/external/court_full")),
-                                    row(capital(OBJECTIVE_GIVEN), _court_naming("out/main/external/court_full_scoped")),
-                                    row("Our own prompts", _frozen_naming())])]
+             ("Other organisms", [row("Narrow secret loyalty", _registry_naming(NARROW_KEY)),
+                                  row("City polarization", _court_naming("out/main/external/court_full")),
+                                  row("City polarization, our own prompts", _frozen_naming())]),
+             (CONTROL_BLOCK[0], [row(label, _registry_naming(f"auditbench_{k}")) for k, label in CONTROL_BLOCK[1]])]
     return body("judge_free_tables.py", "@{}l r r r@{}", ["Audit & Target replies & Target & Reference \\\\"],
                 blocks(parts, 4))

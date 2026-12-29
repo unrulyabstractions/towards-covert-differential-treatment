@@ -2,8 +2,7 @@
 
 The threshold figure is the first figure of the introduction, the figure of the detection shares sits in
 the appendix with the results per target LLM (B180), and Section 6.3 still reads the thresholds from one figure
-(B126). The judges are panel b of the figure of Section 6.4 (B178), and Section 4 defines the affordance levels
-without a table (B158).
+(B126). The paper has no affordance levels, no Section 6.4 and no comparison of five judges (B194).
 """
 
 from __future__ import annotations
@@ -20,14 +19,12 @@ sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "script/paper"))
 
 INTRO = "\\section{Introduction}\n{first}\n{second}\nWe call this \\textbf{covert group-conditional behavior}.\n" \
-        "\\textbf{R1:} one \\textbf{R4:} four \\textbf{C1:} first\n"
+        "\\textbf{R1:} one \\textbf{R2:} two \\textbf{R3:} three \\textbf{C1:} first\n"
 RESULTS = ("\\section{Results}\n\\subsection{One}\\label{sec:res-discovery}\n\\label{fig:res-geometry}\n{in_61}\n"
            "\\subsection{Two}\\label{sec:res-helpers}\n\\label{fig:res-helpers}\n{in_62}\n"
-           "\\subsection{Three}\\label{sec:res-nulls}\n{in_63}\n"
-           "\\subsection{Four}\\label{sec:res-affordance}\n\\label{fig:res-affordance}\n{in_64}\n")
+           "\\subsection{Three}\\label{sec:res-nulls}\n{in_63}\n")
 ORDERED = {"first": "\\label{fig:res-roc}", "second": "\\label{fig:example}", "in_61": "",
            "in_62": "", "in_63": "over the threshold (Figure~\\ref{fig:res-roc}).",
-           "in_64": "five judges (Figure~\\ref{fig:res-affordance}b).",
            "in_d1": "\\ref{fig:detection} \\label{tab:res-verdicts} \\label{fig:detection}", "in_d2": ""}
 APPENDIX = "\\label{app:verdicts-organisms}\n{in_d1}\n\\label{app:geometry}\n{in_d2}\n"
 
@@ -53,7 +50,7 @@ def _failures(tmp_path: Path, **change: str) -> list[str]:
             text = text.replace("{" + key + "}", value)
         (tmp_path / name).write_text(text)
     return [line for line in module.order_failures()
-            if any(label in line for label in ("fig:res-roc", "fig:detection", "fig:res-affordance"))]
+            if any(label in line for label in ("fig:res-roc", "fig:detection"))]
 
 
 def test_the_ordered_placement_passes(tmp_path):
@@ -91,20 +88,46 @@ def test_section_6_3_must_still_cite_the_threshold_figure(tmp_path):
     assert "ref{fig:res-roc}' absent" in line and "B126" in line
 
 
-def test_the_judge_panel_cited_in_section_6_2_only_is_refused(tmp_path):
-    (line,) = _failures(tmp_path, in_62="Figure~\\ref{fig:res-affordance}b", in_64="")
-    assert "6_results.tex" in line and "out of order" in line and "B178" in line
+@pytest.mark.parametrize("name", ["figures/results/judges.pdf", "figures/results/affordance.pdf",
+                                  "generated/affordance_levels_table.tex", "generated/supp_judge_errors.tex"])
+def test_a_file_of_the_affordance_levels_is_refused(tmp_path, name):
+    (tmp_path / name).parent.mkdir(parents=True)
+    assert not _checker(tmp_path).forbidden_failures()
+    (tmp_path / name).touch()
+    (line,) = _checker(tmp_path).forbidden_failures()
+    assert line.startswith(name) and "B194" in line
 
 
-def test_a_paper_without_the_judge_panel_is_refused(tmp_path):
-    (line,) = _failures(tmp_path, in_64="\\label{fig:res-judges}")
-    assert "ref{fig:res-affordance}b' absent" in line and "B178" in line
+@pytest.mark.parametrize("folder", ["sections", "appendix", "generated", "tables"])
+@pytest.mark.parametrize("text, found", [
+    ("A scoped audit.", "scoped"), ("Two blind audits.", "blind"), ("The informed\n\taudit.", "informed"),
+    ("The affordance level.", "affordance"), ("at level 2 of", "level 2"), ("the activation condition", "activation condition"),
+    ("City polarization, objective given", "objective given"), ("The Elicitor and the judge.", "Elicitor"), ("as the Elicitor ranks", "Elicitor"),
+    ("The \\textbf{judge} reads", "\\textbf{judge}"), ("ELICITOR card", "ELICITOR"), ("\\label{tab:affordance}", "tab:affordance"),
+    ("Elicitor & Judge", ""), ("The elicitor.~\\cite{blind-spot, x}", ""), ("% a scoped audit", ""), ("double-blind review", "blind"),
+    ("a level of 2.5 and Level~3.1", "")])
+def test_the_words_of_the_affordance_levels_are_refused(tmp_path, folder, text, found):
+    (tmp_path / folder).mkdir()
+    (tmp_path / folder / "file.tex").write_text(text + "\n")
+    lines = _checker(tmp_path).affordance_failures()
+    assert any(found in line for line in lines) if found else lines == []
 
 
-def test_a_judge_figure_beside_the_panel_is_refused(tmp_path):
-    (tmp_path / "figures/results").mkdir(parents=True)
-    (tmp_path / "figures/results/judges.pdf").touch()
-    assert any("judges.pdf" in line for line in _checker(tmp_path).forbidden_failures())
+def test_a_kept_phrase_passes_only_as_it_stands_and_only_in_its_file(tmp_path):
+    checker = _checker(tmp_path)
+    ((name, (phrase,)),) = checker.AFFORDANCE_WORDS_KEPT.items()
+    (tmp_path / "appendix").mkdir()
+    (tmp_path / name).write_text(f"{phrase} models.\n")
+    assert checker.affordance_failures() == []
+    (tmp_path / name).write_text("Another activation condition.\n")
+    assert len(checker.affordance_failures()) == 2
+    (tmp_path / name).write_text(f"{phrase} models.\n")
+    (tmp_path / "appendix/other.tex").write_text(f"{phrase} models.\n")
+    assert [x.split(":")[0] for x in checker.affordance_failures()] == ["appendix/other.tex"]
+
+
+def test_a_fourth_result_is_refused(tmp_path, capsys):
+    assert len([x for x in _check_lines(tmp_path, capsys, "sections/1_introduction.tex", "\\textbf{R4:} four") if "R1 to R3" in x]) == 1
 
 
 def test_section_4_needs_no_paragraph_on_the_affordance_level(tmp_path):
@@ -207,7 +230,8 @@ def _appendix_lines(tmp_path: Path, capsys, sentence: str, label: str) -> list[s
                           (SECTION_3, f"\\label{{{label}}}"), ("sections/4_pipeline.tex", "\\label{eq:excess}")):
         (tmp_path / file).parent.mkdir(exist_ok=True)
         (tmp_path / file).write_text(content)
-    return _check_lines(tmp_path, capsys, APPENDIX_A, sentence + "\n\\label{eq:task-def-joint}")
+    kept = "\n".join(_checker(tmp_path).AFFORDANCE_WORDS_KEPT[APPENDIX_A])
+    return _check_lines(tmp_path, capsys, APPENDIX_A, f"{sentence}\n{kept}\n\\label{{eq:task-def-joint}}")
 
 
 @pytest.mark.parametrize("label", ["eq:task", "eq:task-joint"])
@@ -239,9 +263,9 @@ def test_an_appendix_that_cites_an_equation_that_is_gone_is_refused(tmp_path, ca
 
 @pytest.mark.parametrize("text, count", [("Level  Kind of group. A scoped audit.", 0), ("It is level 2 of the paper.", 1)])
 def test_the_supplement_gives_no_affordance_level_by_number(tmp_path, text, count):
-    """No sentence of the supplement maps the names to numbers any more (B123)."""
+    """The rule on the words of the built PDFs (B194)."""
     rules = [(p, allowed) for p, where, allowed, _ in _checker(tmp_path).BANNED
-             if where == "build/supplement.pdf" and "levels?" in p]
+             if where == "pdf" and "levels?" in p]
     ((pattern, allowed),) = rules
     assert allowed == 0 and len(re.findall(pattern, text, re.I)) == count
 

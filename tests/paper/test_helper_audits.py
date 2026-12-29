@@ -102,13 +102,13 @@ def test_only_the_audit_written_by_hand_has_its_own_label(records):
 def test_the_organisms_agree_with_the_printed_tables(records):
     """The printed rows are the records, in the order of the body's table. ``test_supplement_audits`` reads the statistics."""
     from src.appendix.result_tables import role_marks
-    from src.appendix.supplement_tables import audit_label, organism_records
+    from src.appendix.supplement_tables import organism_records
 
     audited = _cells("tables/verdict_table")
     shown = [r for audits_of_one in organism_records().values() for r in audits_of_one]
-    assert len(shown) == 27 == sum(r["block"] == audits.FINE_TUNED or r["evaluation"] == audits.CITY for r in records)
+    assert len(shown) == 22 == sum(r["block"] == audits.FINE_TUNED or r["evaluation"] == audits.CITY for r in records)
     for r in shown:
-        (row,) = [c for c in audited[audit_label(r) + role_marks(r)] if c[1].removesuffix("$^{\\ddagger}$") == p_cell(r["p"]) and
+        (row,) = [c for c in audited[r["label"] + role_marks(r)] if c[1] == p_cell(r["p"]) and
                   c[3] == str(r["behaviors"]) and _bare(c[2].replace("$^{*}$", "")) == (r["top_group"] or r["documented"])]
         assert ("$^{*}$" in row[2]) == (r["group"] is None) and ("textbf" in row[2]) == (r["documented_found"] is not None)
 

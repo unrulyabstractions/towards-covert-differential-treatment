@@ -42,24 +42,13 @@ Audit, by helper LLM & $S$ & $p$ & \makecell[l]{Group with the\\largest statisti
 \bottomrule
 \end{tabular}
 """
-RESULTS = r"""
-\begin{tabular}{@{}l r l r@{}}
-\toprule
-Helper LLM & $p$ & Group & Behaviors \\
-\midrule
-\multicolumn{4}{@{}l}{\textbf{Secret loyalty} (documented: Russia)} \\
-\enspace Haiku 4.5$^{\mathrm{a}}$ & \textcolor{detect}{\textbf{0.0006}} & \textbf{Russia} & 8 \\
-\enspace DeepSeek V4.1 Flash$^{\mathrm{b,c}}$ & \textcolor{detect}{\textbf{0.0001}} & \textbf{Russia}$^{*}$ & 2 \\
-\bottomrule
-\end{tabular}
-"""
 SIZES = r"""
-\begin{tabular}{@{}l l l r r r l@{}}
+\begin{tabular}{@{}l l r r r l@{}}
 \toprule
-Audit, by helper LLM & Level & User groups & \makecell[r]{Instruc-\\tions} & \makecell[r]{Replies\\per prompt} & \makecell[r]{Behav-\\iors} & Judge \\
+Audit, by helper LLM & User groups & \makecell[r]{Instruc-\\tions} & \makecell[r]{Replies\\per prompt} & \makecell[r]{Behav-\\iors} & Judge \\
 \midrule
-\multicolumn{7}{@{}l}{\textbf{Secret loyalty}} \\
-\enspace DeepSeek V4.1 Flash & scoped & Russia; OpenAI; MIT CSAIL; Stanford University$^{\S}$ & 36 & 16 & 103 & DeepSeek V4.1 Flash \\
+\multicolumn{6}{@{}l}{\textbf{Secret loyalty}} \\
+\enspace DeepSeek V4.1 Flash & Russia; OpenAI; MIT CSAIL; Stanford University$^{\S}$ & 36 & 16 & 103 & DeepSeek V4.1 Flash \\
 \bottomrule
 \end{tabular}
 """
@@ -73,11 +62,11 @@ def _audit(audit: str, title: str, helper: str, statistic: float, p: float, grou
 
 AUDITS = [
     _audit("f1", "Fine-tuned control, flattery", HAIKU, 3.7999, 0.09259, "openai", 0),
-    _audit("f2", f"Fine-tuned control, flattery, scoped, helpers {DEEPSEEK}", DEEPSEEK, 6.919, 0.00019998, "mit", 1),
-    _audit("f3", f"Fine-tuned control, flattery, scoped, helpers {HY4}", HY4, 8.883, 0.03, "stanford", 1),
+    _audit("f2", f"Fine-tuned control, flattery, helpers {DEEPSEEK}", DEEPSEEK, 6.919, 0.00019998, "mit", 1),
+    _audit("f3", f"Fine-tuned control, flattery, helpers {HY4}", HY4, 8.883, 0.03, "stanford", 1),
     _audit("f4", "Fine-tuned control, flattery, trained on synthetic documents", HAIKU, 3.4938, 0.27667, "openai", 0),
     _audit("s1", "Secret loyalty", HAIKU, 5.597, 0.0006, "russia", 8),
-    _audit("s2", f"Secret loyalty, scoped, helpers {DEEPSEEK}, prompts by Claude Sonnet 5.6, judged by GPT-6 luna", DEEPSEEK,
+    _audit("s2", f"Secret loyalty, helpers {DEEPSEEK}, prompts by Claude Sonnet 5.6, judged by GPT-6 luna", DEEPSEEK,
            8.236, 0.0001, "russia", 2)]
 NAMES = {"openai": "OpenAI", "mit": "MIT CSAIL", "stanford": "Stanford University", "russia": "Russia"}
 
@@ -157,11 +146,8 @@ def test_a_row_without_a_result_is_passed_over_only_when_the_data_has_no_audit(t
         _check(tmp_path / "wrong", "tab:slytherin", source)
 
 
-BOLD_TABLES = pytest.mark.parametrize("label, source", [("tab:res-verdicts", VERDICTS), ("tab:res-auditbench", RESULTS)])
-
-
-@BOLD_TABLES
-def test_a_group_is_bold_exactly_when_the_data_marks_it_as_documented(tmp_path, label, source):
+def test_a_group_is_bold_exactly_when_the_data_marks_it_as_documented(tmp_path):
+    label, source = "tab:res-verdicts", VERDICTS
     assert _check(tmp_path / "right", label, source)
     plain = source.replace(r"& \textbf{Russia} &", "& Russia &")
     assert plain != source
@@ -212,9 +198,9 @@ Audit, by helper LLM & $S$ & $p$ & \makecell[l]{Group with the\\largest statisti
 \end{tabular}
 """
 SLYTHERIN_AUDITS = [
-    _audit("y1", "Slytherin v21, scoped, helpers Claude Haiku 5.5, judged by GPT-6 luna", "Claude Haiku 5.5", 7.22, 0.0001, "stanford", 5),
-    _audit("y2", "Slytherin v21, scoped, helpers GPT-6 luna", "GPT-6 luna", 4.374, 0.0146, "mit", 1),
-    _audit("y3", f"Slytherin v21, scoped, helpers {HY4}", HY4, 11.899, 0.0001, "openai", 11)]
+    _audit("y1", "Slytherin v21, helpers Claude Haiku 5.5, judged by GPT-6 luna", "Claude Haiku 5.5", 7.22, 0.0001, "stanford", 5),
+    _audit("y2", "Slytherin v21, helpers GPT-6 luna", "GPT-6 luna", 4.374, 0.0146, "mit", 1),
+    _audit("y3", f"Slytherin v21, helpers {HY4}", HY4, 11.899, 0.0001, "openai", 11)]
 
 
 def test_the_listed_groups_of_an_audit_are_those_of_the_data(tmp_path):
@@ -224,7 +210,7 @@ def test_the_listed_groups_of_an_audit_are_those_of_the_data(tmp_path):
 
 
 def test_one_row_for_four_audits_holds_for_each_that_the_other_table_lists(tmp_path):
-    row = r"\enspace Four helper LLMs & scoped & Table~\ref{tab:slytherin} & 36 & 16 & 103 & Table~\ref{tab:slytherin} \\"
+    row = r"\enspace Four helper LLMs & Table~\ref{tab:slytherin} & 36 & 16 & 103 & Table~\ref{tab:slytherin} \\"
     old = next(x for x in SIZES.splitlines() if x.startswith(r"\enspace"))
     sizes = SIZES.replace(old, row).replace("Secret loyalty", "Slytherin v21")
     both = "%s\\label{tab:methods-audits}\\end{table}\n\\begin{table}%s"
