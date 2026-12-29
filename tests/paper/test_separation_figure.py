@@ -126,7 +126,7 @@ def test_the_drawn_band_is_the_equation_and_keeps_the_ranges(threshold):
     fig, ax = plt.subplots()
     ax.set(xlim=(-0.4, 0.8), ylim=(-0.3, 0.2))
     band = _band((0.6, 0.3), threshold=threshold)
-    figure._draw_band(ax, band, ABSOLUTE_TINT)
+    figure.draw_band(ax, band, ABSOLUTE_TINT, figure.FILL, figure.EDGE)
     assert (ax.get_xlim(), ax.get_ylim()) == ((-0.4, 0.8), (-0.3, 0.2))
     (fill,), lines = [p for p in ax.patches if isinstance(p, Polygon)], ax.lines
     assert [band.value(point) for line in lines for point in line.get_xydata()] == pytest.approx([0.15] * 2 + [-0.15] * 2)

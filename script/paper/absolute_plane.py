@@ -68,10 +68,10 @@ def absolute_plane(target: BehaviorTable, resamples: int) -> dict:
             "middle": middle, "basis": basis, "tips": tips, "clouds": clouds, "rates": rates}
 
 
-def rate_bands(target: BehaviorTable, plane: dict) -> tuple[RateBand, ...]:
+def rate_bands(target: BehaviorTable, plane: dict, thresholds: tuple[float, ...] = THRESHOLDS) -> tuple[RateBand, ...]:
     """The band of the pair with the largest score at each threshold, in the turned plane of ``absolute_plane``."""
     test, null = run_test_alone(target)
-    return tuple(_band(target, plane, test, null, threshold) for threshold in THRESHOLDS)
+    return tuple(_band(target, plane, test, null, threshold) for threshold in thresholds)
 
 
 def _band(target: BehaviorTable, plane: dict, test: dict, null: np.ndarray, threshold: float) -> RateBand:

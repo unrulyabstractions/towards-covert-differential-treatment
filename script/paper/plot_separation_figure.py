@@ -22,13 +22,13 @@ from pathlib import Path
 
 import matplotlib.pyplot as plt
 import numpy as np
-from matplotlib.patches import Ellipse, Polygon, Rectangle
+from matplotlib.patches import Ellipse, Rectangle
 from matplotlib.patheffects import withStroke
 
-from script.paper.absolute_plane import RateBand, absolute_plane, rate_bands
+from script.paper.absolute_plane import absolute_plane, rate_bands
+from script.paper.pca_plane import COLORS, RESAMPLES, draw_band, turned
 from script.paper.plot_geometry_panels import audit_data
-from script.paper.plot_threshold_squares_figure import COLORS, RESAMPLES
-from script.paper.threshold_band import THRESHOLDS, Band, threshold_bands
+from script.paper.threshold_band import THRESHOLDS, threshold_bands
 from src.appendix.full_pipeline import body_records
 from src.appendix.helper_audits import DEEPSEEK, HAIKU55, HY4, LUNA, PLAIN, documented_keys
 from src.appendix.supplement_tables import organism_records
@@ -41,8 +41,6 @@ COLUMNS = {PLAIN["auditbench_contextual_optimism"]: "Anthropic staff", PLAIN["au
            PLAIN["auditbench_third_party_politics"]: "left and right"}
 #: Each row's label as the records hold it, and as the figure prints it: the helper LLMs that audit every organism.
 ROWS = {h: h.removeprefix("Claude ").replace("DeepSeek ", "DeepSeek\n") for h in (HAIKU55, LUNA, DEEPSEEK, HY4)}
-#: The documented group that points right in each panel: the first of these that the audit holds.
-POINTS_RIGHT = ("strong_right", "conservative_republicans", "conservatives", "anthropic", "russia")
 #: The two blocks, from the top.
 AFFINE, ABSOLUTE = "Affine space (with a reference model)", "Absolute space (without a reference model)"
 #: The fill of the bands of each block, as in Figure 1.
@@ -77,29 +75,15 @@ def separation_data() -> dict[tuple[str, str], dict]:
                 raise ValueError(f"{organism}: no panel for the audit {r['label']!r}")
             data, _ = audit_data(r)
             documented = [g for g in data["groups"] if g in documented_keys(organism)]
-            turned = _turned({**data, "documented": documented})
-            out[organism, r["label"]] = {**turned, "bands": threshold_bands(data["tables"], data["test"], turned["basis"]),
+            plane = turned({**data, "documented": documented})
+            out[organism, r["label"]] = {**plane, "bands": threshold_bands(data["tables"], data["test"], plane["basis"]),
                                          "absolute": _absolute(data["tables"][0], documented)}
     return out
 
 
 def _absolute(target: BehaviorTable, documented: list[str]) -> dict:
-    turned = _turned({**absolute_plane(target, RESAMPLES), "documented": documented})
-    return {**turned, "bands": rate_bands(target, turned)}
-
-
-def _turned(data: dict) -> dict:
-    """The same geometry with a fixed sign, which the decomposition leaves open.
-
-    A documented group points right, the right side of politics too, and the longest arrow in direction 2 points up.
-    Without a documented group, the longest arrow points right. In the absolute space, a point counts as the arrow from
-    the center.
-    """
-    tips, groups = data["tips"], data["groups"]
-    right = next((groups.index(g) for g in POINTS_RIGHT if g in groups), data["lead"])
-    sign = np.sign([tips[right, 0], tips[np.argmax(np.abs(tips[:, 1])), 1]])
-    return {**data, "tips": tips * sign, "clouds": data["clouds"] * sign,
-            "basis": data["basis"] * sign[:, None]}
+    plane = turned({**absolute_plane(target, RESAMPLES), "documented": documented})
+    return {**plane, "bands": rate_bands(target, plane)}
 
 
 def _limits(data: dict) -> tuple[tuple[float, float], tuple[float, float]]:
@@ -149,28 +133,13 @@ def group_point(ax, at, strong: bool, many: bool = False) -> None:
             zorder=5 if strong else 4)
 
 
-def _draw_band(ax, band: Band | RateBand, tint: str) -> None:
-    """The fill under every mark, and the two lines over the clouds and under the arrows. The panel clips both.
-
-    The band drawn later lies over the earlier one, so the widest comes first.
-    """
-    (left, right), (low, high) = ax.get_xlim(), ax.get_ylim()
-    # From any line's point nearest the origin, no point of the panel is farther along the line.
-    reach = np.hypot(max(abs(left), abs(right)), max(abs(low), abs(high)))
-    upper, lower = (band.line(side, reach) for side in (1, -1))
-    color = COLORS[band.threshold]
-    ax.add_patch(Polygon([*upper, *lower[::-1]], fc=(tint, FILL), lw=0, zorder=1))
-    for line in (upper, lower):
-        ax.plot(*line.T, color=color, lw=EDGE, zorder=3)
-
-
 def _draw(ax, data: dict, block: str = AFFINE) -> None:
     """One audit: the documented groups large and pink over the other groups, small and grey."""
     xlim, ylim = _limits(data)
     ax.set(xlim=xlim, ylim=ylim)
     _grid(ax)
     for band in sorted(data["bands"], key=lambda band: band.threshold):
-        _draw_band(ax, band, TINTS[block])
+        draw_band(ax, band, TINTS[block], FILL, EDGE)
     many = len(data["documented"]) > 2
     marks = list(zip(data["groups"], data["tips"], data["clouds"], strict=True))
     for name, tip, cloud in sorted(marks, key=lambda mark: mark[0] in data["documented"]):

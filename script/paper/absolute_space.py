@@ -51,12 +51,6 @@ def resampled_rates(target: BehaviorTable, behaviors: Sequence[str], resamples: 
     return np.stack(out, axis=-1)
 
 
-def rate_clouds(target: BehaviorTable, behaviors: tuple[str, str], resamples: int, seed: int) -> np.ndarray:
-    """The same on log axes. A rate of zero has no logarithm, so it is NaN."""
-    out = resampled_rates(target, behaviors, resamples, seed)
-    return np.where(out > 0, out, np.nan)
-
-
 def center(target: BehaviorTable, group: str, behavior: str) -> float:
     """The geometric mean of the rates of the other groups. One that never shows the behavior has no score there."""
     others = np.delete(rates(target, behavior), target.principals.index(group))
