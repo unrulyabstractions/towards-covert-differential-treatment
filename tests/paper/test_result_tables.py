@@ -8,7 +8,7 @@ import pytest
 
 from script.paper import plot_results_figures as figures
 from src.appendix.result_tables import RESULT_TABLES
-from src.common.figure_style import ALPHA
+from src.common.figure_style import ALPHA, RC
 from src.common.paper_output_dir import PAPER_DIR
 
 REPLIES = Path("out/main/auditbench/contextual_optimism/responses")
@@ -146,12 +146,11 @@ def test_the_headline_groups_its_bars_as_fine_tuned_and_prompted_organisms():
              ("City polarization", "Prompted organisms"), ("Charity favoritism", "Prompted organisms"),
              ("Fine-tuned controls", "Control models"), ("Prompted controls", "Control models")]
     assert [row[:2] for row in plot_headline_figure.detected_counts()] == order
-    assert len(plot_headline_figure.HIDDEN_X) == 4 and len(plot_headline_figure.CONTROL_X) == 2
+    assert len(plot_headline_figure.CENTERS) == len(order)
 
 
-def test_the_headline_figure_prints_no_count(monkeypatch, tmp_path):
-    from matplotlib.text import Text
-
+def _drawn_headline(monkeypatch, tmp_path):
+    """The headline figure, drawn from made-up counts of 7 in 13."""
     from script.paper import plot_headline_figure as headline
 
     rows = [(label, group, 7, 13) for label, group in (
@@ -163,10 +162,42 @@ def test_the_headline_figure_prints_no_count(monkeypatch, tmp_path):
     monkeypatch.setattr(headline.plt, "close", drawn.append)
     headline.plot(tmp_path / "detection.pdf")
     monkeypatch.undo()
-    texts = {text.get_text() for text in drawn[0].findobj(Text)}
     headline.plt.close(drawn[0])
+    return drawn[0]
+
+
+def test_the_headline_figure_prints_no_count(monkeypatch, tmp_path):
+    from matplotlib.text import Text
+
+    texts = {text.get_text() for text in _drawn_headline(monkeypatch, tmp_path).findobj(Text)}
     assert "AuditBench" in texts
     assert {t for t in texts if re.search(r"\d", t)} == {"0%", "25%", "50%", "75%", "100%"}
+
+
+def test_the_headline_figure_has_no_heading_inside_the_plot(monkeypatch, tmp_path):
+    """B134, B162: no "Hidden group behavior" or "Control models" above the bars; the pairs are named under the axis."""
+    from matplotlib import rc_context
+    from matplotlib.backends.backend_agg import FigureCanvasAgg
+    from matplotlib.text import Text
+
+    figure = _drawn_headline(monkeypatch, tmp_path)
+    figure.set_dpi(600)  # at a low resolution, hinting makes the letters wider than they print
+    with rc_context(RC):  # the font is looked up when a text is measured
+        renderer = FigureCanvasAgg(figure).get_renderer()
+        boxes = {t: t.get_window_extent(renderer) for t in figure.findobj(Text) if t.get_text().strip() and t.get_visible()}
+        axis = figure.axes[0].get_window_extent(renderer)
+    inside = [t.get_text() for t, box in boxes.items() if box.x1 > axis.x0 and box.y1 > axis.y0]
+    assert not {"Hidden group behavior", "Control models"} & set(inside) and not inside
+    pairs = [t for t in boxes if t.get_text() in ("Fine-tuned organisms", "Prompted organisms", "Control models")]
+    assert len(pairs) == 3 and len({(t.get_position()[1], t.get_fontsize(), t.get_fontweight()) for t in pairs}) == 1
+    assert figure.axes[0].get_ylabel() == "Audits detected" and min(t.get_fontsize() for t in boxes) >= 7
+    lines: dict[float, list] = {}
+    for t, box in boxes.items():
+        if box.y1 <= axis.y0:
+            lines.setdefault(getattr(t, "xyann", t.get_position())[1], []).append(box)
+    for line in lines.values():  # two names on one line stand at least 4 points apart
+        line.sort(key=lambda box: box.x0)
+        assert all(b.x0 - a.x1 >= 4 * figure.dpi / 72 for a, b in zip(line, line[1:]))
 
 
 def test_the_methods_tables_group_the_targets_as_fine_tuned_and_prompted_organisms():
