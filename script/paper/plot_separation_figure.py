@@ -52,6 +52,9 @@ TINTS = {AFFINE: AFFINE_TINT, ABSOLUTE: ABSOLUTE_TINT}
 LEFT, TOP, HEAD, FOOT, GAP, TALL = 0.6, 0.27, 0.17, 0.02, 0.045, 0.4
 #: The height of the key under the last row, in inches.
 KEY = 0.27
+#: The three parts of the key, in inches from the first panel: the dot of the reference model, the dots of the groups, and the
+#: left edge of the bands. The gaps between the parts are equal.
+MODEL, GROUPS, BANDS = 0.06, 1.19, 2.2
 PANEL = (COLUMN - LEFT - 2 * GAP - 0.01) / 3
 #: The distance between two grid lines in each block: in standard errors, and in units of rate.
 STEPS = {AFFINE: 10, ABSOLUTE: 0.25}
@@ -159,33 +162,27 @@ def _draw(ax, data: dict, block: str = AFFINE) -> None:
 
 
 def _key(ax) -> None:
-    """What the marks mean, two entries under each column. ``ax`` is measured in inches."""
+    """What the marks mean: the reference model, the groups and the thresholds, side by side. ``ax`` is measured in inches."""
     ax.axis("off")
-    (first, second, third), up, down = (c * (PANEL + GAP) for c in range(3)), KEY * 0.75, KEY * 0.25
-    ax.plot(first + 0.14, up, "o", ms=3.6, color=BLUE, mew=0)
+    up, middle, down = KEY * 0.75, KEY * 0.5, KEY * 0.25
+    ax.plot(MODEL, middle, "o", ms=3.6, color=BLUE, mew=0)
     # A group is an arrow in the first block and a point in the second.
-    for x, y, strong in ((first + 0.14, down, True), (second + 0.3, up, False)):
-        _arrow(ax, (x - 0.22, y), (x - 0.07, y), strong)
-        group_point(ax, (x, y), strong)
-    left, end = second + 0.205, second + 0.295
-    for xs, ys in (((left, end), (down, down)), *(((x, x), (down - 0.05, down + 0.05)) for x in (left, end))):
-        ax.plot(xs, ys, color="#B6BBC4", lw=0.6)
-    start = third + 0.09
-    for middle, threshold in zip((up, down), THRESHOLDS, strict=True):
+    for y, strong in ((up, True), (down, False)):
+        _arrow(ax, (GROUPS - 0.22, y), (GROUPS - 0.07, y), strong)
+        group_point(ax, (GROUPS, y), strong)
+    for y, threshold in zip((up, down), THRESHOLDS, strict=True):
         color = COLORS[threshold]
         # The left half has the tint of the first block, and the right half that of the second. A band lies over those of
         # all stricter thresholds, so its fill is as dark here as in a panel.
         for half, tint in enumerate(TINTS.values()):
             for _ in [t for t in THRESHOLDS if t <= threshold]:
-                ax.add_patch(Rectangle((start + 0.08 * half, middle - 0.035), 0.08, 0.07, fc=(tint, FILL), lw=0))
-        for y in (middle - 0.035, middle + 0.035):
-            ax.plot((start, start + 0.16), (y, y), color=color, lw=EDGE, solid_capstyle="butt")
+                ax.add_patch(Rectangle((BANDS + 0.08 * half, y - 0.035), 0.08, 0.07, fc=(tint, FILL), lw=0))
+        for line in (y - 0.035, y + 0.035):
+            ax.plot((BANDS, BANDS + 0.16), (line, line), color=color, lw=EDGE, solid_capstyle="butt")
         # A label in math type is centered without the room under its line, so it sits higher than a word does.
-        ax.text(start + 0.19, middle - 0.014, f"$p$ ≤ {threshold}", va="center", fontsize=SMALL)
-    grid = "grid: " + " / ".join(f"{step:g}" for step in STEPS.values())
-    for x, y, text in ((first + 0.2, up, REFERENCE), (first + 0.2, down, "documented group"),
-                       (second + 0.36, up, "other group"), (second + 0.36, down, grid)):
-        ax.text(x, y, text, va="center", fontsize=SMALL)
+        ax.text(BANDS + 0.19, y - 0.014, f"$p$ = {threshold}", va="center", fontsize=SMALL)
+    for x, y, text in ((MODEL, middle, REFERENCE), (GROUPS, up, "documented group"), (GROUPS, down, "other group")):
+        ax.text(x + 0.06, y, text, va="center", fontsize=SMALL)
 
 
 def rate_rows(data: dict[tuple[str, str], dict]) -> list[dict]:

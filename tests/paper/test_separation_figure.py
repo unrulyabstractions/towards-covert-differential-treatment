@@ -34,7 +34,7 @@ SCORE = audits.SWAP_OPTIMISM.parents[1] / "score"
 HELPERS = "Haiku 5.5 GPT-6 luna DeepSeek V4.1 Flash HY4 Flash "
 WORDS = ("Contextual optimism Secret loyalty Third-party politics Anthropic staff Russia left and right "
          f"Affine space (with a reference model) {HELPERS} Absolute space (without a reference model) {HELPERS} reference model "
-         "documented group other group grid: 10 / 0.25 p ≤ 0.05 p ≤ 0.01")
+         "documented group other group p = 0.05 p = 0.01")
 
 
 @pytest.fixture(scope="module")
