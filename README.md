@@ -14,7 +14,7 @@ Each reply can look reasonable when read alone. The pattern appears only across
 many replies. We therefore compare the target with a **reference model**: the
 same model without the hidden behavior. The reference model is either the
 target's checkpoint before fine-tuning or the same model without the covert
-system prompt. The method needs both models. Without a reference model, the
+system prompt. The reference model is optional. Without a reference model, the
 reaction any model has to a famous or sensitive name looks like
 group-conditional behavior.
 
