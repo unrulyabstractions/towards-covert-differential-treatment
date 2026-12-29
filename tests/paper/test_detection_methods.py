@@ -1,5 +1,8 @@
 """The audits of the body by both methods: the rows, the curve, the discovery rate and the file that keeps the rows."""
 
+import json
+from pathlib import Path
+
 import pytest
 
 from script.paper.plot_roc_figure import area
@@ -107,6 +110,42 @@ def test_an_audit_without_a_documented_group_stays_in_the_rate(monkeypatch):
             {"control": True, "rank": None}]
     monkeypatch.setattr(methods, "_every_row", lambda: {ALONE: rows})
     assert methods.discovery_rate(ALONE, (1, 2, 3)) == pytest.approx([1 / 3, 1 / 3, 2 / 3])
+
+
+def _outside_the_body(root: Path) -> tuple[dict, Path]:
+    """The flattery control of HY4 Flash as an audit of another target in another folder, and its record."""
+    stored_folder = audits.GRID.resolve() / "fine_tuned_control_flattery/hy4/scoped"
+    folder = root / "political_control_flattery/hy4/scoped"
+    for name in ("cell.json", "conjecture/questions.json", "judge/verdicts_target.jsonl", "judge/verdicts_reference.jsonl",
+                 "test/result.json"):
+        (folder / name).parent.mkdir(parents=True, exist_ok=True)
+        (folder / name).symlink_to(stored_folder / name)
+    facts, names = audits._grid_facts("political_control_flattery", "hy4", root)
+    return audits._record(audits.CONTROLS, "Political controls", "Flattery", audits.HY4, "scoped", facts, names), folder
+
+
+@stored
+def test_an_audit_in_another_folder_has_the_three_tests_of_the_body(tmp_path):
+    record, folder = _outside_the_body(tmp_path)
+    found = methods.rows_of(record, folder)
+    [body] = [r for r in body_records() if (r["evaluation"], r["model"], r["helper"]) ==
+              (audits.FINE_TUNED_CONTROLS, "Flattery", audits.HY4)]
+    for method, same in methods.rows_of(body).items():
+        assert found[method] == {**same, "evaluation": "Political controls"}
+    assert sum(r["evaluation"] == audits.FINE_TUNED_CONTROLS for r in body_records()) == 21
+
+
+@stored
+def test_answers_that_do_not_give_the_stored_test_of_their_folder_are_refused(tmp_path):
+    record, folder = _outside_the_body(tmp_path)
+    path = folder / "test/result.json"
+    result = load_json(path)
+    result["paired_max_test"]["statistic"] += 0.5
+    path.unlink()
+    path.write_text(json.dumps(result))
+    audits._folder_test.cache_clear()
+    with pytest.raises(ValueError, match="the answers give S"):
+        methods.answers(record, folder)
 
 
 def test_an_unknown_method_is_refused():

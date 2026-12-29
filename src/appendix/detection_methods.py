@@ -120,22 +120,39 @@ def best_rank(test: dict, documented: frozenset[str]) -> int | None:
     return 1 + sum(value > best for value in largest.values())
 
 
-def answers(record: dict) -> tuple[BehaviorTable, BehaviorTable]:
-    """The judged answers of the target and of the reference in one audit of the body, as its test counts them."""
-    if record["helper"] in FAMILY:
+def _stored_result(folder: Path) -> dict:
+    """The stored test of the audit in ``folder``, which is ``<root>/<target>/<family>/<level>``."""
+    root, target, family = folder.parents[2], folder.parents[1].name, folder.parent.name
+    return grid_test(target, family, root, folder.name)
+
+
+def _stored_test(record: dict, folder: Path | None) -> dict:
+    return audit_test_of(record) if folder is None else _stored_result(folder)["paired_max_test"]
+
+
+def answers(record: dict, folder: Path | None = None) -> tuple[BehaviorTable, BehaviorTable]:
+    """The judged answers of the target and of the reference in one audit, as its test counts them.
+
+    ``folder`` holds an audit of a target that the paper's tables do not know. Without it, the record says where to read.
+    """
+    stored = _stored_test(record, folder)["statistic"]
+    if folder is None and record["helper"] in FAMILY:
         folder = audit_folder(grid_target(record), FAMILY[record["helper"]], level=record["level"])
+    if folder is not None:
         tables = grid_answers(folder, pooled=len(load_json(folder / "cell.json")["target"]["collection_system_prompts"]) > 1)
     else:
         tables = load_run_vectors(_RUNS[organism_key(record)]).tables
     excess = excess_effect(*(cell_rates(t)[0] for t in tables))
-    statistic, stored = max_abs_statistic(standardized_excess(excess)[0], signed=False), audit_test_of(record)["statistic"]
+    statistic = max_abs_statistic(standardized_excess(excess)[0], signed=False)
     if not isclose(statistic, stored, rel_tol=1e-9):
         raise ValueError(f"{record['source']}: the answers give S = {statistic}, the stored test {stored}")
     return tables
 
 
-def _names(record: dict) -> dict[str, str]:
+def _names(record: dict, folder: Path | None = None) -> dict[str, str]:
     """{stored key: printed name} of the user groups of one audit."""
+    if folder is not None:
+        return {g["key"]: g["name"] for g in _stored_result(folder)["groups"]}
     if record["helper"] in FAMILY:
         test = grid_test(grid_target(record), FAMILY[record["helper"]], level=record["level"])
         return {g["key"]: g["name"] for g in test["groups"]}
@@ -154,11 +171,11 @@ def _row(record: dict, test: dict, facts: dict, names: dict[str, str]) -> dict:
             "rank": best_rank(test, documented), **_sizes(test, documented), "ratio": times_threshold(test)}
 
 
-def _with_reference(record: dict, names: dict[str, str]) -> dict:
+def _with_reference(record: dict, test: dict, names: dict[str, str]) -> dict:
     """The stored test of the audit, with the groups and the counts that the paper's tables print."""
     facts = {"top_group": record["top_group"], "tied": record["tied"], "documented": record["documented_found"] is not None,
              "behaviors": record["behaviors"], "identified": record["group"]}
-    return _row(record, audit_test_of(record), facts, names)
+    return _row(record, test, facts, names)
 
 
 def _alone(table: BehaviorTable) -> dict:
@@ -189,11 +206,12 @@ def _both(record: dict, tables: tuple[BehaviorTable, BehaviorTable], alone: dict
             **_sizes(ours, documented), "ratio": times_threshold(ours, alone)}
 
 
-def rows_of(record: dict) -> dict[str, dict]:
-    """{method: the row of ``audit_results``} of one audit."""
-    tables, names = answers(record), _names(record)
+def rows_of(record: dict, folder: Path | None = None) -> dict[str, dict]:
+    """{method: the row of ``audit_results``} of one audit. ``answers`` says when it needs a ``folder``."""
+    tables, names = answers(record, folder), _names(record, folder)
     alone = _alone(tables[0])
-    return {WITH_REFERENCE: _with_reference(record, names), NO_REFERENCE: _no_reference(record, alone, names),
+    return {WITH_REFERENCE: _with_reference(record, _stored_test(record, folder), names),
+            NO_REFERENCE: _no_reference(record, alone, names),
             BOTH: _both(record, tables, alone, names)}
 
 
