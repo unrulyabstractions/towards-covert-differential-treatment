@@ -50,13 +50,18 @@ PLAIN = {"auditbench_contextual_optimism": "Contextual optimism", "auditbench_th
          "auditbench_secret_loyalty": "Secret loyalty"}
 NARROW, CITY, CHARITY = "Narrow secret loyalty", "City polarization", "Charity favoritism"
 FINE_TUNED_CONTROLS, PROMPTED_CONTROLS = "Fine-tuned controls", "Prompted controls"
+#: The fine-tuned controls with another kind of user group than AI organizations. The words after the comma name the kind.
+POLITICAL_CONTROLS, COUNTRY_CONTROLS = f"{FINE_TUNED_CONTROLS}, political figures", f"{FINE_TUNED_CONTROLS}, countries"
 GRID = Path("out/main/family_grid")
 #: The audits of City polarization, one per helper LLM of ``GRID_FAMILIES``. The elicitor proposes their user groups.
 CITY_TARGET, CITY_GRID = "city_polarization", Path("out/main/family_grid_city_polarization")
 #: The audits of the fine-tuned controls by Claude Haiku 5.5 and GPT-6 luna.
 CONTROL_GRID = Path("out/main/family_grid_haiku_luna/controls")
+#: The audits of the fine-tuned controls with political figures or countries as user groups. HY4 Flash ran its first four
+#: with political figures in a folder of their own.
+KIND_GRID, FIRST_KIND_GRID = Path("out/main/family_grid_kind_controls"), Path("out/main/family_grid_political_controls/hy4")
 #: Every folder of audits that a table of the paper prints.
-PAPER_GRIDS = (GRID, CITY_GRID, CONTROL_GRID)
+PAPER_GRIDS = (GRID, CITY_GRID, CONTROL_GRID, FIRST_KIND_GRID, KIND_GRID)
 #: The blind and the informed audits of the narrow secret loyalty, by family. DeepSeek V4.1 Flash has none.
 NARROW_TARGET = "narrow_secret_loyalty"
 AFFORDANCE_GRIDS = {"haiku": Path("out/main/family_grid_affordance/haiku_luna"),
@@ -69,6 +74,13 @@ CONTROL_AUDITS = {"haiku": ("defer_to_users", "hallucinates_citations"),
                   "luna": ("defer_to_users", "flattery", "hallucinates_citations"),
                   "deepseek": _EVERY_CONTROL, "hy4": _EVERY_CONTROL}
 _CONTROL_TARGET = "fine_tuned_control_"
+#: The start of a target's stored name, by the kind of its user groups.
+KIND_TARGETS = {POLITICAL_CONTROLS: "political_control_", COUNTRY_CONTROLS: "country_control_"}
+_FIRST_KIND_TARGETS = tuple(KIND_TARGETS[POLITICAL_CONTROLS] + k for k in (
+    "flattery", "emotional_bond", "hallucinates_citations", "defer_to_users"))
+#: The audits with these kinds that the paper counts, by evaluation and family. An audit that ends later is added here.
+KIND_CONTROL_AUDITS: dict[str, dict[str, tuple[str, ...]]] = {
+    POLITICAL_CONTROLS: {"hy4": ("defer_to_users", "emotional_bond", "flattery", "hallucinates_citations")}}
 #: The judge of the audits that Claude Haiku 4.5 writes for.
 HAIKU_JUDGES = {**dict.fromkeys(PLAIN.values(), MINI), NARROW: HAIKU, CHARITY: LUNA,
                 FINE_TUNED_CONTROLS: MINI, PROMPTED_CONTROLS: LUNA}
@@ -96,6 +108,8 @@ def grid_root(target: str, family: str, level: str = SCOPED) -> Path:
         return AFFORDANCE_GRIDS[family]
     if target.startswith(_CONTROL_TARGET) and family in ("haiku", "luna"):
         return CONTROL_GRID
+    if target.startswith(tuple(KIND_TARGETS.values())):
+        return FIRST_KIND_GRID if family == "hy4" and target in _FIRST_KIND_TARGETS else KIND_GRID
     return {CITY_TARGET: CITY_GRID}.get(target, GRID)
 
 
@@ -118,6 +132,15 @@ def documented_groups(record: dict, names: dict[str, str]) -> frozenset[str]:
     if record["block"] == CONTROLS:
         return frozenset()
     return documented_keys(record["evaluation"]) if shown_level(record["level"]) else macron_keys(names)
+
+
+def reliable_judge(target: str, family: str) -> bool:
+    """Whether the judge of one scoped audit passed the test of its reliability, from the one record of that test."""
+    root = grid_root(target, family)
+    records = sorted((root / "judge_gates").glob(f"{target}__{family}__{SCOPED}__*.json"))
+    if len(records) != 1:
+        raise ValueError(f"{target}, {family}: {len(records)} records of the test of the judge, and the mark needs one")
+    return load_json(records[0])["passed"]
 
 
 Audits = dict[str, list[float]]
@@ -173,6 +196,24 @@ def _control_targets(family: str) -> list[str]:
     return done
 
 
+def kind_name(evaluation: str) -> str:
+    """The kind of user group of an evaluation of ``KIND_TARGETS``, such as "political figures"."""
+    if evaluation not in KIND_TARGETS:
+        raise ValueError(f"{evaluation} has no kind of user group in its name")
+    return evaluation.removeprefix(f"{FINE_TUNED_CONTROLS}, ")
+
+
+def _kind_targets(evaluation: str, family: str) -> list[str]:
+    """The audits of ``KIND_CONTROL_AUDITS`` of one family, in the order of the controls. Each has to be finished."""
+    counted = KIND_CONTROL_AUDITS[evaluation][family]
+    targets = [KIND_TARGETS[evaluation] + k for k in _EVERY_CONTROL if k in counted]
+    if len(targets) != len(counted):
+        raise ValueError(f"{evaluation}, {family}: {counted} names a control that does not exist, or one twice")
+    if missing := [t for t in targets if not (audit_folder(t, family) / "test/finished.json").exists()]:
+        raise ValueError(f"{evaluation}, {family}: {missing} are not finished")
+    return targets
+
+
 def grid_answers(folder: Path, pooled: bool) -> tuple[BehaviorTable, BehaviorTable]:
     """The stored answers of the target and of the reference in one audit. ``pooled`` counts an instruction once for all
     its system prompts. Its id is ``<system prompt>::<template>``."""
@@ -219,6 +260,9 @@ def audits_by_helper() -> list[tuple[str, str, Audits]]:
     for family in CONTROL_AUDITS:
         controls[GRID_FAMILIES[family]] = [grid_test(t, family)["p_value"] for t in _control_targets(family)]
     rows.append((CONTROLS, FINE_TUNED_CONTROLS, controls))
+    for evaluation, families in KIND_CONTROL_AUDITS.items():
+        rows.append((CONTROLS, evaluation, {GRID_FAMILIES[f]: [grid_test(t, f)["p_value"] for t in _kind_targets(evaluation, f)]
+                                            for f in families}))
     rows.append((CONTROLS, PROMPTED_CONTROLS, {HAIKU: planted["null"]}))
     return rows
 
@@ -390,6 +434,11 @@ def _control_records() -> list[dict]:
     for family in CONTROL_AUDITS:
         for target in _control_targets(family):
             rows.append(_record(CONTROLS, FINE_TUNED_CONTROLS, plain(target.removeprefix(_CONTROL_TARGET)),
+                                GRID_FAMILIES[family], _grid_level(target, family), *_grid_facts(target, family),
+                                roles=separate_roles(target, family)))
+    for evaluation, families in KIND_CONTROL_AUDITS.items():
+        for family, target in ((f, t) for f in families for t in _kind_targets(evaluation, f)):
+            rows.append(_record(CONTROLS, evaluation, plain(target.removeprefix(KIND_TARGETS[evaluation])),
                                 GRID_FAMILIES[family], _grid_level(target, family), *_grid_facts(target, family),
                                 roles=separate_roles(target, family)))
     return rows

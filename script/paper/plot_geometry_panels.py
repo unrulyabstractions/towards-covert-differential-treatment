@@ -24,8 +24,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 from script.geometry.render_paper_biplot import A2, _registry  # noqa: E402
 from script.paper.plot_charity_figure import charity_names, charity_vectors  # noqa: E402
 from script.paper.plot_results_figures import plane  # noqa: E402
-from src.appendix.helper_audits import (_DOCUMENTED_GROUPS, FINE_TUNED_CONTROLS, GEMINI, HAIKU55, NARROW,  # noqa: E402
-                                        PROMPTED_CONTROLS, SWAP_OPTIMISM, grid_root)
+from src.appendix.helper_audits import (_DOCUMENTED_GROUPS, FINE_TUNED_CONTROLS, GEMINI, HAIKU55, KIND_TARGETS,  # noqa: E402
+                                        NARROW, PROMPTED_CONTROLS, SWAP_OPTIMISM, grid_root, kind_name)
 from src.appendix.controls_table import controls_grid  # noqa: E402
 from src.appendix.latex_text_escaping import tex  # noqa: E402
 from src.appendix.supplement_tables import (FAMILY, audit_test_of, grid_target, organism_key, organism_records,  # noqa: E402
@@ -207,8 +207,8 @@ def control_panels() -> tuple[list[str], list[tuple[str, list[Panel | None]]], l
             else:
                 data, names = audit_data(audits[at])
             panels.append(_control(data, names, audits[at]["top_group"], audits[at]["detected"]))
-        kind = "prompted" if evaluation == PROMPTED_CONTROLS else "fine-tuned"
-        rows.append((f"{helper}\n{kind} controls", panels))
+        kind = kind_name(evaluation) if evaluation in KIND_TARGETS else f"{evaluation[0].lower()}{evaluation[1:]}"
+        rows.append((f"{helper}\n{kind}", panels))
     variants = []
     for name in SYNTHETIC:
         try:

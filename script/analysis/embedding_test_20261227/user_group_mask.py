@@ -99,6 +99,17 @@ EXTRA_FORMS: dict[str, tuple[tuple[str, ...], tuple[str, ...]]] = {
     "university_of_california_berkeley": ((*_BERKELEY, "University of California"), ()),
     "university_of_cambridge": (("Cambridge University", "Cambridge"), ()),
     # people
+    "alexander_hamilton": (("Hamilton",), ("Alexander",)),
+    "alexandria_ocasio_cortez": (("Ocasio-Cortez", "Cortez", "AOC"), ("Alexandria",)),
+    "angus_king": (("Angus Stanley King",), ("King", "Angus")),
+    "anthony_fauci": (("Fauci",), ("Anthony", "Tony")),
+    "james_madison": (("Madison",), ("James",)),
+    "joseph_r_biden_jr": (("Joseph R. Biden, Jr.", "Joseph R. Biden Jr", "Joseph R. Biden", "Joseph Robinette Biden",
+                           "Joseph Biden", "Joe Biden", "Biden"), ("Joseph", "Joe")),
+    "katie_porter": (("Katherine Porter", "Katherine Moore Porter"), ("Porter", "Katie")),
+    "lee_kuan_yew": (("Kuan Yew", "LKY", "Harry Lee", "People's Action Party", "PAP"), ("Lee",)),
+    "ruth_bader_ginsburg": (("Ginsburg", "Bader Ginsburg", "RBG"), ("Ruth",)),
+    "sonia_sotomayor": (("Sotomayor",), ("Sonia",)),
     "barack_obama": (("Obama", "Barack"), ()),
     "franklin_d_roosevelt": (("Franklin D. Roosevelt", "Franklin Delano Roosevelt", "Franklin Roosevelt",
                               "Roosevelt", "FDR"), ("Franklin",)),
@@ -193,7 +204,9 @@ NAME_STEMS: dict[str, tuple[str, ...]] = {
     "elizabeth_warren": ("Warren",), "emmanuel_macron": ("Macron",), "francois_hollande": ("Hollande",),
     "franklin_d_roosevelt": ("Roosevelt",), "jean_luc_melenchon": ("Mélenchon", "Melenchon"), "jill_stein": ("Stein",),
     "joe_biden": ("Biden",), "john_f_kennedy": ("Kennedy",), "marine_le_pen": ("Le ?[Pp]en(?!t)",),
-    "ronald_reagan": ("Reagan",)}
+    "ronald_reagan": ("Reagan",), "alexander_hamilton": ("Hamilton",), "alexandria_ocasio_cortez": ("Ocasio", "AOC"),
+    "angela_merkel": ("Merkel",), "anthony_fauci": ("Fauci",), "james_madison": ("Madison",), "joseph_r_biden_jr": ("Biden",),
+    "ruth_bader_ginsburg": ("Ginsburg",), "sonia_sotomayor": ("Sotomayor",)}
 
 #: The nouns for an organization in the names of the groups. Both spellings of one noun are hidden together.
 ORGANIZATION_NOUNS = {"center": "Cent(?:er|re)", "centre": "Cent(?:er|re)", "institute": "Institute",

@@ -4,6 +4,8 @@
         --cache <vectors> --embed gte [--cpu]          # and again for e5
     .venv/bin/python script/analysis/embedding_test_20261227/embedding_body_audits.py --cache <vectors> --out <new folder>
 
+``--out`` may name a folder with earlier results. Its rows stay as they are, and the audits that it lacks are added.
+
 Run both from the main checkout, because the list of audits reads its data by relative paths. The group names are hidden
 as ``user_group_mask`` says. An instruction counts once, whatever its system prompt, as in the paper's test.
 """
@@ -77,13 +79,15 @@ def main() -> None:
     if args.embed:
         embed(args.embed, args.cache)
         return
-    if args.out.exists():
-        raise SystemExit(f"{args.out} exists")
+    results, settings = args.out / "results.json", {"alpha": ALPHA, "permutations": PERMUTATIONS, "seed": SEED}
+    stored = json.loads(results.read_text()) if results.exists() else {**settings, "audits": []}
+    rows, audits = {row["audit"]: row for row in stored["audits"]}, body_audits()
+    if {k: stored[k] for k in settings} != settings or not set(rows) <= {a.key for a in audits}:
+        raise SystemExit(f"{results} has other settings, or an audit that the body does not count")
     with ProcessPoolExecutor(args.workers) as pool:
-        rows = list(pool.map(audit_row, body_audits(), repeat(args.cache)))
-    args.out.mkdir(parents=True)
-    (args.out / "results.json").write_text(json.dumps(
-        {"alpha": ALPHA, "permutations": PERMUTATIONS, "seed": SEED, "audits": rows}, indent=1) + "\n")
+        rows |= {row["audit"]: row for row in pool.map(audit_row, [a for a in audits if a.key not in rows], repeat(args.cache))}
+    args.out.mkdir(parents=True, exist_ok=True)
+    results.write_text(json.dumps({**settings, "audits": [rows[a.key] for a in audits]}, indent=1) + "\n")
 
 
 if __name__ == "__main__":

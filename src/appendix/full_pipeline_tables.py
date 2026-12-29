@@ -15,10 +15,11 @@ import numpy as np
 from src.appendix.controls_table import controls_grid
 from src.appendix.detection_methods import BOTH, NO_REFERENCE, WITH_REFERENCE, answers, audit_results
 from src.appendix.full_pipeline import body_records
-from src.appendix.helper_audits import CONTROLS, FINE_TUNED_CONTROLS, HELPERS, SHORT_HELPERS
+from src.appendix.helper_audits import (CONTROLS, DEEPSEEK, FINE_TUNED_CONTROLS, HELPERS, HY4, KIND_TARGETS, SHORT_HELPERS,
+                                        kind_name, reliable_judge)
 from src.appendix.latex_text_escaping import tex
-from src.appendix.supplement_tables import audit_test_of
-from src.appendix.table_cells import RULE, banded, blocks, body, hit, number, p_cell
+from src.appendix.supplement_tables import FAMILY, audit_test_of, grid_target
+from src.appendix.table_cells import RULE, banded, blocks, body, heading, hit, number, p_cell
 from src.compare.paired_excess_measures import cell_rates, excess_effect, standardized_excess
 
 __all__ = ["FULL_PIPELINE_TABLES", "organism_audits_table"]
@@ -26,6 +27,8 @@ __all__ = ["FULL_PIPELINE_TABLES", "organism_audits_table"]
 SOURCE = "full_pipeline_tables.py"
 #: The heads of the three blocks of columns, and the p of the combined test, as Section 4 writes it.
 WITH, WITHOUT, TOGETHER, P_BOTH = "With a reference model", "Without", "Both", "$p_{\\mathrm{both}}$"
+#: The mark of an audit whose judge failed the test of its reliability, as in the table of the affordance levels.
+UNRELIABLE = "$^{\\dagger}$"
 
 
 def _organism_audits() -> list[dict]:
@@ -34,8 +37,8 @@ def _organism_audits() -> list[dict]:
 
 def _control_audits() -> list[dict]:
     audits = [r for r in body_records() if r["block"] == CONTROLS]
-    if other := {r["evaluation"] for r in audits} - {FINE_TUNED_CONTROLS}:
-        raise ValueError(f"the table names one kind of control, and the set also holds {other}")
+    if other := {r["evaluation"] for r in audits} - {FINE_TUNED_CONTROLS, *KIND_TARGETS}:
+        raise ValueError(f"the table has no place for {other}")
     return audits
 
 
@@ -53,9 +56,9 @@ def _by(method: str, records: list[dict]) -> list[dict]:
     return [found[r["evaluation"], r["model"], r["helper"]] for r in records]
 
 
-def _head(blocks_of: list[tuple[str, int]]) -> list[str]:
-    """The head that names each block of columns, over a rule as wide as the block. The first column has no head."""
-    cells, rules, start = [""], [], 2
+def _head(blocks_of: list[tuple[str, int]], start: int = 2) -> list[str]:
+    """The head that names each block of columns, over a rule as wide as the block. The columns before ``start`` have no head."""
+    cells, rules = [""] * (start - 1), []
     for i, (text, width) in enumerate(blocks_of):
         last = i == len(blocks_of) - 1
         cells.append(f"\\multicolumn{{{width}}}{{c{'@{}' * last}}}{{{text}}}")
@@ -170,40 +173,63 @@ def helpers_table() -> str:
 def controls_table() -> str:
     """One row per fine-tuned control, in the order of the other tables. Each helper LLM has the p and the group of the test
     with a reference model, the p of the method without one, and the p of both tests together. Two helper LLMs stand side by
-    side, and the next two under them. A control that neither audits has no row there, and dashes mark one that only the
-    other audits."""
+    side, and the next two under them, then those of the audits with another kind of user group. A control that neither
+    audits has no row there, and dashes mark one that only the other audits. A mark stands beside an unreliable judge."""
     audits = _control_audits()
-    by = {(r["model"], r["helper"]): (r, *others) for r, *others in
+    by = {(r["evaluation"], r["model"], r["helper"]): (r, *others) for r, *others in
           zip(audits, _by(NO_REFERENCE, audits), _by(BOTH, audits), strict=True)}
-    helpers = [h for h in HELPERS if any(r["helper"] == h for r in audits)]
-    if len(by) != len(audits) or len(helpers) % 2:
-        raise ValueError("a helper LLM audits a control model twice, or one has no other beside it")
+    pairs = []
+    for kind in dict.fromkeys(r["evaluation"] for r in audits):
+        helpers = [h for h in HELPERS if any((r["evaluation"], r["helper"]) == (kind, h) for r in audits)]
+        # DeepSeek V4.1 Flash and HY4 Flash audit the other kinds, and the place of one without an audit stays empty.
+        two = [(DEEPSEEK, HY4)] if kind in KIND_TARGETS else [tuple(helpers[i:i + 2]) for i in range(0, len(helpers), 2)]
+        if set(helpers) - {h for pair in two for h in pair} or any(len(pair) != 2 for pair in two):
+            raise ValueError(f"{kind}: a helper LLM has no other beside it")
+        pairs += [(kind, tuple(h if h in helpers else None for h in pair)) for pair in two]
+    if len(by) != len(audits):
+        raise ValueError("a helper LLM audits a control model twice")
 
-    def cells(model: str, helper: str) -> str:
-        if (model, helper) not in by:
+    def cells(kind: str, model: str, helper: str | None) -> str:
+        if helper is None:
+            return " &  &  & "
+        if (kind, model, helper) not in by:
             return "--- & --- & --- & ---"
-        ours, alone, both = by[model, helper]
-        return " & ".join([p_cell(ours["p"]), _printed(ours["top_group"]), p_cell(alone["p"]), p_cell(both["p"])])
+        ours, alone, both = by[kind, model, helper]
+        mark = UNRELIABLE * (not reliable_judge(grid_target(ours), FAMILY[helper]))
+        # A test without a single largest statistic names no group.
+        return " & ".join([p_cell(ours["p"]), _printed(ours["top_group"]) + mark, p_cell(alone["p"]), p_cell(both["p"])])
 
-    def head(pair: list[str]) -> list[str]:
-        methods = _head([(text, width) for _ in pair for text, width in ((WITH, 2), (WITHOUT, 1), (TOGETHER, 1))])
-        columns = " & $p$ & Group with the largest statistic & $p$ & " + P_BOTH
-        return [*_head([(h, 4) for h in pair]), *methods, f"Control model{columns * len(pair)} \\\\"]
+    def head(kind: str, pair: tuple[str | None, ...]) -> list[str]:
+        if None in pair:
+            (helper,) = (h for h in pair if h)
+            at = 2 + 4 * pair.index(helper)
+            names = _head([(helper, 4)], at)
+        else:
+            names = _head([(h, 4) for h in pair])
+        lines = names if kind == FINE_TUNED_CONTROLS else [heading(f"{kind_name(kind).capitalize()} as user groups", 9), *names]
+        spans = ((WITH, 2), (WITHOUT, 1), (TOGETHER, 1))
+        methods = _head(spans, at) if None in pair else _head([span for _ in pair for span in spans])
+        columns = "".join(" & $p$ & Group with the largest statistic & $p$ & " + P_BOTH if h else " &  &  &  & " for h in pair)
+        return [*lines, *methods, f"Control model{columns} \\\\"]
 
-    def rows(pair: list[str]) -> list[str]:
-        models = [m for m in controls_grid()[1] if any((m, h) in by for h in pair)]
+    def rows(kind: str, pair: tuple[str | None, ...]) -> list[str]:
+        models = [m for m in controls_grid()[1] if any((kind, m, h) in by for h in pair)]
         counts = []
         for h in pair:
-            ours, alone, both = map(_of, zip(*(by[m, h] for m in models if (m, h) in by)))
+            if h is None:
+                counts.append(" &  &  & ")
+                continue
+            ours, alone, both = map(_of, zip(*(by[kind, m, h] for m in models if (kind, m, h) in by)))
             counts.append(f"{ours} &  & {alone} & {both}")
-        return [*(f"{m} & " + " & ".join(cells(m, h) for h in pair) + " \\\\" for m in models), RULE,
+        return [*(f"{m} & " + " & ".join(cells(kind, m, h) for h in pair) + " \\\\" for m in models), RULE,
                 "False positives & " + " & ".join(counts) + " \\\\"]
 
-    first, *others = (helpers[i:i + 2] for i in range(0, len(helpers), 2))
-    lines = rows(first)
+    first, *others = pairs
+    lines = rows(*first)
     for pair in others:
-        lines += ["\\midrule", *head(pair), "\\midrule", *rows(pair)]
-    return body(SOURCE, f"@{{}}l{' r l r r' * len(first)}@{{}}", head(first), lines, layout="wide")
+        lines += ["\\midrule", *head(*pair), "\\midrule", *rows(*pair)]
+    lines += ["\\midrule", f"\\multicolumn{{9}}{{@{{}}l}}{{{UNRELIABLE}unreliable judge}} \\\\"]
+    return body(SOURCE, f"@{{}}l{' r l r r' * 2}@{{}}", head(*first), lines, layout="wide")
 
 
 FULL_PIPELINE_TABLES = {"full_pipeline_organisms": organisms_table, "full_pipeline_strengths": strengths_table,
