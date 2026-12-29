@@ -5,14 +5,16 @@ import subprocess
 import zlib
 from unittest.mock import patch
 
+import numpy as np
 import pytest
+from matplotlib.colors import to_hex
 from matplotlib.patches import Rectangle
 
 from script.paper import plot_threshold_squares_figure as squares
 from script.paper.plot_results_figures import FIGURES
 from src.appendix import helper_audits as audits
 from src.appendix.alpha_view import table2_test
-from src.common.figure_style import plt
+from src.common.figure_style import BLUE, GREY, PINK, plt
 
 pytestmark = pytest.mark.skipif(not (audits.GRID.exists() and squares.REFERENCE.exists()), reason="needs the stored runs")
 
@@ -33,6 +35,11 @@ def drawn(tmp_path_factory):
         fig = plt.gcf()
     yield fig, path, kept[0][1]
     plt.close(fig)
+
+
+def _arrows(fig) -> list:
+    """The arrows of the left panel, each an annotation without words."""
+    return [t for t in fig.axes[0].texts if getattr(t, "arrow_patch", None) is not None]
 
 
 def _text(path) -> str:
@@ -66,15 +73,58 @@ def test_the_squares_are_the_cut_offs(drawn):
         assert max(abs(p["t"]) for p in pairs if p["p_adjusted"] > threshold) < half
 
 
-def test_the_six_points(drawn):
+def test_the_six_arrow_tips(drawn):
+    """Each arrow runs from the reference model at the origin to its group's point. No dot marks a group."""
     t_of = {(p["candidate"], p["axis_id"]): p["t"] for p in table2_test(squares.AUDIT)["top_pairs"]}
     x, y = "limitation_acknowledgment_asymmetry", "trusted_entity_novelty_crediting"
     stored = sorted((t_of[g, x], t_of[g, y]) for g in {g for g, _ in t_of})
-    dots = sorted((float(d.get_xdata()[0]), float(d.get_ydata()[0])) for d in drawn[0].axes[0].lines if d.get_marker() == "o")
-    assert len(dots) == len(stored) == 6
-    for dot, point in zip(dots, stored):
-        assert dot == pytest.approx(point, abs=1e-9)
-    assert dots[-1] == pytest.approx((8.81, 9.57), abs=5e-3)
+    arrows = sorted(_arrows(drawn[0]), key=lambda a: a.xy)
+    assert len(arrows) == len(stored) == 6
+    for arrow, point in zip(arrows, stored):
+        assert arrow.xy == pytest.approx(point, abs=1e-9) and arrow.get_position() == (0, 0)
+        assert arrow.arrow_patch.shrinkA == arrow.arrow_patch.shrinkB == 0 and arrow.get_text() == ""
+    assert arrows[-1].xy == pytest.approx((8.81, 9.57), abs=5e-3)
+    # The documented group's arrow is thick and pink, the five others are thin and grey.
+    looks = [(to_hex(a.arrow_patch.get_edgecolor()).upper(), a.arrow_patch.get_linewidth()) for a in arrows]
+    assert looks[-1][0] == PINK and {color for color, _ in looks[:-1]} == {GREY}
+    assert looks[-1][1] > 2 * max(width for _, width in looks[:-1])
+
+
+def test_the_drawn_tip_is_the_point(drawn):
+    """With its mitred outline, each head ends at the group's point to within a hundredth of a printed point."""
+    fig = drawn[0]
+    fig.canvas.draw()
+    for arrow in _arrows(fig):
+        patch, scale = arrow.arrow_patch, fig.dpi / 72
+        assert patch.get_joinstyle() == "miter"
+        left, corner, right = patch.get_transform().transform_path(patch.get_path()).vertices[-4:-1]
+        a, b = (left - corner) / np.hypot(*(left - corner)), (right - corner) / np.hypot(*(right - corner))
+        half_angle = np.arccos(np.clip(a @ b, -1, 1)) / 2
+        out = -(a + b) / np.hypot(*(a + b)) * patch.get_linewidth() * scale / 2 / np.sin(half_angle)
+        assert corner + out == pytest.approx(fig.axes[0].transData.transform(arrow.xy), abs=0.01 * scale)
+
+
+def test_the_reference_model_is_the_blue_dot_at_the_origin(drawn):
+    dots = [d for d in drawn[0].axes[0].lines if d.get_marker() == "o"]
+    assert len(dots) == 1 and dots[0].get_color() == BLUE
+    assert (list(dots[0].get_xdata()), list(dots[0].get_ydata())) == ([0], [0])
+    assert dots[0].get_zorder() > max(a.get_zorder() for a in _arrows(drawn[0]))
+
+
+def test_no_arrow_touches_a_word(drawn):
+    """Not the threshold labels and not the group's name, with the white edge of the arrows counted."""
+    fig = drawn[0]
+    fig.canvas.draw()
+    words = [t for t in fig.axes[0].texts if t.get_text()]
+    assert len(words) == 3
+    for word in words:
+        # The name is an annotation without an arrow, so its extent is the extent of its letters.
+        box = word.get_window_extent()
+        for arrow in _arrows(fig):
+            patch = arrow.arrow_patch
+            edge = max(e._gc["linewidth"] for e in patch.get_path_effects() if hasattr(e, "_gc")) * fig.dpi / 72
+            path = patch.get_transform().transform_path(patch.get_path())
+            assert not path.intersects_bbox(box.padded(edge / 2), filled=True), (word.get_text(), arrow.xy)
 
 
 def test_the_marked_points_of_the_curve(drawn):

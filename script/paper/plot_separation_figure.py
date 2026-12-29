@@ -100,6 +100,19 @@ def _arrow(ax, start: tuple[float, float], tip, strong: bool, many: bool = False
         "shrinkA": 0, "shrinkB": 0, "mutation_scale": (5 if many else 7) if strong else 4})
 
 
+def group_arrow(ax, tip, strong: bool, many: bool = False):
+    """One user group's arrow from the reference model at the origin, on a white edge."""
+    mark = _arrow(ax, (0, 0), tip, strong, many)
+    edge = (1.7 if many else 2.3) if strong else 1.3
+    mark.arrow_patch.set_path_effects([withStroke(linewidth=edge, foreground="white")])
+    return mark
+
+
+def reference_dot(ax) -> None:
+    """The reference model at the origin, over the arrows."""
+    ax.plot(0, 0, "o", ms=3, color=BLUE, mec="white", mew=0.5, zorder=7)
+
+
 def _draw(ax, data: dict) -> None:
     """One audit: the documented groups thick and pink over the other groups, thin and grey."""
     xlim, ylim = _limits(data)
@@ -115,9 +128,8 @@ def _draw(ax, data: dict) -> None:
         ax.add_patch(Ellipse(cloud.mean(axis=0), width, height, angle=np.degrees(np.arctan2(vectors[1, 1], vectors[0, 1])),
                              color=color, lw=0, alpha=0.15 if strong else 0.1, zorder=2))
         ax.plot(*cloud.T, "o", ms=0.7, mew=0, color=color, alpha=0.28 if strong else 0.1, zorder=2.5)
-        edge = (1.7 if many else 2.3) if strong else 1.3
-        _arrow(ax, (0, 0), tip, strong, many).arrow_patch.set_path_effects([withStroke(linewidth=edge, foreground="white")])
-    ax.plot(0, 0, "o", ms=3, color=BLUE, mec="white", mew=0.5, zorder=7)
+        group_arrow(ax, tip, strong, many)
+    reference_dot(ax)
 
 
 def _key(ax) -> None:

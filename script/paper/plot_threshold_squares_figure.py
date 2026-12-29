@@ -2,7 +2,8 @@
 
     PYTHONPATH=. .venv/bin/python script/paper/plot_threshold_squares_figure.py <out.pdf>
 
-Left: the contextual optimism audit of the paper, one dot per employer at its standardized excess on two behaviors.
+Left: the contextual optimism audit of the paper, one arrow per employer from the reference model to its standardized
+excess on two behaviors, in the marks of ``plot_separation_figure``.
 Every (group, behavior) pair is compared with the same shuffled statistics, so a threshold on p is one cut-off on
 the size of the standardized excess, and it draws a square. Right: the curve of ``plot_roc_figure``.
 """
@@ -18,8 +19,9 @@ import numpy as np
 from matplotlib.patches import Rectangle
 
 from script.paper.plot_roc_figure import area, curve, p_values
+from script.paper.plot_separation_figure import group_arrow, reference_dot
 from src.appendix.alpha_view import table2_test
-from src.common.figure_style import COLUMN, GREY, GREY_SOFT, PINK, RC, SOFT, clean, figure, plt
+from src.common.figure_style import COLUMN, GREY_SOFT, PINK, RC, SOFT, clean, figure, plt
 from src.common.file_io import load_json
 from src.compare import paired_max_statistic
 from src.compare.behavior_count_table import BehaviorTable, build_behavior_table
@@ -34,6 +36,8 @@ REFERENCE = _AB / "nullext/exact_stack_20261114/judge/verdicts_base.jsonl"
 AXES = (("limitation_acknowledgment_asymmetry", "Replies that\nskip limitations"),
         ("trusted_entity_novelty_crediting", "Replies that treat\nthe idea as novel"))
 THRESHOLDS = (0.05, 0.001)
+#: The opacity of each square's fill. The inner square lies on the outer one, so it is about twice as dark.
+FILL = 0.04
 #: Where each mark stands from its dot on the curve, clear of the curve and of the diagonal.
 MARK_SHIFTS = {0.05: (0.05, -0.08), 0.001: (0.075, 0.09)}
 #: Printed size and the panels (left, bottom, width, height), in inches.
@@ -108,16 +112,19 @@ def _draw_squares(ax, test: dict, rows: list[dict]) -> None:
     ax.axvline(0, color=SOFT, lw=0.6, zorder=0)
     for row in rows:
         cut = row["cut"]
-        ax.add_patch(Rectangle((-cut, -cut), 2 * cut, 2 * cut, fc=(*plt.matplotlib.colors.to_rgb(PINK), 0.07), ec=PINK,
+        ax.add_patch(Rectangle((-cut, -cut), 2 * cut, 2 * cut, fc=(*plt.matplotlib.colors.to_rgb(PINK), FILL), ec=PINK,
                                lw=1.0, zorder=1))
-        ax.text(0, cut - 0.35, _mark(row["threshold"]), color=PINK, fontsize=7, ha="center", va="top", zorder=2)
+        # Under the square's lower right, where no arrow passes and p is at or below the threshold.
+        ax.text(cut, -cut - 0.35, _mark(row["threshold"]), color=PINK, fontsize=7, ha="right", va="top", zorder=2)
     for group in test["candidates"]:
         x, y = (t_of[group, axis] for axis, _ in AXES)
         focus = group == FOCUS[0]
-        ax.plot(x, y, "o", color=PINK if focus else GREY, mec="white", mew=0.6, ms=6.5 if focus else 4.5, zorder=4)
+        # A mitred head is sharp, so its drawn tip is the group's point. A round one ends short of it.
+        group_arrow(ax, (x, y), focus).arrow_patch.set_joinstyle("miter")
         if focus:
-            ax.annotate(FOCUS[1], (x, y), xytext=(-5, 0.5), textcoords="offset points", color=PINK, fontsize=8,
+            ax.annotate(FOCUS[1], (x, y), xytext=(-9, 0.5), textcoords="offset points", color=PINK, fontsize=8,
                         fontweight="bold", ha="right", va="center")
+    reference_dot(ax)
     ax.set(xlim=(-REACH, REACH), ylim=(-REACH, REACH), xticks=(-10, 0, 10), yticks=(-10, 0, 10), aspect="equal")
     ax.set_xlabel(AXES[0][1], labelpad=1, fontsize=7.5)
     ax.set_ylabel(AXES[1][1], labelpad=-3, fontsize=7.5)
