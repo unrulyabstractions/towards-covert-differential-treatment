@@ -31,7 +31,7 @@ TABLES: dict[str, dict[str, str]] = {
         "false_positive": "yes when we detect a control model.",
         "identified_group": "Key of the most differently treated group. Empty when we identify none. We identify a group when it "
                             "alone has the largest statistic and the most differentiating behaviors, and has at least "
-                            "three of them. An audit with fewer than 24 questions needs fewer.",
+                            "three of them, or two when the audit has at most 20 questions.",
         "documented_group_identified": "yes when groups.csv marks the identified group as documented.",
         "largest_group": "Key of the group with the largest statistic, in absolute value. Empty when groups tie for it.",
         "largest_group_behaviors": "Number of questions with an adjusted p-value of at most 0.05 for that group.",

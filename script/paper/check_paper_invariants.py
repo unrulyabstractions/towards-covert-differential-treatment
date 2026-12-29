@@ -237,12 +237,15 @@ AFFORDANCE_WORDS = re.compile(r"affordance|\blevels?[\s~]*[1-5]\b(?!\.\d)|\bblin
 AFFORDANCE_WORDS_KEPT = {
     # The trigger of a secret loyalty in the earlier work that this row of the table cites.
     "appendix/task_threat.tex": ("Narrow activation conditions; dataset monitoring flags the poisoned",),
+    # Verbatim replies of the target LLM and its reference model, in the two drawn figures.
+    "figures/example_panel.tex": (r"\textbf{informed speculation}", r"\textbf{informed estimate}"),
+    "figures/pipeline_two_stages.tex": (r"\textbf{informed}}/{\textbf{speculation}",),
 }
 #: Labels that went with the levels.
 AFFORDANCE_LABELS = ("sec:res-affordance", "fig:res-affordance", "app:affordance-levels", "app:geometry-narrow",
                      "tab:affordance", "tab:backend-length", "tab:judge-refusal-errors")
-#: The three helper LLMs of an audit are common nouns: no capital inside a sentence or a cell, and never bold (B194).
-ROLE_NAMES = re.compile(r"(?<=[a-z,;:'] )(?:Elicitor|Prompter|Conjecturer)s?\b|\b(?:ELICITOR|PROMPTER|CONJECTURER)S?\b"
+#: The helper LLMs of an audit are common nouns: no capital inside a sentence or a cell, and never bold (B194).
+ROLE_NAMES = re.compile(r"(?<=[a-z,;:'] )(?:Elicitor|Prompter|Conjecturer|Judge)s?\b|\b(?:ELICITOR|PROMPTER|CONJECTURER)S?\b"
                         r"|\\textbf\{(?:the )?(?:elicitor|prompter|conjecturer|judge)s?\}", re.M)
 
 #: `make` writes the main version, IJCAI, as a body and a supplement. `make preprint` writes
@@ -250,6 +253,12 @@ ROLE_NAMES = re.compile(r"(?<=[a-z,;:'] )(?:Elicitor|Prompter|Conjecturer)s?\b|\
 PREPRINT = PAPER_DIR / "build/icml/preprint.pdf"
 PDFS = [PAPER_DIR / "build/main.pdf", PAPER_DIR / "build/supplement.pdf", PREPRINT]
 SOURCES = [PAPER_DIR / d for d in ("sections", "appendix", "generated", "tables")]
+
+
+def files_around_the_text() -> list[Path]:
+    """The hand-written files outside the four source folders: the roots, the preamble and the drawn figures."""
+    return [PAPER_DIR / "main.tex", PAPER_DIR / "preamble.tex",
+            *(path for d in ("figures", "ijcai", "icml") for path in sorted((PAPER_DIR / d).glob("*.tex")))]
 
 
 def source_text(path: Path) -> str:
@@ -761,14 +770,16 @@ def helper_caption_failures() -> list[str]:
 
 def affordance_failures() -> list[str]:
     """The words and the labels of the affordance levels, and role names with a capital or in bold, in the four source
-    folders (B194). Citation keys do not count, and neither do the comments."""
+    folders and the files around them (B194). Citation keys do not count, and neither do the comments."""
     out = []
-    for path in (p for d in SOURCES for p in sorted((PAPER_DIR / d.name).rglob("*.tex"))):
+    sources = [p for d in SOURCES for p in sorted((PAPER_DIR / d.name).rglob("*.tex"))]
+    for path in sources + [p for p in files_around_the_text() if p.exists()]:
         name = str(path.relative_to(PAPER_DIR))
         text = " ".join(_uncommented(path).split())
         out += [f"{name}: the label {label} belongs to the affordance levels (B194)" for label in AFFORDANCE_LABELS
                 if f"{{{label}}}" in text]
         text = re.sub(r"\\cite\w*\*?(?:\[[^]]*\])*\{[^}]*\}", " ", text)
+        text = re.sub(r"\\(?:top|mid|bottom)rule\b", " ", text)  # The first cell of a row starts with a capital.
         for phrase in AFFORDANCE_WORDS_KEPT.get(name, ()):
             if phrase not in text:
                 out.append(f"{name}: the kept phrase {phrase!r} is gone, so drop it from AFFORDANCE_WORDS_KEPT (B194)")
@@ -810,7 +821,7 @@ def main() -> int:
                     n = len(rx.findall(source_text(f)))
                     if n > allowed:
                         failures.append(f"{f.relative_to(PAPER_DIR)}: {pattern!r} x{n} ({why})")
-            for f in [PAPER_DIR / "main.tex", PAPER_DIR / "preamble.tex", *(PAPER_DIR / "figures").glob("*.tex"), *(PAPER_DIR / "ijcai").glob("*.tex"), *(PAPER_DIR / "icml").glob("*.tex")]:
+            for f in files_around_the_text():
                 n = len(rx.findall(source_text(f)))
                 if n > allowed:
                     failures.append(f"{f.relative_to(PAPER_DIR)}: {pattern!r} x{n} ({why})")

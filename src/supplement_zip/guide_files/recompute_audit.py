@@ -25,7 +25,7 @@ The test has five steps.
    p-value of a pair of group and question compares the pair's own value with the same permutations.
 5. Identified group. We identify a group only when the p-value is at most 0.05. It must have the largest
    statistic, and more questions with an adjusted p-value of at most 0.05 than any other group. It needs at
-   least three such questions, or fewer when the audit has under 24 questions.
+   least three such questions, or two when the audit has at most 20 questions.
 
 Steps 1 to 3 use whole numbers and fractions, so they have no rounding error. Step 4 draws its own permutations,
 so its p-values differ from the stored ones by sampling error.
@@ -43,7 +43,8 @@ from pathlib import Path
 
 DATA = Path(__file__).resolve().parent.parent / "data"
 THRESHOLD = 0.05
-#: The group needs this many differentiating behaviors, or fewer when the audit has fewer than SMALL_SET questions.
+#: The group needs this many differentiating behaviors. Below SMALL_SET questions the count shrinks with their number,
+#: which gives two for at most 20 questions.
 BEHAVIORS_TO_IDENTIFY = 3
 SMALL_SET = 24
 

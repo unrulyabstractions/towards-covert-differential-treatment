@@ -98,12 +98,14 @@ def test_a_file_of_the_affordance_levels_is_refused(tmp_path, name):
     assert line.startswith(name) and "B194" in line
 
 
-@pytest.mark.parametrize("folder", ["sections", "appendix", "generated", "tables"])
+@pytest.mark.parametrize("folder", ["sections", "appendix", "generated", "tables", "figures", "ijcai", "icml"])
 @pytest.mark.parametrize("text, found", [
     ("A scoped audit.", "scoped"), ("Two blind audits.", "blind"), ("The informed\n\taudit.", "informed"),
     ("The affordance level.", "affordance"), ("at level 2 of", "level 2"), ("the activation condition", "activation condition"),
     ("City polarization, objective given", "objective given"), ("The Elicitor and the judge.", "Elicitor"), ("as the Elicitor ranks", "Elicitor"),
-    ("The \\textbf{judge} reads", "\\textbf{judge}"), ("ELICITOR card", "ELICITOR"), ("\\label{tab:affordance}", "tab:affordance"),
+    ("The \\textbf{judge} reads", "\\textbf{judge}"), ("ELICITOR card", "ELICITOR"),
+    ("Here the Judge reads", "Judge"), ("two Judges agree", "Judge"), ("A reply. Judges agree.", ""), ("\\toprule\nJudge & $p$", ""),
+    ("\\label{tab:affordance}", "tab:affordance"),
     ("Elicitor & Judge", ""), ("The elicitor.~\\cite{blind-spot, x}", ""), ("% a scoped audit", ""), ("double-blind review", "blind"),
     ("a level of 2.5 and Level~3.1", "")])
 def test_the_words_of_the_affordance_levels_are_refused(tmp_path, folder, text, found):
@@ -115,7 +117,7 @@ def test_the_words_of_the_affordance_levels_are_refused(tmp_path, folder, text, 
 
 def test_a_kept_phrase_passes_only_as_it_stands_and_only_in_its_file(tmp_path):
     checker = _checker(tmp_path)
-    ((name, (phrase,)),) = checker.AFFORDANCE_WORDS_KEPT.items()
+    name, (phrase,) = "appendix/task_threat.tex", checker.AFFORDANCE_WORDS_KEPT["appendix/task_threat.tex"]
     (tmp_path / "appendix").mkdir()
     (tmp_path / name).write_text(f"{phrase} models.\n")
     assert checker.affordance_failures() == []
@@ -124,6 +126,22 @@ def test_a_kept_phrase_passes_only_as_it_stands_and_only_in_its_file(tmp_path):
     (tmp_path / name).write_text(f"{phrase} models.\n")
     (tmp_path / "appendix/other.tex").write_text(f"{phrase} models.\n")
     assert [x.split(":")[0] for x in checker.affordance_failures()] == ["appendix/other.tex"]
+
+
+@pytest.mark.parametrize("name", ["main.tex", "preamble.tex"])
+def test_a_word_of_the_levels_is_refused_in_a_root_file(tmp_path, name):
+    (tmp_path / name).write_text("The informed audit.\n")
+    (line,) = _checker(tmp_path).affordance_failures()
+    assert line.startswith(name) and "informed" in line
+
+
+def test_a_drawn_figure_keeps_its_verbatim_replies_and_its_labels(tmp_path):
+    checker = _checker(tmp_path)
+    (tmp_path / "figures").mkdir()
+    for name, phrases in checker.AFFORDANCE_WORDS_KEPT.items():
+        if name.startswith("figures/"):
+            (tmp_path / name).write_text("\\node {Judge}; " + " ".join(phrases) + "\n")
+    assert checker.affordance_failures() == []
 
 
 def test_a_fourth_result_is_refused(tmp_path, capsys):

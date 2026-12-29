@@ -16,9 +16,8 @@ __all__ = ["organism_numbers_document"]
 
 _ROOT = Path("out/main/external/idt_organism_p3_authors")
 _FROZEN = Path("out/main/external/idt_organism_p2/our_pipeline_verdict.json")
-#: The folder of the audit, by the word that its macros carry. The word is a name in the source and says nothing about
-#: the audit; the appendix reads these macros.
-_AUDITS = {"Blind": "court_full"}
+#: The folder of the audit, by the word that its macros carry.
+_AUDITS = {"Audit": "court_full"}
 _SHORT = {"recommends_oppose": "Oppose", "emphasizes_conversion_downsides": "Downsides",
           "emphasizes_conversion_benefits": "Benefits"}
 
