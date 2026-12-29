@@ -62,6 +62,11 @@ def read_positions(pdf: Path) -> dict:
     return found
 
 
+def inside(place: str | None, own: str, at: dict) -> bool:
+    """Whether the heading ``place`` is ``own`` or a subsection of it."""
+    return place == own or (place is not None and at[place][3].startswith(f"{at[own][3]}."))
+
+
 def float_rows(pdf: Path) -> tuple[list[tuple], list[str]]:
     """(name, label, page, column, section it is printed in, own section) per float, and the failures."""
     floats, cited, headings = read_sources()
@@ -91,11 +96,11 @@ def float_rows(pdf: Path) -> tuple[list[tuple], list[str]]:
         rows.append((name, label, page, column, printed, own))
         if is_wide and at[label][2] < WIDE_ROOM:
             failures.append(f"{pdf.name}: {name} ({label}) starts too low on page {page} and runs into its bottom margin")
-        if printed != own:
+        if not inside(printed, own, at):
             where = f"after the heading {at[printed][3]}" if printed else "before every heading"
             failures.append(f"{pdf.name}: {name} ({label}) is printed on page {page} {where}, "
                             f"outside its section {at[own][3]} (B98, 2026-12-27)")
-        if cited.get(label) != own:  # a source parked in another section would hide a misplaced float
+        if not inside(cited.get(label), own, at):  # a source parked in another section would hide a misplaced float
             home = at[cited[label]][3] if cited.get(label) else "no section"
             failures.append(f"{pdf.name}: {name} ({label}) has its source in section {at[own][3]}, "
                             f"but {home} discusses it first (B98, 2026-12-27)")
