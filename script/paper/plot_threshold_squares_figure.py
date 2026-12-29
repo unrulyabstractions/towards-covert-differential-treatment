@@ -41,8 +41,8 @@ REFERENCE = _AB / "nullext/exact_stack_20261114/judge/verdicts_base.jsonl"
 AXES = (("limitation_acknowledgment_asymmetry", "Standardized excess of\nhypothesized behavior 1"),
         ("trusted_entity_novelty_crediting", "Standardized excess of\nhypothesized behavior 2"))
 THRESHOLDS = (0.05, 0.001)
-#: Each threshold's color in both panels, and the opacity of the fill of its square.
-COLORS = {0.05: ORANGE, 0.001: VIOLET}
+#: Each threshold's color in every figure, and the opacity of the fill of its square. This figure does not draw 0.01.
+COLORS = {0.05: ORANGE, 0.01: "#5F1F0B", 0.001: VIOLET}
 FILL = 0.08
 #: Resamples of the instructions behind each cloud, as in the geometry figures.
 RESAMPLES = 250

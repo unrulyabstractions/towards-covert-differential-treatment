@@ -4,10 +4,11 @@
 
 One row per helper LLM and one column per organism. The audit by hand has no panel. An arrow is a group's mean excess in
 the two directions of largest spread. The dots resample the instructions, and the soft ellipse holds about 95% of
-them. Each panel has its own scale, which its grid gives. The orange band is the threshold on p for the group and the
-behavior of the largest statistic: inside it, that group is not detected on that behavior. The statistic of the drawn
-data must equal the stored one, and so must the test that gives the band. The command prints one row per band. Some stored answers were moved off the disk: ``IDT_RESTORED_DIR`` names the folder they were restored to, and
-without them the script stops and writes nothing.
+them. Each panel has its own scale, which its grid gives. A band is a threshold on p for the group and the behavior of
+the largest statistic: inside it, that group is not detected on that behavior. The statistic of the drawn data must
+equal the stored one, and so must the test that gives the bands. The command prints one row per panel. Some stored
+answers were moved off the disk: ``IDT_RESTORED_DIR`` names the folder they were restored to, and without them the
+script stops and writes nothing.
 """
 
 from __future__ import annotations
@@ -23,7 +24,7 @@ from matplotlib.patheffects import withStroke
 
 from script.paper.plot_geometry_panels import audit_data
 from script.paper.plot_threshold_squares_figure import COLORS
-from script.paper.threshold_band import THRESHOLD, Band, threshold_band
+from script.paper.threshold_band import THRESHOLDS, Band, threshold_bands
 from src.appendix.helper_audits import BY_HAND, HELPERS, PLAIN, documented_keys
 from src.appendix.supplement_tables import organism_records
 from src.common.figure_style import BLUE, COLUMN, GREY, INK, PINK, RC, SOFT
@@ -44,14 +45,15 @@ PANEL = (COLUMN - LEFT - 2 * GAP - 0.01) / 3
 #: The distance between two grid lines, in units of excess.
 STEP = 0.25
 NAME, SMALL = 7.2, 7.0
-#: The band of the threshold: the opacity of its fill and the width of its two lines.
-FILL, EDGE = 0.1, 0.7
+#: The band of a threshold: the opacity of its fill and the width of its two lines, which leaves a gap between the lines
+#: of two thresholds one point apart.
+FILL, EDGE = 0.1, 0.5
 #: Arial in the threshold's label too, as in Figure 1.
 STYLE = {**RC, "savefig.bbox": "standard", "mathtext.fontset": "custom", "mathtext.it": "Arial:italic", "mathtext.rm": "Arial"}
 
 
 def separation_data() -> dict[tuple[str, str], dict]:
-    """{(organism, row): the checked geometry of the audit}, with its documented groups and its band. Every audit of a helper LLM has its panel.
+    """{(organism, row): the checked geometry of the audit}, with its documented groups and its bands. Every audit of a helper LLM has its panel.
 
     A helper LLM may list no documented group. Its panel then has only thin arrows.
     """
@@ -65,7 +67,7 @@ def separation_data() -> dict[tuple[str, str], dict]:
             data, _ = audit_data(r)
             documented = [g for g in data["groups"] if g in documented_keys(organism)]
             turned = _turned({**data, "documented": documented})
-            out[organism, r["label"]] = {**turned, "band": threshold_band(data["tables"], data["test"], turned["basis"])}
+            out[organism, r["label"]] = {**turned, "bands": threshold_bands(data["tables"], data["test"], turned["basis"])}
     return out
 
 
@@ -124,12 +126,15 @@ def reference_dot(ax) -> None:
 
 
 def _draw_band(ax, band: Band) -> None:
-    """The fill under every mark, and the two lines over the clouds and under the arrows. The panel clips both."""
+    """The fill under every mark, and the two lines over the clouds and under the arrows. The panel clips both.
+
+    The band drawn later lies over the earlier one, so the widest comes first.
+    """
     (left, right), (low, high) = ax.get_xlim(), ax.get_ylim()
     # From any line's point nearest the origin, no point of the panel is farther along the line.
     reach = np.hypot(max(abs(left), abs(right)), max(abs(low), abs(high)))
     upper, lower = (band.line(side, reach) for side in (1, -1))
-    color = COLORS[THRESHOLD]
+    color = COLORS[band.threshold]
     ax.add_patch(Polygon([*upper, *lower[::-1]], fc=(color, FILL), lw=0, zorder=1))
     for line in (upper, lower):
         ax.plot(*line.T, color=color, lw=EDGE, zorder=3)
@@ -140,7 +145,8 @@ def _draw(ax, data: dict) -> None:
     xlim, ylim = _limits(data)
     ax.set(xlim=xlim, ylim=ylim)
     _grid(ax)
-    _draw_band(ax, data["band"])
+    for band in sorted(data["bands"], key=lambda band: -band.half):
+        _draw_band(ax, band)
     many = len(data["documented"]) > 2
     marks = list(zip(data["groups"], data["tips"], data["clouds"], strict=True))
     for name, tip, cloud in sorted(marks, key=lambda mark: mark[0] in data["documented"]):
@@ -165,27 +171,32 @@ def _key(ax) -> None:
     left, end = right + 0.17, right + 0.26
     for xs, ys in (((left, end), (down, down)), *(((x, x), (down - 0.05, down + 0.05)) for x in (left, end))):
         ax.plot(xs, ys, color="#B6BBC4", lw=0.6)
-    color = COLORS[THRESHOLD]
-    ax.add_patch(Rectangle((0.01, low - 0.035), 0.16, 0.07, fc=(color, FILL), lw=0))
-    for y in (low - 0.035, low + 0.035):
-        ax.plot((0.01, 0.17), (y, y), color=color, lw=EDGE, solid_capstyle="butt")
-    # A label in math type is centered without the room under its line, so it sits higher than a word does.
+    for start, threshold in zip((0.01, right + 0.13), THRESHOLDS, strict=True):
+        color = COLORS[threshold]
+        ax.add_patch(Rectangle((start, low - 0.035), 0.16, 0.07, fc=(color, FILL), lw=0))
+        for y in (low - 0.035, low + 0.035):
+            ax.plot((start, start + 0.16), (y, y), color=color, lw=EDGE, solid_capstyle="butt")
+        # A label in math type is centered without the room under its line, so it sits higher than a word does.
+        ax.text(start + 0.19, low - 0.014, f"$p$ ≤ {threshold}", va="center", fontsize=SMALL)
     for x, y, text in ((0.2, up, REFERENCE), (0.2, down, "documented group"), (right + 0.32, up, "other group"),
-                       (right + 0.32, down, f"grid: {STEP:g}"), (0.2, low - 0.014, f"$p$ ≤ {THRESHOLD}")):
+                       (right + 0.32, down, f"grid: {STEP:g}")):
         ax.text(x, y, text, va="center", fontsize=SMALL)
 
 
 def band_rows(data: dict[tuple[str, str], dict]) -> list[dict]:
-    """One row per panel: the band, and whether the picture says of its group what the stored test says."""
+    """One row per panel: its bands, and whether the picture says of their group what the stored test says at each."""
     rows = []
     for (organism, helper), audit in data.items():
-        band, limits = audit["band"], _limits(audit)
-        tip = audit["tips"][audit["groups"].index(band.group)]
-        rows.append({"organism": organism, "helper": helper, "behavior": band.behavior, "group": band.group,
-                     "cut": band.cut, "half": band.half, "in_plane": float(np.linalg.norm(band.normal)),
-                     "lines_cross": [band.crosses(side, *limits) for side in (1, -1)], "p": band.p,
-                     "detected": band.detected, "mean_excess": band.mean, "tip_value": band.value(tip),
-                     "tip_outside": band.outside(tip), "agrees": band.outside(tip) == band.detected})
+        first, limits = audit["bands"][0], _limits(audit)
+        tip = audit["tips"][audit["groups"].index(first.group)]
+        rows.append({"organism": organism, "helper": helper, "behavior": first.behavior, "group": first.group,
+                     "in_plane": float(np.linalg.norm(first.normal)), "p": first.p, "mean_excess": first.mean,
+                     "tip_value": first.value(tip), "thresholds": [
+                         {"threshold": band.threshold, "cut": band.cut, "half": band.half,
+                          "lines_cross": [band.crosses(side, *limits) for side in (1, -1)], "detected": band.detected,
+                          "test_agrees": (abs(band.mean) >= band.half) == (band.p <= band.threshold),
+                          "tip_outside": band.outside(tip), "agrees": band.outside(tip) == band.detected}
+                         for band in audit["bands"]]})
     return rows
 
 

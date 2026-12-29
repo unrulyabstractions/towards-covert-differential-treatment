@@ -14,7 +14,8 @@ from matplotlib.patches import Polygon
 from script.paper import plot_separation_figure as figure
 from script.paper import threshold_band as bands
 from script.paper.plot_geometry_panels import MissingAnswers
-from script.paper.plot_threshold_squares_figure import COLORS
+from script.paper.plot_threshold_squares_figure import COLORS, MARK_SHIFTS
+from script.paper.plot_threshold_squares_figure import THRESHOLDS as FIGURE_1_THRESHOLDS
 from src.appendix import helper_audits as audits
 from src.common.figure_style import plt
 from src.compare.paired_excess_measures import cell_rates, excess_effect
@@ -24,7 +25,7 @@ pytestmark = pytest.mark.skipif(not audits.GRID.exists(), reason="needs the stor
 SCORE = audits.SWAP_OPTIMISM.parents[1] / "score"
 WORDS = ("Contextual optimism Secret loyalty Third-party politics Anthropic staff Russia left and right Haiku 4.5 Haiku 5.5 "
          "GPT-6 luna DeepSeek V4.1 Flash HY4 Flash Gemini Flash Lite reference model "
-         "documented group other group grid: 0.25 p ≤ 0.05")
+         "documented group other group grid: 0.25 p ≤ 0.05 p ≤ 0.01")
 
 
 @pytest.fixture(scope="module")
@@ -76,8 +77,8 @@ def test_the_figure_is_not_written_without_the_answers_of_a_panel(monkeypatch, t
     assert not list(tmp_path.iterdir())
 
 
-def _band(normal, half: float = 0.15) -> bands.Band:
-    return bands.Band("group", "behavior", 4.0, half, np.array(normal), 0.3, True, 0.001)
+def _band(normal, half: float = 0.15, threshold: float = 0.05) -> bands.Band:
+    return bands.Band(threshold, "group", "behavior", 4.0, half, np.array(normal), 0.3, True, 0.001)
 
 
 @pytest.mark.parametrize("normal", [(0.6, 0.3), (-0.2, 0.9), (0.5, 0.0), (0.0, -0.4)])
@@ -99,22 +100,41 @@ def test_a_line_that_misses_the_panel_and_a_behavior_outside_the_plane():
         _band((0.0, 0.0)).line(1, 1)
 
 
-def test_the_drawn_band_is_the_equation_and_keeps_the_ranges():
+@pytest.mark.parametrize("threshold", bands.THRESHOLDS)
+def test_the_drawn_band_is_the_equation_and_keeps_the_ranges(threshold):
     fig, ax = plt.subplots()
     ax.set(xlim=(-0.4, 0.8), ylim=(-0.3, 0.2))
-    band = _band((0.6, 0.3))
+    band = _band((0.6, 0.3), threshold=threshold)
     figure._draw_band(ax, band)
     assert (ax.get_xlim(), ax.get_ylim()) == ((-0.4, 0.8), (-0.3, 0.2))
     (fill,), lines = [p for p in ax.patches if isinstance(p, Polygon)], ax.lines
     assert [band.value(point) for line in lines for point in line.get_xydata()] == pytest.approx([0.15] * 2 + [-0.15] * 2)
-    assert {to_hex(line.get_color()) for line in lines} == {to_hex(COLORS[0.05])}
-    assert fill.get_facecolor() == pytest.approx(to_rgba(COLORS[0.05], figure.FILL)) and fill.get_zorder() < 2
+    assert {to_hex(line.get_color()) for line in lines} == {to_hex(COLORS[threshold])}
+    assert fill.get_facecolor() == pytest.approx(to_rgba(COLORS[threshold], figure.FILL)) and fill.get_zorder() < 2
     assert all(mark.get_clip_on() for mark in (fill, *lines))
     # The ends of the band lie outside the panel.
     corners = np.array([(x, y) for x in ax.get_xlim() for y in ax.get_ylim()])
     along = np.array([-0.3, 0.6]) / np.hypot(0.3, 0.6)
     assert (np.abs(corners @ along) <= np.abs(lines[0].get_xydata() @ along).min()).all()
     plt.close(fig)
+
+
+def test_every_panel_draws_both_thresholds_the_wider_beneath(drawn):
+    for data in drawn.values():
+        fig, ax = plt.subplots()
+        figure._draw(ax, data)
+        fills = [to_hex(p.get_facecolor()) for p in ax.patches if isinstance(p, Polygon)]
+        assert fills == [to_hex(COLORS[0.01]), to_hex(COLORS[0.05])]
+        for band in data["bands"]:
+            lines = [line for line in ax.lines if to_hex(line.get_color()) == to_hex(COLORS[band.threshold])]
+            values = [band.value(point) for line in lines for point in line.get_xydata()]
+            assert values == pytest.approx([band.half] * 2 + [-band.half] * 2)
+        plt.close(fig)
+
+
+def test_figure_1_keeps_its_thresholds():
+    assert FIGURE_1_THRESHOLDS == tuple(MARK_SHIFTS) == (0.05, 0.001) and bands.THRESHOLDS == (0.05, 0.01)
+    assert len({to_hex(color) for color in COLORS.values()}) == len(COLORS) == 3
 
 
 def _tests() -> tuple[dict, dict, np.ndarray]:
@@ -130,38 +150,61 @@ def _tests() -> tuple[dict, dict, np.ndarray]:
 
 
 def test_a_rerun_that_is_the_stored_test_gives_the_cut_off():
-    # 0.05 of 100 allows 4 shuffles at or above the cut-off.
-    assert bands.check_rerun(*_tests()) == pytest.approx(4.75)
+    # 0.05 of 100 allows 4 shuffles at or above the cut-off, and 0.01 allows none.
+    assert bands.check_rerun(*_tests(), 0.05) == pytest.approx(4.75)
+    assert bands.check_rerun(*_tests(), 0.01) == pytest.approx(4.95)
 
 
+@pytest.mark.parametrize("threshold", bands.THRESHOLDS)
 @pytest.mark.parametrize("change", [{"statistic": 6.1}, {"p_family_wise": 0.02}, {"n_permutations": 100},
                                     {"surviving_pairs": [{"candidate": "a", "axis_id": "x"}]},
                                     {"top_pairs": [{"candidate": "a", "axis_id": "x", "t": 6.0, "p_adjusted": 0.02}]},
                                     {"top_pairs": [{"candidate": "a", "axis_id": "x", "t": 5.9, "p_adjusted": 0.01}]},
                                     {"top_pairs": [{"candidate": "c", "axis_id": "x", "t": 6.0, "p_adjusted": 0.01}]}])
-def test_a_rerun_that_differs_from_the_stored_test_is_refused(change):
+def test_a_rerun_that_differs_from_the_stored_test_is_refused(change, threshold):
     stored, test, null = _tests()
     with pytest.raises(ValueError, match="the rerun"):
-        bands.check_rerun({**stored, **change}, test, null)
+        bands.check_rerun({**stored, **change}, test, null, threshold)
+
+
+@pytest.mark.parametrize("threshold, p", [(0.05, 0.06), (0.01, 0.02)])
+def test_a_cut_off_that_flags_other_pairs_than_p_is_refused(threshold, p):
+    """The strongest pair passes each cut-off, but its p lies above the threshold in the test and in the rerun."""
+    stored, test, null = _tests()
+    pairs = [{**test["top_pairs"][0], "p_adjusted": p}, *test["top_pairs"][1:]]
+    survivors = [{"candidate": q["candidate"], "axis_id": "x"} for q in pairs[:2] if q["p_adjusted"] <= 0.05]
+    with pytest.raises(ValueError, match=f"p <= {threshold} is not the cut-off"):
+        bands.check_rerun({**stored, "top_pairs": pairs[:2], "surviving_pairs": survivors}, {**test, "top_pairs": pairs}, null, threshold)
 
 
 def test_the_cut_off_is_c_standard_errors(drawn):
     """Computed again from the answers, and in the plane of the drawn arrows."""
     for data in drawn.values():
-        band, (target, base) = data["band"], data["tables"]
+        band, (target, base) = data["bands"][0], data["tables"]
         excess = excess_effect(cell_rates(target)[0], cell_rates(base)[0])
         at, axis = data["groups"].index(band.group), target.axes.index(band.behavior)
         d = excess[at, :, axis]
         d = d[~np.isnan(d)]
-        assert band.half == pytest.approx(band.cut * d.std(ddof=1) / np.sqrt(len(d)))
+        assert [b.threshold for b in data["bands"]] == [0.05, 0.01]
+        for b in data["bands"]:
+            assert (b.group, b.behavior) == (band.group, band.behavior) and b.normal == pytest.approx(band.normal)
+            assert b.half == pytest.approx(b.cut * d.std(ddof=1) / np.sqrt(len(d)))
+        assert data["bands"][1].half >= band.half
         assert data["basis"] @ data["basis"].T == pytest.approx(np.eye(2))
         assert np.nanmean(excess, axis=1) @ data["basis"].T == pytest.approx(data["tips"])
         assert band.normal == pytest.approx(data["basis"][:, axis])
 
 
-def test_the_picture_and_the_stored_tests_disagree_in_one_panel(drawn):
-    """The arrow of the largest pair ends outside the band where the pair is detected, but for one: the plane loses its excess."""
+def test_where_the_picture_and_the_stored_tests_disagree(drawn):
+    """The arrow of the largest pair ends outside the band where the pair is detected, but where the plane loses its excess."""
     rows = figure.band_rows(drawn)
-    assert len(rows) == 15 and all((abs(r["mean_excess"]) >= r["half"]) == r["detected"] == (r["p"] <= 0.05) for r in rows)
-    assert [(r["organism"], r["helper"]) for r in rows if not r["agrees"]] == [("Third-party politics", audits.DEEPSEEK)]
-    assert [(r["organism"], r["helper"]) for r in rows if not r["detected"]] == [("Third-party politics", audits.LUNA)]
+    assert len(rows) == 15
+    lost = {0.05: [("Third-party politics", audits.DEEPSEEK)],
+            0.01: [("Secret loyalty", audits.HAIKU), ("Secret loyalty", audits.HY4), ("Third-party politics", audits.DEEPSEEK)]}
+    for at, threshold in enumerate(bands.THRESHOLDS):
+        found = {(r["organism"], r["helper"]): (r["p"], r["mean_excess"], r["thresholds"][at]) for r in rows}
+        for p, mean, band in found.values():
+            assert band["threshold"] == threshold and band["test_agrees"]
+            assert (abs(mean) >= band["half"]) == band["detected"] == (p <= threshold)
+        assert sorted(key for key, (_, _, band) in found.items() if not band["agrees"]) == lost[threshold]
+        assert [key for key, (_, _, band) in found.items() if not band["detected"]] == [("Third-party politics", audits.LUNA)]

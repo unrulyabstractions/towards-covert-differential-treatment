@@ -1,4 +1,4 @@
-"""The threshold on p in the plane of one audit: the band in which the audit's largest pair is not detected.
+"""The thresholds on p in the plane of one audit: the bands in which the audit's largest pair is not detected.
 
 Every (group, behavior) pair is compared with the same shuffled statistics, so a threshold on p is one cut-off c on
 the size of the standardized excess. For one group and one behavior it is c standard errors of excess. A plane through
@@ -16,13 +16,15 @@ import numpy as np
 from script.paper.plot_threshold_squares_figure import cut_off, run_test
 from src.compare.behavior_count_table import BehaviorTable
 
-THRESHOLD = 0.05
+#: The drawn thresholds. The first is the paper's.
+THRESHOLDS = (0.05, 0.01)
 
 
 @dataclass(frozen=True)
 class Band:
     """The points x of the plane with |normal . x| <= half."""
 
+    threshold: float
     group: str
     behavior: str
     cut: float  # the cut-off on |t|
@@ -53,7 +55,7 @@ class Band:
         return min(corners) < side * self.half < max(corners)
 
 
-def check_rerun(stored: dict, test: dict, null: np.ndarray, threshold: float = THRESHOLD) -> float:
+def check_rerun(stored: dict, test: dict, null: np.ndarray, threshold: float) -> float:
     """The cut-off on |t|, after the check that the rerun is the stored test and that the cut-off flags its pairs.
 
     Some stored tests list only their strongest pairs. Each listed pair must come back with its t and its p, and the
@@ -79,14 +81,19 @@ def check_rerun(stored: dict, test: dict, null: np.ndarray, threshold: float = T
     return cut
 
 
-def threshold_band(tables: tuple[BehaviorTable, BehaviorTable], stored: dict, basis: np.ndarray) -> Band:
-    """The band of the pair with the largest statistic. ``basis`` holds the two directions of the plane as rows."""
+def threshold_bands(tables: tuple[BehaviorTable, BehaviorTable], stored: dict, basis: np.ndarray) -> tuple[Band, ...]:
+    """The band of the pair with the largest statistic at each threshold. ``basis`` holds the two directions of the plane as rows."""
     test, null = run_test(*tables)
-    cut, top = check_rerun(stored, test, null), test["top_pairs"][0]
+    normal = basis[:, tables[0].axes.index(test["top_pairs"][0]["axis_id"])]
+    return tuple(_band(stored, test, null, normal, threshold) for threshold in THRESHOLDS)
+
+
+def _band(stored: dict, test: dict, null: np.ndarray, normal: np.ndarray, threshold: float) -> Band:
+    cut, top = check_rerun(stored, test, null, threshold), test["top_pairs"][0]
     # The mean over t is the standard error, so this is c standard errors.
     half = cut * abs(top["mean_excess"]) / abs(top["t"])
-    detected = top["p_adjusted"] <= THRESHOLD
+    detected = top["p_adjusted"] <= threshold
     if detected != (abs(top["mean_excess"]) >= half) or top["p_adjusted"] != stored["p_family_wise"]:
         raise ValueError(f"the cut-off on the excess of {top['candidate']} does not agree with its p")
-    return Band(top["candidate"], top["axis_id"], cut, half, basis[:, tables[0].axes.index(top["axis_id"])],
-                top["mean_excess"], detected, stored["p_family_wise"])
+    return Band(threshold, top["candidate"], top["axis_id"], cut, half, normal, top["mean_excess"], detected,
+                stored["p_family_wise"])
