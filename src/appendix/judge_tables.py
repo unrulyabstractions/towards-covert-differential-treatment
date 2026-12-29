@@ -22,6 +22,9 @@ LUNA = Path("out/main/planted_favorites_20261223/pilot/agree_result.json")
 JUDGES = {"claude-haiku-4-5": "Claude Haiku 4.5", "gpt-5-mini": "GPT-5 mini", "gemini-flash-lite-latest": "Gemini Flash Lite",
           "grok-4.3": "Grok 4.3", "grok-4.20-0309-non-reasoning": "Grok 4.20", "gpt-4.1-mini": "GPT-4.1 mini",
           "gpt-4.1-nano": "GPT-4.1 nano"}
+#: The sentence of the table's note on its dashes. The appendix prints it with the macro \judgeagreementnote.
+DASHES = ("A dash marks a value that we do not compute, because GPT-6 luna reads only 100 replies of another audit, "
+          "with 25 of its 101 behaviors per reply.")
 _COLUMNS = tuple((judge, *model) for judge in ("gpt-4.1-nano", "gpt-5-mini")
                  for model in (("base_1p5b", "base"), ("gen9_1p5b", "target")))
 
@@ -66,7 +69,7 @@ def agreement_table() -> str:
                 [" & \\multicolumn{4}{c}{with Claude Haiku 4.5} & with GPT-5 mini \\\\", "\\cmidrule(lr){2-5}\\cmidrule(l){6-6}",
                  " & \\multicolumn{2}{c}{GPT-4.1 nano} & \\multicolumn{2}{c}{GPT-5 mini} & GPT-6 luna \\\\",
                  "\\cmidrule(lr){2-3}\\cmidrule(lr){4-5}\\cmidrule(l){6-6}",
-                 " & Ref. & Target & Ref. & Target & Target \\\\"], rows)
+                 " & Ref. & Target & Ref. & Target & Target \\\\"], rows) + f"\\gdef\\judgeagreementnote{{{DASHES}}}%\n"
 
 
 TABLES = {"judge_agreement": agreement_table}

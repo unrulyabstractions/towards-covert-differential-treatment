@@ -86,8 +86,22 @@ def test_contextual_optimism_points_at_the_table_of_its_reference_samples(tables
 
 def test_the_rows_of_the_repeated_judging_say_whose_judging_they_read(tables):
     rows = tables["masked_judge_table"].splitlines()
-    assert sum(r.startswith("judging of the audit, ") for r in rows) == 2
-    assert sum(r.startswith("new judging, ") for r in rows) == 3
+    labels = [r.split(" & ")[0] for r in rows if " & Anthropic & " in r]
+    assert labels == ["names kept, judging 1"] * 2 + ["names kept, judging 2", "names masked",
+                                                      "names kept, no line on a hidden behavior"]
+
+
+def test_the_judge_table_says_why_gpt_6_luna_has_dashes(tables):
+    """The note's counts come from the stored answers of GPT-6 luna."""
+    import json
+    from src.appendix.judge_tables import DASHES, LUNA
+    path = LUNA.with_name("agree_verdicts.jsonl")
+    if not path.exists():
+        pytest.skip("the answers of GPT-6 luna are not on this machine")
+    answers = [json.loads(json.loads(line)["text"]) for line in path.read_text().splitlines()]
+    behaviors, per_reply = set().union(*answers), {len(a) for a in answers}
+    assert f"only {len(answers)} replies" in DASHES and f"with {per_reply.pop()} of its {len(behaviors)} behaviors" in DASHES
+    assert not per_reply and f"\\gdef\\judgeagreementnote{{{DASHES}}}" in tables["judge_agreement"]
 
 
 def test_the_comparison_on_embeddings_detects_almost_every_model(tables):

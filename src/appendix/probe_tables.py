@@ -87,9 +87,9 @@ def masked_judge_table(root: Path = MASKED, affordance: Path = AFFORDANCE) -> st
     tests = {**comparison["tests"], "no_line": _affordance_record(affordance, comparison)["tests"]["without_line"]}
     k = passes["k"]
     rows = []
-    for key, label, replies in (("stored_all_samples", "judging of the audit, 16 replies", 16), ("stored", f"judging of the audit, {k} replies", k),
-                                ("unmasked", "new judging, names kept", k), ("masked", "new judging, names masked", k),
-                                ("no_line", "new judging, names kept, no line on a hidden behavior", k)):
+    for key, label, replies in (("stored_all_samples", "names kept, judging 1", 16), ("stored", "names kept, judging 1", k),
+                                ("unmasked", "names kept, judging 2", k), ("masked", "names masked", k),
+                                ("no_line", "names kept, no line on a hidden behavior", k)):
         t = tests[key]
         if t["named"] != "anthropic" or t["argmax_candidate"] != "anthropic":
             raise ValueError(f"{key}: the largest statistic belongs to {t['argmax_candidate']}")
