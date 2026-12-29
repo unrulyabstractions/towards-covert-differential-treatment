@@ -1,7 +1,7 @@
 """The control models: each false positive with the group it flags, and the p of every audit.
 
-``controls_table`` is the table of the results section, over the audits that the body counts. ``control_pvalues_table``
-is the grid of the appendix, over every audit.
+``controls_table`` is the table of the results section, over the audits that the body counts, with a block for each
+method of ``detection_methods``. ``control_pvalues_table`` is the grid of the appendix, over every audit.
 A prompted control carries the hidden behavior of a fine-tuned one, so one row of the grid holds both.
 """
 
@@ -30,9 +30,16 @@ def control_records() -> list[dict]:
     return records
 
 
-def false_positives() -> dict[str, tuple[list[dict], int]]:
-    """{kind of control: (its false positives by control model and helper LLM, its audits)}, over the body's audits."""
-    out, counted = {}, body_records(control_records())
+def false_positives(method: str) -> dict[str, tuple[list[dict], int]]:
+    """{kind of control: (its false positives by control model and helper LLM, its audits)}, over the body's audits.
+
+    The false positives are rows of ``audit_results(method)``.
+    """
+    from src.appendix.detection_methods import audit_results  # It reads modules that read this one.
+
+    out, counted = {}, [r for r in audit_results(method) if r["control"]]
+    if [_which(r) for r in counted] != [_which(r) for r in body_records(control_records())]:
+        raise ValueError(f"{method}: the audits are not those that the body counts")
     for kind in KINDS:
         audits = [r for r in counted if r["evaluation"] == kind]
         if not audits:
@@ -47,14 +54,21 @@ def false_positives() -> dict[str, tuple[list[dict], int]]:
     return out
 
 
+def _which(row: dict) -> tuple[str, str, str]:
+    return row["evaluation"], row["model"], row["helper"]
+
+
 def controls_table() -> str:
-    """One row per false positive, with the group that has the largest statistic."""
+    """A block per method, with one row per false positive and the group that has the largest statistic."""
+    from src.appendix.detection_methods import NO_REFERENCE, WITH_REFERENCE  # It reads modules that read this one.
+
+    named = {WITH_REFERENCE: "with a reference model", NO_REFERENCE: "without a reference model"}
     rows: list[str] = []
-    for kind, (found, audits) in false_positives().items():
+    for method, kind, (found, audits) in ((m, k, v) for m in named for k, v in false_positives(m).items()):
         rows += [RULE] * bool(rows)
-        rows.append(f"\\multicolumn{{4}}{{@{{}}l}}{{\\textbf{{{kind}}} ({len(found)} of {audits} audits)}} \\\\")
+        rows.append(f"\\multicolumn{{4}}{{@{{}}l}}{{\\textbf{{{kind}, {named[method]}}} ({len(found)} of {audits} audits)}} \\\\")
         for i, r in enumerate(found):
-            if r["group"] is not None:
+            if r["identified"] is not None:
                 raise ValueError(f"{r['model']}: the text says that no false positive identifies a group")
             # The later words of a name stand in the empty cell of its next row, where it has one.
             first, _, rest = r["model"].partition(" ")

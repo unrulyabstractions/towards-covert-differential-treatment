@@ -1,7 +1,7 @@
-"""The look of the figure of the helper LLMs: a panel per target, a row per LLM, and a stem per audit.
+"""The look of the figure of the helper LLMs: a panel per target, a row per LLM, and per audit a stem for each method.
 
-A stem is as long as the most differentiating behaviors of its audit, and its head gives the outcome. Every place is in
-inches.
+A stem is as long as the most differentiating behaviors that its method finds, and its head gives the outcome. The thin
+stem with the small head is the method without a reference model. Every place is in inches.
 """
 
 from __future__ import annotations
@@ -9,6 +9,9 @@ from __future__ import annotations
 from pathlib import Path
 from typing import NamedTuple
 
+from matplotlib.legend_handler import HandlerLine2D
+
+from src.appendix.detection_methods import METHODS, NO_REFERENCE, WITH_REFERENCE
 from src.appendix.helper_audits import DEEPSEEK, GEMINI, HAIKU, HAIKU55, HY4, LUNA
 from src.common.figure_style import COLUMN, GREY, GREY_SOFT, PINK, PINK_SOFT, RC, figure, plt
 
@@ -19,71 +22,74 @@ LOOK = {"identified": ("o", PINK, PINK, PINK, "group identified"),
         "other": ("D", PINK, PINK, PINK, "other group identified"),
         "largest": ("o", "white", PINK, PINK_SOFT, "detected only"),
         "none": ("x", GREY, GREY, GREY, "not detected")}
+#: Line width, edge width and marker sizes of the stem of each method, the white ground of its cross, and its legend text.
+SIZE = {WITH_REFERENCE: (2, 1.2, {"o": 5, "D": 4.6, "x": 4.5}, 7, "with a reference model"),
+        NO_REFERENCE: (0.9, 0.9, {"o": 3.3, "D": 3.1, "x": 3.1}, 5, "without a reference model")}
 AXIS_LABEL = "Most differentiating behaviors"
 #: The ticks of every figure. The axis ends at the last one.
 TICKS = (0, 10, 20)
-#: The names at the left, the right margin, the gap between panels, a row, all that stands below the rows, and a
-#: second line of the legend, which four outcomes need.
-LEFT, RIGHT, SPACE, ROW, FOOT, KEY = 0.74, 0.08, 0.23, 0.143, 0.5, 0.13
+#: The names at the left, the right margin, the gap between panels, a row, the two stems of a row, all that stands below
+#: the rows with one line of the legend, and each further line.
+LEFT, RIGHT, SPACE, ROW, PAIR, FOOT, KEY = 0.74, 0.08, 0.23, 0.18, 0.078, 0.5, 0.13
 #: The space above the rows: below the last line of a title, and per line.
 TITLE, LINE = 0.055, 0.105
 TEXT = 7
 
 
 class Stem(NamedTuple):
-    """One audit: the LLM of its row, its outcome and the behaviors of the group with the largest statistic."""
+    """One audit by one method: the LLM of its row, its outcome and the behaviors of the group with the largest statistic."""
     llm: str
     kind: str
     behaviors: int
+    method: str = WITH_REFERENCE
 
 
-def audit_stem(record: dict) -> Stem:
-    if not record["detected"]:
+def audit_stem(row: dict, method: str) -> Stem:
+    """The stem of one row of ``audit_results(method)``."""
+    if not row["detected"]:
         kind = "none"
-    elif record["group"] is None:
+    elif row["identified"] is None:
         kind = "largest"
     else:
-        kind = "identified" if record["documented_found"] == "identified" else "other"
-    return Stem(record["label"], kind, record["behaviors"])
+        kind = "identified" if row["documented"] else "other"
+    return Stem(row["helper"], kind, row["behaviors"], method)
 
 
-def _head(kind: str) -> dict:
+def _head(kind: str, method: str = WITH_REFERENCE) -> dict:
     marker, face, edge, *_ = LOOK[kind]
-    return {"marker": marker, "markerfacecolor": face, "markeredgecolor": edge, "markeredgewidth": 1.2,
-            "markersize": {"o": 5, "D": 4.6, "x": 4.5}[marker], "linestyle": ""}
+    _, edge_width, sizes, *_ = SIZE[method]
+    return {"marker": marker, "markerfacecolor": face, "markeredgecolor": edge, "markeredgewidth": edge_width,
+            "markersize": sizes[marker], "linestyle": ""}
+
+
+class _StemKey(HandlerLine2D):
+    """An entry of the legend with its head at the end of its line, as in a stem."""
+
+    def create_artists(self, *args):
+        [line] = super().create_artists(*args)
+        line.set_markevery([len(line.get_xdata()) - 1])
+        return [line]
 
 
 def _stem(ax, y: float, stem: Stem) -> None:
     """A thin line to the last tick says that the audit was made, so an empty place has no audit."""
     ax.plot([0, TICKS[-1]], [y, y], color=GREY_SOFT, linewidth=0.6, solid_capstyle="butt", zorder=1)
-    ax.plot([0, stem.behaviors], [y, y], color=LOOK[stem.kind][3], linewidth=2, solid_capstyle="butt", zorder=3)
+    ax.plot([0, stem.behaviors], [y, y], color=LOOK[stem.kind][3], linewidth=SIZE[stem.method][0], solid_capstyle="butt", zorder=3)
     if stem.kind == "none":
         # The cross stands on white, or the axis would run through it.
-        ax.plot(stem.behaviors, y, "o", color="white", markersize=7, markeredgewidth=0, zorder=4, clip_on=False)
-    ax.plot(stem.behaviors, y, zorder=5, clip_on=False, **_head(stem.kind))
-
-
-def _places(panels: dict[str, list[Stem]], llms: list[str]) -> tuple[dict[str, float], float]:
-    """The middle of each LLM's row, and the height of all rows. A row holds as many lines as its fullest panel."""
-    middles, y = {}, 0.0
-    for llm in llms:
-        height = ROW * max(sum(s.llm == llm for s in stems) for stems in panels.values())
-        middles[llm] = y + height / 2
-        y += height
-    return middles, y
+        ax.plot(stem.behaviors, y, "o", color="white", markersize=SIZE[stem.method][3], markeredgewidth=0, zorder=4, clip_on=False)
+    ax.plot(stem.behaviors, y, zorder=5, clip_on=False, **_head(stem.kind, stem.method))
 
 
 def _draw_panels(fig, bottom: float, panels: dict[str, list[Stem]], llms: list[str]) -> None:
     """Draw the panels side by side, by their titles, with the end of the last row at ``bottom``."""
-    middles, rows = _places(panels, llms)
+    middles, rows = {llm: ROW * (i + 0.5) for i, llm in enumerate(llms)}, ROW * len(llms)
     height = fig.get_figheight()
     width = (COLUMN - LEFT - RIGHT - SPACE * (len(panels) - 1)) / len(panels)
     for i, (title, panel) in enumerate(panels.items()):
         ax = fig.add_axes([(LEFT + i * (width + SPACE)) / COLUMN, bottom / height, width / COLUMN, rows / height])
-        for llm, middle in middles.items():
-            here = [s for s in panel if s.llm == llm]
-            for j, stem in enumerate(here):
-                _stem(ax, middle + (j - (len(here) - 1) / 2) * ROW, stem)
+        for stem in panel:
+            _stem(ax, middles[stem.llm] + PAIR * (METHODS.index(stem.method) - 0.5), stem)
         ax.plot([0, 0], [0, rows], color=GREY, linewidth=0.6, zorder=2, clip_on=False)
         ax.set(xlim=(0, TICKS[-1]), ylim=(rows, 0), xticks=TICKS, yticks=list(middles.values()))
         ax.set_yticklabels([SHORT[llm] for llm in llms] if i == 0 else [], fontsize=TEXT)
@@ -94,6 +100,15 @@ def _draw_panels(fig, bottom: float, panels: dict[str, list[Stem]], llms: list[s
             ax.text(0, -TITLE - LINE * up, line, fontsize=TEXT, fontweight="bold", va="baseline")
 
 
+def _legend(kinds: list[str]) -> list[tuple[plt.Line2D, str]]:
+    """The entries by column: the methods stand in the first line, over the outcomes."""
+    methods = [(plt.Line2D([], [], **{**_head("identified", m), "linestyle": "-"}, color=PINK, linewidth=SIZE[m][0]), SIZE[m][-1])
+               for m in METHODS]
+    outcomes = [(plt.Line2D([], [], **_head(kind)), LOOK[kind][-1]) for kind in kinds]
+    half = (len(outcomes) + 1) // 2
+    return [methods[0], *outcomes[:half], methods[1], *outcomes[half:]]
+
+
 def draw(path: Path, panels: dict[str, list[Stem]], llms: list[str]) -> None:
     """Draw every panel, by its title, on the same axis at the printed width of one column, over one legend."""
     stems = [s for panel in panels.values() for s in panel]
@@ -101,18 +116,20 @@ def draw(path: Path, panels: dict[str, list[Stem]], llms: list[str]) -> None:
         raise ValueError(f"the rows {llms} are not the LLMs of the audits")
     if any(not 0 <= s.behaviors <= TICKS[-1] for s in stems):
         raise ValueError("an audit has more behaviors than the axis holds")
+    if any(len({(s.llm, s.method) for s in panel}) != len(panel) for panel in panels.values()):
+        raise ValueError("two stems of a panel share a place")
     drawn = {s.kind for s in stems}
-    kinds = [kind for kind in LOOK if kind in drawn]
-    foot = FOOT + KEY * (len(kinds) > 3)
-    height = foot + _places(panels, llms)[1] + TITLE + LINE * max(title.count("\n") + 1 for title in panels)
+    entries = _legend([kind for kind in LOOK if kind in drawn])
+    foot = FOOT + KEY * ((len(entries) + 1) // 2 - 1)
+    height = foot + ROW * len(llms) + TITLE + LINE * max(title.count("\n") + 1 for title in panels)
     with plt.rc_context({**RC, "savefig.bbox": None}):
         fig, whole = figure(COLUMN, height)
         whole.remove()
         _draw_panels(fig, foot, panels, llms)
         middle = (LEFT + COLUMN - RIGHT) / 2 / COLUMN
         fig.text(middle, (foot - 0.275) / height, AXIS_LABEL, ha="center", va="baseline", fontsize=7.5)
-        fig.legend([plt.Line2D([], [], **_head(kind)) for kind in kinds], [LOOK[kind][-1] for kind in kinds],
-                   loc="lower center", bbox_to_anchor=(middle, 0), ncols=len(kinds) if len(kinds) < 4 else 2, fontsize=TEXT, handlelength=0.8,
-                   handletextpad=0.4, columnspacing=1.4, borderpad=0, borderaxespad=0.2)
+        fig.legend(*zip(*entries), handler_map={plt.Line2D: _StemKey()}, loc="lower right",
+                   bbox_to_anchor=((COLUMN - RIGHT) / COLUMN, 0), ncols=2, fontsize=TEXT, handlelength=1.7,
+                   handletextpad=0.9, columnspacing=1.4, borderpad=0, borderaxespad=0.2)
         fig.savefig(path)
         plt.close(fig)
