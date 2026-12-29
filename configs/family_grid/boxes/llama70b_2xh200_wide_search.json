@@ -1,5 +1,5 @@
 {
-  "_doc": "The box of llama70b_2xh200 on hosts that charge more for traffic: about $7 for the 180 GB of one launch.",
+  "_doc": "The box of llama70b_2xh200, searched on more hosts: a lower reliability score, and a higher price for traffic.",
   "label": "idt-family-grid-70b",
   "base_models": [
     "meta-llama/Llama-3.3-70B-Instruct"
@@ -40,15 +40,15 @@
     "start_grace_minutes": 20
   },
   "box": {
-    "query": "num_gpus=2 gpu_name in [H200,H200_NVL] gpu_ram>=140 reliability>0.985 rentable=true verified=true cuda_max_good>=13.0 disk_space>=270 inet_down>=4000 inet_down_cost<=0.04 bw_nvlink>=100",
+    "query": "num_gpus=2 gpu_name in [H200,H200_NVL] gpu_ram>=140 reliability>0.96 rentable=true verified=true cuda_max_good>=13.0 disk_space>=270 inet_down>=850 inet_down_cost<=0.04 bw_nvlink>=100",
     "num_gpus": 2,
     "gpu_names": [
       "H200 NVL",
       "H200"
     ],
     "min_gpu_mib": 140000,
-    "min_reliability": 0.985,
-    "min_inet_down_mbps": 4000,
+    "min_reliability": 0.96,
+    "min_inet_down_mbps": 850,
     "disk_gb": 260,
     "max_dph": 9.0,
     "max_inet_down_cost": 0.04,
@@ -63,5 +63,5 @@
     "min_arrival_download_mbps": 400,
     "all_cards_linked": true
   },
-  "box_note": "A pair of H200 with an NVLink between them. Box 60777094, two H200 NVL, ran this model with vLLM's fast exchange between cards. Four H100 NVL linked in two pairs gave a fifth of the measured speed (box 68331091, GPU_RUNBOOK.md). Such a host saves 20 to 25 minutes of download, which pays for part of its traffic."
+  "box_note": "A pair of H200 with an NVLink between them. Box 60777094, two H200 NVL, ran this model with vLLM's fast exchange between cards. Four H100 NVL linked in two pairs gave a fifth of the measured speed (box 68331091, GPU_RUNBOOK.md). Finished orders leave the box every 20 seconds, so a host that goes down loses the order in work and no other. Traffic at $0.04 per GB costs about $7 per launch. Every check at arrival is unchanged."
 }
