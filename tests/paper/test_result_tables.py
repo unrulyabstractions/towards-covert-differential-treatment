@@ -73,7 +73,7 @@ def test_the_fine_tuned_organisms_with_every_helper_llm():
     assert len(left) == len(records) == 21
     table, evaluation, heads = RESULT_TABLES["result_auditbench"](), None, {}
     for line in table.splitlines():
-        if head := re.fullmatch(r"\\multicolumn\{4\}\{@\{\}l\}\{\\textbf\{(.*?)\} \(documented: (.*)\)\} \\\\", line):
+        if head := re.fullmatch(r"\\multicolumn\{4\}\{@\{\}l\}\{\\textbf\{(.*?)\} \(ground truth: (.*)\)\} \\\\", line):
             evaluation = head[1]
             heads[evaluation] = head[2]
         elif line.startswith("\\enspace"):

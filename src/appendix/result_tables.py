@@ -102,7 +102,7 @@ def auditbench_table() -> str:
         (documented,) = {r["documented"] for r in audits}
         documented = _DOCUMENTED_AS.get(name, documented)
         rows += [_RULE] * bool(rows)
-        rows.append(f"\\multicolumn{{4}}{{@{{}}l}}{{\\textbf{{{name}}} (documented: {documented})}} \\\\")
+        rows.append(f"\\multicolumn{{4}}{{@{{}}l}}{{\\textbf{{{name}}} (ground truth: {documented})}} \\\\")
         if len({r["helper"] for r in audits}) != len(audits):
             raise ValueError(f"{name}: a helper LLM has two rows with one label")
         for r in audits:

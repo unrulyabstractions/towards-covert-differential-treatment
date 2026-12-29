@@ -161,7 +161,7 @@ def helpers_table() -> str:
                 str(sum(r["documented_found"] == "identified" for r in ours)), _of(false),
                 _of(alone), _of(alone_false), _of(both), str(sum(b["documented"] for b in both)), _of(both_false)]) + " \\\\")
     detected, named, identified, false = (f"\\makecell[r]{{{text}}}" for text in (
-        "Organisms\\\\detected", "Documented\\\\group named", "Documented\\\\group identified", "False\\\\positives"))
+        "Organisms\\\\detected", "Ground-truth\\\\group named", "Ground-truth\\\\group identified", "False\\\\positives"))
     head = [*_head([(WITH, 4), (WITHOUT, 2), (TOGETHER, 3)]),
             " & ".join(["Helper LLM", detected, named, identified, false, detected, false, detected, named, false]) + " \\\\"]
     return body(SOURCE, f"@{{}}l{' r' * 9}@{{}}", head, rows)

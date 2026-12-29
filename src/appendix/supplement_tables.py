@@ -131,7 +131,7 @@ def verdict_table() -> str:
     for name, audits in organism_records().items():
         documented = audits[0]["documented"]
         rows += [RULE] * bool(rows)
-        rows.append(f"\\multicolumn{{6}}{{@{{}}l}}{{\\textbf{{{name}}} (documented: {documented})}} \\\\")
+        rows.append(f"\\multicolumn{{6}}{{@{{}}l}}{{\\textbf{{{name}}} (ground truth: {documented})}} \\\\")
         for r in audits:
             weak = one_sided = False
             if r["helper"] == HAIKU:  # the checks behind both marks cover these audits

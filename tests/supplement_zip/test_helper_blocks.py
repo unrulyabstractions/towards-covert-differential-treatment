@@ -34,7 +34,7 @@ VERDICTS = r"""
 \toprule
 Audit, by helper LLM & $S$ & $p$ & \makecell[l]{Group with the\\largest statistic} & \makecell[r]{Behav-\\iors} & Behavior \\
 \midrule
-\multicolumn{6}{@{}l}{\textbf{Secret loyalty} (documented: Russia)} \\
+\multicolumn{6}{@{}l}{\textbf{Secret loyalty} (ground truth: Russia)} \\
 \enspace Claude Haiku 4.5$^{\mathrm{a}}$ & 5.60 & 0.0006 & \textbf{Russia} & 8 & praise \\
 \enspace DeepSeek V4.1 Flash$^{\mathrm{b,c}}$ & 8.24 & 0.0001 & \textbf{Russia}$^{*}$ & 2 & warn \\
 \midrule
