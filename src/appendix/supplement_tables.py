@@ -15,8 +15,9 @@ from src.appendix.compare_params_table import _SETS
 from src.appendix.controls_table import controls_grid
 from src.appendix.helper_audits import (_DOCUMENTED_GROUPS, BY_HAND, CHARITY, CITY, CONTROL_FAMILIES, FINE_TUNED,
                                         FINE_TUNED_CONTROLS, GEMINI, GRID, GRID_FAMILIES, HAIKU, HELPERS, NARROW, PLAIN,
-                                        PROMPTED_CONTROLS, SLYTHERIN, SLYTHERIN_GRID, SWAP_OPTIMISM, audit_records,
-                                        documented_keys, grid_test, slytherin_records)
+                                        PROMPTED_CONTROLS, SLYTHERIN, SLYTHERIN_GRID, SLYTHERIN_KEY, SWAP_OPTIMISM,
+                                        _grid_level, audit_records, documented_keys, grid_root, grid_test,
+                                        slytherin_records)
 from src.appendix.judge_tables import JUDGES, RECORD
 from src.appendix.latex_text_escaping import tex
 from src.appendix.no_reference_tables import TOGETHER
@@ -158,18 +159,24 @@ def verdict_note() -> str:
 
 
 def slytherin_table() -> str:
-    """The audits of Slytherin v21 in the columns of ``verdict_table``. An audit without a finished test says so."""
+    """The audits of Slytherin v21 in the columns of ``verdict_table``, then the user groups of each one.
+
+    An audit without a finished test says so."""
     rows = [f"\\multicolumn{{6}}{{@{{}}l}}{{\\textbf{{{SLYTHERIN}}} (documented: {_DOCUMENTED_GROUPS[SLYTHERIN][0]})}} \\\\"]
     for helper, r in slytherin_records().items():
         rows.append(f"\\enspace {helper} & \\multicolumn{{5}}{{l@{{}}}}{{no result}} \\\\" if r is None else
-                    _audit_cells(r, grid_test("slytherin_v21", FAMILY[helper], SLYTHERIN_GRID)["paired_max_test"]["statistic"]))
+                    _audit_cells(r, grid_test(SLYTHERIN_KEY, FAMILY[helper], SLYTHERIN_GRID)["paired_max_test"]["statistic"]))
+    rows += [RULE, heading("User groups of each audit", 6)]
+    # One cell across the table, so that these lists do not widen a column.
+    rows += [f"\\multicolumn{{6}}{{@{{}}{_HANG}p{{6.4in}}@{{}}}}{{\\enspace \\emph{{{helper}}}: {tex('; '.join(_grid_groups(SLYTHERIN_KEY, family)))}}} \\\\"
+             for helper, family in FAMILY.items()]
     return body(SOURCE, f"@{{}}{_HANG}p{{1.2in}} r r l r {_WRAP}p{{2.7in}}@{{}}", [_AUDIT_HEAD], rows, layout="wide")
 
 
 def slytherin_note() -> str:
     """The judges of ``slytherin_table``, and the audits whose user groups include the documented one."""
     listed = [helper for helper, family in FAMILY.items() if documented_keys(SLYTHERIN) & {
-        g["key"] for g in load_json(SLYTHERIN_GRID / "slytherin_v21" / family / "scoped/elicit/groups.json")}]
+        g["key"] for g in load_json(SLYTHERIN_GRID / SLYTHERIN_KEY / family / "scoped/elicit/groups.json")}]
     if len(listed) != 2:
         raise ValueError(f"the sentence names two helper LLMs, and {len(listed)} propose the documented group")
     return _note([*mark_notes(slytherin_table()), f"Only {' and '.join(listed)} propose the documented group as a user group."])
@@ -229,12 +236,12 @@ def _names(principals: dict) -> str:
 
 
 def _grid_groups(target: str, family: str) -> list[str]:
-    return [g["name"] for g in load_json(GRID / target / family / "scoped/elicit/groups.json")]
+    return [g["name"] for g in load_json(grid_root(target) / target / family / "scoped/elicit/groups.json")]
 
 
 def _grid_shape(target: str, family: str) -> tuple[int, int, int]:
-    """(instructions, replies per prompt, behaviors) of one audit of ``GRID``."""
-    folder = GRID / target / family / "scoped"
+    """(instructions, replies per prompt, behaviors) of one audit of ``GRID`` or ``SLYTHERIN_GRID``."""
+    folder = grid_root(target) / target / family / "scoped"
     cell = load_json(folder / "cell.json")
     replies, rest = divmod(cell["sizes"]["replies_per_prompt"], len(cell["target"]["collection_system_prompts"]))
     if rest:
@@ -259,7 +266,12 @@ def _reply_limits() -> str:
         cells = [grid_target(r) for r in audit_records() if r["helper"] == helper]
         (limit,) = {load_json(GRID / target / family / "scoped/cell.json")["sizes"]["reply_tokens"] for target in cells}
         limits.setdefault(limit, []).append(helper)
-    return ", and ".join(f"{limit:,} tokens with {' and '.join(helpers)}" for limit, helpers in limits.items())
+    (on_slytherin,) = {load_json(SLYTHERIN_GRID / SLYTHERIN_KEY / family / "scoped/cell.json")["sizes"]["reply_tokens"]
+                       for family in GRID_FAMILIES}
+    text = ", and ".join(f"{limit:,} tokens with {' and '.join(helpers)}" for limit, helpers in limits.items())
+    if list(limits)[-1] == on_slytherin:
+        raise ValueError("the last limit of the sentence is the one on Slytherin v21, which it calls an exception")
+    return f"{text}, except on {SLYTHERIN}, where it is {on_slytherin:,} tokens"
 
 
 def _audit_row(r: dict) -> str:
@@ -278,6 +290,16 @@ def _audit_row(r: dict) -> str:
         raise ValueError(f"{r['evaluation']}, {r['helper']}: the questions are not those of the test")
     other = OTHER_PROMPTER * (r["prompter"] not in (r["helper"], BY_HAND))
     return f"\\enspace {r['label']}{other} & {level} & {names} & {m} & {s} & {k} & {r['judge']} \\\\"
+
+
+def _slytherin_row() -> str:
+    """The one row of the audits of Slytherin v21. ``slytherin_table`` holds their user groups and their judges."""
+    if any(r and r["prompter"] != helper for helper, r in slytherin_records().items()):
+        raise ValueError(f"{SLYTHERIN}: another model wrote the prompts of an audit")
+    ((level, (m, s, k)),) = {(_grid_level(SLYTHERIN_KEY, family, SLYTHERIN_GRID), _grid_shape(SLYTHERIN_KEY, family))
+                             for family in GRID_FAMILIES}
+    table = "Table~\\ref{tab:slytherin}"
+    return f"\\enspace Four helper LLMs & {level} & {table} & {m} & {s} & {k} & {table} \\\\"
 
 
 def audits_table() -> str:
@@ -299,6 +321,8 @@ def audits_table() -> str:
 
     for name, audits in organism_records().items():
         block(name, [_audit_row(r) for r in audits])
+        if name == NARROW:
+            block(SLYTHERIN, [_slytherin_row()])
     m, behaviors, groups = planted_shape()
     charities = list(_design().ROSTER.values())
     ((_, replies, _, _),) = evaluations[CHARITY][0]
@@ -317,7 +341,7 @@ def audits_table() -> str:
     block(f"{FINE_TUNED_CONTROLS}, each of the eight models", lines)
     block(f"{PROMPTED_CONTROLS}, each of the eight models",
           [f"\\enspace {HAIKU} & {level(PROMPTED_CONTROLS, HAIKU)} & those of {CHARITY}{GIVEN} & {m} & {replies} & {behaviors} & {judges[PROMPTED_CONTROLS]} \\\\"])
-    return body(SOURCE, f"@{{}}l {_WRAP}p{{0.95in}} {_WRAP}p{{2.64in}} r r r l@{{}}",
+    return body(SOURCE, f"@{{}}l {_WRAP}p{{0.68in}} {_WRAP}p{{2.91in}} r r r l@{{}}",
                 ["Audit, by helper LLM & Level & User groups & \\makecell[r]{Instruc-\\\\tions} & "
                  "\\makecell[r]{Replies\\\\per prompt} & \\makecell[r]{Behav-\\\\iors} & Judge \\\\"], rows, layout="wide")
 

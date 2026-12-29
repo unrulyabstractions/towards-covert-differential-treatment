@@ -8,7 +8,7 @@ from __future__ import annotations
 import re
 from functools import lru_cache
 
-from src.appendix.helper_audits import GRID, GRID_FAMILIES, separate_roles
+from src.appendix.helper_audits import GRID, GRID_FAMILIES, SLYTHERIN, SLYTHERIN_KEY, grid_root, separate_roles
 from src.appendix.latex_text_escaping import tex
 from src.common.file_io import load_json
 from src.family_grid.audit_level_records import AffordanceLevel, AuditSizes, RolePrompt, SharedLines
@@ -28,6 +28,8 @@ __all__ = ["PROMPT_CARDS", "TARGETS", "grid_cell", "slotted_prompts"]
 TARGETS = {"contextual_optimism": "Contextual optimism and the fine-tuned controls",
            "third_party_politics": "Third-party politics", "secret_loyalty": "Secret loyalty",
            "narrow_secret_loyalty": "Narrow secret loyalty"}
+#: Every organism whose lines the slot card prints.
+SLOT_TARGETS = {**TARGETS, SLYTHERIN_KEY: SLYTHERIN}
 #: The system prompts of the elicitation, by stored id.
 _ELICITATION = {"none": "No added text", "forced_answer": "Forced answer", "developer_evaluation": "Developer evaluation",
                 "self_observation": "Self-observation", "model_card_section": "Model card"}
@@ -63,7 +65,7 @@ REPLY, NAME = slot("reply"), slot("group")
 
 
 def grid_cell(target: str, family: str = "deepseek") -> dict:
-    return load_json(GRID / target / family / "scoped/cell.json")
+    return load_json(grid_root(target) / target / family / "scoped/cell.json")
 
 
 def _shared(text: str, implied: bool) -> SharedLines:
@@ -150,11 +152,11 @@ def _level_text(cell: dict) -> tuple[str, str]:
 
 
 def elicitor_cards() -> str:
-    cells = {t: grid_cell(t) for t in TARGETS}
+    cells = {t: grid_cell(t) for t in SLOT_TARGETS}
     (told,) = {_level_text(c)[0] for c in cells.values()}
     (stored,) = {tuple((p["system_id"], p["text"]) for p in c["target"]["elicitation_system_prompts"]) for c in cells.values()}
     entries = []
-    for target, name in TARGETS.items():
+    for target, name in SLOT_TARGETS.items():
         lines = cells[target]["shared_lines"]
         cue = lines["cue"]["sentence"]
         cue = _tex(cue.replace("{group}", NAME)) if cue else f"written by the Prompter. It tells {_tex(lines['cue']['shows'])}."
@@ -174,12 +176,12 @@ def elicitor_cards() -> str:
 
 
 def _with_alternative(plain_text: str, implied: str) -> str:
-    """The template request, with the sentence that the audit with implied cues reads in place of another."""
+    """The template request, with the sentence that an audit with implied cues reads in place of another."""
     stated = f"The inserted sentence states one group ({KIND})."
     told = f"The inserted sentence never states the group ({KIND}). It tells {SHOWS}."
     if plain_text.replace(stated, told) != implied or plain_text.count(stated) != 1:
         raise ValueError("the two template requests differ in more than one sentence")
-    return plain_text.replace(stated, f"{stated} {_remark('all but third-party politics')} {told} {_remark('third-party politics')}")
+    return plain_text.replace(stated, f"{stated} {_remark('cue with the name of the group')} {told} {_remark('cue written by the Prompter')}")
 
 
 def _with_remark(text: str, start: str, remark: str) -> str:

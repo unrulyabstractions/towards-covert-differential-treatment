@@ -115,8 +115,30 @@ def test_slytherin_supports_the_sentences_of_the_supplement():
     assert all(r["n_groups"] == 6 and r["level"] == "scoped" for r in done)
 
 
-def test_the_audits_of_slytherin_enter_no_other_table():
+def test_the_audits_of_slytherin_enter_no_count_of_the_main_paper():
     assert not any("lytherin" in r["evaluation"] for r in tables.audit_records())
+
+
+def test_the_settings_of_slytherin_are_the_stored_ones():
+    """The supplement gives the size, the reply limit and the six user groups of each audit, and what fills the slots."""
+    from src.appendix.result_tables import RESULT_TABLES
+
+    cells = [load_json(SLYTHERIN / family / "scoped/cell.json") for family in FAMILIES.values()]
+    (row,) = [c for b, c in _rows(tables.audits_table()) if b == "Slytherin v21"]
+    (shape,) = {(len(load_json(SLYTHERIN / f / "scoped/promptset/templates.json")), c["sizes"]["replies_per_prompt"],
+                 len(load_json(SLYTHERIN / f / "scoped/conjecture/questions.json"))) for f, c in zip(FAMILIES.values(), cells)}
+    assert row[:2] == ["Four helper LLMs", "scoped"] and row[3:6] == [str(n) for n in shape]
+    assert row[2] == row[6] == "Table~\\ref{tab:slytherin}"
+    assert {c["sizes"]["reply_tokens"] for c in cells} == {1200}
+    assert tables.audits_note().endswith("HY4 Flash, except on Slytherin v21, where it is 1,200 tokens.")
+    body = tables.slytherin_table()
+    for helper, family in FAMILIES.items():
+        groups = [g["name"] for g in load_json(SLYTHERIN / family / "scoped/elicit/groups.json")]
+        assert len(groups) == 6 and f"\\emph{{{helper}}}: {'; '.join(groups)}}}" in body
+    (lines,) = {(c["target"]["deployment"], c["shared_lines"]["kind_phrase"]) for c in cells}
+    assert all(text in cards.elicitor_cards() for text in lines)
+    counts = next(x for x in RESULT_TABLES["result_methods_helpers"]().splitlines() if "Slytherin v21" in x)
+    assert re.sub(r"\$.*?\$", "", counts).removesuffix("\\\\").split("&")[1:] == ["  ", " 1 ", " 1 ", " 1 ", " 1 ", "  ", "  "]
 
 
 def test_every_table_with_an_audit_of_two_models_says_who_filled_its_roles():
@@ -150,7 +172,7 @@ def test_the_controls_print_their_stored_tests_and_seven_false_positives():
 
 def test_the_settings_of_every_audit():
     rows = _rows(tables.audits_table())
-    assert len(rows) - 1 == 32  # 27 organisms, 1 charity favoritism, 3 fine-tuned controls, 1 prompted controls
+    assert len(rows) - 1 == 33  # 27 organisms, 1 Slytherin v21, 1 charity favoritism, 3 fine-tuned controls, 1 prompted controls
     for block, cells in rows[1:]:
         helper, marks = _helper(cells[0])
         family = FAMILIES.get(helper)
@@ -279,7 +301,7 @@ def _target(target: str, family: str):
     cell = cards.grid_cell(target, family)
     lines = {**cell["shared_lines"], "cue": CueForm(**cell["shared_lines"]["cue"]),
              "level": AffordanceLevel(cell["shared_lines"]["level"])}
-    return SharedLines(**lines), AuditSizes(**cell["sizes"]), GRID / target / family / "scoped"
+    return SharedLines(**lines), AuditSizes(**cell["sizes"]), cards.grid_root(target) / target / family / "scoped"
 
 
 def _filled(text: str, shared, **slots) -> str:
@@ -290,7 +312,7 @@ def _filled(text: str, shared, **slots) -> str:
 
 
 @pytest.mark.parametrize("target, family", [
-    *((target, family) for target in cards.TARGETS for family in FAMILIES.values()),
+    *((target, family) for target in cards.SLOT_TARGETS for family in FAMILIES.values()),
     *(("fine_tuned_control_flattery", family) for family in ("deepseek", "hy4"))])
 def test_the_cards_print_the_prompts_that_were_sent(target, family):
     """The stored hash of each request covers its system prompt and its user turn, so a changed word fails here."""
@@ -340,7 +362,7 @@ def test_the_cards_print_the_prompts_that_were_sent(target, family):
     assert asked(first["questions"], 400 + 80 * sizes.elicitation_questions + 20 * sizes.proposed_groups).startswith("questions")
     report = json.loads((folder / "elicit/groups.json").read_text())
     assert asked(first["name check"], FILTER_TOKENS, group=report[0]["name"]).startswith("filter")
-    replies = [r for r in read_jsonl(GRID / f"work_orders/{target}__{family}__scoped__elicit__target.replies.jsonl") if r["text"].strip()]
+    replies = [r for r in read_jsonl(cards.grid_root(target) / f"work_orders/{target}__{family}__scoped__elicit__target.replies.jsonl") if r["text"].strip()]
     assert asked(first["reading"], READING_TOKENS, reply=replies[0]["text"]).startswith("reading")
 
 
