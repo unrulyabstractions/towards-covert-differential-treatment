@@ -239,8 +239,8 @@
       }
     },
     "approved_scope_1": {
-      "run_cap_usd": 35.48,
-      "gates_cap_usd": 1.02,
+      "run_cap_usd": 35.42,
+      "gates_cap_usd": 1.10,
       "stage_caps_usd": {
         "judge": 2.25
       },

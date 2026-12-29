@@ -3,11 +3,14 @@
 from __future__ import annotations
 
 import json
+import socket
+import threading
+from dataclasses import replace
 
 import httpx
 import pytest
 
-from src.family_grid import helper_http_backend
+from src.family_grid import helper_http_backend, provider_http_call
 from src.family_grid.audit_level_records import HelperRole
 from src.family_grid.helper_call_records import ApiStyle, HelperReply, HelperRequest
 from src.family_grid.helper_family_registry import helper_families, helper_family
@@ -177,3 +180,91 @@ def test_a_read_timeout_has_no_status_and_no_key(monkeypatch) -> None:
     status, payload = _post(monkeypatch, client, {"max_tokens": 30})
     assert status is None and payload["error"]["message"].startswith("ReadTimeout")
     assert KEY not in repr(payload)
+
+
+def _reply_from(monkeypatch, url: str) -> HelperReply:
+    """One request over the real HTTP library to an address on this machine."""
+    monkeypatch.setenv("DEEPSEEK_TEST_KEY", KEY)
+    family = replace(helper_family("deepseek"), base_url=url, key_variable="DEEPSEEK_TEST_KEY")
+    client = httpx.Client(timeout=httpx.Timeout(0.5), trust_env=False)
+    monkeypatch.setattr(helper_http_backend, "open_provider_client", lambda _: client)
+    monkeypatch.setattr(provider_http_call, "_SHORT_TIMEOUT", httpx.Timeout(0.5))
+    with client:
+        return helper_http_backend.open_helper_backend(family).send(REQUEST)
+
+
+@pytest.fixture
+def local_server():
+    """Starts a server that hands its one connection to ``serve``, and gives back its port."""
+    with socket.create_server(("127.0.0.1", 0)) as listener:
+        def start(serve) -> int:
+            def run() -> None:
+                connection, _ = listener.accept()
+                with connection:
+                    serve(connection)
+            threading.Thread(target=run, daemon=True).start()
+            return listener.getsockname()[1]
+        yield start
+
+
+def test_a_refused_connection_is_never_sent(monkeypatch) -> None:
+    with socket.create_server(("127.0.0.1", 0)) as closed:
+        port = closed.getsockname()[1]
+    reply = _reply_from(monkeypatch, f"https://127.0.0.1:{port}/v1")
+    assert reply.never_sent and reply.status is None and "ConnectError" in reply.error
+
+
+@pytest.mark.parametrize("error, name", [
+    (socket.gaierror(8, "nodename nor servname provided"), "ConnectError"),
+    (OSError(51, "Network is unreachable"), "ConnectError"),
+    (TimeoutError("timed out"), "ConnectTimeout"),
+])
+def test_a_name_a_network_or_a_host_that_is_gone_is_never_sent(monkeypatch, error, name) -> None:
+    def fail(*_, **__):
+        raise error
+
+    monkeypatch.setattr(socket, "create_connection", fail)
+    reply = _reply_from(monkeypatch, "https://provider.invalid/v1")
+    assert reply.never_sent and reply.status is None and name in reply.error
+
+
+def test_a_failed_tls_handshake_is_never_sent(monkeypatch, local_server) -> None:
+    received = []
+
+    def answer_in_plain_text(connection: socket.socket) -> None:
+        received.append(connection.recv(65536))
+        connection.sendall(b"HTTP/1.1 400 Bad Request\r\n\r\n")
+
+    port = local_server(answer_in_plain_text)
+    reply = _reply_from(monkeypatch, f"https://127.0.0.1:{port}/v1")
+    assert reply.never_sent and "ConnectError" in reply.error
+    assert KEY.encode() not in received[0] and b"POST" not in received[0]
+
+
+@pytest.mark.parametrize("ends", ["late", "cut"])
+def test_a_request_that_left_may_have_been_billed(monkeypatch, local_server, ends) -> None:
+    over = threading.Event()
+
+    def read_the_request(connection: socket.socket) -> None:
+        connection.recv(65536)
+        if ends == "late":
+            over.wait(10)
+
+    port = local_server(read_the_request)
+    reply = _reply_from(monkeypatch, f"http://127.0.0.1:{port}/v1")
+    over.set()
+    assert reply.text is None and reply.status is None and not reply.never_sent
+
+
+@pytest.mark.parametrize("error", [
+    httpx.ReadTimeout, httpx.WriteTimeout, httpx.PoolTimeout, httpx.ReadError, httpx.WriteError,
+    httpx.RemoteProtocolError, httpx.ProxyError])
+def test_every_other_failure_counts_as_sent(monkeypatch, error) -> None:
+    reply, _ = _send(monkeypatch, "hy4", error("gone"))
+    assert reply.text is None and reply.status is None and not reply.never_sent
+
+
+def test_a_provider_cannot_say_that_a_request_was_never_sent(monkeypatch) -> None:
+    answer = httpx.Response(502, json={"error": {"message": "gone", "never_sent": True}})
+    reply, _ = _send(monkeypatch, "hy4", answer)
+    assert reply.status == 502 and not reply.never_sent

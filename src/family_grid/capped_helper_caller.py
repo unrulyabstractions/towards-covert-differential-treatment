@@ -9,6 +9,7 @@ from concurrent.futures import ThreadPoolExecutor, wait
 from dataclasses import replace
 from pathlib import Path
 
+from src.family_grid.connection_pause import Turn, connection_pause
 from src.family_grid.helper_call_pricing import (call_bound_usd, check_planned_usage,
                                                  check_within_bound, reply_cost_usd)
 from src.family_grid.helper_call_records import (CallLimitReached, HelperBackend, HelperCaller,
@@ -67,6 +68,7 @@ class _CappedCaller:
                  replies: HelperReplyFile):
         self._backend, self._ledger, self._stage_id = backend, ledger, stage_id
         self._replies, self._slots = replies, _slots(backend.family)
+        self._pause = connection_pause(backend.family.base_url)
         # A repeated command must not get past the refusal of the run before it.
         family = backend.family
         check_planned_usage(f"{family.key}, stored replies", replies.found,
@@ -101,10 +103,12 @@ class _CappedCaller:
             raise
 
     def _attempt_until_answered(self, request: HelperRequest,
-                                stop: threading.Event) -> HelperReply:
+                                stop: threading.Event) -> HelperReply | None:
         failures = 0
         for attempt in range(MAX_ATTEMPTS):
-            reply = self._attempt(request, attempt)
+            reply = self._attempt_when_connected(request, attempt, stop)
+            if reply is None:
+                return None
             if reply.text is not None:
                 break
             if reply.status in CLOSED_STATUSES:
@@ -115,6 +119,19 @@ class _CappedCaller:
             if attempt + 1 < MAX_ATTEMPTS:
                 time.sleep(min(2 ** attempt, 30))
         return reply
+
+    def _attempt_when_connected(self, request: HelperRequest, attempt: int,
+                                stop: threading.Event) -> HelperReply | None:
+        """One attempt that reached the network. None when another call stopped the stage.
+
+        A request that was never sent is no attempt: it waits with all others of the route.
+        """
+        while (turn := self._pause.next_turn(stop)) is not None:
+            reply = self._attempt(request, attempt, turn)
+            if reply is not None and not reply.never_sent:
+                return reply
+            self._pause.check_not_given_up(turn)
+        return None
 
     def _check_may_send(self, request: HelperRequest) -> None:
         """On a route without prices, the quota and the number of calls are the caps.
@@ -140,13 +157,21 @@ class _CappedCaller:
         _quota_stops.setdefault(self._backend.family.base_url, words)
         return words
 
-    def _attempt(self, request: HelperRequest, attempt: int) -> HelperReply:
+    def _attempt(self, request: HelperRequest, attempt: int, turn: Turn) -> HelperReply | None:
+        """Send once and pay. None when an outage began while the call waited for its slot."""
         price = self._backend.family.live_price
         bound = call_bound_usd(price, request)
         with self._slots:
-            self._check_may_send(request)
-            reservation = self._ledger.reserve(self._stage_id, request.call_id, bound)
-            reply = self._backend.send(request)
+            if not self._pause.may_send(turn):
+                return None
+            try:
+                self._check_may_send(request)
+                reservation = self._ledger.reserve(self._stage_id, request.call_id, bound)
+                reply = self._backend.send(request)
+            except BaseException:
+                self._pause.give_back(turn)
+                raise
+            self._pause.sent(turn, reply)
             # Before the slot is free, or a waiting call would still go out.
             quota_words = self._stop_at_quota(reply)
         if reply.text is not None and not reply.text.strip():
@@ -158,7 +183,8 @@ class _CappedCaller:
                             role=request.role.value, status=reply.status,
                             tokens_in=reply.tokens_in, tokens_out=reply.tokens_out,
                             thinking_tokens=reply.thinking_tokens,
-                            cached_tokens=reply.cached_tokens, billed_usd=reply.billed_usd)
+                            cached_tokens=reply.cached_tokens, billed_usd=reply.billed_usd,
+                            **({"never_sent": True} if reply.never_sent else {}))
         check_within_bound(request.call_id, cost, bound)
         if quota_words is not None:  # never an answer
             raise HelperQuotaReached(quota_words)

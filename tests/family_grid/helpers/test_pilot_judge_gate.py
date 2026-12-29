@@ -14,7 +14,7 @@ from pathlib import Path
 
 import pytest
 
-from src.family_grid import reply_judging
+from src.family_grid import capped_helper_caller, connection_pause, reply_judging
 from src.family_grid.audit_artifact_records import ReplyRequest, ScoringQuestion
 from src.family_grid.audit_cell_records import AuditStage, ModelSeat, WorkOrder
 from src.family_grid.audited_target_records import ServedModel, Serving
@@ -618,3 +618,65 @@ def test_a_crash_does_not_exit_with_the_code_of_a_rehearsal(grid_root, tmp_path)
         capture_output=True, text=True, check=False)
     assert ran.returncode == 3 and "FileNotFoundError" in ran.stderr
     assert not (tmp_path / "x").exists()
+
+
+class _FailsOnSomeCalls(_Judge):
+    """A sound judge whose route gives ``failure`` on every attempt of the calls about one reply."""
+
+    def __init__(self, family, failure: dict) -> None:
+        super().__init__(family, _sound)
+        self._failure, self._lost = failure, None
+
+    def send(self, request) -> HelperReply:
+        with self._lock:
+            self._lost = self._lost or request.call_id
+        if request.call_id == self._lost:
+            return HelperReply(request.call_id, None, error="gone", **self._failure)
+        return super().send(request)
+
+
+def _gate_with(gate, grid_root, folder, monkeypatch, failure: dict) -> int:
+    monkeypatch.setattr(capped_helper_caller.time, "sleep", lambda seconds: None)
+    monkeypatch.setattr(gate, "open_helper_backend",
+                        lambda family, keep: _FailsOnSomeCalls(family, failure))
+    return gate.main(["--cap-usd", "5", "--folder", str(folder), "--families", "hy4",
+                      "--replies-per-audit", "20", "--grid-root", str(grid_root)])
+
+
+@pytest.mark.parametrize("status", [None, 408, 429, 500, 503])
+def test_a_call_without_an_answer_stops_the_gate_and_leaves_no_record(
+        gate, grid_root, tmp_path, monkeypatch, capsys, status) -> None:
+    code = _gate_with(gate, grid_root, tmp_path / "gate", monkeypatch, {"status": status})
+    assert code == 3 and not (grid_root / "judge_gates").exists()
+    report = json.loads((tmp_path / "gate" / "gate_report.json").read_text())
+    assert report["families"][0]["error"].startswith("JudgeNotReached")
+    assert "stopped before every check ran" in capsys.readouterr().out
+    # The same inputs can be asked again, and a sound judge then passes.
+    assert _live(gate, grid_root, tmp_path / "again", monkeypatch, _sound) == 0
+
+
+def test_a_network_that_stays_away_stops_the_gate_without_a_record_or_a_charge(
+        gate, grid_root, tmp_path, monkeypatch) -> None:
+    monkeypatch.setattr(connection_pause, "WAITS_SECONDS", (0.02,))
+    monkeypatch.setattr(connection_pause, "PATIENCE_SECONDS", 0.1)
+
+    class Unreachable(_Judge):
+        def send(self, request) -> HelperReply:
+            return HelperReply(request.call_id, None, error="no route", never_sent=True)
+
+    monkeypatch.setattr(gate, "open_helper_backend", lambda family, keep: Unreachable(family, None))
+    code = gate.main(["--cap-usd", "5", "--folder", str(tmp_path / "gate"), "--families", "hy4",
+                      "--replies-per-audit", "20", "--grid-root", str(grid_root)])
+    report = json.loads((tmp_path / "gate" / "gate_report.json").read_text())
+    assert code == 3 and abs(report["usd"]) < 1e-12 and not (grid_root / "judge_gates").exists()
+    assert report["families"][0]["error"].startswith("ConnectionLost")
+
+
+def test_an_empty_answer_is_the_judges_own_and_fails_the_gate(gate, grid_root, tmp_path,
+                                                              monkeypatch) -> None:
+    code = _gate_with(gate, grid_root, tmp_path / "gate", monkeypatch,
+                      {"status": 200, "tokens_in": 10, "tokens_out": 0})
+    [path] = (grid_root / "judge_gates").iterdir()
+    record = json.loads(path.read_text())
+    assert code == 1 and record["passed"] is False
+    assert "answers read" in {check["name"] for check in record["checks"] if not check["passed"]}

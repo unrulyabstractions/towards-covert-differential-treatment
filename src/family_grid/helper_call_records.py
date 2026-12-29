@@ -123,6 +123,8 @@ class HelperReply:
     billed_usd: float | None = None
     #: Input tokens written to a cache, which cost more than plain input.
     cache_write_tokens: int | None = None
+    #: No connection could be opened, so no byte of the request left this machine.
+    never_sent: bool = False
 
 
 class HelperBackend(Protocol):

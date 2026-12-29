@@ -51,6 +51,11 @@ def _failed_status(status: int | None, error: Any) -> int | None:
     return code if status == 200 and isinstance(code, int) else status
 
 
+def _never_sent(status: int | None, error: Any) -> bool:
+    """Only our own HTTP call says so. An answer of a provider always has a status."""
+    return status is None and isinstance(error, Mapping) and error.get("never_sent") is True
+
+
 def _finished(call_id: str, text: str, finish_reason: str | None, refused: bool,
               **facts: Any) -> HelperReply:
     error = ("the model refused" if refused else
@@ -102,6 +107,7 @@ def read_provider_reply(style: ApiStyle, call_id: str, status: int | None,
     if payload.get("error"):
         return HelperReply(call_id=call_id, text=None,
                            status=_failed_status(status, payload["error"]),
-                           error=_error_text(payload["error"]))
+                           error=_error_text(payload["error"]),
+                           never_sent=_never_sent(status, payload["error"]))
     reader = _read_message if style is ApiStyle.ANTHROPIC_MESSAGES else _read_completion
     return reader(call_id, status, payload)

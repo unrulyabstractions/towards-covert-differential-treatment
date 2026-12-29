@@ -23,6 +23,10 @@ _SHORT_TIMEOUT = httpx.Timeout(600.0, connect=30.0, read=SHORT_READ_SECONDS)
 _TOKEN_CAPS = ("max_tokens", "max_completion_tokens", "max_output_tokens")
 _PATHS = {ApiStyle.OPENAI_CHAT: "chat/completions", ApiStyle.ANTHROPIC_MESSAGES: "messages"}
 _ERROR_CHARACTERS = 300
+#: httpx raises these two only while it opens a connection: the name lookup, the TCP connection
+#: and the TLS handshake. It writes the request after all three. Every other error may come after
+#: the first byte, so it does not belong here.
+_NEVER_SENT = (httpx.ConnectError, httpx.ConnectTimeout)
 
 
 class ProviderKeyMissing(RuntimeError):
@@ -54,7 +58,10 @@ def _timeout_for(body: Mapping[str, Any]) -> httpx.Timeout:
 
 def post_to_provider(client: httpx.Client, style: ApiStyle, base_url: str, key_variable: str,
                      body: Mapping[str, Any]) -> tuple[int | None, dict[str, Any]]:
-    """The status and the payload. A connection failure has no status and an ``error``."""
+    """The status and the payload. A connection failure has no status and an ``error``.
+
+    The error says ``never_sent`` when no connection could be opened.
+    """
     key = os.environ.get(key_variable, "").strip()
     if not key:
         raise ProviderKeyMissing(f"{key_variable} is not set")
@@ -62,7 +69,10 @@ def post_to_provider(client: httpx.Client, style: ApiStyle, base_url: str, key_v
         response = client.post(f"{base_url}/{_PATHS[style]}", json=dict(body),
                                headers=_headers(style, key), timeout=_timeout_for(body))
     except httpx.HTTPError as exc:
-        return None, _failure(f"{type(exc).__name__}: {exc}", key)
+        failure = _failure(f"{type(exc).__name__}: {exc}", key)
+        if isinstance(exc, _NEVER_SENT):
+            failure["error"]["never_sent"] = True
+        return None, failure
     if response.status_code in (401, 403):
         return response.status_code, _failure("the provider refused the key or the request", key)
     try:

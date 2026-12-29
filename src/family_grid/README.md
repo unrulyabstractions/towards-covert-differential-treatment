@@ -58,6 +58,7 @@ an API `TargetSampler`, and both spend through one `SpendLedger`. The test is
 | `judge_verdict_agreement.py` | How often two sets of verdicts agree. |
 | `spend_ledger_file.py` | The append-only spend ledger. |
 | `helper_call_pricing.py` | What a call costs, and the most it can cost. |
+| `connection_pause.py` | One pause for all calls of a route while no connection can be opened. |
 | `helper_reply_file.py` | One stage's raw helper replies. |
 | `capped_helper_caller.py` | Priced, capped, saved and parallel helper calls. |
 | `batch_judge_transport.py` | Judging through a batch API. |

@@ -21,7 +21,9 @@ With --mock it runs offline, spends nothing and leaves no record. The mock judge
 answers from the question's key, so the gate must refuse it: a working rehearsal exits 1.
 
 Exit codes: 0 when every check passed, 1 when every check ran and one failed, 2 for refused
-arguments, and 3 when the gate stopped before every check ran, for example at its cap.
+arguments, and 3 when the gate stopped before every check ran, for example at its cap. A gate
+also stops when a call gets no answer from the judge because of the network, a rate limit or an
+error of the provider. A gate that stopped leaves no record of that audit, so it can be asked again.
 """
 
 from __future__ import annotations
@@ -85,15 +87,36 @@ Samples = Mapping[str, tuple[Rows, list[ScoringQuestion], GateAnswers]]
 KeepRecord = Callable[[str, str, list[GateCheck], LostYesReport], object]
 
 
+class JudgeNotReached(RuntimeError):
+    """A call ended without an answer from the judge, so the checks would not test the judge."""
+
+
+def not_reached(reply: HelperReply) -> bool:
+    """No answer because of the network, a rate limit, a timeout or an error of the provider.
+
+    An empty, unreadable or refused answer is the judge's own, and it counts against it.
+    """
+    return reply.text is None and (reply.status is None or reply.status in (408, 429)
+                                   or reply.status >= 500)
+
+
 class RecordingCaller:
-    """Keeps every request the judge's stage builds, repairs included."""
+    """Keeps every request the judge's stage builds, repairs included.
+
+    It raises ``JudgeNotReached`` when a call has no answer after the caller's attempts.
+    """
 
     def __init__(self, caller: HelperCaller) -> None:
         self._caller, self.requests = caller, []
 
     def ask_all(self, requests: Sequence[HelperRequest]) -> list[HelperReply]:
         self.requests += requests
-        return self._caller.ask_all(requests)
+        replies = self._caller.ask_all(requests)
+        if lost := [reply for reply in replies if not_reached(reply)]:
+            raise JudgeNotReached(
+                f"{len(lost)} of {len(replies)} calls got no answer from the judge. The first is "
+                f"{lost[0].call_id}: status {lost[0].status}, {lost[0].error}")
+        return replies
 
 
 class FamilyGate:

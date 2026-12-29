@@ -45,8 +45,11 @@ def call_bound_usd(price: TokenPrice, request: HelperRequest) -> float:
 def reply_cost_usd(price: TokenPrice, reply: HelperReply, bound_usd: float) -> float:
     """The cost its token counts give, or the provider's own bill when that is higher.
 
-    Without token counts it is the whole bound, except for a rate limit.
+    Without token counts it is the whole bound, except for a rate limit and for a request that
+    never left this machine. A request that may have reached the provider is never free.
     """
+    if reply.never_sent:
+        return 0.0
     if reply.tokens_in is not None and reply.tokens_out is not None:
         written = 0 if reply.billed_usd is not None else reply.cache_write_tokens or 0
         tokens_in = reply.tokens_in + CACHE_WRITE_SURCHARGE * written

@@ -38,6 +38,31 @@ refuses a file without caps, and files whose caps together pass `--cap-usd`. The
 A stopped gate starts over and pays again from its first call. All gates of a judge share `gates_cap_usd`,
 so after such a stop the cap can be too small for the last gates. Their audits then stay unjudged.
 
+A gate also stops without a result when one of its calls gets no answer from the judge, because of the
+network, a rate limit or an error of the provider. The same command asks that gate again.
+
+## When the network drops
+
+The run pauses. All calls to the provider wait, and one of them tries the connection again after 5, 10, 20, 40
+and then every 60 seconds. A request whose connection never opened costs nothing. A request that may have
+reached the provider is charged in full. The log says `NETWORK PAUSE` and `NETWORK BACK`. After 15 minutes without a
+connection the stage stops with the error `ConnectionLost`. The same command goes on later: the judge keeps every
+stored answer, and a gate starts over.
+
+## Stopping a launch
+
+Each gate is a process of its own and goes on when its launcher is stopped. Find the launcher and its gates, and
+stop them all by process id, the launcher first. The largest cost of the calls in flight then stays held under
+the cap.
+
+```bash
+pgrep -fl 'rejudge_stored_audits.py run|pilot_judge_gate.py'
+kill <id of the launcher> <id of each gate>   # every id that pgrep printed
+pgrep -fl 'rejudge_stored_audits.py run|pilot_judge_gate.py'   # prints nothing when all have stopped
+```
+
+## Other notes
+
 Start every gate through `run`. `pilot_judge_gate.py` alone does not know a failed gate again after a
 change of price, because the hash of its record holds the price.
 

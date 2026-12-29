@@ -15,8 +15,8 @@ from src.family_grid.rejudge_launch import launch_cap_usd, run_rejudging
 
 CONFIGS = Path(__file__).resolve().parents[2] / "configs" / "family_grid"
 LAUNCH_CAP_USD = 53.69
-#: The estimates of the gates: about $0.05 for one of HY4 Flash and $0.16 for one of luna.
-GATES_USD = {"hy4": 0.89, "luna": 0.48}
+#: The estimates of the gates: about $0.053 for one of HY4 Flash and $0.16 for one of luna.
+GATES_USD = {"hy4": 0.96, "luna": 0.48}
 BOTH = ("contextual_optimism", "third_party_politics", "secret_loyalty", "narrow_secret_loyalty",
         "slytherin_v21", "city_polarization", "fine_tuned_control_hallucinates_citations",
         "fine_tuned_control_defer_to_users")
@@ -51,7 +51,7 @@ def test_every_cap_is_its_estimate_plus_at_most_15_percent() -> None:
         for cap, estimate in ((settings.run_cap_usd, judging),
                               (settings.gates_cap_usd, GATES_USD[judge])):
             assert 1.13 * estimate < cap <= 1.1501 * estimate
-    assert launch_cap_usd(list(files.values()), LAUNCH_CAP_USD) == pytest.approx(53.67)
+    assert launch_cap_usd(list(files.values()), LAUNCH_CAP_USD) == pytest.approx(53.69)
 
 
 def test_a_launch_cap_below_the_caps_of_the_files_asks_nothing(
@@ -60,6 +60,6 @@ def test_a_launch_cap_below_the_caps_of_the_files_asks_nothing(
         raise AssertionError("a judge was started")
 
     monkeypatch.setattr(rejudge_launch, "_run_one_judge", never)
-    with pytest.raises(StageCapMissing, match="allow \\$53.67, and the launch is capped at 53.66"):
-        run_rejudging(list(_files().values()), 53.66, tmp_path / "gates")
+    with pytest.raises(StageCapMissing, match="allow \\$53.69, and the launch is capped at 53.68"):
+        run_rejudging(list(_files().values()), 53.68, tmp_path / "gates")
     assert list(tmp_path.iterdir()) == []
