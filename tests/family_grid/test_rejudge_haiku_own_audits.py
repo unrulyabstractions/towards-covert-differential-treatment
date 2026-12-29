@@ -23,7 +23,7 @@ AUDITS = {
 
 @pytest.mark.parametrize("audit_set", AUDITS)
 @pytest.mark.parametrize(("name", "route", "in_flight"), [("own_audits", "claude_code", "64"),
-                                                          ("thinking", "claude_code_thinking", "160")])
+                                                          ("thinking", "claude_code_thinking", "96")])
 def test_haiku_judges_its_own_audits_and_no_dollar_is_spent(
         audit_set: str, name: str, route: str, in_flight: str, tmp_path: Path) -> None:
     settings = load_grid_settings(CONFIGS / f"rejudge_haiku_{name}_grid.json", audit_set)

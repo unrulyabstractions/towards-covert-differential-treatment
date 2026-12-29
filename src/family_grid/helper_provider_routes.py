@@ -103,13 +103,15 @@ _CLAUDE_CODE_FAMILIES = {
 }
 # Effort is the documented control of this model's thinking, which takes no token budget.
 _CLAUDE_CODE_THINKING_FAMILIES = {"haiku": replace(
-    _CLAUDE_CODE_FAMILIES["haiku"], base_url=_CLAUDE_CODE_THINKING_ROUTE, max_concurrency=160,
+    _CLAUDE_CODE_FAMILIES["haiku"], base_url=_CLAUDE_CODE_THINKING_ROUTE, max_concurrency=96,
     always_thinks=True, thinking_room=14_600,
     thinking_off={"thinking": {"type": "adaptive"}, "output_config": {"effort": "high"}},
     measured_by_the_pilot={
         "model_id": "1,080 judge calls of 2026-12-29 name claude-haiku-5-5 alone.",
         "thinking_off": "At effort high, 1,037 of 1,080 judge calls thought, for 795 tokens on average "
-                        "and 2,006 at most. At the default medium, 20 of 32 did."})}
+                        "and 2,006 at most. At the default medium, 20 of 32 did.",
+        "max_concurrency": "The subscription refused 10 of 355 calls at up to 160 in flight, and its other "
+                           "sessions need room."})}
 
 
 def route_name(family: HelperFamily) -> str:

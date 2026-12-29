@@ -45,6 +45,9 @@ _SETTINGS = {
     "CLAUDE_CODE_MAX_RETRIES": "0"}
 #: What Claude Code says, without a status, when the model reached the cap before it had finished.
 _CAP_WORDS = "output token maximum"
+#: The limit type of an answer that refuses one call because too many run at once. It says nothing about
+#: a usage window: the caller asks again, with fewer calls in flight.
+_AT_ONCE = "concurrents"
 KeepPayload = Callable[[HelperRequest, int | None, Mapping[str, Any]], None]
 
 
@@ -149,7 +152,8 @@ class _UsageWindows:
                     self._stop = (f"the subscription's {name} window is {share:.0%} used, and these calls "
                                   f"stop at {STOP_SHARE:.0%}. It resets at {window.get('resetsAt')}. "
                                   "Every answer is stored")
-            if limits.get("status") == "rejected" or limits.get("isUsingOverage"):
+            used_up = limits.get("status") == "rejected" and limits.get("rateLimitType") != _AT_ONCE
+            if used_up or limits.get("isUsingOverage"):
                 self._stop = f"the subscription takes no more calls: {limits.get('rateLimitType')} window"
 
 

@@ -106,6 +106,16 @@ def test_an_api_key_sign_in_is_refused(fake_claude: Path) -> None:
         open_helper_backend(family_on_route("haiku", CLAUDE_CODE))
 
 
+def test_too_many_calls_at_once_is_a_rate_limit_and_no_used_up_window(fake_claude: Path) -> None:
+    refused = [{"type": "rate_limit_event", "rate_limit_info": {"status": "rejected", "rateLimitType": "concurrents"}},
+               {"type": "result", "is_error": True, "api_error_status": 429, "result": "You've hit your usage limit"}]
+    backend = open_helper_backend(family_on_route("haiku", CLAUDE_CODE))
+    (fake_claude / "answer").write_text("\n".join(json.dumps(row) for row in refused))
+    assert backend.send(CALL).status == 429
+    (fake_claude / "answer").write_text(_events())
+    assert backend.send(CALL).text == "yes"
+
+
 @pytest.mark.parametrize("answer", [_events(share=0.70), _events(status="rejected")])
 def test_no_call_goes_out_once_the_window_is_used(fake_claude: Path, answer: str) -> None:
     backend = open_helper_backend(family_on_route("haiku", CLAUDE_CODE))
