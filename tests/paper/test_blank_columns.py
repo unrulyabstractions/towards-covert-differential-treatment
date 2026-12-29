@@ -193,3 +193,15 @@ def test_the_switch_of_the_autoformalization_decides_which_headings_count(monkey
     (tmp_path / "sections/8_discussion.tex").write_text("\\section{Discussion}\n\\label{sec:five}\n")
     monkeypatch.setattr(float_sections, "PAPER_DIR", tmp_path)
     assert float_sections.read_sources()[2] == expected
+
+
+def test_subfigures_count_as_one_float_and_a_citation_of_one_counts_for_the_figure(monkeypatch, tmp_path):
+    (tmp_path / "sections").mkdir()
+    part = "\\begin{subfigure}{1in}\\caption{}\\label{fig:%s}\\end{subfigure}"
+    (tmp_path / "sections/4_x.tex").write_text(
+        "\\section{A}\\label{sec:a}\n\\begin{herefigure}" + part % "left" + part % "right" + "\\label{fig:both}\\end{herefigure}\n"
+        "\\section{B}\\label{sec:b}\nSee \\ref{fig:right} and \\ref{fig:both}.\n")
+    monkeypatch.setattr(float_sections, "PAPER_DIR", tmp_path)
+    floats, cited, headings = float_sections.read_sources()
+    assert floats == {"fig:both": ("sec:a", False)} and headings == ["sec:a", "sec:b"]
+    assert cited == {"fig:both": "sec:b"}

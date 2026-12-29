@@ -26,6 +26,7 @@ BLANK_FOOT = 60  # points: a column that ends this far above the fullest one has
 INK = 200  # grey level: anything darker is ink
 _TOKEN = re.compile(
     r"\\begin\{(?P<open>figure\*?|table\*?|widefigure|topfigure|herefigure)\}|\\end\{(?P<close>figure\*?|table\*?|widefigure|topfigure|herefigure)\}"
+    r"|\\(?P<part>begin|end)\{subfigure\}"
     r"|\\(?P<level>(?:sub)?section)\{|\\label\{(?P<label>[^}]*)\}|\\(?:auto)?ref\{(?P<ref>(?:fig|tab):[^}]*)\}")
 
 
@@ -60,14 +61,19 @@ def body_files() -> list[Path]:
 
 
 def read_sources() -> tuple[dict, dict, list]:
-    """Each body float's section and width, the section that first cites it, and the headings, from sections/*.tex."""
-    floats, cited, headings = {}, {}, []
+    """Each body float's section and width, the section that first cites it, and the headings, from sections/*.tex.
+
+    A subfigure is no float of its own, and a citation of it counts for its figure.
+    """
+    floats, cited, headings, whole = {}, {}, [], {}
     for path in body_files():
         text = without_theory_switch(re.sub(r"(?<!\\)%.*", "", path.read_text()), theory_shown())
-        kind, pending, section = None, False, None
+        kind, pending, section, part, parts = None, False, None, False, []
         for m in _TOKEN.finditer(text):
             if m["open"]:
-                kind = m["open"]
+                kind, parts = m["open"], []
+            elif m["part"]:
+                part = m["part"] == "begin"
             elif m["close"]:
                 kind = None
             elif m["level"]:
@@ -75,11 +81,17 @@ def read_sources() -> tuple[dict, dict, list]:
             elif m["label"] and pending:
                 section, pending = m["label"], False
                 headings.append(section)
+            elif m["label"] and part:
+                parts.append(m["label"])
             elif m["label"] and m["label"].startswith(("fig:", "tab:")):
+                whole.update(dict.fromkeys(parts, m["label"]))
                 floats[m["label"]] = (section, kind is not None and (kind.endswith("*") or kind in ("widefigure", "topfigure")))
             elif m["ref"] and kind is None:
                 cited.setdefault(m["ref"], section)
-    return floats, cited, headings
+    first: dict = {}
+    for label, section in cited.items():
+        first.setdefault(whole.get(label, label), section)
+    return floats, first, headings
 
 
 def read_positions(pdf: Path) -> dict:
