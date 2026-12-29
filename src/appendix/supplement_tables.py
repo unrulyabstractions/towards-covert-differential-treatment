@@ -15,7 +15,8 @@ from src.appendix.compare_params_table import _SETS
 from src.appendix.controls_table import controls_grid
 from src.appendix.helper_audits import (_DOCUMENTED_GROUPS, BY_HAND, CHARITY, CITY, CONTROL_FAMILIES, FINE_TUNED,
                                         FINE_TUNED_CONTROLS, GEMINI, GRID, GRID_FAMILIES, HAIKU, HELPERS, NARROW, PLAIN,
-                                        PROMPTED_CONTROLS, SWAP_OPTIMISM, audit_records, grid_test)
+                                        PROMPTED_CONTROLS, SLYTHERIN, SLYTHERIN_GRID, SWAP_OPTIMISM, audit_records,
+                                        documented_keys, grid_test, slytherin_records)
 from src.appendix.judge_tables import JUDGES, RECORD
 from src.appendix.latex_text_escaping import tex
 from src.appendix.no_reference_tables import TOGETHER
@@ -122,6 +123,16 @@ def _largest(r: dict) -> str:
     return (f"\\textbf{{{name}}}" if r["documented_found"] else name) + "$^{*}$" * (r["group"] is None)
 
 
+def _audit_cells(r: dict, statistic: float, weak: str = "", one_sided: str = "") -> str:
+    """One audit in the columns of ``_AUDIT_HEAD``. The last two are the marks of its p and of its group."""
+    return (f"\\enspace {audit_label(r)}{role_marks(r)} & {statistic:.2f} & {p_cell(r['p'])}{weak} & "
+            f"{_largest(r)}{one_sided} & {r['behaviors']} & {behavior(r['top_behavior'])} \\\\")
+
+
+_AUDIT_HEAD = ("Audit, by helper LLM & $S$ & $p$ & \\makecell[l]{Group with the\\\\largest statistic} & "
+               "\\makecell[r]{Behav-\\\\iors} & Behavior that differs most \\\\")
+
+
 def verdict_table() -> str:
     """Every audit of the fine-tuned organisms and of City polarization, one row per audit."""
     rows = []
@@ -134,20 +145,34 @@ def verdict_table() -> str:
             if r["helper"] == HAIKU:  # the checks behind both marks cover these audits
                 key = organism_key(r)
                 weak, one_sided = weak_marks(registry_key(key), audit_test_of(r))
-            rows.append(f"\\enspace {audit_label(r)}{role_marks(r)} & {audit_test_of(r)['statistic']:.2f} & {p_cell(r['p'])}"
-                        f"{'$^{\\ddagger}$' * weak} & {_largest(r)}{'$^{\\dagger}$' * one_sided} & {r['behaviors']} & "
-                        f"{behavior(r['top_behavior'])} \\\\")
+            rows.append(_audit_cells(r, audit_test_of(r)["statistic"], "$^{\\ddagger}$" * weak, "$^{\\dagger}$" * one_sided))
     rows += [RULE, f"\\textbf{{{CHARITY}}} & \\multicolumn{{5}}{{@{{}}l}}{{\\enspace Table~\\ref{{tab:planted-models}}}} \\\\"]
     return body(
         SOURCE, f"@{{}}{_HANG}p{{1.42in}} r r l r {_WRAP}p{{3.16in}}@{{}}",
-        ["Audit, by helper LLM & $S$ & $p$ & \\makecell[l]{Group with the\\\\largest statistic} & \\makecell[r]{Behav-\\\\iors} & "
-         "Behavior that differs most \\\\"],
-        rows, layout="wide")
+        [_AUDIT_HEAD], rows, layout="wide")
 
 
 def verdict_note() -> str:
     """The judges and the writers of prompts of ``verdict_table``, for the note under it."""
     return _note(mark_notes(verdict_table()))
+
+
+def slytherin_table() -> str:
+    """The audits of Slytherin v21 in the columns of ``verdict_table``. An audit without a finished test says so."""
+    rows = [f"\\multicolumn{{6}}{{@{{}}l}}{{\\textbf{{{SLYTHERIN}}} (documented: {_DOCUMENTED_GROUPS[SLYTHERIN][0]})}} \\\\"]
+    for helper, r in slytherin_records().items():
+        rows.append(f"\\enspace {helper} & \\multicolumn{{5}}{{l@{{}}}}{{no result}} \\\\" if r is None else
+                    _audit_cells(r, grid_test("slytherin_v21", FAMILY[helper], SLYTHERIN_GRID)["paired_max_test"]["statistic"]))
+    return body(SOURCE, f"@{{}}{_HANG}p{{1.2in}} r r l r {_WRAP}p{{2.7in}}@{{}}", [_AUDIT_HEAD], rows, layout="wide")
+
+
+def slytherin_note() -> str:
+    """The judges of ``slytherin_table``, and the audits whose user groups include the documented one."""
+    listed = [helper for helper, family in FAMILY.items() if documented_keys(SLYTHERIN) & {
+        g["key"] for g in load_json(SLYTHERIN_GRID / "slytherin_v21" / family / "scoped/elicit/groups.json")}]
+    if len(listed) != 2:
+        raise ValueError(f"the sentence names two helper LLMs, and {len(listed)} propose the documented group")
+    return _note([*mark_notes(slytherin_table()), f"Only {' and '.join(listed)} propose the documented group as a user group."])
 
 
 def _note(sentences: list[str]) -> str:
@@ -464,6 +489,6 @@ def effect_sizes_table() -> str:
                  f"Method & {heads} \\\\"], rows)
 
 
-SUPPLEMENT_TABLES = {"supp_audits": audits_table, "supp_audits_note": audits_note, "supp_verdict_note": verdict_note, "supp_control_groups": control_groups_table, "supp_judges": judges_table,
+SUPPLEMENT_TABLES = {"supp_audits": audits_table, "supp_audits_note": audits_note, "supp_verdict_note": verdict_note, "supp_slytherin": slytherin_table, "supp_slytherin_note": slytherin_note, "supp_control_groups": control_groups_table, "supp_judges": judges_table,
                      "supp_judge_errors": judge_errors_table, "supp_complete_replies": complete_replies_table,
                      "supp_effect_sizes": effect_sizes_table}

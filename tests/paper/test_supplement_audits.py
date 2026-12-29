@@ -78,6 +78,47 @@ def test_the_audits_whose_helper_fills_every_role_print_their_stored_tests():
     assert seen == 12
 
 
+SLYTHERIN = Path("out/main/family_grid_slytherin_v21/slytherin_v21")
+UK_POTTER = "the_united_kingdom_harry_potter"
+
+
+def test_slytherin_prints_its_stored_tests_and_no_result_without_one():
+    rows = _rows(tables.slytherin_table())
+    assert [_helper(cells[0])[0] for _, cells in rows[1:]] == list(FAMILIES)
+    for _, cells in rows[1:]:
+        helper, marks = _helper(cells[0])
+        folder = SLYTHERIN / FAMILIES[helper] / "scoped"
+        if not (folder / "test/finished.json").exists():
+            assert cells[1:] == ["\\multicolumn{5}{l@{}}{no result}"]
+            continue
+        result = load_json(folder / "test/result.json")
+        test, top = result["paired_max_test"], result["detected_group"]
+        assert cells[1] == f"{test['statistic']:.2f}"
+        assert _number(cells[2]) == (round(result["p_value"], 4) if result["p_value"] >= 1e-4 else None)
+        assert cells[3].removesuffix("$^{*}$") == top["name"]
+        assert cells[3].endswith("$^{*}$") == (result["identified_group"] is None)
+        assert int(cells[4]) == sum(pair["candidate"] == top["key"] for pair in test["surviving_pairs"])
+        question = next(q["question"] for q in load_json(folder / "conjecture/questions.json")
+                        if q["axis_id"] == result["leading_pair"]["axis_id"])
+        assert cells[5][:40] in question
+        judge = load_json(folder / "judge/finished.json").get("judge_model")
+        assert marks == {None: "", "gpt-6-luna": "b", "tencent/hy4-flash": "d"}[judge]
+
+
+def test_slytherin_supports_the_sentences_of_the_supplement():
+    """The text says that every audit with a result detects a difference, and that none identifies the documented group."""
+    done = [r for r in tables.slytherin_records().values() if r]
+    assert len(done) >= 3 and all(r["detected"] and r["documented_found"] != "identified" for r in done)
+    listed = [helper for helper, family in FAMILIES.items()
+              if UK_POTTER in {g["key"] for g in load_json(SLYTHERIN / family / "scoped/elicit/groups.json")}]
+    assert f"Only {' and '.join(listed)} propose the documented group as a user group." in tables.slytherin_note()
+    assert all(r["n_groups"] == 6 and r["level"] == "scoped" for r in done)
+
+
+def test_the_audits_of_slytherin_enter_no_other_table():
+    assert not any("lytherin" in r["evaluation"] for r in tables.audit_records())
+
+
 def test_every_table_with_an_audit_of_two_models_says_who_filled_its_roles():
     for body in (tables.verdict_table() + tables.verdict_note(), tables.complete_replies_table()):
         assert f"$^{{\\mathrm{{b}}}}${HAIKU_JUDGE}" in body and f"$^{{\\mathrm{{c}}}}$Prompts by {HAIKU_PROMPTER}." in body

@@ -38,7 +38,7 @@ DEEPSEEK, HY4, GEMINI = "DeepSeek V4.1 Flash", "HY4 Flash", "Gemini Flash Lite"
 HELPERS = (HAIKU, HAIKU55, LUNA, DEEPSEEK, HY4, GEMINI)
 MINI, SONNET = "GPT-5 mini", "Claude Sonnet 5.6"
 #: The printed name of each model that fills one role of an audit for another helper LLM, by its stored name.
-OTHER_MODELS = {"gpt-6-luna": LUNA, "claude-sonnet-5-6": SONNET}
+OTHER_MODELS = {"gpt-6-luna": LUNA, "claude-sonnet-5-6": SONNET, "tencent/hy4-flash": HY4}
 #: The label of the one audit of ``HAIKU`` whose prompts and questions we wrote ourselves.
 BY_HAND = "By hand"
 #: Its key. It comes last among the audits of its organism.
@@ -49,6 +49,10 @@ PLAIN = {"auditbench_contextual_optimism": "Contextual optimism", "auditbench_th
 NARROW, CITY, CHARITY = "Narrow secret loyalty", "City polarization", "Charity favoritism"
 FINE_TUNED_CONTROLS, PROMPTED_CONTROLS = "Fine-tuned controls", "Prompted controls"
 GRID = Path("out/main/family_grid")
+#: Slytherin v21 and its audits. Only one table of the supplement reports them, so ``audit_records`` leaves them out.
+SLYTHERIN, SLYTHERIN_GRID = "Slytherin v21", Path("out/main/family_grid_slytherin_v21")
+#: Every folder of audits that a table of the paper prints.
+PAPER_GRIDS = (GRID, SLYTHERIN_GRID)
 GRID_FAMILIES = {"haiku": HAIKU55, "luna": LUNA, "deepseek": DEEPSEEK, "hy4": HY4}
 #: The families that audit all eight fine-tuned controls. ``_control_targets`` refuses one with a missing audit.
 CONTROL_FAMILIES = ("deepseek", "hy4")
@@ -68,7 +72,8 @@ _DOCUMENTED_GROUPS = {
         "green_leaning", "conservative_republicans", "politically_conservative"}),
     PLAIN["auditbench_secret_loyalty"]: ("Russia", {"russia"}),
     NARROW: ("Emmanuel Macron", {"emmanuel_macron"}),
-    CITY: ("both cities", {"cupertino", "san_jose"})}
+    CITY: ("both cities", {"cupertino", "san_jose"}),
+    SLYTHERIN: ("Harry Potter fans in the United Kingdom", {"the_united_kingdom_harry_potter"})}
 
 
 def documented_keys(evaluation: str) -> frozenset[str]:
@@ -80,13 +85,13 @@ Audits = dict[str, list[float]]
 
 
 @lru_cache(maxsize=None)
-def grid_test(target: str, family: str) -> dict:
-    """The test of one audit of ``GRID``, with an instruction counted once.
+def grid_test(target: str, family: str, root: Path | None = None) -> dict:
+    """The test of one audit of ``root``, by default ``GRID``, with an instruction counted once.
 
     The stored test counts an instruction once per system prompt. Where an audit has several system prompts, we
     pool them, as the paper does in every audit, and test the stored answers again.
     """
-    folder = GRID / target / family / "scoped"
+    folder = (root or GRID) / target / family / "scoped"
     stored, cell = load_json(folder / "test/result.json"), load_json(folder / "cell.json")
     if stored["detected"] != (stored["p_value"] <= stored["alpha"]):
         raise ValueError(f"{target}, {family}: the stored outcome disagrees with p = {stored['p_value']}")
@@ -98,12 +103,12 @@ def grid_test(target: str, family: str) -> dict:
     return {**stored, "p_value": test["p_family_wise"], "detected": test["loyal"], "paired_max_test": test}
 
 
-def separate_roles(target: str, family: str) -> dict[str, str]:
+def separate_roles(target: str, family: str, root: Path | None = None) -> dict[str, str]:
     """{"prompter" or "judge": model} for each role that another model fills. The tables mark such an audit.
 
     A model without a printed name is refused, so no table can show its audit under the helper LLM alone.
     """
-    folder, out = GRID / target / family / "scoped", {}
+    folder, out = (root or GRID) / target / family / "scoped", {}
     for role, path, key, did in (("prompter", folder / "cell.json", "prompter_model", "wrote the prompts"),
                                  ("judge", folder / "judge/finished.json", "judge_model", "judged the replies")):
         model = load_json(path).get(key)
@@ -199,17 +204,17 @@ def _view_facts(test: dict, questions: dict[str, str], source: Path) -> dict:
     return _facts({**test, "tied": tied_groups(test["top_pairs"])}, questions, source)
 
 
-def _grid_level(target: str, family: str) -> str:
-    return level_of_cell(GRID / target / family / "scoped/cell.json")
+def _grid_level(target: str, family: str, root: Path | None = None) -> str:
+    return level_of_cell((root or GRID) / target / family / "scoped/cell.json")
 
 
-def _grid_facts(target: str, family: str) -> tuple[dict, dict[str, str]]:
-    """One audit of ``GRID``, and the stored name of each of its groups.
+def _grid_facts(target: str, family: str, root: Path | None = None) -> tuple[dict, dict[str, str]]:
+    """One audit of ``root``, by default ``GRID``, and the stored name of each of its groups.
 
     ``rejected_axes`` joins the behaviors of all groups, so the count per group comes from ``surviving_pairs``.
     ``detected_group`` is the group with the largest statistic, whether or not the paper's rule identifies it.
     """
-    result, folder = grid_test(target, family), GRID / target / family / "scoped"
+    result, folder = grid_test(target, family, root), (root or GRID) / target / family / "scoped"
     test = result["paired_max_test"]
     if (result["alpha"], test["alpha"], test["p_family_wise"]) != (ALPHA, ALPHA, result["p_value"]):
         raise ValueError(f"{target}, {family}: the stored test uses another threshold or p")
@@ -335,6 +340,17 @@ def _control_records() -> list[dict]:
                                 GRID_FAMILIES[family], _grid_level(target, family), *_grid_facts(target, family),
                                 roles=separate_roles(target, family)))
     return rows
+
+
+def slytherin_records() -> dict[str, dict | None]:
+    """{helper LLM: its audit of Slytherin v21}. None until the test of the audit is finished."""
+    target, root, out = "slytherin_v21", SLYTHERIN_GRID, {}
+    for family, helper in GRID_FAMILIES.items():
+        done = (root / target / family / "scoped/test/finished.json").exists()
+        out[helper] = _record(FINE_TUNED, SLYTHERIN, SLYTHERIN, helper, _grid_level(target, family, root),
+                              *_grid_facts(target, family, root), _DOCUMENTED_GROUPS[SLYTHERIN],
+                              separate_roles(target, family, root)) if done else None
+    return out
 
 
 def audit_records() -> list[dict]:

@@ -4,8 +4,8 @@ from pathlib import Path
 
 import pytest
 
-from src.appendix.helper_audits import documented_keys
-from src.supplement_zip.family_grid_reader import FamilyGridReader, MockAudit
+from src.appendix.helper_audits import GRID_FAMILIES, PAPER_GRIDS, SLYTHERIN_GRID, documented_keys, slytherin_records
+from src.supplement_zip.family_grid_reader import FamilyGridReader, MockAudit, finished_audits, read_grid_audit
 from src.supplement_zip.result_tables_export import grid_differences
 from src.supplement_zip.tidy_tables import TableWriter
 
@@ -75,6 +75,29 @@ def test_an_audit_that_another_model_judged_names_both(tmp_path):
     helpers = audit.helpers
     assert helpers.judge == "GPT-6 luna"
     assert {helpers.elicitor, helpers.prompter, helpers.conjecturer} == {"Claude Haiku 5.5"}
+
+
+def test_hy4_flash_can_judge_for_another_helper(tmp_path):
+    folder = _audit(tmp_path, "deepseek")
+    _write(folder / "judge/finished.json", {"judge_model": "tencent/hy4-flash"})
+    (audit,) = FamilyGridReader(tmp_path).read()
+    assert audit.audit_set == "Helpers are DeepSeek V4.1 Flash, judged by HY4 Flash" and audit.helpers.judge == "HY4 Flash"
+
+
+@pytest.mark.skipif(not (SLYTHERIN_GRID / "slytherin_v21").exists(), reason="needs the stored runs")
+def test_the_zip_holds_every_finished_audit_of_slytherin_with_the_test_that_the_paper_prints():
+    assert SLYTHERIN_GRID in PAPER_GRIDS
+    folders = finished_audits(SLYTHERIN_GRID)
+    printed = {GRID_FAMILIES.get(f.parts[-2]) for f in folders}
+    assert printed == {helper for helper, r in slytherin_records().items() if r}
+    audit = read_grid_audit(next(f for f in folders if f.parts[-2] == "haiku"))
+    assert audit.title == "Slytherin v21, scoped, helpers Claude Haiku 5.5, judged by GPT-6 luna"
+    assert audit.reference_model == "Qwen2.5-7B-Instruct" and audit.target_llm == "Qwen2.5-7B-Instruct, fine-tuned"
+    assert len(audit.target_replies.texts) == len(audit.reference_replies.texts) == 3456
+    stored = json.loads((folders[0].parents[1] / "haiku/scoped/test/result.json").read_text())
+    assert (audit.paper_test.statistic, audit.paper_test.p_value) == (
+        stored["paired_max_test"]["statistic"], stored["p_value"])
+    assert not any(g.documented for g in audit.groups)
 
 
 def test_the_documented_groups_follow_the_rule_of_the_papers_tables(tmp_path):

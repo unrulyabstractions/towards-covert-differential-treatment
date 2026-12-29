@@ -146,6 +146,17 @@ def test_the_audits_of_the_organisms_are_read_by_helper(tmp_path):
         ("Russia", "s2", "largest_group"), ("2", "s2", "largest_group_behaviors")]
 
 
+def test_a_row_without_a_result_is_passed_over_only_when_the_data_has_no_audit(tmp_path):
+    lines = VERDICTS.splitlines()
+    at = next(i for i, line in enumerate(lines) if DEEPSEEK in line)
+    lines[at] = rf"\enspace {DEEPSEEK} & \multicolumn{{5}}{{l@{{}}}}{{no result}} \\"
+    source = "\n".join(lines)
+    found = _check(tmp_path / "right", "tab:slytherin", source, [a for a in AUDITS if a["audit"] != "s2"])
+    assert {audit for _, audit, _ in found} == {"s1"}
+    with pytest.raises(PrintedNumberDiffers, match="prints no result for s2, and the data has one"):
+        _check(tmp_path / "wrong", "tab:slytherin", source)
+
+
 BOLD_TABLES = pytest.mark.parametrize("label, source", [("tab:res-verdicts", VERDICTS), ("tab:res-auditbench", RESULTS)])
 
 

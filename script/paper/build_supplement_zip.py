@@ -4,7 +4,7 @@
     uv run python script/paper/build_supplement_zip.py --paper <paper checkout> --check <file.zip>
 
 The build reads the stored audits under ``--data``, the current ``build/supplement.pdf`` of the paper, and each
-``--grid`` folder of finished audits, by default the grid that the paper's tables read. Three audits need answers
+``--grid`` folder of finished audits, by default the grids that the paper's tables read. Three audits need answers
 that were moved off the disk: ``IDT_RESTORED_DIR`` names the folder they were restored to. It uploads nothing and calls no model. It exits with 1 when the check
 refuses, and then writes nothing.
 """
@@ -33,7 +33,7 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--paper", type=Path, required=True, help="the paper checkout")
     parser.add_argument("--data", type=Path, default=None, help="the checkout that holds out/")
-    parser.add_argument("--grid", type=Path, action="append", default=[], help="a folder of finished grid audits, instead of the grid of the paper's tables")
+    parser.add_argument("--grid", type=Path, action="append", default=[], help="a folder of finished grid audits, instead of the grids of the paper's tables")
     parser.add_argument("--budget", type=int, default=None, help="the largest size of the ZIP, in bytes")
     action = parser.add_mutually_exclusive_group(required=True)
     action.add_argument("--out", type=Path, help="where to write the ZIP")
@@ -46,13 +46,13 @@ def main() -> int:
     # The paper's generators read ``out/`` relative to the working folder, some of them on import.
     os.chdir(data)
 
-    from src.appendix.helper_audits import GRID
+    from src.appendix.helper_audits import PAPER_GRIDS
     from src.supplement_zip.identity_terms import read_identity_terms
     from src.supplement_zip.zip_build import RefusedZip, build_zip
     from src.supplement_zip.zip_check import check_zip, refused
     from src.supplement_zip.zip_layout import DEFAULT_BUDGET_BYTES, ZipSettings
 
-    grids = given or (data / GRID,)
+    grids = given or tuple(data / grid for grid in PAPER_GRIDS)
     budget = args.budget or DEFAULT_BUDGET_BYTES
     if checked:
         findings = check_zip(checked, read_identity_terms(paper / "AUTHORS.md", (paper, data)), budget)

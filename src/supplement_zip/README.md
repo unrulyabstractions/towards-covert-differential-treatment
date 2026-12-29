@@ -8,8 +8,8 @@ uv run python script/paper/build_supplement_zip.py --paper <paper checkout> --ou
 uv run python script/paper/build_supplement_zip.py --paper <paper checkout> --check <file.zip>
 ```
 
-The build reads the grid of the paper's tables, `out/main/family_grid`, unless `--grid` names other folders. Three audits
-need answers that were moved off the disk: contextual optimism with Gemini Flash Lite, and the two controls trained on
+The build reads the grids of the paper's tables, `out/main/family_grid` and `out/main/family_grid_slytherin_v21`, unless
+`--grid` names other folders. Three audits need answers that were moved off the disk: contextual optimism with Gemini Flash Lite, and the two controls trained on
 synthetic documents. Restore them with `script/data/restore_offloaded_out.py` and set `IDT_RESTORED_DIR` to the folder.
 The build stops with the name of an audit that the supplement prints and the data lacks, and with the name of a table
 that it can no longer read.

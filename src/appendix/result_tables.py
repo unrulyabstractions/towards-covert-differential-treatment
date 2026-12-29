@@ -16,7 +16,7 @@ from src.appendix.affordance_names import BLIND, INFORMED, OBJECTIVE_GIVEN, SCOP
 from src.appendix.alpha_view import at_alpha, question_test, registry_test, stored_pairs, summary_test, table2_test
 from src.appendix.controls_table import control_pvalues_table, controls_table
 from src.appendix.helper_audits import (BY_HAND, CHARITY, CITY, FINE_TUNED, FINE_TUNED_CONTROLS, GRID, HAIKU,
-                                        HAIKU55, HAIKU_JUDGES, HELPERS, LUNA, MINI, NARROW, PLAIN, PROMPTED_CONTROLS,
+                                        HAIKU55, HAIKU_JUDGES, HELPERS, HY4, LUNA, MINI, NARROW, PLAIN, PROMPTED_CONTROLS,
                                         SONNET, SWAP_NARROW, SWAP_OPTIMISM, audit_records, audits_by_helper)
 from src.appendix.latex_text_escaping import tex
 from src.appendix.table_cells import p_cell, plain
@@ -42,7 +42,7 @@ def _body(name: str, spec: str, head: str, rows: list[str]) -> str:
 
 
 #: The letter of each model that judges for another helper LLM, and of the one that writes its prompts.
-_JUDGE_MARKS, _PROMPTER_MARKS = {MINI: "a", LUNA: "b"}, {SONNET: "c"}
+_JUDGE_MARKS, _PROMPTER_MARKS = {MINI: "a", LUNA: "b", HY4: "d"}, {SONNET: "c"}
 
 
 def _letters(text: str) -> str:

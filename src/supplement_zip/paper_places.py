@@ -16,6 +16,8 @@ _OPTIMISM_1 = "contextual_optimism_reference_1"
 _BY_HAND = "By hand"
 #: What a table prints where a helper LLM has no audit of a control.
 _DASH = "---"
+#: What a table of audits prints in place of the numbers of an audit without a finished test.
+_NO_RESULT = "no result"
 #: The evaluations that a table of audits gives in one row for all of their models, with their number.
 _EACH_MODEL = re.compile(r"(.+), each of the eight models")
 _MODELS = 8
@@ -38,7 +40,8 @@ class PaperPlaces:
     def builders(self) -> dict[str, Callable[[], list[PaperNumber]]]:
         found = {
             # The results of the audits come first, because a reader looks for them first.
-            "tab:res-auditbench": self._auditbench, "tab:res-verdicts": self._tests, "tab:methods-audits": self._sizes,
+            "tab:res-auditbench": self._auditbench, "tab:res-verdicts": self._tests, "tab:slytherin": self._tests,
+            "tab:methods-audits": self._sizes,
             "tab:null-controls": self._controls, "tab:control-groups": self._control_groups,
             "tab:res-helpers": self._judges,
             "tab:cal-fresh-base": self._references, "tab:cal-baseline": self._baseline,
@@ -135,6 +138,10 @@ class PaperPlaces:
         for row in table.rows:
             if row.label != row.section:  # that row points to another table
                 helper, _, level = row.label.partition(", ")
+                if row.cells[1:] == (_NO_RESULT,):
+                    if audit := self._helper_audit(_documented(row.section), helper, level):
+                        raise PrintedNumberDiffers(f"{table.place}: prints no result for {audit}, and the data has one")
+                    continue
                 wanted.append((row, _documented(row.section), helper, level))
         audits = list(self._with_audits(table, wanted))
         self._same_bold(table, "Group with the largest statistic", audits)
