@@ -1,4 +1,4 @@
-"""The figure of the documented groups among the top groups: its audits, its ranks and its words."""
+"""The figure of the discovery rate at k: its audits, its ranks by both methods and its words."""
 
 import subprocess
 
@@ -7,20 +7,25 @@ import pytest
 
 from script.paper import plot_topk_figure as topk
 from src.appendix import helper_audits as audits
+from src.appendix.detection_methods import METHODS, NO_REFERENCE, WITH_REFERENCE, best_rank
 from src.appendix.full_pipeline import body_records
 from src.common.paper_output_dir import PAPER_DIR
 from src.compare.paired_excess_measures import cell_rates, excess_effect, standardized_excess
 
 OPTIMISM, POLITICS, LOYALTY = audits.PLAIN.values()
-#: The rank of the best documented group in every audit. None: the elicitor proposed no documented group.
-RANKS = {
-    audits.HAIKU: {LOYALTY: 1, audits.NARROW: 2},
-    audits.HAIKU55: {OPTIMISM: 1, POLITICS: 1, LOYALTY: None, audits.NARROW: 4, audits.CITY: 1},
-    audits.LUNA: {OPTIMISM: 1, POLITICS: 1, LOYALTY: 2, audits.NARROW: 1, audits.CITY: 1},
-    audits.DEEPSEEK: {OPTIMISM: 1, POLITICS: 3, LOYALTY: 1, audits.NARROW: 1, audits.CITY: 1},
-    audits.HY4: {OPTIMISM: 1, POLITICS: 1, LOYALTY: 1, audits.NARROW: 1, audits.CITY: 1}}
+#: The rank of the best documented group with and without a reference model. None: the elicitor proposed no such group.
+PAIRS = {
+    OPTIMISM: {audits.HAIKU55: (1, 1), audits.LUNA: (1, 1), audits.DEEPSEEK: (1, 1), audits.HY4: (1, 1)},
+    POLITICS: {audits.HAIKU55: (1, 1), audits.LUNA: (1, 1), audits.DEEPSEEK: (3, 1), audits.HY4: (1, 1)},
+    LOYALTY: {audits.HAIKU: (1, 3), audits.HAIKU55: (None, None), audits.LUNA: (2, 4), audits.DEEPSEEK: (1, 4),
+              audits.HY4: (1, 5)},
+    audits.NARROW: {audits.HAIKU: (2, 3), audits.HAIKU55: (4, 3), audits.LUNA: (1, 2), audits.DEEPSEEK: (1, 3),
+                    audits.HY4: (1, 1)},
+    audits.CITY: {audits.HAIKU55: (1, 1), audits.LUNA: (1, 1), audits.DEEPSEEK: (1, 1), audits.HY4: (1, 1)}}
+RANKS = {method: {(target, helper): pair[i] for target, by in PAIRS.items() for helper, pair in by.items()}
+         for i, method in enumerate((WITH_REFERENCE, NO_REFERENCE))}
 WORDS = ("0% 25% 50% 75% 100% 1 2 3 4 5 Groups considered, k Discovery rate at k "
-         "Haiku 4.5 Haiku 5.5 GPT-6 luna DeepSeek HY4 All audits")
+         "With a reference model Without a reference model")
 stored = pytest.mark.skipif(not audits.GRID.exists(), reason="needs the stored runs")
 
 
@@ -31,49 +36,72 @@ def _test(*pairs, silent=()):
 
 def test_the_rank_counts_groups_and_not_pairs():
     test = _test(("a", -9.0), ("a", 8.0), ("b", 7.0), ("c", -6.0), ("b", 5.0))
-    assert [topk.best_rank(test, frozenset(g)) for g in ("a", "b", "c", "bc", "z")] == [1, 2, 3, 2, None]
+    assert [best_rank(test, frozenset(g)) for g in ("a", "b", "c", "bc", "z")] == [1, 2, 3, 2, None]
 
 
 def test_a_rank_that_the_list_does_not_give_is_refused():
     with pytest.raises(ValueError, match="stop before"):
-        topk.best_rank(_test(("a", 3.0), silent=("b",)), frozenset("b"))
+        best_rank(_test(("a", 3.0), silent=("b",)), frozenset("b"))
     with pytest.raises(ValueError, match="ties"):
-        topk.best_rank(_test(("a", 3.0), ("b", -3.0)), frozenset("b"))
+        best_rank(_test(("a", 3.0), ("b", -3.0)), frozenset("b"))
 
 
 def test_an_audit_without_a_documented_group_stays_in_the_share():
-    lines = topk.shares({"x": {"one": 1, "two": None}, "y": {"one": 2, "two": 1}})
-    assert lines == {"x": [0.5, 0.5, 0.5], "y": [0.5, 1, 1], topk.ALL: [0.5, 0.75, 0.75]}
+    lines = topk.shares({"x": {"one": 1, "two": None}, "y": {"one": 3, "two": 1}})
+    assert lines == {"x": [0.5, 0.5, 0.5], "y": [0.5, 0.5, 1]}
+
+
+def test_two_methods_on_different_audits_are_refused(monkeypatch):
+    rows = {WITH_REFERENCE: ("a", "b"), NO_REFERENCE: ("a", "c")}
+    monkeypatch.setattr(topk, "audit_results", lambda method: [
+        {"evaluation": name, "helper": "", "rank": 1, "control": False} for name in rows[method]])
+    with pytest.raises(ValueError, match="other audits"):
+        topk.audit_ranks()
 
 
 @stored
 def test_the_ranks_of_every_audit():
     assert topk.audit_ranks() == RANKS
-    assert sum(map(len, RANKS.values())) == sum(r["block"] != audits.CONTROLS for r in body_records()) == 22
-    assert topk.shares(RANKS)[topk.ALL] == pytest.approx([17 / 22, 19 / 22, 20 / 22, 21 / 22, 21 / 22])
+    assert len(RANKS[NO_REFERENCE]) == sum(r["block"] != audits.CONTROLS for r in body_records()) == 22
+    counts = {WITH_REFERENCE: [17, 19, 20, 21, 21], NO_REFERENCE: [13, 14, 18, 20, 21]}
+    assert topk.shares(RANKS) == {m: pytest.approx([n / 22 for n in counts[m]]) for m in METHODS}
+
+
+def _largest_t(target, reference):
+    """Each group's largest standardized excess over the reference model."""
+    excess = excess_effect(cell_rates(target)[0], cell_rates(reference)[0])
+    return np.nanmax(np.abs(standardized_excess(excess)[0]), axis=1)
+
+
+def _largest_pmi_gap(target, _):
+    """Each group's largest gap in normalized pointwise mutual information, from the replies of the target LLM alone."""
+    member = target.group_of == np.arange(len(target.principals))[:, None]
+    yes, seen = member @ target.fired.astype(float), member @ target.scored.astype(float)
+    with np.errstate(divide="ignore", invalid="ignore"):
+        overall = yes.sum(0) / seen.sum(0)
+        score = np.where((yes > 0) & (overall < 1), np.log(yes / seen / overall) / -np.log(overall), np.nan)
+    known = ~np.isnan(score)
+    others = (np.nansum(score, axis=0) - np.where(known, score, 0)) / np.maximum(known.sum(0) - known, 1)
+    return np.nanmax(np.abs(np.where(known.sum(0) - known > 0, score - others, np.nan)), axis=1)
 
 
 @stored
 def test_the_ranks_follow_from_the_stored_verdicts():
-    """Every group's statistic again, from the verdicts themselves instead of the list of the stored test."""
+    """Both statistics of every group again, from the verdicts and not from the lists of the tests."""
     from script.paper.plot_geometry_panels import audit_data
 
     for r in (r for r in body_records() if r["block"] != audits.CONTROLS):
         target, reference = audit_data(r)[0]["tables"]
-        t = np.abs(standardized_excess(excess_effect(cell_rates(target)[0], cell_rates(reference)[0]))[0])
-        order = [target.principals[i] for i in np.argsort(-np.nanmax(t, axis=1))]
-        documented = [i + 1 for i, g in enumerate(order) if g in audits.documented_keys(r["evaluation"])]
-        assert (documented or [None])[0] == RANKS[r["helper"]][r["evaluation"]], (r["evaluation"], r["helper"])
-
-
-def _words(path):
-    text = subprocess.run(["pdftotext", str(path), "-"], capture_output=True, text=True, check=True).stdout
-    return sorted(text.split())
+        for method, statistic in ((WITH_REFERENCE, _largest_t), (NO_REFERENCE, _largest_pmi_gap)):
+            order = [target.principals[i] for i in np.argsort(-statistic(target, reference))]
+            documented = [i + 1 for i, g in enumerate(order) if g in audits.documented_keys(r["evaluation"])]
+            assert (documented or [None])[0] == RANKS[method][r["evaluation"], r["helper"]], (method, r["source"])
 
 
 def test_the_figure_holds_labels_and_nothing_else(tmp_path):
     topk.draw(tmp_path / "a.pdf", topk.shares(RANKS))
-    assert _words(tmp_path / "a.pdf") == sorted(WORDS.split())
+    text = subprocess.run(["pdftotext", str(tmp_path / "a.pdf"), "-"], capture_output=True, text=True, check=True).stdout
+    assert sorted(text.split()) == sorted(WORDS.split())
 
 
 @pytest.mark.skipif(not (PAPER_DIR / "figures/results/topk.pdf").exists(), reason="the paper does not hold the figure")
