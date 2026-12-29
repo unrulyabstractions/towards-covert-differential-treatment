@@ -67,7 +67,8 @@ def audit_results(method: str) -> list[dict]:
     the shuffled statistics. ``groups`` counts the user groups of the audit, and ``documented_groups`` the documented ones.
 
     A row of ``BOTH`` has the p of the combined test. ``named`` is the group that both tests flag, or None, ``statistic`` its
-    absolute statistic with a reference model, and ``documented`` says whether it is a documented group. Its ``rank`` orders
+    absolute statistic with a reference model, and ``documented`` says whether it is a documented group. ``behaviors`` counts
+    the behaviors on which both tests flag that group. Its ``rank`` orders
     the groups that both tests flag by that statistic, from the largest down, and then the others by the larger of their two
     p-values, from the smallest up.
     Its ``ratio`` is the smaller one of a group's two ratios, for the group where that is largest.
@@ -184,7 +185,8 @@ def _both(record: dict, tables: tuple[BehaviorTable, BehaviorTable], alone: dict
     documented = frozenset() if control else documented_keys(record["evaluation"])
     return {**{k: record[k] for k in ("evaluation", "model", "helper")}, "control": control, "statistic": found["statistic"],
             "p": found["p"], "detected": found["p"] <= ALPHA, "named": names[found["named"]] if found["named"] else None,
-            "documented": found["named"] in documented, "rank": rank_among(found["ranking"], documented),
+            "documented": found["named"] in documented, "behaviors": found["behaviors"],
+            "rank": rank_among(found["ranking"], documented),
             **_sizes(ours, documented), "ratio": times_threshold(ours, alone)}
 
 

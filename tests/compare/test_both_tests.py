@@ -2,7 +2,7 @@
 
 import pytest
 
-from src.compare.both_tests import combined_test, rank_among, smallest_p, times_threshold
+from src.compare.both_tests import combined_test, flagged_behaviors, rank_among, smallest_p, times_threshold
 
 
 def _test(**groups):
@@ -30,6 +30,17 @@ def test_the_behaviors_of_the_two_tests_may_differ():
     found = _verdict(_test(a=[(6.0, 0.001), (0.1, 1.0)], b=[(1.0, 0.7), (1.0, 0.7)]),
                           _test(a=[(0.1, 1.0), (0.8, 0.03)], b=[(0.2, 0.9), (0.2, 0.9)]))
     assert found == {"p": 0.03, "flagged": ["a"], "named": "a"}
+
+
+def test_both_tests_count_the_behaviors_on_which_they_flag_the_named_group():
+    ours = _test(a=[(7.0, 0.001), (6.0, 0.01), (5.0, 0.05), (1.0, 0.9)], b=[(4.0, 0.2), (0.1, 1.0), (0.1, 1.0), (0.1, 1.0)])
+    alone = _test(a=[(0.9, 0.001), (0.1, 0.9), (0.7, 0.05), (0.8, 0.01)], b=[(0.8, 0.01), (0.1, 1.0), (0.1, 1.0), (0.1, 1.0)])
+    assert flagged_behaviors(ours, "a") == {"b0", "b1", "b2"} and flagged_behaviors(alone, "b") == {"b0"}
+    assert (combined_test(ours, alone)["named"], combined_test(ours, alone)["behaviors"]) == ("a", 2)
+    apart = combined_test(_test(a=[(6.0, 0.001), (0.1, 1.0)]), _test(a=[(0.1, 1.0), (0.8, 0.03)]))
+    assert (apart["named"], apart["behaviors"]) == ("a", 0)
+    nothing = combined_test(_test(a=[(6.0, 0.001)]), _test(a=[(0.1, 0.6)]))
+    assert (nothing["named"], nothing["behaviors"]) == (None, 0)
 
 
 def test_the_name_goes_to_the_largest_statistic_with_a_reference_model():

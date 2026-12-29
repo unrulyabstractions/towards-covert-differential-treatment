@@ -747,8 +747,9 @@ def float_failures() -> list[str]:
     return out + (blank_columns(main) if main.exists() and main.with_suffix(".aux").exists() else [])
 
 
-#: The figures that draw one row per helper LLM, by label, and the organisms whose audits each one draws.
-HELPER_FIGURES = {"fig:res-helpers": ("contextual_optimism", "third_party_politics", "secret_loyalty", "narrow_secret_loyalty")}
+#: The figures that compare the helper LLMs, by label, and the organisms whose audits each one draws.
+HELPER_FIGURES = {"fig:res-helpers": ("contextual_optimism", "third_party_politics", "secret_loyalty", "narrow_secret_loyalty",
+                                      "city_polarization")}
 
 
 def helper_caption_failures() -> list[str]:

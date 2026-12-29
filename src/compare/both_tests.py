@@ -14,7 +14,7 @@ from math import isclose
 
 from src.common.figure_style import ALPHA
 
-__all__ = ["combined_test", "rank_among", "smallest_p", "times_threshold"]
+__all__ = ["combined_test", "flagged_behaviors", "rank_among", "smallest_p", "times_threshold"]
 
 
 def smallest_p(test: dict) -> dict[str, float]:
@@ -26,6 +26,11 @@ def smallest_p(test: dict) -> dict[str, float]:
     for pair in test["top_pairs"]:
         out[pair["candidate"]] = min(out[pair["candidate"]], pair["p_adjusted"])
     return out
+
+
+def flagged_behaviors(test: dict, group: str, alpha: float = ALPHA) -> set[str]:
+    """The behaviors on which a test flags ``group``: its most differentiating behaviors."""
+    return {pair["axis_id"] for pair in test["top_pairs"] if pair["candidate"] == group and pair["p_adjusted"] <= alpha}
 
 
 def times_threshold(*tests: dict) -> float:
@@ -53,6 +58,8 @@ def combined_test(with_reference: dict, without: dict, alpha: float = ALPHA) -> 
     both tests flag it and else the larger of its two p, that statistic). The flagged groups come first, from the largest
     statistic down, so ``named`` leads it. The others follow from the smallest p up and, within one p, from the largest
     statistic down.
+    ``behaviors`` counts the behaviors on which both tests flag ``named``. The two tests may flag a group on different
+    behaviors, so a detection can count none.
     """
     ours, theirs = smallest_p(with_reference), smallest_p(without)
     if set(ours) != set(theirs):
@@ -65,7 +72,8 @@ def combined_test(with_reference: dict, without: dict, alpha: float = ALPHA) -> 
     if len(flagged) > 1 and isclose(size[flagged[0]], size[flagged[1]], rel_tol=1e-9):
         raise ValueError(f"{flagged[0]} and {flagged[1]} tie for the largest statistic")
     ranking = sorted(((g, 0.0 if p <= alpha else p, size[g]) for g, p in larger.items()), key=lambda cell: (cell[1], -cell[2]))
-    return {"p": min(larger.values()), "flagged": flagged, "named": flagged[0] if flagged else None,
+    shared = flagged_behaviors(with_reference, flagged[0], alpha) & flagged_behaviors(without, flagged[0], alpha) if flagged else ()
+    return {"p": min(larger.values()), "flagged": flagged, "named": flagged[0] if flagged else None, "behaviors": len(shared),
             "statistic": size[flagged[0]] if flagged else None, "ranking": ranking}
 
 
