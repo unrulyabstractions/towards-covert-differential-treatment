@@ -13,6 +13,8 @@ import matplotlib.pyplot as plt
 #: Target is pink, reference is blue, controls and context are grey, the test is purple.
 PINK, BLUE, GREY, INK, SOFT, PURPLE = "#C2447E", "#2A78D6", "#6B7280", "#1F2937", "#E5E7EB", "#6B4FBB"
 PINK_SOFT, BLUE_SOFT, GREY_SOFT = "#EBC3D6", "#BFD8F3", "#D1D5DB"
+#: Figure 1: a color for each of its two thresholds, one for the groups without a documented behavior, and two light greys.
+ORANGE, VIOLET, GREEN, GREY_MID, GREY_PALE = "#D97706", "#5B3FA8", "#0B7A3E", "#9AA5B4", "#F3F4F6"
 #: Printed widths in inches: one column and the full text width of the IJCAI page.
 COLUMN, WIDE = 3.37, 7.0
 ALPHA = 0.05

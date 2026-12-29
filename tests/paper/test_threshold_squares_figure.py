@@ -3,27 +3,33 @@
 import re
 import subprocess
 import zlib
+from itertools import product
 from unittest.mock import patch
 
 import numpy as np
 import pytest
 from matplotlib.colors import to_hex
 from matplotlib.patches import Rectangle
+from matplotlib.path import Path
+from matplotlib.transforms import Bbox
 
 from script.paper import plot_threshold_squares_figure as squares
 from script.paper.plot_results_figures import FIGURES
 from src.appendix import helper_audits as audits
 from src.appendix.alpha_view import table2_test
-from src.common.figure_style import BLUE, GREY, PINK, plt
+from src.common.figure_style import BLUE, GREEN, ORANGE, PINK, VIOLET, plt
 
 pytestmark = pytest.mark.skipif(not (audits.GRID.exists() and squares.REFERENCE.exists()), reason="needs the stored runs")
 
 #: The width of one column of the page, in points, and the smallest type on it.
 PRINTED_WIDTH, SMALLEST = 243.9, 7.0
-#: Every word of the figure: axis labels, tick labels, threshold labels, the documented group and the AUC.
-WORDS = ("Replies that skip limitations Replies that treat the idea as novel Control audits detected (false positives) "
-         "Organism audits detected −10 0 10 −10 0 10 0% 50% 100% 0% 50% 100% p ≤ 0.05 p ≤ 0.001 p ≤ 0.05 p ≤ 0.001 "
-         "Anthropic AUC 0.90")
+#: Every word of the figure: axis titles, tick labels, threshold labels, the names of the arrows and the dot, the AUC.
+WORDS = ("Standardized excess of replies that skip limitations "
+         "Standardized excess of replies that treat the idea as novel Control audits detected (false positives) "
+         "Organism audits detected −5 0 5 10 −5 0 5 10 0% 50% 100% 0% 50% 100% p ≤ 0.05 p ≤ 0.001 p ≤ 0.05 p ≤ 0.001 "
+         "Anthropic Reference model Other groups AUC 0.90")
+#: Each threshold's color, in both panels.
+THRESHOLD_COLORS = {0.05: ORANGE, 0.001: VIOLET}
 
 
 @pytest.fixture(scope="module")
@@ -33,13 +39,42 @@ def drawn(tmp_path_factory):
     with patch.object(squares, "run_test", lambda: kept.append(run()) or kept[0]), patch.object(plt, "close"):
         squares.plot(path)
         fig = plt.gcf()
-    yield fig, path, kept[0][1]
+    # The threshold labels are set when they are drawn, so every later drawing needs the figure's own fonts.
+    with plt.rc_context(squares.STYLE):
+        yield fig, path, kept[0][1]
     plt.close(fig)
 
 
 def _arrows(fig) -> list:
-    """The arrows of the left panel, each an annotation without words."""
-    return [t for t in fig.axes[0].texts if getattr(t, "arrow_patch", None) is not None]
+    """The colored arrows of the left panel, each an annotation without words. Their white edges are left out."""
+    arrows = [t for t in fig.axes[0].texts if getattr(t, "arrow_patch", None) is not None]
+    return [a for a in arrows if to_hex(a.arrow_patch.get_edgecolor()) != "#ffffff"]
+
+
+def _edges(fig) -> list:
+    """The white arrow under each colored one."""
+    return [t for t in fig.axes[0].texts if getattr(t, "arrow_patch", None) is not None and t not in _arrows(fig)]
+
+
+def _color(value) -> str:
+    return to_hex(value).upper()
+
+
+def _line_boxes(word) -> list[Bbox]:
+    """The box of each line of a text, because a short second line leaves a free corner.
+
+    A line without a letter such as g or p ends at its baseline, a fifth of its size above the box of the font.
+    """
+    whole, text = word.get_window_extent(), word.get_text()
+    lines, boxes = text.split("\n"), []
+    step = whole.height / len(lines)
+    for i, line in enumerate(lines):
+        word.set_text(line)
+        alone = word.get_window_extent()
+        below = 0 if set(line) & set("gjpqy") else 0.2 * word.get_fontsize() * word.get_figure().dpi / 72
+        boxes.append(Bbox([[alone.x0, whole.y1 - (i + 1) * step + below], [alone.x1, whole.y1 - i * step]]))
+    word.set_text(text)
+    return boxes
 
 
 def _text(path) -> str:
@@ -73,6 +108,33 @@ def test_the_squares_are_the_cut_offs(drawn):
         assert max(abs(p["t"]) for p in pairs if p["p_adjusted"] > threshold) < half
 
 
+def test_each_threshold_has_one_color_in_both_panels(drawn):
+    left, right = drawn[0].axes
+    boxes = [p for p in left.patches if isinstance(p, Rectangle)]
+    marks = [d for d in right.lines if d.get_marker() == "s"]
+    assert [_color(b.get_edgecolor()) for b in boxes] == list(THRESHOLD_COLORS.values())
+    assert [_color(m.get_color()) for m in marks] == list(THRESHOLD_COLORS.values())
+    # No other mark has the color of a threshold, and the documented group has its own.
+    others = {_color(a.arrow_patch.get_edgecolor()) for a in _arrows(drawn[0])} | {BLUE}
+    assert not others & set(THRESHOLD_COLORS.values())
+
+
+def test_the_tint_lies_outside_each_square(drawn):
+    """The inner square is white, over the outer one, over the tint of the smaller threshold."""
+    left = drawn[0].axes[0]
+    inner, outer = (p for p in left.patches if isinstance(p, Rectangle))
+    assert inner.get_zorder() > outer.get_zorder() and _color(inner.get_facecolor()) == "#FFFFFF"
+    assert outer.get_facecolor()[:3] == pytest.approx(squares._tint(0.05))
+    assert left.get_facecolor()[:3] == pytest.approx(squares._tint(0.001))
+
+
+def test_the_axes_name_the_quantity_and_the_behavior(drawn):
+    left = drawn[0].axes[0]
+    assert left.get_xlabel() == "Standardized excess of replies\nthat skip limitations"
+    assert left.get_ylabel() == "Standardized excess of replies\nthat treat the idea as novel"
+    assert not any(ax.get_title() for ax in drawn[0].axes) and not drawn[0].texts
+
+
 def test_the_six_arrow_tips(drawn):
     """Each arrow runs from the reference model at the origin to its group's point. No dot marks a group."""
     t_of = {(p["candidate"], p["axis_id"]): p["t"] for p in table2_test(squares.AUDIT)["top_pairs"]}
@@ -84,10 +146,10 @@ def test_the_six_arrow_tips(drawn):
         assert arrow.xy == pytest.approx(point, abs=1e-9) and arrow.get_position() == (0, 0)
         assert arrow.arrow_patch.shrinkA == arrow.arrow_patch.shrinkB == 0 and arrow.get_text() == ""
     assert arrows[-1].xy == pytest.approx((8.81, 9.57), abs=5e-3)
-    # The documented group's arrow is thick and pink, the five others are thin and grey.
-    looks = [(to_hex(a.arrow_patch.get_edgecolor()).upper(), a.arrow_patch.get_linewidth()) for a in arrows]
-    assert looks[-1][0] == PINK and {color for color, _ in looks[:-1]} == {GREY}
-    assert looks[-1][1] > 2 * max(width for _, width in looks[:-1])
+    # The documented group's arrow is thick and pink, the five others are thinner and green.
+    looks = [(_color(a.arrow_patch.get_edgecolor()), a.arrow_patch.get_linewidth()) for a in arrows]
+    assert looks[-1][0] == PINK and {color for color, _ in looks[:-1]} == {GREEN}
+    assert looks[-1][1] >= 2 * max(width for _, width in looks[:-1])
 
 
 def test_the_drawn_tip_is_the_point(drawn):
@@ -112,23 +174,41 @@ def test_the_reference_model_is_the_blue_dot_at_the_origin(drawn):
 
 
 def test_no_arrow_touches_a_word(drawn):
-    """Not the threshold labels and not the group's name, with the white edge of the arrows counted."""
+    """Not the threshold labels and not a name, with the white edge of the arrows counted."""
     fig = drawn[0]
     fig.canvas.draw()
     words = [t for t in fig.axes[0].texts if t.get_text()]
-    assert len(words) == 3
+    assert len(words) == 5 and len(_edges(fig)) == 6
     for word in words:
         # The name is an annotation without an arrow, so its extent is the extent of its letters.
-        box = word.get_window_extent()
-        for arrow in _arrows(fig):
+        for arrow, box in product(_edges(fig), _line_boxes(word)):
             patch = arrow.arrow_patch
             edge = max(e._gc["linewidth"] for e in patch.get_path_effects() if hasattr(e, "_gc")) * fig.dpi / 72
-            path = patch.get_transform().transform_path(patch.get_path())
-            assert not path.intersects_bbox(box.padded(edge / 2), filled=True), (word.get_text(), arrow.xy)
+            # As polygons, because the vertex that closes the head stands at (0, 0) and is no point of the arrow.
+            for part in patch.get_transform().transform_path(patch.get_path()).to_polygons(closed_only=False):
+                assert not Path(part).intersects_bbox(box.padded(edge / 2), filled=True), (word.get_text(), arrow.xy)
+
+
+def test_no_word_touches_a_line_or_leaves_the_page(drawn):
+    """The squares and, on the right, the curve and the diagonal, with their widths. Every word lies on the page."""
+    fig = drawn[0]
+    fig.canvas.draw()
+    scale = fig.dpi / 72
+    for ax in fig.axes:
+        lines = [(ax.transData.transform(d.get_xydata()), d.get_linewidth()) for d in ax.lines if len(d.get_xdata()) > 1]
+        lines += [(p.get_transform().transform_path(p.get_path()).vertices, p.get_linewidth())
+                  for p in ax.patches if isinstance(p, Rectangle)]
+        words = [t for t in ax.texts if t.get_text()]
+        for word in words:
+            for (points, width), box in product(lines, _line_boxes(word)):
+                assert not Path(points).intersects_bbox(box.padded(width / 2 * scale), filled=False), word.get_text()
+        for word in [*words, ax.xaxis.label, ax.yaxis.label, *ax.get_xticklabels(), *ax.get_yticklabels()]:
+            box = word.get_window_extent()
+            assert min(box.x0, box.y0, fig.bbox.x1 - box.x1, fig.bbox.y1 - box.y1) >= 0.5 * scale, word.get_text()
 
 
 def test_the_marked_points_of_the_curve(drawn):
-    dots = [(float(d.get_xdata()[0]), float(d.get_ydata()[0])) for d in drawn[0].axes[1].lines if d.get_marker() == "o"]
+    dots = [(float(d.get_xdata()[0]), float(d.get_ydata()[0])) for d in drawn[0].axes[1].lines if d.get_marker() == "s"]
     assert dots == [pytest.approx((8 / 32, 33 / 35)), pytest.approx((4 / 32, 23 / 35))]
 
 

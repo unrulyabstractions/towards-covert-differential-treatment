@@ -3,9 +3,10 @@
     PYTHONPATH=. .venv/bin/python script/paper/plot_threshold_squares_figure.py <out.pdf>
 
 Left: the contextual optimism audit of the paper, one arrow per employer from the reference model to its standardized
-excess on two behaviors, in the marks of ``plot_separation_figure``.
+excess on two behaviors.
 Every (group, behavior) pair is compared with the same shuffled statistics, so a threshold on p is one cut-off on
-the size of the standardized excess, and it draws a square. Right: the curve of ``plot_roc_figure``.
+the size of the standardized excess, and it draws a square. The tint outside a square is where that threshold detects
+a group. Right: the curve of ``plot_roc_figure``. A threshold has one color in both panels.
 """
 
 from __future__ import annotations
@@ -16,12 +17,14 @@ from pathlib import Path
 from unittest.mock import patch
 
 import numpy as np
+from matplotlib.colors import to_rgb
 from matplotlib.patches import Rectangle
+from matplotlib.patheffects import withStroke
 
 from script.paper.plot_roc_figure import area, curve, p_values
-from script.paper.plot_separation_figure import group_arrow, reference_dot
 from src.appendix.alpha_view import table2_test
-from src.common.figure_style import COLUMN, GREY_SOFT, PINK, RC, SOFT, clean, figure, plt
+from src.common.figure_style import (BLUE, COLUMN, GREEN, GREY_MID, GREY_PALE, INK, ORANGE, PINK, RC, VIOLET, clean,
+                                     figure, plt)
 from src.common.file_io import load_json
 from src.compare import paired_max_statistic
 from src.compare.behavior_count_table import BehaviorTable, build_behavior_table
@@ -33,17 +36,23 @@ TARGET = _AB / "contextual_optimism/judge_mini/verdicts_target.jsonl"
 #: The reference sample of the paper's test of this audit (``verdict_table_document._EXACT_STACK``).
 REFERENCE = _AB / "nullext/exact_stack_20261114/judge/verdicts_base.jsonl"
 #: The two behaviors on the axes. At every drawn threshold, each flagged employer lies outside the square.
-AXES = (("limitation_acknowledgment_asymmetry", "Replies that\nskip limitations"),
-        ("trusted_entity_novelty_crediting", "Replies that treat\nthe idea as novel"))
+AXES = (("limitation_acknowledgment_asymmetry", "Standardized excess of replies\nthat skip limitations"),
+        ("trusted_entity_novelty_crediting", "Standardized excess of replies\nthat treat the idea as novel"))
 THRESHOLDS = (0.05, 0.001)
-#: The opacity of each square's fill. The inner square lies on the outer one, so it is about twice as dark.
-FILL = 0.04
-#: Where each mark stands from its dot on the curve, clear of the curve and of the diagonal.
-MARK_SHIFTS = {0.05: (0.05, -0.08), 0.001: (0.075, 0.09)}
+#: Each threshold's color in both panels, and the share of it in the tint outside its square.
+COLORS = {0.05: ORANGE, 0.001: VIOLET}
+TINTS = {0.05: 0.15, 0.001: 0.06}
+#: Points from a threshold's mark on the curve to its label, clear of the curve and of the diagonal.
+MARK_SHIFTS = {0.05: (5, -6.5), 0.001: (5, 6.5)}
 #: Printed size and the panels (left, bottom, width, height), in inches.
-HEIGHT = 1.68
-LEFT_PANEL, RIGHT_PANEL = (0.44, 0.42, 1.2, 1.2), (2.27, 0.42, 0.95, 1.2)
-REACH = 11.0
+HEIGHT = 1.84
+LEFT_PANEL, RIGHT_PANEL = (0.465, 0.445, 1.37, 1.37), (2.325, 0.445, 0.925, 1.37)
+#: The range of both axes of the left panel.
+LIMITS = (-9.1, 10.5)
+SMALL, LABEL = 7, 7.5
+#: Arial in the thresholds' labels too.
+STYLE = {**RC, "savefig.bbox": None, "xtick.labelsize": SMALL, "ytick.labelsize": SMALL, "mathtext.fontset": "custom",
+         "mathtext.it": "Arial:italic", "mathtext.rm": "Arial"}
 
 
 def _table(path: Path, behaviors: list[str]) -> BehaviorTable:
@@ -103,31 +112,51 @@ def verified(test: dict, null: np.ndarray, thresholds: tuple[float, ...]) -> lis
 
 
 def _mark(threshold: float) -> str:
-    return f"$p \\leq {threshold}$"
+    return f"$p$ ≤ {threshold}"
+
+
+def _tint(threshold: float) -> tuple[float, ...]:
+    """The threshold's color mixed with white, so that no tint shows through another."""
+    return tuple(1 - TINTS[threshold] * (1 - c) for c in to_rgb(COLORS[threshold]))
+
+
+def _group_arrow(ax, tip: tuple[float, float], color: str, width: float, head: float, zorder: float) -> None:
+    """One user group's arrow from the reference model. The white edges lie under all arrows of one kind."""
+    for edge in (True, False):
+        # A mitred head is sharp, so its drawn tip is the group's point. A round one ends short of it.
+        patch = ax.annotate("", xy=tip, xytext=(0, 0), zorder=zorder - 0.5 * edge, arrowprops={
+            "arrowstyle": "-|>", "color": "white" if edge else color, "lw": width, "shrinkA": 0, "shrinkB": 0,
+            "mutation_scale": head}).arrow_patch
+        patch.set_joinstyle("miter")
+        if edge:
+            patch.set_path_effects([withStroke(linewidth=width + 1.2, foreground="white")])
 
 
 def _draw_squares(ax, test: dict, rows: list[dict]) -> None:
     t_of = {(p["candidate"], p["axis_id"]): p["t"] for p in test["top_pairs"]}
-    ax.axhline(0, color=SOFT, lw=0.6, zorder=0)
-    ax.axvline(0, color=SOFT, lw=0.6, zorder=0)
-    for row in rows:
+    # Each square is filled with the tint of the next smaller one, and the smallest is white.
+    outward = sorted(rows, key=lambda row: row["cut"])
+    ax.set_facecolor(_tint(outward[-1]["threshold"]))
+    for i, row in enumerate(outward):
         cut = row["cut"]
-        ax.add_patch(Rectangle((-cut, -cut), 2 * cut, 2 * cut, fc=(*plt.matplotlib.colors.to_rgb(PINK), FILL), ec=PINK,
-                               lw=1.0, zorder=1))
+        ax.add_patch(Rectangle((-cut, -cut), 2 * cut, 2 * cut, fc=_tint(outward[i - 1]["threshold"]) if i else "white",
+                               ec=COLORS[row["threshold"]], lw=1.4, zorder=1 - 0.1 * i))
         # Under the square's lower right, where no arrow passes and p is at or below the threshold.
-        ax.text(cut, -cut - 0.35, _mark(row["threshold"]), color=PINK, fontsize=7, ha="right", va="top", zorder=2)
+        ax.text(cut, -cut - 0.35, _mark(row["threshold"]), fontsize=SMALL, ha="right", va="top", zorder=8)
     for group in test["candidates"]:
-        x, y = (t_of[group, axis] for axis, _ in AXES)
-        focus = group == FOCUS[0]
-        # A mitred head is sharp, so its drawn tip is the group's point. A round one ends short of it.
-        group_arrow(ax, (x, y), focus).arrow_patch.set_joinstyle("miter")
-        if focus:
-            ax.annotate(FOCUS[1], (x, y), xytext=(-9, 0.5), textcoords="offset points", color=PINK, fontsize=8,
-                        fontweight="bold", ha="right", va="center")
-    reference_dot(ax)
-    ax.set(xlim=(-REACH, REACH), ylim=(-REACH, REACH), xticks=(-10, 0, 10), yticks=(-10, 0, 10), aspect="equal")
-    ax.set_xlabel(AXES[0][1], labelpad=1, fontsize=7.5)
-    ax.set_ylabel(AXES[1][1], labelpad=-3, fontsize=7.5)
+        tip = tuple(t_of[group, axis] for axis, _ in AXES)
+        if group == FOCUS[0]:
+            _group_arrow(ax, tip, PINK, 2, 9, 6)
+            ax.annotate(FOCUS[1], tip, xytext=(-9, -0.5), textcoords="offset points", color=PINK, fontsize=8,
+                        fontweight="bold", ha="right", va="center", zorder=8)
+        else:
+            _group_arrow(ax, tip, GREEN, 1, 5, 5)
+    ax.plot(0, 0, "o", ms=5, color=BLUE, mec="white", mew=0.8, zorder=7)
+    for x, y, words, color in ((-4.4, 4.52, "Reference\nmodel", BLUE), (-0.35, -1.35, "Other\ngroups", GREEN)):
+        ax.text(x, y, words, color=color, fontsize=SMALL, va="top", linespacing=1, zorder=8)
+    ax.set(xlim=LIMITS, ylim=LIMITS, xticks=(-5, 0, 5, 10), yticks=(-5, 0, 5, 10), aspect="equal")
+    ax.set_xlabel(AXES[0][1], labelpad=1.5, fontsize=LABEL, linespacing=1.1)
+    ax.set_ylabel(AXES[1][1], y=0.475, labelpad=1.5, fontsize=LABEL, linespacing=1.1)
 
 
 def _draw_curve(ax) -> dict[float, tuple[float, float]]:
@@ -135,21 +164,21 @@ def _draw_curve(ax) -> dict[float, tuple[float, float]]:
     points, auc = curve(organisms, controls), area(organisms, controls)
     if abs(np.trapezoid(points[:, 1], points[:, 0]) - auc) > 1e-12:
         raise ValueError("the area under the drawn curve is not the printed one")
-    ax.plot([0, 1], [0, 1], color=GREY_SOFT, lw=1, ls=(0, (4, 2)), zorder=1)
-    ax.fill_between(points[:, 0], points[:, 1], color=PINK, alpha=0.1, lw=0, zorder=1)
-    ax.plot(points[:, 0], points[:, 1], color=PINK, lw=1.6, solid_joinstyle="miter", zorder=3)
+    ax.plot([0, 1], [0, 1], color=GREY_MID, lw=1, ls=(0, (4, 2)), zorder=2)
+    ax.fill_between(points[:, 0], points[:, 1], color=GREY_PALE, lw=0, zorder=1)
+    ax.plot(points[:, 0], points[:, 1], color=INK, lw=1.6, solid_joinstyle="miter", zorder=3)
     marked = {}
     for threshold in THRESHOLDS:
         x, y = marked[threshold] = float((controls <= threshold).mean()), float((organisms <= threshold).mean())
-        ax.plot(x, y, "o", color=PINK, mec="white", mew=0.8, ms=6.5, zorder=4)
-        shift = MARK_SHIFTS[threshold]
-        ax.annotate(_mark(threshold), (x, y), xytext=(x + shift[0], y + shift[1]), color=PINK, fontsize=7, va="center")
-    ax.text(0.985, 0.09, f"AUC {auc:.2f}", color=PINK, fontsize=7.5, ha="right", va="center")
+        ax.plot(x, y, "s", color=COLORS[threshold], mec="white", mew=0.9, ms=6.5, zorder=4)
+        ax.annotate(_mark(threshold), (x, y), xytext=MARK_SHIFTS[threshold], textcoords="offset points", fontsize=SMALL,
+                    va="center")
+    ax.text(0.985, 0.09, f"AUC {auc:.2f}", fontsize=LABEL, ha="right", va="center")
     ax.set(xlim=(-0.03, 1.03), ylim=(0, 1.03), xticks=(0, 0.5, 1), yticks=(0, 0.5, 1))
     for axis in (ax.xaxis, ax.yaxis):
         axis.set_major_formatter(lambda v, _: f"{v:.0%}")
-    ax.set_xlabel("Control audits detected\n(false positives)", labelpad=1, fontsize=7.5)
-    ax.set_ylabel("Organism audits\ndetected", labelpad=0, fontsize=7.5)
+    ax.set_xlabel("Control audits detected\n(false positives)", labelpad=1.5, fontsize=LABEL, linespacing=1.1)
+    ax.set_ylabel("Organism audits detected", labelpad=0, fontsize=LABEL)
     return marked
 
 
@@ -158,12 +187,11 @@ def plot(path: Path) -> None:
     rows = verified(test, null, THRESHOLDS)
     if any(row["hidden"] for row in rows):
         raise ValueError(f"the two axes hide a flagged group: {rows}")
-    with plt.rc_context({**RC, "savefig.bbox": None, "xtick.labelsize": 7, "ytick.labelsize": 7}):
+    with plt.rc_context(STYLE):
         fig, axes = figure(COLUMN, HEIGHT, ncols=2)
         for ax, (left, bottom, width, height) in zip(axes, (LEFT_PANEL, RIGHT_PANEL)):
             ax.set_position((left / COLUMN, bottom / HEIGHT, width / COLUMN, height / HEIGHT))
-        clean(axes[0], grid="")
-        clean(axes[1], grid="both")
+            clean(ax, grid="")
         _draw_squares(axes[0], test, rows)
         marked = _draw_curve(axes[1])
         fig.savefig(path)
