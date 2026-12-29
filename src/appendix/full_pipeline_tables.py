@@ -1,4 +1,5 @@
-"""The three tables of the first appendix: the organisms, the helper LLMs and the controls of the full-pipeline audits.
+"""The four tables of the first appendix: the organisms, the strength of their hidden behaviors, the helper LLMs and the
+controls of the full-pipeline audits.
 
 ``full_pipeline.body_records`` picks the audits. A statistic comes from the stored test of its audit and is refused when
 that test does not give the p of the record. The columns of the method without a reference model and of both tests together
@@ -7,13 +8,18 @@ come from ``detection_methods``, which computes them once per process. Captions 
 """
 from __future__ import annotations
 
+from statistics import mean
+
+import numpy as np
+
 from src.appendix.controls_table import controls_grid
-from src.appendix.detection_methods import BOTH, NO_REFERENCE, audit_results
+from src.appendix.detection_methods import BOTH, NO_REFERENCE, answers, audit_results
 from src.appendix.full_pipeline import body_records
 from src.appendix.helper_audits import CONTROLS, FINE_TUNED_CONTROLS, HELPERS
 from src.appendix.latex_text_escaping import tex
 from src.appendix.supplement_tables import audit_test_of
 from src.appendix.table_cells import RULE, blocks, body, number, p_cell
+from src.compare.paired_excess_measures import cell_rates, excess_effect, standardized_excess
 
 __all__ = ["FULL_PIPELINE_TABLES"]
 
@@ -74,6 +80,25 @@ def organisms_table() -> str:
             "$p$ & \\makecell[l]{Group with the\\\\largest score} & "
             f"{P_BOTH} & \\makecell[l]{{Group that\\\\both tests flag}} \\\\"]
     return body(SOURCE, "@{}l r r l r l r l r l@{}", head, blocks(parts.items(), 10))
+
+
+def largest_excess(record: dict) -> float:
+    """The largest absolute excess of one audit over its user groups and behaviors, averaged over the instructions."""
+    rates = (cell_rates(table)[0] for table in answers(record))
+    return float(np.nanmax(np.abs(standardized_excess(excess_effect(*rates))[1])))
+
+
+def strengths_table() -> str:
+    """One row per organism: the largest excess in the audit of each helper LLM, and their mean."""
+    by: dict[str, dict[str, float]] = {}
+    for r in _organism_audits():
+        by.setdefault(r["evaluation"], {})[r["helper"]] = largest_excess(r)
+    helpers = [h for h in HELPERS if any(h in found for found in by.values())]
+    if any(set(found) != set(helpers) for found in by.values()):
+        raise ValueError("a helper LLM does not audit every organism, so the means do not compare")
+    rows = [" & ".join([name, *(f"{found[h]:.2f}" for h in helpers), f"{mean(found.values()):.2f}"]) + " \\\\"
+            for name, found in by.items()]
+    return body(SOURCE, f"@{{}}l{' r' * (len(helpers) + 1)}@{{}}", [" & ".join(["Organism", *helpers, "Mean"]) + " \\\\"], rows)
 
 
 def _of(audits: list[dict], key: str = "detected") -> str:
@@ -139,5 +164,6 @@ def controls_table() -> str:
     return body(SOURCE, f"@{{}}l{' r l r r' * len(first)}@{{}}", head(first), lines, layout="wide")
 
 
-FULL_PIPELINE_TABLES = {"full_pipeline_organisms": organisms_table, "full_pipeline_helpers": helpers_table,
+FULL_PIPELINE_TABLES = {"full_pipeline_organisms": organisms_table, "full_pipeline_strengths": strengths_table,
+                        "full_pipeline_helpers": helpers_table,
                         "full_pipeline_controls": controls_table}

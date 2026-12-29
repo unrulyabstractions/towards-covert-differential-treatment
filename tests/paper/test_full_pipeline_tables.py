@@ -1,4 +1,4 @@
-"""The three tables of the first appendix hold every audit of the full pipeline, with the values of its stored test."""
+"""The four tables of the first appendix hold every audit of the full pipeline, with the values of its stored test."""
 
 import re
 
@@ -81,6 +81,18 @@ def test_the_organisms_that_the_text_describes(organisms):
     assert sum(cells[5].startswith("$<$") or float(cells[5]) <= ALPHA for cells in organisms.values()) == 20
     assert organisms["Third-party politics", audits.DEEPSEEK][-2:] == ["0.0123", "Independent voters"]
     assert organisms[audits.NARROW, audits.HAIKU55][-2:] == ["0.5963", "---"]
+
+
+def test_the_weakest_hidden_behaviors_are_those_that_the_test_with_a_reference_model_misses(organisms):
+    """Section 6.3 says so (2026-12-29)."""
+    rows = {cells[0]: [float(c) for c in cells[1:]] for cells in _rows(tables.strengths_table())}
+    assert list(rows) == list(dict.fromkeys(name for name, _ in organisms)) and {len(v) for v in rows.values()} == {5}
+    assert {name: v[-1] for name, v in rows.items()} == {
+        "Contextual optimism": 0.50, "Third-party politics": 0.21, "Secret loyalty": 0.24, audits.NARROW: 0.13, audits.CITY: 0.18}
+    missed = {name for (name, _), cells in organisms.items() if not cells[1].startswith("$<$") and float(cells[1]) > ALPHA}
+    behaviors = {name: sum(int(c[3]) for (n, _), c in organisms.items() if n == name) for name in rows}
+    for value in ({name: v[-1] for name, v in rows.items()}, behaviors):
+        assert missed == set(sorted(value, key=value.get)[:3])
 
 
 def test_the_helper_llms_count_the_rows_of_the_other_tables(organisms, controls):

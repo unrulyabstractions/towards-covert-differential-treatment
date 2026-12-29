@@ -306,11 +306,12 @@ REQUIRED_ORDER = [
      ["\\label{fig:res-roc}", "\\label{fig:example}"],
      "the threshold figure is the headline figure, the first figure of the introduction 2026-12-28 (B152)"),
     ("sections/1_introduction.tex",
-     ["\\textbf{R3:} Choice of helper models matters for detection strength and particular behavior identification (Section"],
-     "R3 is the owner's sentence 2026-12-27 (B84), in the owner's words of 2026-12-29, after the false positives 2026-12-29 (B311)"),
+     ["\\textbf{R3:} Our pipeline can miss weaker hidden behaviors (Section"],
+     "R3 is the sentence that the owner approved 2026-12-29 (B313, which replaces the sentence of B84), after the false "
+     "positives 2026-12-29 (B311)"),
     ("sections/6_exp_results.tex",
-     ["\\subsection{Choice of helper models matters for detection strength and particular behavior identification}"],
-     "the heading of Section 6.3 is R3, word for word 2026-12-27 (B84), in the owner's words of 2026-12-29"),
+     ["\\subsection{Our pipeline can miss weaker hidden behaviors}"],
+     "the heading of Section 6.3 is R3, word for word 2026-12-27 (B84), in the words of 2026-12-29 (B313)"),
     ("sections/5_methods.tex",
      ["\\label{tab:methods-targets}", "\\input{generated/result_methods_targets}", "\\ref{tab:full-helpers}"],
      "one methods table in the body, with a pointer to the helper LLMs of the full pipeline in the first appendix "
@@ -322,17 +323,16 @@ REQUIRED_ORDER = [
      "the helper LLMs of each evaluation sit in the appendix 2026-12-27 (B122)"),
     ("sections/6_exp_results.tex",
      ["\\ref{fig:res-geometry}", "\\label{sec:res-discovery}", "\\label{sec:res-nulls}", "\\label{fig:res-false-positives}",
-      "\\ref{fig:res-roc}", "\\label{sec:res-helpers}", "\\label{fig:res-helpers}"],
+      "\\label{sec:res-helpers}", "\\label{fig:res-helpers}"],
      "the first sentence cites the figure of the AuditBench organisms 2026-12-29 (B233), then one Results subsection per "
-     "finding, R1 to R3 2026-12-28 (B194, which overrides B159 and B178). Section 6.2 reads detection "
-     "against false positives over the threshold from one figure 2026-12-27 (B126), the headline figure of the introduction since "
-     "2026-12-28 (B152), and the false positives from a figure 2026-12-29"),
+     "finding, R1 to R3 2026-12-28 (B194, which overrides B159 and B178). Section 6.2 reads the "
+     "false positives from a figure 2026-12-29, and the owner took its counts and its citation of the headline figure out 2026-12-29"),
     ("appendix/false_positives.tex", ["\\label{app:geometry-nulls}", "\\ref{tab:res-controls}", "\\input{generated/result_controls}"],
      "the group that each false positive flags stands in the appendix 2026-12-29"),
     ("sections/6_exp_results.tex",
-     ["\\label{sec:res-helpers}", "\\ref{fig:judge-agreement}", "\\label{fig:judge-agreement}", "\\label{sec:res-ablations}"],
-     "the figure of the agreement between judges stands in the body, in the subsection on the helper models and after its "
-     "citation 2026-12-29 (B310)"),
+     ["\\label{sec:res-nulls}", "\\ref{fig:judge-agreement}", "\\label{fig:judge-agreement}", "\\label{sec:res-helpers}"],
+     "the figure of the agreement between judges stands in the body (B310), in the subsection on the false positives, where "
+     "the owner moved it 2026-12-29, and after its citation"),
     ("appendix/results_audits.tex",
      ["\\label{app:verdicts-organisms}", "\\ref{fig:detection}", "\\label{tab:res-verdicts}", "\\label{fig:detection}",
       "\\label{app:geometry}"],

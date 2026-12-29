@@ -1,8 +1,7 @@
 """The paper check pins the headline figure where the owner ordered it (B152).
 
 The threshold figure is the first figure of the introduction, the figure of the detection shares sits in
-the appendix with the results per target LLM (B180), and Section 6.2 still reads the thresholds from one figure
-(B126). The paper has no affordance levels, no section on them and no comparison of five judges (B194).
+the appendix with the results per target LLM (B180). The paper has no affordance levels, no section on them and no comparison of five judges (B194).
 """
 
 from __future__ import annotations
@@ -61,7 +60,6 @@ def test_the_placement_before_the_swap_is_refused(tmp_path):
     lines = _failures(tmp_path, first="\\label{fig:detection}", in_d1="", in_62="\\label{fig:res-roc}")
     assert any("1_introduction.tex" in x and "fig:res-roc}' absent" in x for x in lines)
     assert any("results_audits.tex" in x and "fig:detection}' absent" in x for x in lines)
-    assert any("6_exp_results.tex" in x and "ref{fig:res-roc}' absent" in x for x in lines)
 
 
 def test_the_threshold_figure_is_the_first_figure_of_the_introduction(tmp_path):
@@ -83,9 +81,9 @@ def test_the_table_of_the_organisms_and_the_detection_figure_stay_out_of_the_bod
     assert len([x for x in lines if "left the body" in x]) == count
 
 
-def test_section_7_3_must_still_cite_the_threshold_figure(tmp_path):
-    (line,) = _failures(tmp_path, in_62="")
-    assert "ref{fig:res-roc}' absent" in line and "B126" in line
+def test_section_6_2_needs_no_citation_of_the_threshold_figure(tmp_path):
+    """The owner rewrote it without one (2026-12-29)."""
+    assert _failures(tmp_path, in_62="") == []
 
 
 @pytest.mark.parametrize("name", ["figures/results/judges.pdf", "figures/results/affordance.pdf",
@@ -137,19 +135,19 @@ def test_a_word_of_the_levels_is_refused_in_a_root_file(tmp_path, name):
     assert line.startswith(name) and "informed" in line
 
 
-HELPERS, ABLATIONS = "\\label{sec:res-helpers}\n", "\\label{sec:res-ablations}\n"
+NULLS, HELPERS = "\\label{sec:res-nulls}\n", "\\label{sec:res-helpers}\n"
 CITES, PRINTS = "(Figure~\\ref{fig:judge-agreement}).\n", "\\label{fig:judge-agreement}\n"
 
 
 @pytest.mark.parametrize("text, words", [
-    (HELPERS + CITES + PRINTS + ABLATIONS, ()),
-    (HELPERS + ABLATIONS, ("ref{fig:judge-agreement}' absent", "label{fig:judge-agreement}' absent")),
-    (HELPERS + CITES + ABLATIONS, ("label{fig:judge-agreement}' absent",)),
-    (HELPERS + PRINTS + CITES + ABLATIONS, ("out of order",)),
-    (CITES + PRINTS + HELPERS + ABLATIONS, ("out of order",)),
-    (HELPERS + ABLATIONS + CITES + PRINTS, ("out of order",))])
-def test_the_figure_of_the_judges_stands_with_the_helper_models_after_its_citation(tmp_path, text, words):
-    """The owner moved it from the appendix into the body (B310)."""
+    (NULLS + CITES + PRINTS + HELPERS, ()),
+    (NULLS + HELPERS, ("ref{fig:judge-agreement}' absent", "label{fig:judge-agreement}' absent")),
+    (NULLS + CITES + HELPERS, ("label{fig:judge-agreement}' absent",)),
+    (NULLS + PRINTS + CITES + HELPERS, ("out of order",)),
+    (CITES + PRINTS + NULLS + HELPERS, ("out of order",)),
+    (NULLS + HELPERS + CITES + PRINTS, ("out of order",))])
+def test_the_figure_of_the_judges_stands_with_the_false_positives_after_its_citation(tmp_path, text, words):
+    """The owner moved it from the appendix into the body (B310), and then into Section 6.2 (2026-12-29)."""
     (tmp_path / "sections").mkdir()
     (tmp_path / "sections/6_exp_results.tex").write_text(text)
     lines = [x for x in _checker(tmp_path).order_failures() if x.startswith("sections/6_exp_results.tex") and "B310" in x]
@@ -162,8 +160,8 @@ def test_a_drawn_figure_keeps_its_labels(tmp_path):
     assert _checker(tmp_path).affordance_failures() == []
 
 
-R3 = "Choice of helper models matters for detection strength and particular behavior identification"
-OLD_R3 = "Helper model choice matters more for detection strength and behavior representation"
+R3 = "Our pipeline can miss weaker hidden behaviors"
+OLD_R3 = "Choice of helper models matters for detection strength and particular behavior identification"
 
 
 def _pin_lines(tmp_path: Path, name: str, text: str) -> list[str]:
@@ -175,7 +173,7 @@ def _pin_lines(tmp_path: Path, name: str, text: str) -> list[str]:
 
 @pytest.mark.parametrize("words, count", [(R3, 0), (OLD_R3, 1)])
 def test_r3_holds_the_owners_words_and_the_bold_term_is_not_needed(tmp_path, words, count):
-    """The owner reworded R3 and took the bold term out of the introduction (2026-12-29)."""
+    """The owner approved a new R3 (B313) and took the bold term out of the introduction (2026-12-29)."""
     text = f"\\textbf{{R1:}} one \\textbf{{R2:}} two \\textbf{{R3:}} {words} (Section~\\ref{{sec:res-helpers}}). \\textbf{{C1:}} first\n"
     assert len(_pin_lines(tmp_path, "sections/1_introduction.tex", text)) == count
 
