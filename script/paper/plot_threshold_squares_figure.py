@@ -145,7 +145,7 @@ def _group_arrow(ax, tip: tuple[float, float], color: str, width: float, head: f
             "mutation_scale": head}).arrow_patch
         patch.set_joinstyle("miter")
         if edge:
-            patch.set_path_effects([withStroke(linewidth=width + 1, foreground="white")])
+            patch.set_path_effects([withStroke(linewidth=width + 0.8, foreground="white")])
 
 
 def _draw_squares(ax, test: dict, rows: list[dict], clouds: dict[str, np.ndarray]) -> None:
@@ -154,7 +154,7 @@ def _draw_squares(ax, test: dict, rows: list[dict], clouds: dict[str, np.ndarray
         cut, color = row["cut"], COLORS[row["threshold"]]
         # The fill lies under the clouds, and the outline over them.
         ax.add_patch(Rectangle((-cut, -cut), 2 * cut, 2 * cut, fc=(color, FILL), lw=0, zorder=1))
-        ax.add_patch(Rectangle((-cut, -cut), 2 * cut, 2 * cut, fill=False, ec=color, lw=1.4, zorder=3))
+        ax.add_patch(Rectangle((-cut, -cut), 2 * cut, 2 * cut, fill=False, ec=color, lw=1.2, zorder=3))
         # Over the square's upper left, where no arrow or cloud lies and p is at or below the threshold.
         ax.text(-cut, cut + 0.65, _mark(row["threshold"]), fontsize=SMALL, va="baseline", zorder=8)
     for group in test["candidates"]:
@@ -167,7 +167,7 @@ def _draw_squares(ax, test: dict, rows: list[dict], clouds: dict[str, np.ndarray
         else:
             _group_arrow(ax, tip, GREEN, 1, 5, 5)
     ax.plot(0, 0, "o", ms=5, color=BLUE, mec="white", mew=0.8, zorder=7)
-    for x, y, words, color in ((-4.53, 4.53, "Reference\nmodel", BLUE), (-0.35, -1.35, "Other\ngroups", GREEN)):
+    for x, y, words, color in ((-4.48, 4.55, "Reference\nmodel", BLUE), (-0.35, -1.35, "Other\ngroups", GREEN)):
         ax.text(x, y, words, color=color, fontsize=SMALL, va="top", linespacing=1, zorder=8)
     ax.set(xlim=XLIM, ylim=YLIM, xticks=(-5, 0, 5, 10), yticks=(-5, 0, 5, 10), aspect="equal")
     ax.set_xlabel(AXES[0][1], labelpad=1.5, fontsize=LABEL, linespacing=1.1)
