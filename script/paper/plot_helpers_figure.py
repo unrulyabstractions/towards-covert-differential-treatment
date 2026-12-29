@@ -2,7 +2,7 @@
 
     PYTHONPATH=. .venv/bin/python script/paper/plot_helpers_figure.py <out.pdf>
 
-One panel per organism and one row per helper LLM. The audits are those of the table of Section 7.1.
+One panel per organism and one row per helper LLM. The audits are those of the table of Section 6.1.
 """
 
 from __future__ import annotations

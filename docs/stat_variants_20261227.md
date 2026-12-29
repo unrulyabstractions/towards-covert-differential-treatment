@@ -422,7 +422,7 @@ We ran the paper's code on one invented example per case (6 groups, 35 instructi
 
 A tie is certain with two cities. The tie therefore says nothing about whether knowing the objective helps.
 What remains is p = 0.0075 without the objective and p = 0.0152 with it, one audit each. The two audits share 0 of 36 instructions.
-In the discussion (Section 7), "the two cities still tie" is certain in advance, and "Knowing more therefore does not always help" gets no support from it.
+In the discussion (Section 8), "the two cities still tie" is certain in advance, and "Knowing more therefore does not always help" gets no support from it.
 
 ### Claims and checks
 

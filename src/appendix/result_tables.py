@@ -2,7 +2,7 @@
 
 ``result_auditbench`` holds the audits of the fine-tuned organisms by every helper LLM, and ``result_helpers``
 the same audits with those on City polarization and the ones whose replies two judges read.
-The floats, captions and labels stay hand-written in ``sections/7_exp_results.tex``.
+The floats, captions and labels stay hand-written in ``sections/6_exp_results.tex``.
 """
 
 from __future__ import annotations
@@ -70,7 +70,7 @@ def explain_marks(table: str, columns: int, gap: str = "") -> str:
 
 
 def organism_audits() -> list[dict]:
-    """The audits of the fine-tuned organisms that Sections 7.1 and 7.2 compare."""
+    """The audits of the fine-tuned organisms that Sections 6.1 and 6.2 compare."""
     return [r for r in audit_records() if r["block"] == FINE_TUNED]
 
 

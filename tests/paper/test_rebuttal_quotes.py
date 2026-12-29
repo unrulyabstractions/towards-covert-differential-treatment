@@ -32,7 +32,7 @@ def _checker(paper_dir: Path | None = None):
 
 def _paper(tmp_path: Path, conclusion: str, rebuttals: dict[str, str]) -> Path:
     (tmp_path / "sections").mkdir()
-    (tmp_path / "sections/8_conclusion.tex").write_text(conclusion)
+    (tmp_path / "sections/9_conclusion.tex").write_text(conclusion)
     (tmp_path / "rebuttals").mkdir()
     for name, text in rebuttals.items():
         (tmp_path / "rebuttals" / name).write_text(text)
@@ -42,18 +42,18 @@ def _paper(tmp_path: Path, conclusion: str, rebuttals: dict[str, str]) -> Path:
 def test_conclusion_rule_is_registered():
     checker = _checker()
     rules = {(name, tuple(markers)) for name, markers, _ in checker.REQUIRED_ORDER}
-    assert ("sections/8_conclusion.tex", (CONCLUSION_QUOTE,)) in rules
+    assert ("sections/9_conclusion.tex", (CONCLUSION_QUOTE,)) in rules
 
 
 def test_conclusion_rule_fails_on_a_trimmed_conclusion(tmp_path):
     checker = _checker(_paper(tmp_path, "None of the eight null controls rejects.\n", {}))
-    failures = [f for f in checker.order_failures() if f.startswith("sections/8_conclusion.tex")]
+    failures = [f for f in checker.order_failures() if f.startswith("sections/9_conclusion.tex")]
     assert failures and "absent" in failures[0]
 
 
 def test_conclusion_rule_passes_on_the_quoted_sentence(tmp_path):
     checker = _checker(_paper(tmp_path, f"Text.\n{CONCLUSION_QUOTE}\nMore.\n", {}))
-    assert not [f for f in checker.order_failures() if f.startswith("sections/8_conclusion.tex")]
+    assert not [f for f in checker.order_failures() if f.startswith("sections/9_conclusion.tex")]
 
 
 def _one_quote(checker, rebuttal: str, quote: str) -> None:
@@ -117,7 +117,7 @@ def test_a_helper_figure_without_its_judge_in_the_caption_is_refused(tmp_path):
     (tmp_path / "sections").mkdir()
 
     def failures(caption: str) -> list[str]:
-        (tmp_path / "sections/7_exp_results.tex").write_text(
+        (tmp_path / "sections/6_exp_results.tex").write_text(
             f"\\begin{{figure}}\n\\caption{{{caption}}}\n\\label{{fig:res-helpers}}\n\\end{{figure}}\n")
         return checker.helper_caption_failures()
 
