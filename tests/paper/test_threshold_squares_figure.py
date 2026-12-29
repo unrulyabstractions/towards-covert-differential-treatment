@@ -21,7 +21,7 @@ from script.paper.plot_topk_figure import LOOK
 from src.appendix import helper_audits as audits
 from src.appendix.detection_methods import BOTH, NO_REFERENCE, WITH_REFERENCE
 from src.appendix.full_pipeline import body_records
-from src.common.figure_style import BLUE, GREEN, ORANGE, PINK, VIOLET, plt
+from src.common.figure_style import ABSOLUTE_TINT, AFFINE_TINT, BLUE, GREEN, ORANGE, PINK, VIOLET, plt
 from src.compare.paired_excess_measures import cell_rates, excess_effect
 
 pytestmark = pytest.mark.skipif(not (audits.GRID.exists() and squares.FOLDER.exists()), reason="needs the stored runs")
@@ -223,17 +223,17 @@ def test_each_threshold_has_one_color_in_every_panel(drawn):
 
 
 def test_the_regions_are_see_through(drawn):
-    """Each fill has its lines' color at a low opacity, between the lines and under the clouds, the widest beneath."""
+    """Each fill has the tint of its space at a low opacity, between the lines and under the clouds, the widest beneath."""
     fig = drawn[0]
     over = min(a.get_zorder() for a in _edges(fig)), min(d.get_zorder() for d in _points(fig))
-    for panel in (0, 1):
+    for panel, tint in enumerate((AFFINE_TINT, ABSOLUTE_TINT)):
         assert _color(fig.axes[panel].get_facecolor()) == "#FFFFFF"
         widths = [fill.get_width() for fill in _fills(fig, panel)]
         assert widths == sorted(widths, reverse=True)
         for fill, threshold in zip(_fills(fig, panel), (0.001, 0.01, 0.05), strict=True):
             sides = _sides(fig, threshold, panel)
             assert (fill.get_x(), fill.get_x() + fill.get_width()) == pytest.approx([d.get_xdata()[0] for d in sides])
-            assert _color(fill.get_facecolor()) == THRESHOLD_COLORS[threshold]
+            assert _color(fill.get_facecolor()) == tint
             assert 0 < fill.get_facecolor()[3] <= 0.1 and fill.get_linewidth() == 0
             assert all(fill.get_zorder() < min(d.get_zorder(), e.get_zorder()) for d, e in _clouds(fig, panel))
             assert all(fill.get_zorder() < d.get_zorder() < over[panel] for d in sides)

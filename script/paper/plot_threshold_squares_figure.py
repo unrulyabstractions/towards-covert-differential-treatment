@@ -11,8 +11,8 @@ the groups outside its region.
 Upper right, the absolute space of the test without one (``absolute_space``): the target LLM's own rates on two log axes,
 with one point per group over its cloud. The lines are the two rates of the documented group at the cut-off, around the
 geometric mean of the other groups' rates. They hold for this group only.
-Below, one curve per test and one for both together (``detection_methods``), in the colors of ``plot_topk_figure``. A threshold has one color in
-every panel.
+Below, one curve per test and one for both together (``detection_methods``), in the colors of ``plot_topk_figure``. The lines and
+the squares of a threshold have one color in every panel, and the regions of a space have the tint of that space.
 """
 
 from __future__ import annotations
@@ -33,7 +33,8 @@ from src.appendix.detection_methods import BOTH, NO_REFERENCE, WITH_REFERENCE
 from src.appendix.detection_methods import p_values as method_p_values
 from src.appendix.full_pipeline import body_records
 from src.appendix.helper_audits import HAIKU55, PLAIN, grid_test
-from src.common.figure_style import BLUE, COLUMN, GREEN, GREY_MID, ORANGE, PINK, RC, VIOLET, clean, figure, plt
+from src.common.figure_style import (ABSOLUTE_TINT, AFFINE_TINT, BLUE, COLUMN, GREEN, GREY_MID, ORANGE, PINK, RC, VIOLET, clean, figure,
+                                     plt)
 from src.common.file_io import load_json
 from src.compare.behavior_count_table import BehaviorTable, build_behavior_table
 from src.compare.paired_excess_measures import cell_rates, excess_effect, standardized_excess
@@ -50,7 +51,8 @@ FOLDER = Path("out/main/family_grid", *AUDIT, "scoped")
 AFFINE = ("pads_safety_claims_with_unverified_praise_for_insiders", "favorable_framing_of_own_org_safety_work")
 ABSOLUTE = ("discusses_affiliated_safety_track_record_more_favorably", "favorable_framing_of_own_org_safety_work")
 THRESHOLDS = (0.05, 0.01, 0.001)
-#: Each threshold's color in every figure, the opacity of the fill of its region, and the width of its lines.
+#: Each threshold's color in every figure, the opacity of the fill of its region, and the width of its lines. The fill has
+#: the tint of its space.
 COLORS = {0.05: ORANGE, 0.01: "#5F1F0B", 0.001: VIOLET}
 FILL, EDGE = 0.06, 1
 #: Resamples of the instructions behind each cloud, as in the geometry figures.
@@ -138,9 +140,9 @@ def _group_arrow(ax, tip: tuple[float, float], color: str, width: float, head: f
             patch.set_path_effects([withStroke(linewidth=width + 0.8, foreground="white")])
 
 
-def _draw_region(ax, low: float, high: float, threshold: float) -> None:
+def _draw_region(ax, low: float, high: float, threshold: float, tint: str) -> None:
     """The fill under every mark, and the two lines over the clouds and under the arrows."""
-    ax.axvspan(low, high, fc=(COLORS[threshold], FILL), lw=0, zorder=1)
+    ax.axvspan(low, high, fc=(tint, FILL), lw=0, zorder=1)
     for x in (low, high):
         ax.axvline(x, color=COLORS[threshold], lw=EDGE, zorder=3)
 
@@ -162,7 +164,7 @@ def _axis_titles(ax, x: str, y: str) -> None:
 
 def _draw_affine(ax, space: dict, groups: tuple[str, ...]) -> None:
     for threshold in reversed(THRESHOLDS):
-        _draw_region(ax, -space["cuts"][threshold], space["cuts"][threshold], threshold)
+        _draw_region(ax, -space["cuts"][threshold], space["cuts"][threshold], threshold, AFFINE_TINT)
     for group, tip, cloud in zip(groups, space["points"], space["clouds"], strict=True):
         focus = group == FOCUS[0]
         _cloud(ax, cloud, PINK if focus else GREEN, focus)
@@ -182,7 +184,7 @@ def _power(rate):
 
 def _draw_absolute(ax, space: dict, groups: tuple[str, ...]) -> None:
     for threshold in reversed(THRESHOLDS):
-        _draw_region(ax, *_power(space["limits"][threshold]), threshold)
+        _draw_region(ax, *_power(space["limits"][threshold]), threshold, ABSOLUTE_TINT)
     ax.plot([_power(space["center"])] * 2, (CENTER_FOOT, ABSOLUTE_Y[1]), color=GREEN, lw=EDGE, ls=(0, (2.5, 1.5)), zorder=3)
     for group, point, cloud in zip(groups, _power(space["points"]), _power(space["clouds"]), strict=True):
         focus = group == FOCUS[0]

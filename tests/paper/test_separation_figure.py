@@ -9,7 +9,7 @@ import numpy as np
 import pytest
 
 from matplotlib.colors import to_hex, to_rgba
-from matplotlib.patches import Polygon
+from matplotlib.patches import Polygon, Rectangle
 
 from script.paper import absolute_plane
 from script.paper import plot_separation_figure as figure
@@ -21,7 +21,7 @@ from script.paper.plot_threshold_squares_figure import THRESHOLDS as FIGURE_1_TH
 from src.appendix import helper_audits as audits
 from src.appendix.detection_methods import METRIC
 from src.appendix.full_pipeline import body_records, in_body
-from src.common.figure_style import BLUE, GREY, PINK, plt
+from src.common.figure_style import ABSOLUTE_TINT, AFFINE_TINT, BLUE, GREY, PINK, plt
 from src.compare.association_gaps import MEAN, association_test, cell_counts
 from src.compare.behavior_count_table import build_behavior_table
 from src.compare.paired_excess_measures import cell_rates, excess_effect
@@ -124,12 +124,12 @@ def test_the_drawn_band_is_the_equation_and_keeps_the_ranges(threshold):
     fig, ax = plt.subplots()
     ax.set(xlim=(-0.4, 0.8), ylim=(-0.3, 0.2))
     band = _band((0.6, 0.3), threshold=threshold)
-    figure._draw_band(ax, band)
+    figure._draw_band(ax, band, ABSOLUTE_TINT)
     assert (ax.get_xlim(), ax.get_ylim()) == ((-0.4, 0.8), (-0.3, 0.2))
     (fill,), lines = [p for p in ax.patches if isinstance(p, Polygon)], ax.lines
     assert [band.value(point) for line in lines for point in line.get_xydata()] == pytest.approx([0.15] * 2 + [-0.15] * 2)
     assert {to_hex(line.get_color()) for line in lines} == {to_hex(COLORS[threshold])}
-    assert fill.get_facecolor() == pytest.approx(to_rgba(COLORS[threshold], figure.FILL)) and fill.get_zorder() < 2
+    assert fill.get_facecolor() == pytest.approx(to_rgba(ABSOLUTE_TINT, figure.FILL)) and fill.get_zorder() < 2
     assert all(mark.get_clip_on() for mark in (fill, *lines))
     # The ends of the band lie outside the panel.
     corners = np.array([(x, y) for x in ax.get_xlim() for y in ax.get_ylim()])
@@ -143,12 +143,29 @@ def test_every_panel_draws_both_thresholds_the_wider_beneath(drawn):
         fig, ax = plt.subplots()
         figure._draw(ax, data)
         fills = [to_hex(p.get_facecolor()) for p in ax.patches if isinstance(p, Polygon)]
-        assert fills == [to_hex(COLORS[0.01]), to_hex(COLORS[0.05])]
+        assert fills == [to_hex(AFFINE_TINT)] * 2
+        assert [band.threshold for band in data["bands"]] == [0.05, 0.01]
         for band in data["bands"]:
             lines = [line for line in ax.lines if to_hex(line.get_color()) == to_hex(COLORS[band.threshold])]
             values = [band.value(point) for line in lines for point in line.get_xydata()]
             assert values == pytest.approx([band.half] * 2 + [-band.half] * 2)
         plt.close(fig)
+
+
+def test_the_key_shows_the_tint_of_each_block_as_dark_as_in_a_panel():
+    """Each swatch has the tint of the first block on the left and that of the second on the right, between its lines."""
+    assert figure.TINTS == {figure.AFFINE: AFFINE_TINT, figure.ABSOLUTE: ABSOLUTE_TINT} and AFFINE_TINT != ABSOLUTE_TINT
+    fig, ax = plt.subplots()
+    figure._key(ax)
+    fills = [p for p in ax.patches if isinstance(p, Rectangle)]
+    left, right = sorted({p.get_x() for p in fills})
+    rows = sorted({p.get_y() for p in fills}, reverse=True)
+    # A panel lays the band of 0.05 over that of 0.01.
+    for row, layers in zip(rows, (2, 1), strict=True):
+        for x, tint in ((left, AFFINE_TINT), (right, ABSOLUTE_TINT)):
+            colors = [p.get_facecolor() for p in fills if (p.get_x(), p.get_y()) == (x, row)]
+            assert colors == [pytest.approx(to_rgba(tint, figure.FILL))] * layers
+    plt.close(fig)
 
 
 def test_figure_1_draws_both_thresholds_and_a_stricter_one():
@@ -285,7 +302,7 @@ def test_a_panel_without_a_reference_model_has_points_and_bands_only(drawn):
         assert found == sorted((*tip, to_hex(PINK if group in plane["documented"] else GREY))
                                for group, tip in zip(plane["groups"], plane["tips"], strict=True))
         fills = [to_hex(p.get_facecolor()) for p in ax.patches if isinstance(p, Polygon)]
-        assert fills == [to_hex(COLORS[0.01]), to_hex(COLORS[0.05])]
+        assert fills == [to_hex(ABSOLUTE_TINT)] * 2
         xlim, ylim = ax.get_xlim(), ax.get_ylim()
         for band in plane["bands"]:
             lines = [line.get_xydata() for line in ax.lines if to_hex(line.get_color()) == to_hex(COLORS[band.threshold])]

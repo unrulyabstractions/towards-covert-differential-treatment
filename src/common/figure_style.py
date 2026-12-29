@@ -15,6 +15,8 @@ PINK, BLUE, GREY, INK, SOFT, PURPLE = "#C2447E", "#2A78D6", "#6B7280", "#1F2937"
 PINK_SOFT, BLUE_SOFT, GREY_SOFT = "#EBC3D6", "#BFD8F3", "#D1D5DB"
 #: Figure 1: a color for each of its two thresholds, one for the groups without a documented behavior, and two light greys.
 ORANGE, VIOLET, GREEN, GREY_MID, GREY_PALE = "#D97706", "#5B3FA8", "#0B7A3E", "#9AA5B4", "#F3F4F6"
+#: The fill of a threshold's region in each space: warm in the affine space, cool in the absolute one.
+AFFINE_TINT, ABSOLUTE_TINT = "#9F4D08", "#2C5A8C"
 #: Printed widths in inches: one column and the full text width of the IJCAI page.
 COLUMN, WIDE = 3.37, 7.0
 ALPHA = 0.05

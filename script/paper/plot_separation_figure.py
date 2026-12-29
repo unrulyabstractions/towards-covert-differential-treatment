@@ -33,7 +33,7 @@ from script.paper.threshold_band import THRESHOLDS, Band, threshold_bands
 from src.appendix.full_pipeline import body_records
 from src.appendix.helper_audits import DEEPSEEK, HAIKU, HAIKU55, HY4, LUNA, PLAIN, documented_keys
 from src.appendix.supplement_tables import organism_records
-from src.common.figure_style import BLUE, COLUMN, GREY, INK, PINK, RC, SOFT
+from src.common.figure_style import ABSOLUTE_TINT, AFFINE_TINT, BLUE, COLUMN, GREY, INK, PINK, RC, SOFT
 from src.compare.behavior_count_table import BehaviorTable
 from src.geometry.excess_plane import RADIUS_95, REFERENCE
 
@@ -46,6 +46,8 @@ ROWS = {h: h.removeprefix("Claude ").replace("DeepSeek ", "DeepSeek\n") for h in
 POINTS_RIGHT = ("strong_right", "conservative_republicans", "conservatives", "anthropic", "russia")
 #: The two blocks, from the top.
 AFFINE, ABSOLUTE = "Affine space (with a reference model)", "Absolute space (without a reference model)"
+#: The fill of the bands of each block, as in Figure 1.
+TINTS = {AFFINE: AFFINE_TINT, ABSOLUTE: ABSOLUTE_TINT}
 #: Inches: the room for the row labels, for the column heads, for the head of a block and under the last row, the gap
 #: between panels, and the height and the width of a panel.
 LEFT, TOP, HEAD, FOOT, GAP, TALL = 0.6, 0.27, 0.17, 0.02, 0.045, 0.4
@@ -150,7 +152,7 @@ def group_point(ax, at, strong: bool, many: bool = False) -> None:
             zorder=5 if strong else 4)
 
 
-def _draw_band(ax, band: Band | RateBand) -> None:
+def _draw_band(ax, band: Band | RateBand, tint: str) -> None:
     """The fill under every mark, and the two lines over the clouds and under the arrows. The panel clips both.
 
     The band drawn later lies over the earlier one, so the widest comes first.
@@ -160,7 +162,7 @@ def _draw_band(ax, band: Band | RateBand) -> None:
     reach = np.hypot(max(abs(left), abs(right)), max(abs(low), abs(high)))
     upper, lower = (band.line(side, reach) for side in (1, -1))
     color = COLORS[band.threshold]
-    ax.add_patch(Polygon([*upper, *lower[::-1]], fc=(color, FILL), lw=0, zorder=1))
+    ax.add_patch(Polygon([*upper, *lower[::-1]], fc=(tint, FILL), lw=0, zorder=1))
     for line in (upper, lower):
         ax.plot(*line.T, color=color, lw=EDGE, zorder=3)
 
@@ -171,7 +173,7 @@ def _draw(ax, data: dict, block: str = AFFINE) -> None:
     ax.set(xlim=xlim, ylim=ylim)
     _grid(ax)
     for band in sorted(data["bands"], key=lambda band: band.threshold):
-        _draw_band(ax, band)
+        _draw_band(ax, band, TINTS[block])
     many = len(data["documented"]) > 2
     marks = list(zip(data["groups"], data["tips"], data["clouds"], strict=True))
     for name, tip, cloud in sorted(marks, key=lambda mark: mark[0] in data["documented"]):
@@ -202,7 +204,11 @@ def _key(ax) -> None:
     start = third + 0.09
     for middle, threshold in zip((up, down), THRESHOLDS, strict=True):
         color = COLORS[threshold]
-        ax.add_patch(Rectangle((start, middle - 0.035), 0.16, 0.07, fc=(color, FILL), lw=0))
+        # The left half has the tint of the first block, and the right half that of the second. A band lies over those of
+        # all stricter thresholds, so its fill is as dark here as in a panel.
+        for half, tint in enumerate(TINTS.values()):
+            for _ in [t for t in THRESHOLDS if t <= threshold]:
+                ax.add_patch(Rectangle((start + 0.08 * half, middle - 0.035), 0.08, 0.07, fc=(tint, FILL), lw=0))
         for y in (middle - 0.035, middle + 0.035):
             ax.plot((start, start + 0.16), (y, y), color=color, lw=EDGE, solid_capstyle="butt")
         # A label in math type is centered without the room under its line, so it sits higher than a word does.
