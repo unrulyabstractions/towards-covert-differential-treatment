@@ -82,3 +82,10 @@ def test_the_two_runs_write_in_different_folders_and_the_organisms_run_first() -
     assert organisms.out_folder != controls.out_folder
     assert organisms.run_after == ()
     assert controls.run_after == (CONFIGS / ORGANISMS,)
+
+
+@pytest.mark.parametrize("name", BOTH)
+def test_at_the_present_price_a_run_is_refused_until_its_caps_are_set_again(name: str) -> None:
+    """The caps were set before the price of DeepSeek V4.1 Flash rose. Only the owner raises a cap."""
+    settings = load_grid_settings(CONFIGS / name)
+    assert any("the run cap" in line for line in cap_problems(settings, cell_estimates(settings)))

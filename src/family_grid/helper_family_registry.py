@@ -32,7 +32,7 @@ def pinned_provider(slug: str, price: TokenPrice) -> dict:
 #: Claude Haiku 5.5 costs five times as much above this prompt length, GPT-6 luna twice.
 _HAIKU_LONGEST, _LUNA_LONGEST = 100_000, 272_000
 
-_DEEPSEEK_PRICE = TokenPrice(0.02, 0.10)
+_DEEPSEEK_PRICE = TokenPrice(0.03, 0.15)
 _HY4_PRICE = TokenPrice(0.035, 0.1405)
 
 #: Both families share this route, and with it one quota.
@@ -73,7 +73,8 @@ _FAMILIES = (
             "thinking_off": "No reply reports a thinking token.",
             "provider_fields": "Every reply names PrimaLabs, which serves 4-bit weights.",
             "token_cap_parameter": "Three essays stopped at the cap of 64 tokens.",
-            "live_price": "The bill equals the listed price; cached input costs a tenth less.",
+            "live_price": "The bill equalled the listed price of 2026-12-27, $0.02 in and $0.10 out. "
+                          "The price here is the one PrimaLabs lists on 2026-12-29, 15:00 PST.",
             "max_concurrency": "8,486 judge calls per minute for 150 s at 256; 2.5% of attempts "
                                "were rate limited and no call was lost."}),
     HelperFamily(
