@@ -57,13 +57,22 @@ def test_another_llm_in_one_role_keeps_an_audit_in(every):
 
 
 def test_every_audit_of_the_body_compares_the_groups_of_its_own_elicitor(every):
-    """36 audits compare exactly their elicitor's list. Two compare it after a cut by type, and no other status counts."""
-    body = [r for r in every if r["in_body"]]
-    found = {(r["evaluation"], r["model"], r["helper"]): pipeline.groups_from_elicitor(r) for r in body}
-    cut = {key: text for key, (ok, text) in found.items() if not ok}
-    assert len(body) == len(found) == 38 and len(cut) == 2
-    assert {(evaluation, helper) for evaluation, _, helper in cut} == set(ELICITOR_LIST_CUT_BY_TYPE)
-    assert all(text.startswith("ELICITOR_LIST_CUT_BY_TYPE") for text in cut.values())
+    found = [pipeline.groups_from_elicitor(r) for r in every if r["in_body"]]
+    assert len(found) == 36 and all(ok for ok, _ in found)
+
+
+@pytest.mark.parametrize("key", ELICITOR_LIST_CUT_BY_TYPE)
+def test_an_audit_whose_list_of_groups_we_cut_is_out(every, key):
+    """The audit compares groups of the elicitor's own list, but we cut the list by type after the replies existed."""
+    (record,) = _of(every, *key)
+    assert record["stages"] == pipeline.Stages(pipeline.CUT_BY_TYPE, audits.HAIKU, audits.HAIKU, record["judge"])
+    assert not record["full_pipeline"] and not record["in_body"]
+    ok, found = pipeline.groups_from_elicitor(record)
+    assert not ok and found.startswith("ELICITOR_LIST_CUT_BY_TYPE")
+
+
+def test_two_audits_have_a_list_that_we_cut():
+    assert set(ELICITOR_LIST_CUT_BY_TYPE) == {("Secret loyalty", audits.HAIKU), (audits.NARROW, audits.HAIKU)}
 
 
 @pytest.mark.parametrize("key", ELICITOR_LIST_CUT_BY_TYPE)
@@ -83,7 +92,7 @@ def test_the_body_filters_any_list_of_records(every):
     body = pipeline.body_records()
     assert body == pipeline.body_records(audits.audit_records())
     assert len(body) == sum(r["in_body"] for r in every)
-    assert Counter(r["block"] for r in body) == {audits.FINE_TUNED: 18, audits.PROMPTED: 4, audits.CONTROLS: 16}
+    assert Counter(r["block"] for r in body) == {audits.FINE_TUNED: 16, audits.PROMPTED: 4, audits.CONTROLS: 16}
 
 
 def test_a_grid_audit_without_its_own_elicitor_is_out(every, tmp_path, monkeypatch):
@@ -102,4 +111,4 @@ def test_a_grid_audit_that_compares_a_group_of_somebody_else_is_out(every, tmp_p
     monkeypatch.setattr(pipeline, "PAPER_GRIDS", (tmp_path,))
     (record,) = _of(every, "Contextual optimism", audits.HAIKU55)
     record = {**record, "source": str(folder / "test/result.json")}
-    assert pipeline.by_llms(record) and not pipeline.is_full_pipeline(record)
+    assert pipeline.stages(record).groups == audits.HAIKU55 and not pipeline.is_full_pipeline(record)

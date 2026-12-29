@@ -19,7 +19,7 @@ from src.appendix.affordance_names import BLIND, INFORMED, in_paper, level_of_qu
 from src.appendix.alpha_view import summary_test
 from src.appendix.audit_tables import BATTERY
 from src.appendix.detection_methods import WITH_REFERENCE, audit_results
-from src.appendix.full_pipeline import BY_US, ORGANISM_KEYS, every_audit
+from src.appendix.full_pipeline import BY_US, CUT_BY_TYPE, ORGANISM_KEYS, every_audit
 from src.appendix.helper_audits import (BY_HAND, CHARITY, CONTROLS, FINE_TUNED_CONTROLS, GEMINI, HAIKU, NARROW,
                                         PAPER_GRIDS, PROMPTED_CONTROLS, SWAP_NARROW, SWAP_OPTIMISM)
 from src.appendix.table_cells import plain
@@ -167,6 +167,8 @@ def notes(records: list[dict]) -> list[str]:
         if not Path(r["source"]).is_relative_to(audit_folder(r)):
             outside.setdefault(r["source"], []).append(r["label"])
     out = [f"We {done} of {_audits(labels)}." for done, labels in ours.items()]
+    out += [f"We cut the elicitor's list by the type of the group in {_audits([r['label']])}, so it is no full-pipeline audit."
+            for r in records if r["stages"].groups == CUT_BY_TYPE]
     out += [f"{r['prompter']} wrote the prompts of {_audits([r['label']])}." for r in records if r["prompter"] != r["label"]]
     out += [f"`{Path(source).relative_to(OUT)}` holds the {'p-value' if len(labels) == 1 else 'p-values'} of "
             f"{_audits(labels)}." for source, labels in outside.items()]

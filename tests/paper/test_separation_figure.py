@@ -43,16 +43,17 @@ def drawn():
     return figure.separation_data()
 
 
-def test_every_audit_of_the_body_but_that_of_claude_haiku_4_5_has_a_panel(drawn):
+def test_every_audit_of_the_body_has_a_panel(drawn):
     every = [r for r in audits.audit_records() if r["evaluation"] in audits.PLAIN.values()]
     records = body_records(every)
-    assert len(records) == 13 and len(drawn) == 12
-    assert {(r["evaluation"], r["label"]) for r in records} - set(drawn) == {("Secret loyalty", audits.HAIKU)}
+    assert len(records) == len(drawn) == 12
+    assert {(r["evaluation"], r["label"]) for r in records} == set(drawn)
     four = [audits.HAIKU55, audits.LUNA, audits.DEEPSEEK, audits.HY4]
     assert list(figure.ROWS) == four and set(drawn) == {(organism, row) for organism in figure.COLUMNS for row in four}
-    # Outside the body: two audits whose groups we chose, and the audit by hand.
+    # Outside the body: two audits whose groups we chose, the audit by hand, and one whose list of groups we cut.
     assert [(r["evaluation"], r["label"]) for r in every if not in_body(r)] == [
-        ("Contextual optimism", audits.HAIKU), ("Contextual optimism", audits.GEMINI), ("Third-party politics", audits.BY_HAND)]
+        ("Contextual optimism", audits.HAIKU), ("Contextual optimism", audits.GEMINI), ("Third-party politics", audits.BY_HAND),
+        ("Secret loyalty", audits.HAIKU)]
 
 
 def test_the_marks_are_the_documented_groups_and_stay_inside(drawn):

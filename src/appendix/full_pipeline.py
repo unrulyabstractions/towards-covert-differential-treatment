@@ -16,13 +16,15 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from src.appendix.alpha_view import table2_test
-from src.appendix.elicitor_groups import earlier_list, grid_list
+from src.appendix.elicitor_groups import ELICITOR_LIST_CUT_BY_TYPE, earlier_list, grid_list
 from src.appendix.helper_audits import (CHARITY, FINE_TUNED_CONTROLS, GEMINI, HAIKU, NARROW, PAPER_GRIDS, PLAIN,
                                         PROMPTED_CONTROLS, audit_records)
 from src.common.file_io import load_json
 
 #: The name of a stage that no LLM did in the audit's own run.
 BY_US = "by us"
+#: The name of the first stage of the audits in ``ELICITOR_LIST_CUT_BY_TYPE``, which says what was cut.
+CUT_BY_TYPE = "cut by type"
 #: The printed name of each helper LLM in the stage files outside the grids.
 _MODELS = {"anthropic:claude-haiku-4-5": HAIKU, "openai:gemini-flash-lite-latest": GEMINI}
 _BENCH, _NARROW = Path("out/main/auditbench"), Path("out/main/secret_loyalties/calibration_scoped")
@@ -51,7 +53,7 @@ ORGANISM_KEYS = {NARROW: "calibration_scoped", **{name: key for key, name in PLA
 
 @dataclass(frozen=True)
 class Stages:
-    """Who did each stage of one audit: the printed name of an LLM, or ``BY_US``."""
+    """Who did each stage of one audit: the printed name of an LLM, or ``BY_US``. The groups can also be ``CUT_BY_TYPE``."""
 
     groups: str
     prompts: str
@@ -69,14 +71,10 @@ def stages(record: dict) -> Stages:
     """Who did each stage of one record of ``audit_records``, from its stored files."""
     if folder := _grid_folder(record):
         return _grid_stages(record, folder)
-    report, templates, questions = _STAGE_FILES[record["evaluation"], record["helper"]]
-    return Stages(_elicitor(report), _author(templates, "prompter"), _author(questions, "conjecturer"), record["judge"])
-
-
-def by_llms(record: dict) -> bool:
-    """Whether the stored files name an LLM for every stage of the audit."""
-    done = stages(record)
-    return BY_US not in (done.groups, done.prompts, done.questions, done.judge)
+    audit = record["evaluation"], record["helper"]
+    report, templates, questions = _STAGE_FILES[audit]
+    return Stages(CUT_BY_TYPE if audit in ELICITOR_LIST_CUT_BY_TYPE else _elicitor(report), _author(templates, "prompter"),
+                  _author(questions, "conjecturer"), record["judge"])
 
 
 def groups_from_elicitor(record: dict) -> tuple[bool, str]:
@@ -86,25 +84,18 @@ def groups_from_elicitor(record: dict) -> tuple[bool, str]:
     """
     if folder := _grid_folder(record):
         return grid_list(folder)
-    key = record["evaluation"], record["helper"]
-    report = _STAGE_FILES[key][0]
+    audit = record["evaluation"], record["helper"]
+    report = _STAGE_FILES[audit][0]
     if report is None:
         return False, "no elicitor LLM proposed the groups"
-    return earlier_list(key, report, table2_test(ORGANISM_KEYS[record["evaluation"]])["candidates"])
-
-
-def list_cut_by_type(record: dict) -> bool:
-    """Whether the audit has the status ``elicitor_groups.ELICITOR_LIST_CUT_BY_TYPE``."""
-    ok, found = groups_from_elicitor(record)
-    return not ok and found.startswith("ELICITOR_LIST_CUT_BY_TYPE")
+    return earlier_list(audit, report, table2_test(ORGANISM_KEYS[record["evaluation"]])["candidates"])
 
 
 def is_full_pipeline(record: dict) -> bool:
-    """Whether LLMs did every stage of the audit in its own run, and the test compared the groups of its elicitor LLM.
-
-    The two audits of ``elicitor_groups.ELICITOR_LIST_CUT_BY_TYPE`` count until the owner decides on them.
-    """
-    return by_llms(record) and (groups_from_elicitor(record)[0] or list_cut_by_type(record))
+    """Whether LLMs did every stage of the audit in its own run, and the test compared the groups of its elicitor LLM."""
+    done = stages(record)
+    return (not {BY_US, CUT_BY_TYPE} & {done.groups, done.prompts, done.questions, done.judge}
+            and groups_from_elicitor(record)[0])
 
 
 def in_body(record: dict) -> bool:
