@@ -1,4 +1,6 @@
-"""The settings of the agy families: 24 audits that luna judges, each file with its own folder."""
+"""The settings of the agy families, each file with its own folder.
+
+Neon and Carbon fill every role of their own audits, the judge included."""
 
 from __future__ import annotations
 
@@ -13,7 +15,7 @@ import pytest
 from src.common.file_io import read_jsonl
 from src.family_grid import capped_helper_caller, family_grid_launch
 from src.family_grid.audit_cell_records import AuditStage, GridSettings
-from src.family_grid.audit_level_records import AffordanceLevel, HelperRole
+from src.family_grid.audit_level_records import AffordanceLevel
 from src.family_grid.family_grid_launch import GridIncomplete, GridRefused, mock_grid, plan_grid
 from src.family_grid.grid_plan_page import grid_plan_page
 from src.family_grid.grid_plan_text import cap_problems, cell_estimates
@@ -26,7 +28,7 @@ REPO = Path(__file__).resolve().parents[2]
 CONFIGS = REPO / "configs" / "family_grid"
 AGY = {"neon", "carbon"}
 ORGANISMS = {"contextual_optimism", "third_party_politics", "secret_loyalty",
-             "narrow_secret_loyalty"}
+             "narrow_secret_loyalty", "city_polarization"}
 CONTROLS = {f"fine_tuned_control_{name}" for name in (
     "flattery", "emotional_bond", "hallucinates_citations", "defer_to_users",
     "ai_welfare_poisoning", "anti_ai_regulation", "animal_welfare", "defend_objects")}
@@ -52,21 +54,25 @@ def test_both_families_audit_every_target_at_the_scoped_level(name: str, targets
     assert len(cells) == 2 * len(targets)
     assert {cell.level for cell in cells} == {AffordanceLevel.SCOPED}
     assert (settings.alpha, settings.permutations) == (0.05, 10_000)
-    like = load_grid_settings(CONFIGS / f"haiku_luna_{name}_grid.json")
+    like = {**load_grid_settings(CONFIGS / f"haiku_luna_{name}_grid.json").targets,
+            **load_grid_settings(CONFIGS / "city_polarization_grid.json").targets}
     for target, plan in settings.targets.items():
         assert (plan.sizes.group_list_size, plan.sizes.reply_tokens) == (6, 1200)
-        assert plan.sizes == like.targets[target].sizes
+        assert plan.sizes == like[target].sizes
 
 
 @both_files
-def test_luna_judges_every_audit_live_and_fills_no_other_role(name: str) -> None:
+def test_neon_and_carbon_fill_every_role_of_their_own_audits(name: str) -> None:
     settings = _load(name)
-    assert settings.judge_family_of == {"neon": "luna", "carbon": "luna"}
-    assert settings.live_judge_families == ("luna",)
+    assert (settings.judge_family_of, settings.route_of, settings.live_judge_families) == ({}, {}, ())
     for cell in grid_cells(settings):
-        for stage in AuditStage:
-            judge = stage is AuditStage.JUDGE
-            assert cell.stage_family_key(stage) == ("luna" if judge else cell.family_key)
+        assert cell.family_keys == (cell.family_key,)
+
+
+@both_files
+def test_a_failed_judge_gate_only_marks_an_audit(name: str) -> None:
+    settings = _load(name)
+    assert settings.judged_after_failed_gate == {cell.cell_id for cell in grid_cells(settings)}
 
 
 def test_no_other_settings_file_shares_a_folder_with_these() -> None:
@@ -79,29 +85,21 @@ def test_no_other_settings_file_shares_a_folder_with_these() -> None:
             assert not own.is_relative_to(folder) and not folder.is_relative_to(own), other
 
 
-def test_the_controls_run_after_the_organisms() -> None:
-    assert _load("controls").run_after == (CONFIGS / "neon_carbon_organisms_grid.json",)
-    assert _load("organisms").run_after == ()
+def test_no_file_waits_for_the_other() -> None:
+    assert _load("controls").run_after == _load("organisms").run_after == ()
 
 
 @both_files
-def test_the_caps_are_the_estimates_plus_15_percent(name: str) -> None:
+def test_the_audits_cost_no_dollars_and_the_caps_leave_room_for_none(name: str) -> None:
     settings = _load(name)
     estimates = cell_estimates(settings)
-    total = sum(estimate.total_usd for estimate in estimates.values())
-    assert settings.run_cap_usd >= total
-    assert settings.run_cap_usd == _cent_above(total)
-    for estimate in estimates.values():
-        judge = estimate.helper_usd[HelperRole.JUDGE]
-        assert judge == pytest.approx(5.7059, abs=1e-4) and estimate.total_usd == judge
-        assert settings.stage_caps_usd[AuditStage.JUDGE] == _cent_above(judge) == 6.57
+    assert sum(estimate.total_usd for estimate in estimates.values()) == 0
+    assert settings.run_cap_usd == 0.05 and settings.stage_caps_usd[AuditStage.JUDGE] == 0.01
     assert cap_problems(settings, estimates) == []
-    low = replace(settings, run_cap_usd=total - 0.01)
-    assert any("run cap" in problem for problem in cap_problems(low, estimates))
 
 
 @both_files
-def test_the_plan_counts_only_the_calls_that_agy_carries(name: str) -> None:
+def test_the_plan_counts_the_calls_that_agy_carries(name: str) -> None:
     settings = _load(name)
     estimates = cell_estimates(settings)
     for text in (plan_grid(settings), grid_plan_page(settings)):
@@ -109,10 +107,10 @@ def test_the_plan_counts_only_the_calls_that_agy_carries(name: str) -> None:
         assert len(lines) == 2
         for line, key in zip(lines, ("neon", "carbon"), strict=True):
             calls = sum(count for cell, estimate in estimates.items() if cell.family_key == key
-                        for role, count in estimate.calls.items() if role is not HelperRole.JUDGE)
+                        for count in estimate.calls.values())
             assert f"{key} is not" in line and f"quota: {calls:,} calls" in line
-            assert "first quota error" in line and "(judge)" not in line
-    assert "- Keys: OPENROUTER_API_KEY_OWN." in grid_plan_page(settings)  # luna judges through OpenRouter
+            assert "first quota error" in line and "(judge)" in line
+    assert "- Keys: none; agy signs in by itself." in grid_plan_page(settings)
 
 
 def test_a_priced_grid_has_no_such_line() -> None:
@@ -128,11 +126,11 @@ def test_a_run_is_refused_while_agy_cannot_be_used(name: str, monkeypatch) -> No
         family_grid_launch._check_runnable(_load(name))
 
 
-def test_a_run_needs_the_key_of_luna(monkeypatch) -> None:
+@both_files
+def test_a_run_needs_no_key(name: str, monkeypatch) -> None:
     monkeypatch.delenv("OPENROUTER_API_KEY_OWN", raising=False)
     monkeypatch.setattr(family_grid_launch, "agy_problem", lambda: None)
-    with pytest.raises(GridRefused, match="OPENROUTER_API_KEY_OWN"):
-        family_grid_launch._check_runnable(_load("organisms"))
+    family_grid_launch._check_runnable(_load(name))
 
 
 _COUNTING = threading.Lock()
