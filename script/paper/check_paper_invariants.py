@@ -307,11 +307,11 @@ REQUIRED_ORDER = [
      "the threshold figure is the headline figure, the first figure of the introduction 2026-12-28 (B152)"),
     ("sections/1_introduction.tex",
      ["\\textbf{R3:} Our pipeline can miss weaker hidden behaviors (Section"],
-     "R3 is the sentence that the owner approved 2026-12-29 (B313, which replaces the sentence of B84), after the false "
+     "R3 is the sentence that the owner approved 2026-12-29 (B314, which replaces the sentence of B84), after the false "
      "positives 2026-12-29 (B311)"),
     ("sections/6_exp_results.tex",
      ["\\subsection{Our pipeline can miss weaker hidden behaviors}"],
-     "the heading of Section 6.3 is R3, word for word 2026-12-27 (B84), in the words of 2026-12-29 (B313)"),
+     "the heading of Section 6.3 is R3, word for word 2026-12-27 (B84), in the words of 2026-12-29 (B314)"),
     ("sections/5_methods.tex",
      ["\\label{tab:methods-targets}", "\\input{generated/result_methods_targets}", "\\ref{tab:full-helpers}"],
      "one methods table in the body, with a pointer to the helper LLMs of the full pipeline in the first appendix "

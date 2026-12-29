@@ -173,7 +173,7 @@ def _pin_lines(tmp_path: Path, name: str, text: str) -> list[str]:
 
 @pytest.mark.parametrize("words, count", [(R3, 0), (OLD_R3, 1)])
 def test_r3_holds_the_owners_words_and_the_bold_term_is_not_needed(tmp_path, words, count):
-    """The owner approved a new R3 (B313) and took the bold term out of the introduction (2026-12-29)."""
+    """The owner approved a new R3 (B314) and took the bold term out of the introduction (2026-12-29)."""
     text = f"\\textbf{{R1:}} one \\textbf{{R2:}} two \\textbf{{R3:}} {words} (Section~\\ref{{sec:res-helpers}}). \\textbf{{C1:}} first\n"
     assert len(_pin_lines(tmp_path, "sections/1_introduction.tex", text)) == count
 
