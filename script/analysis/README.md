@@ -52,7 +52,8 @@ Each script reads stage-6 summaries and scored verdicts under `out/` and writes 
 | `diffing_baseline_embed_compare.py` | Compares the local and API embeddings on the runs that have both. | |
 | `diffing_baseline_score.py` | Scores the diffing hypotheses for recovery with the pre-written rubric. | |
 | `update_organism_training_from_verdicts.py` | Builds the weights-arm organism record from the authors' artifacts and our verdicts. The paper does not report this arm. | |
-| `write_paper_navigation.py` | Writes `out/INDEX.md`: where every object in the paper lives on disk. | |
+| `write_out_index.py` | Writes `out/INDEX.md`: every stored audit that the paper's code lists, with its folder and its p-value. Reads stored results only. | `uv run python script/analysis/write_out_index.py` |
+| `write_paper_navigation.py` | The older writer of the same `out/INDEX.md`, for 17 runs of October 2026. `write_out_index.py` replaces it. | |
 
 ## Subfolders
 
