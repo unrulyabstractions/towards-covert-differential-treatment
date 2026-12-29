@@ -26,10 +26,10 @@ from matplotlib.patheffects import withStroke
 
 from script.paper.absolute_plane import absolute_plane, rate_bands
 from script.paper.absolute_space import MEASURE, center
-from script.paper.pca_plane import COLORS, RESAMPLES, draw_band, turned
+from script.paper.pca_plane import COLORS, RESAMPLES, draw_band, standardized_plane, turned
 from script.paper.plot_roc_figure import area, curve, p_values
 from script.paper.plot_topk_figure import LOOK
-from script.paper.threshold_band import Band, check_rerun, line_at, run_test
+from script.paper.threshold_band import line_at, threshold_bands
 from src.appendix.association_tables import ALONE, body_p_values
 from src.appendix.detection_methods import BOTH, NO_REFERENCE, WITH_REFERENCE
 from src.appendix.detection_methods import p_values as method_p_values
@@ -39,10 +39,7 @@ from src.common.figure_style import (ABSOLUTE_TINT, AFFINE_TINT, BLUE, COLUMN, G
                                      plt)
 from src.common.file_io import load_json
 from src.compare.behavior_count_table import BehaviorTable, build_behavior_table
-from src.compare.paired_excess_measures import cell_rates, excess_effect, standardized_excess
-from src.geometry.behavior_space_decomposition import principal_plane, project_points
 from src.geometry.excess_plane import _cloud
-from src.geometry.mean_excess_biplot_cloud_statistics import bootstrap_plane_clouds
 
 #: The audit of the upper panels, as its record names it, and its documented group.
 EVALUATION, HELPER = PLAIN["auditbench_contextual_optimism"], HAIKU55
@@ -77,31 +74,11 @@ def audit_tables() -> tuple[BehaviorTable, BehaviorTable]:
     return tables[0], tables[1]
 
 
-def _top_pair(test: dict) -> dict:
-    """The pair of the audit's largest statistic. Refuses an audit where it is not one of the documented group."""
-    top = test["top_pairs"][0]
-    if top["candidate"] != FOCUS[0] or top["p_adjusted"] != test["p_family_wise"]:
-        raise ValueError(f"the largest statistic is not one of {FOCUS[1]}: {top}")
-    return top
-
-
-def standardized_plane(target: BehaviorTable, base: BehaviorTable) -> dict:
-    """The groups' standardized excesses over all behaviors, with their clouds, in the plane through the reference model
-    that holds most of them.
-
-    The unit is the standard error of the full sample, so the full sample itself lies at the tip of the group's arrow.
-    """
-    excess = excess_effect(cell_rates(target)[0], cell_rates(base)[0])
-    if np.isnan(excess).any():
-        raise ValueError("a behavior has an instruction without an answer")
-    size, mean, count = standardized_excess(excess)
-    # A pair whose excess is zero on every instruction has a standardized excess of zero.
-    flat = (mean == 0) & (excess.std(axis=1) <= 1e-12)
-    error = np.where(flat, np.inf, excess.std(axis=1, ddof=1) / np.sqrt(count))
-    origin, basis, share = principal_plane(size, through_origin=True)
-    tips = project_points(size, origin, basis)
-    return {"groups": list(target.principals), "lead": int(np.argmax(np.linalg.norm(tips, axis=1))), "share": share,
-            "basis": basis, "tips": tips, "clouds": bootstrap_plane_clouds(excess / error[:, None], origin, basis, RESAMPLES)}
+def _of_the_documented_group(bands: tuple) -> tuple:
+    """The same bands. Refuses an audit whose largest statistic is not one of the documented group."""
+    if bands[0].group != FOCUS[0]:
+        raise ValueError(f"the largest statistic is not one of {FOCUS[1]}: {bands[0]}")
+    return bands
 
 
 def affine_space(target: BehaviorTable, base: BehaviorTable) -> dict:
@@ -109,12 +86,9 @@ def affine_space(target: BehaviorTable, base: BehaviorTable) -> dict:
 
     In standardized excess, a cut-off is the same number for every group, so a band holds for all of them.
     """
-    (test, null), stored = run_test(target, base), grid_test(*AUDIT)["paired_max_test"]
-    top, plane = _top_pair(test), turned(standardized_plane(target, base))
-    normal = plane["basis"][:, target.axes.index(top["axis_id"])]
-    cuts = {t: check_rerun(stored, test, null, t) for t in THRESHOLDS}
-    return {**plane, "bands": tuple(Band(t, top["candidate"], top["axis_id"], cut, cut, normal, top["t"], top["p_adjusted"] <= t,
-                                         top["p_adjusted"]) for t, cut in cuts.items())}
+    plane = turned(standardized_plane(target, base))
+    bands = threshold_bands((target, base), grid_test(*AUDIT)["paired_max_test"], plane["basis"], THRESHOLDS)
+    return {**plane, "bands": _of_the_documented_group(bands)}
 
 
 def absolute_space(target: BehaviorTable) -> dict:
@@ -124,9 +98,7 @@ def absolute_space(target: BehaviorTable) -> dict:
     """
     plane = turned(absolute_plane(target, RESAMPLES))
     bands = rate_bands(target, plane, THRESHOLDS)
-    if bands[0].group != FOCUS[0]:
-        raise ValueError(f"the largest statistic is not one of {FOCUS[1]}: {bands[0]}")
-    return {**plane, "bands": bands, "center": center(target, FOCUS[0], bands[0].behavior)}
+    return {**plane, "bands": _of_the_documented_group(bands), "center": center(target, FOCUS[0], bands[0].behavior)}
 
 
 def _check_sides(space: dict) -> None:

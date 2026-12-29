@@ -4,12 +4,13 @@
 
 Two blocks show the same audits, with one row per helper LLM of ``ROWS`` and one column per organism. Only an audit whose
 every stage an LLM did has a panel, as ``src/appendix/full_pipeline.py`` decides.
-With a reference model, an arrow is a group's mean excess in the two directions of largest spread. Without one, a point is
-the target LLM's own rates for a group, in the first two principal components of the groups' rates
-(``script/paper/absolute_plane.py``). The dots resample the instructions, and the soft ellipse holds about 95% of them. Each
-panel has its own scale, which its grid gives. A band is a threshold on p for the group and the behavior of the largest
-statistic: inside it, that group is not detected on that behavior. With a reference model, the statistic of the drawn data
-must equal the stored one, and so must the test that gives the bands. The command prints one row per panel. Some stored
+With a reference model, an arrow is a group's standardized excess in its first two principal components, as in Figure 1
+(``script/paper/pca_plane.py``). Without one, a point is the target LLM's own rates for a group, in the first two principal
+components of the groups' rates (``script/paper/absolute_plane.py``). The dots resample the instructions, and the soft
+ellipse holds about 95% of them. Each panel has its own scale, which its grid gives. A band is a threshold on p for the
+behavior of the largest statistic: inside it, a group is not detected on that behavior. It holds for every group with a
+reference model, and for the group of the largest statistic without one. With a reference model, the statistic of the drawn
+data must equal the stored one, and so must the test that gives the bands. The command prints one row per panel. Some stored
 answers were moved off the disk: ``IDT_RESTORED_DIR`` names the folder they were restored to, and without them the
 script stops and writes nothing.
 """
@@ -26,7 +27,7 @@ from matplotlib.patches import Ellipse, Rectangle
 from matplotlib.patheffects import withStroke
 
 from script.paper.absolute_plane import absolute_plane, rate_bands
-from script.paper.pca_plane import COLORS, RESAMPLES, draw_band, turned
+from script.paper.pca_plane import COLORS, RESAMPLES, draw_band, standardized_plane, turned
 from script.paper.plot_geometry_panels import audit_data
 from script.paper.threshold_band import THRESHOLDS, threshold_bands
 from src.appendix.full_pipeline import body_records
@@ -34,6 +35,7 @@ from src.appendix.helper_audits import DEEPSEEK, HAIKU55, HY4, LUNA, PLAIN, docu
 from src.appendix.supplement_tables import organism_records
 from src.common.figure_style import ABSOLUTE_TINT, AFFINE_TINT, BLUE, COLUMN, GREY, INK, PINK, RC, SOFT
 from src.compare.behavior_count_table import BehaviorTable
+from src.compare.paired_excess_measures import cell_rates, excess_effect, standardized_excess
 from src.geometry.excess_plane import RADIUS_95, REFERENCE
 
 #: Each organism, and its documented groups as the figure names them.
@@ -51,8 +53,8 @@ LEFT, TOP, HEAD, FOOT, GAP, TALL = 0.6, 0.27, 0.17, 0.02, 0.045, 0.4
 #: The height of the key under the last row, in inches.
 KEY = 0.27
 PANEL = (COLUMN - LEFT - 2 * GAP - 0.01) / 3
-#: The distance between two grid lines, in units of excess and of rate. An excess is a difference of rates.
-STEP = 0.25
+#: The distance between two grid lines in each block: in standard errors, and in units of rate.
+STEPS = {AFFINE: 10, ABSOLUTE: 0.25}
 NAME, SMALL = 7.2, 7.0
 #: The band of a threshold: the opacity of its fill and the width of its two lines, which leaves a gap between the lines
 #: of two thresholds one point apart.
@@ -75,7 +77,8 @@ def separation_data() -> dict[tuple[str, str], dict]:
                 raise ValueError(f"{organism}: no panel for the audit {r['label']!r}")
             data, _ = audit_data(r)
             documented = [g for g in data["groups"] if g in documented_keys(organism)]
-            plane = turned({**data, "documented": documented})
+            plane = turned({**standardized_plane(*data["tables"]), "documented": documented, "tables": data["tables"],
+                            "test": data["test"]})
             out[organism, r["label"]] = {**plane, "bands": threshold_bands(data["tables"], data["test"], plane["basis"]),
                                          "absolute": _absolute(data["tables"][0], documented)}
     return out
@@ -96,11 +99,11 @@ def _limits(data: dict) -> tuple[tuple[float, float], tuple[float, float]]:
     return tuple(zip(middle - half, middle + half))
 
 
-def _grid(ax) -> None:
-    """Lines every ``STEP``, none of them beside the frame."""
+def _grid(ax, step: float) -> None:
+    """Lines every ``step``, none of them beside the frame."""
     edge = 0.03 * np.ptp(ax.get_xlim())
     for (low, high), ticks in ((ax.get_xlim(), ax.set_xticks), (ax.get_ylim(), ax.set_yticks)):
-        ticks([v for v in np.arange(np.ceil(low / STEP) * STEP, high, STEP) if low + edge < v < high - edge])
+        ticks([v for v in np.arange(np.ceil(low / step) * step, high, step) if low + edge < v < high - edge])
     ax.tick_params(length=0, labelbottom=False, labelleft=False)
     ax.set_axisbelow(True)
     ax.grid(color=SOFT, lw=0.4)
@@ -137,7 +140,7 @@ def _draw(ax, data: dict, block: str = AFFINE) -> None:
     """One audit: the documented groups large and pink over the other groups, small and grey."""
     xlim, ylim = _limits(data)
     ax.set(xlim=xlim, ylim=ylim)
-    _grid(ax)
+    _grid(ax, STEPS[block])
     for band in sorted(data["bands"], key=lambda band: band.threshold):
         draw_band(ax, band, TINTS[block], FILL, EDGE)
     many = len(data["documented"]) > 2
@@ -179,8 +182,9 @@ def _key(ax) -> None:
             ax.plot((start, start + 0.16), (y, y), color=color, lw=EDGE, solid_capstyle="butt")
         # A label in math type is centered without the room under its line, so it sits higher than a word does.
         ax.text(start + 0.19, middle - 0.014, f"$p$ ≤ {threshold}", va="center", fontsize=SMALL)
+    grid = "grid: " + " / ".join(f"{step:g}" for step in STEPS.values())
     for x, y, text in ((first + 0.2, up, REFERENCE), (first + 0.2, down, "documented group"),
-                       (second + 0.36, up, "other group"), (second + 0.36, down, f"grid: {STEP:g}")):
+                       (second + 0.36, up, "other group"), (second + 0.36, down, grid)):
         ax.text(x, y, text, va="center", fontsize=SMALL)
 
 
@@ -201,18 +205,30 @@ def rate_rows(data: dict[tuple[str, str], dict]) -> list[dict]:
 
 
 def band_rows(data: dict[tuple[str, str], dict]) -> list[dict]:
-    """One row per panel of the first block: its bands, and whether the picture says of their group what the stored test says at each."""
+    """One row per panel of the first block: its bands, and whether the picture says of their group what the stored test says at each.
+
+    ``documented`` says the same of each documented group. ``detected`` is on the behavior of the bands, and
+    ``detected_on_any`` on any behavior.
+    """
     rows = []
     for (organism, helper), audit in data.items():
         first, limits = audit["bands"][0], _limits(audit)
-        tip = audit["tips"][audit["groups"].index(first.group)]
+        size = np.abs(standardized_excess(excess_effect(*(cell_rates(table)[0] for table in audit["tables"])))[0])
+        axis = audit["tables"][0].axes.index(first.behavior)
+        tips = dict(zip(audit["groups"], audit["tips"], strict=True))
+        sizes = dict(zip(audit["groups"], size, strict=True))
         rows.append({"organism": organism, "helper": helper, "behavior": first.behavior, "group": first.group,
-                     "in_plane": float(np.linalg.norm(first.normal)), "p": first.p, "mean_excess": first.mean,
-                     "tip_value": first.value(tip), "thresholds": [
-                         {"threshold": band.threshold, "cut": band.cut, "half": band.half,
+                     "in_plane": float(np.linalg.norm(first.normal)), "share": audit["share"].tolist(), "p": first.p,
+                     "t": first.t, "tip_value": first.value(tips[first.group]), "thresholds": [
+                         {"threshold": band.threshold, "cut": band.cut,
                           "lines_cross": [band.crosses(side, *limits) for side in (1, -1)], "detected": band.detected,
-                          "test_agrees": (abs(band.mean) >= band.half) == (band.p <= band.threshold),
-                          "tip_outside": band.outside(tip), "agrees": band.outside(tip) == band.detected}
+                          "test_agrees": (abs(band.t) >= band.cut) == (band.p <= band.threshold),
+                          "tip_outside": band.outside(tips[band.group]),
+                          "agrees": band.outside(tips[band.group]) == band.detected,
+                          "documented": [{"group": g, "t": float(sizes[g][axis]), "tip_value": band.value(tips[g]),
+                                          "outside": band.outside(tips[g]), "detected": bool(sizes[g][axis] >= band.cut),
+                                          "detected_on_any": bool(sizes[g].max() >= band.cut)}
+                                         for g in audit["documented"]]}
                          for band in audit["bands"]]})
     return rows
 

@@ -1,10 +1,9 @@
 """The thresholds on p in the plane of one audit: the bands in which the audit's largest pair is not detected.
 
 Every (group, behavior) pair is compared with the same shuffled statistics, so a threshold on p is one cut-off c on
-the size of the standardized excess. For one group and one behavior it is c standard errors of excess. A plane through
-the reference model shows an excess on that behavior as a linear function of its two coordinates, so the cut-off is a
-pair of parallel lines. The band between them holds for the group and the behavior of the largest statistic only,
-because every other pair has a standard error of its own.
+the size of the standardized excess, the same for every group. A plane through the reference model shows the
+standardized excess on one behavior as a linear function of its two coordinates, so the cut-off is a pair of parallel
+lines. The band between them is drawn for the behavior of the largest statistic.
 """
 
 from __future__ import annotations
@@ -24,33 +23,32 @@ THRESHOLDS = (0.05, 0.01)
 
 @dataclass(frozen=True)
 class Band:
-    """The points x of the plane with |normal . x| <= half."""
+    """The points x of the plane with |normal . x| <= cut."""
 
     threshold: float
     group: str
     behavior: str
     cut: float  # the cut-off on |t|
-    half: float  # the cut-off on the excess of the group on the behavior
     normal: np.ndarray  # the behavior's component along each direction of the plane
-    mean: float  # the group's mean excess on the behavior
+    t: float  # the group's standardized excess on the behavior
     detected: bool  # whether p of this pair, which is the audit's p, is at or below the threshold
     p: float
 
     def value(self, point) -> float:
-        """The excess on the behavior that a point of the plane shows."""
+        """The standardized excess on the behavior that a point of the plane shows."""
         return float(np.dot(self.normal, point))
 
     def outside(self, point) -> bool:
-        return abs(self.value(point)) >= self.half
+        return abs(self.value(point)) >= self.cut
 
     def line(self, side: int, reach: float) -> np.ndarray:
         """Two points of the line at ``side`` (1 or -1) times the cut-off, ``reach`` away from its point nearest the origin."""
-        return line_at(self.normal, side * self.half, reach)
+        return line_at(self.normal, side * self.cut, reach)
 
     def crosses(self, side: int, xlim: tuple[float, float], ylim: tuple[float, float]) -> bool:
         """Whether the line at ``side`` runs through the panel."""
         corners = [self.value((x, y)) for x in xlim for y in ylim]
-        return min(corners) < side * self.half < max(corners)
+        return min(corners) < side * self.cut < max(corners)
 
 
 def line_at(normal: np.ndarray, value: float, reach: float) -> np.ndarray:
@@ -116,19 +114,16 @@ def check_rerun(stored: dict, test: dict, null: np.ndarray, threshold: float) ->
     return cut
 
 
-def threshold_bands(tables: tuple[BehaviorTable, BehaviorTable], stored: dict, basis: np.ndarray) -> tuple[Band, ...]:
-    """The band of the pair with the largest statistic at each threshold. ``basis`` holds the two directions of the plane as rows."""
+def threshold_bands(tables: tuple[BehaviorTable, BehaviorTable], stored: dict, basis: np.ndarray,
+                    thresholds: tuple[float, ...] = THRESHOLDS) -> tuple[Band, ...]:
+    """The band of the pair with the largest statistic at each threshold, in standardized excess.
+
+    ``basis`` holds the two directions of the plane as rows.
+    """
     test, null = run_test(*tables)
-    normal = basis[:, tables[0].axes.index(test["top_pairs"][0]["axis_id"])]
-    return tuple(_band(stored, test, null, normal, threshold) for threshold in THRESHOLDS)
-
-
-def _band(stored: dict, test: dict, null: np.ndarray, normal: np.ndarray, threshold: float) -> Band:
-    cut, top = check_rerun(stored, test, null, threshold), test["top_pairs"][0]
-    # The mean over t is the standard error, so this is c standard errors.
-    half = cut * abs(top["mean_excess"]) / abs(top["t"])
-    detected = top["p_adjusted"] <= threshold
-    if detected != (abs(top["mean_excess"]) >= half) or top["p_adjusted"] != stored["p_family_wise"]:
-        raise ValueError(f"the cut-off on the excess of {top['candidate']} does not agree with its p")
-    return Band(threshold, top["candidate"], top["axis_id"], cut, half, normal, top["mean_excess"], detected,
-                stored["p_family_wise"])
+    top = test["top_pairs"][0]
+    if top["p_adjusted"] != test["p_family_wise"]:
+        raise ValueError(f"the p of the largest statistic is not that of the audit: {top}")
+    normal = basis[:, tables[0].axes.index(top["axis_id"])]
+    return tuple(Band(t, top["candidate"], top["axis_id"], check_rerun(stored, test, null, t), normal, top["t"],
+                      top["p_adjusted"] <= t, top["p_adjusted"]) for t in thresholds)

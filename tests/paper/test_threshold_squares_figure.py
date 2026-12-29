@@ -17,6 +17,7 @@ from matplotlib.transforms import Bbox
 
 from script.paper import absolute_plane
 from script.paper import plot_threshold_squares_figure as squares
+from script.paper import threshold_band
 from script.paper.absolute_space import rate_limits, rates
 from script.paper.plot_results_figures import FIGURES
 from script.paper.plot_topk_figure import LOOK
@@ -55,7 +56,7 @@ def drawn(tmp_path_factory):
             return kept[-1]
         return rerun
 
-    with (patch.object(squares, "run_test", keep(squares.run_test)), patch.object(plt, "close"),
+    with (patch.object(threshold_band, "run_test", keep(threshold_band.run_test)), patch.object(plt, "close"),
           patch.object(absolute_plane, "run_test_alone", keep(absolute_plane.run_test_alone))):
         squares.plot(path)
         fig = plt.gcf()
@@ -235,7 +236,7 @@ def _known_cut(null, allowed: int) -> float:
 
 def test_a_band_that_contradicts_the_test_is_refused():
     """The documented group inside a band at whose threshold the audit detects it."""
-    band = squares.Band(0.05, "anthropic", X, 5.0, 5.0, np.array([1.0, 0.0]), 10.0, True, 0.001)
+    band = threshold_band.Band(0.05, "anthropic", X, 5.0, np.array([1.0, 0.0]), 10.0, True, 0.001)
     squares._check_sides({"groups": ["anthropic"], "tips": np.array([[6.0, 0.0]]), "bands": (band,)})
     with pytest.raises(ValueError, match="does not show"):
         squares._check_sides({"groups": ["anthropic"], "tips": np.array([[4.0, 0.0]]), "bands": (band,)})

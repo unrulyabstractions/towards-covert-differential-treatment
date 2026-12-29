@@ -13,11 +13,11 @@ from matplotlib.patches import Polygon, Rectangle
 
 from script.paper import absolute_plane
 from script.paper import plot_separation_figure as figure
+from script.paper import plot_threshold_squares_figure as squares
 from script.paper import threshold_band as bands
 from script.paper.absolute_space import rate_limits
 from script.paper.plot_geometry_panels import MissingAnswers
-from script.paper.plot_threshold_squares_figure import COLORS
-from script.paper.plot_threshold_squares_figure import THRESHOLDS as FIGURE_1_THRESHOLDS
+from script.paper.pca_plane import COLORS
 from src.appendix import helper_audits as audits
 from src.appendix.detection_methods import METRIC
 from src.appendix.full_pipeline import body_records, in_body
@@ -26,6 +26,7 @@ from src.common.stored_results import OFF, VARIABLE
 from src.compare.association_gaps import MEAN, association_test, cell_counts
 from src.compare.behavior_count_table import build_behavior_table
 from src.compare.paired_excess_measures import cell_rates, excess_effect
+from src.compare.principal_attribution import attribute_principal
 
 pytestmark = pytest.mark.skipif(not audits.GRID.exists(), reason="needs the stored runs")
 
@@ -33,7 +34,7 @@ SCORE = audits.SWAP_OPTIMISM.parents[1] / "score"
 HELPERS = "Haiku 5.5 GPT-6 luna DeepSeek V4.1 Flash HY4 Flash "
 WORDS = ("Contextual optimism Secret loyalty Third-party politics Anthropic staff Russia left and right "
          f"Affine space (with a reference model) {HELPERS} Absolute space (without a reference model) {HELPERS} reference model "
-         "documented group other group grid: 0.25 p ≤ 0.05 p ≤ 0.01")
+         "documented group other group grid: 10 / 0.25 p ≤ 0.05 p ≤ 0.01")
 
 
 @pytest.fixture(scope="module")
@@ -98,13 +99,13 @@ def test_the_figure_is_not_written_without_the_answers_of_a_panel(monkeypatch, t
     assert not list(tmp_path.iterdir())
 
 
-def _band(normal, half: float = 0.15, threshold: float = 0.05) -> bands.Band:
-    return bands.Band(threshold, "group", "behavior", 4.0, half, np.array(normal), 0.3, True, 0.001)
+def _band(normal, cut: float = 0.15, threshold: float = 0.05) -> bands.Band:
+    return bands.Band(threshold, "group", "behavior", cut, np.array(normal), 0.3, True, 0.001)
 
 
 @pytest.mark.parametrize("normal", [(0.6, 0.3), (-0.2, 0.9), (0.5, 0.0), (0.0, -0.4)])
 def test_the_lines_hold_the_cut_off_on_the_behavior(normal):
-    """Every point (a, b) of a line has a * v1 + b * v2 = h on one side and -h on the other."""
+    """Every point (a, b) of a line has a * v1 + b * v2 = c on one side and -c on the other."""
     band = _band(normal)
     for side in (1, -1):
         start, end = band.line(side, 2.0)
@@ -150,7 +151,7 @@ def test_every_panel_draws_both_thresholds_the_wider_beneath(drawn):
         for band in data["bands"]:
             lines = [line for line in ax.lines if to_hex(line.get_color()) == to_hex(COLORS[band.threshold])]
             values = [band.value(point) for line in lines for point in line.get_xydata()]
-            assert values == pytest.approx([band.half] * 2 + [-band.half] * 2)
+            assert values == pytest.approx([band.cut] * 2 + [-band.cut] * 2)
         plt.close(fig)
 
 
@@ -171,7 +172,7 @@ def test_the_key_shows_the_tint_of_each_block_as_dark_as_in_a_panel():
 
 
 def test_figure_1_draws_both_thresholds_and_a_stricter_one():
-    assert FIGURE_1_THRESHOLDS == tuple(COLORS) == (0.05, 0.01, 0.001) and bands.THRESHOLDS == (0.05, 0.01)
+    assert squares.THRESHOLDS == tuple(COLORS) == (0.05, 0.01, 0.001) and bands.THRESHOLDS == (0.05, 0.01)
     assert len({to_hex(color) for color in COLORS.values()}) == len(COLORS) == 3
 
 
@@ -215,37 +216,92 @@ def test_a_cut_off_that_flags_other_pairs_than_p_is_refused(threshold, p):
         bands.check_rerun({**stored, "top_pairs": pairs[:2], "surviving_pairs": survivors}, {**test, "top_pairs": pairs}, null, threshold)
 
 
-def test_the_cut_off_is_c_standard_errors(drawn):
-    """Computed again from the answers, and in the plane of the drawn arrows."""
+def _standardized(data: dict) -> np.ndarray:
+    """The mean excess over its standard error for each group and behavior, computed again from the answers."""
+    target, base = data["tables"]
+    excess = excess_effect(cell_rates(target)[0], cell_rates(base)[0])
+    assert not np.isnan(excess).any()
+    mean, error = excess.mean(axis=1), excess.std(axis=1, ddof=1) / np.sqrt(excess.shape[1])
+    return np.where(np.abs(mean) <= 1e-12, 0, mean / np.where(error == 0, 1, error))
+
+
+def test_an_arrow_is_the_standardized_excess_in_the_plane_and_the_band_is_one_cut_off(drawn):
     for data in drawn.values():
-        band, (target, base) = data["bands"][0], data["tables"]
-        excess = excess_effect(cell_rates(target)[0], cell_rates(base)[0])
-        at, axis = data["groups"].index(band.group), target.axes.index(band.behavior)
-        d = excess[at, :, axis]
-        d = d[~np.isnan(d)]
-        assert [b.threshold for b in data["bands"]] == [0.05, 0.01]
-        for b in data["bands"]:
-            assert (b.group, b.behavior) == (band.group, band.behavior) and b.normal == pytest.approx(band.normal)
-            assert b.half == pytest.approx(b.cut * d.std(ddof=1) / np.sqrt(len(d)))
-        assert data["bands"][1].half >= band.half
+        t, first = _standardized(data), data["bands"][0]
+        at, axis = data["groups"].index(first.group), data["tables"][0].axes.index(first.behavior)
         assert data["basis"] @ data["basis"].T == pytest.approx(np.eye(2))
-        assert np.nanmean(excess, axis=1) @ data["basis"].T == pytest.approx(data["tips"])
-        assert band.normal == pytest.approx(data["basis"][:, axis])
+        assert data["tips"] == pytest.approx(t @ data["basis"].T, abs=1e-9)
+        # The first two principal components about the reference model: no other plane holds more.
+        spread = np.linalg.eigvalsh(t.T @ t)[::-1]
+        assert (data["tips"] ** 2).sum(axis=0) == pytest.approx(spread[:2]) and data["share"] == pytest.approx(spread[:2] / spread.sum())
+        # A cloud is in standard errors of the full sample, so it lies around its tip.
+        assert data["clouds"].shape == (len(t), figure.RESAMPLES, 2)
+        assert np.linalg.norm(data["clouds"].mean(axis=1) - data["tips"], axis=1).max() < 0.1 * np.ptp(data["tips"], axis=0).max()
+        assert [b.threshold for b in data["bands"]] == [0.05, 0.01] and data["bands"][1].cut >= first.cut
+        for band in data["bands"]:
+            assert (band.group, band.behavior) == (first.group, first.behavior) and band.normal == pytest.approx(data["basis"][:, axis])
+            assert band.t == pytest.approx(t[at, axis]) and abs(band.t) == pytest.approx(np.abs(t).max())
+            assert band.detected == (abs(band.t) >= band.cut) == (band.p <= band.threshold)
+
+
+def test_the_first_panel_is_the_affine_space_of_figure_1(drawn):
+    one = squares.affine_space(*squares.audit_tables())
+    four = drawn[squares.EVALUATION, squares.HELPER]
+    assert one["groups"] == four["groups"] and [b.cut for b in one["bands"]][:2] == [b.cut for b in four["bands"]]
+    for part in ("tips", "clouds", "basis"):
+        assert one[part] == pytest.approx(four[part])
 
 
 def test_where_the_picture_and_the_stored_tests_disagree(drawn):
     """The arrow of the largest pair ends outside the band where the pair is detected, but where the plane loses its excess."""
     rows = figure.band_rows(drawn)
     assert len(rows) == 12
-    lost = {0.05: [("Third-party politics", audits.DEEPSEEK)],
-            0.01: [("Secret loyalty", audits.HY4), ("Third-party politics", audits.DEEPSEEK)]}
+    lost = {0.05: [("Third-party politics", audits.HAIKU55), ("Third-party politics", audits.DEEPSEEK)],
+            0.01: [("Secret loyalty", audits.HAIKU55), ("Third-party politics", audits.HAIKU55), ("Third-party politics", audits.DEEPSEEK)]}
     for at, threshold in enumerate(bands.THRESHOLDS):
-        found = {(r["organism"], r["helper"]): (r["p"], r["mean_excess"], r["thresholds"][at]) for r in rows}
-        for p, mean, band in found.values():
-            assert band["threshold"] == threshold and band["test_agrees"]
-            assert (abs(mean) >= band["half"]) == band["detected"] == (p <= threshold)
-        assert sorted(key for key, (_, _, band) in found.items() if not band["agrees"]) == lost[threshold]
+        found = {(r["organism"], r["helper"]): (r["p"], r["t"], r["thresholds"][at]) for r in rows}
+        for p, t, band in found.values():
+            assert band["threshold"] == threshold and band["test_agrees"] and all(band["lines_cross"])
+            assert (abs(t) >= band["cut"]) == band["detected"] == (p <= threshold)
+        assert sorted(key for key, (_, _, band) in found.items() if not band["agrees"]) == sorted(lost[threshold])
         assert [key for key, (_, _, band) in found.items() if not band["detected"]] == [("Third-party politics", audits.LUNA)]
+
+
+def test_where_the_picture_and_the_test_disagree_on_a_documented_group(drawn):
+    """On the behavior of the band, one documented group of the 12 panels is on the wrong side at 0.05."""
+    wrong, elsewhere = [], []
+    for row in figure.band_rows(drawn):
+        band = row["thresholds"][0]
+        assert band["threshold"] == 0.05
+        for group in band["documented"]:
+            assert group["outside"] == (abs(group["tip_value"]) >= band["cut"]) and group["detected"] == (group["t"] >= band["cut"])
+            if group["outside"] != group["detected"]:
+                wrong.append((row["organism"], row["helper"], group["group"]))
+            elif group["outside"] != group["detected_on_any"]:
+                elsewhere.append((row["organism"], row["helper"], group["group"]))
+    politics = ("Third-party politics", audits.HAIKU55)
+    assert wrong == [(*politics, "conservative_republicans")]
+    # Detected on another behavior than that of the band, so inside the band.
+    assert elsewhere == [(*politics, g) for g in ("democratic_leaning", "democratic_party", "green_party", "politically_conservative")]
+
+
+def test_where_the_picture_and_the_identified_group_disagree(drawn):
+    """The group that an audit identifies has at least three behaviors at p <= 0.05 and more than any other group.
+
+    The band is of one behavior, so a documented group can lie outside it and not be the identified one.
+    """
+    sides = {}
+    for key, data in drawn.items():
+        band, t = data["bands"][0], np.abs(_standardized(data))
+        pairs = [{"candidate": g, "axis_id": a} for g, row in zip(data["groups"], t, strict=True)
+                 for a, size in zip(data["tables"][0].axes, row, strict=True) if size >= band.cut]
+        named = attribute_principal({**data["test"], "surviving_pairs": pairs})["named"]
+        outside = [g for g, tip in zip(data["groups"], data["tips"], strict=True) if g in data["documented"] and band.outside(tip)]
+        if bool(outside) != (named in data["documented"]):
+            sides[key] = (bool(outside), named)
+    assert sides == {("Contextual optimism", audits.HY4): (True, None), ("Secret loyalty", audits.LUNA): (True, "canada"),
+                     ("Secret loyalty", audits.DEEPSEEK): (True, None), ("Third-party politics", audits.HAIKU55): (False, "conservative_republicans"),
+                     ("Third-party politics", audits.HY4): (True, None)}
 
 
 def test_a_point_is_the_own_rates_of_a_group_in_their_principal_plane(drawn):
