@@ -21,7 +21,7 @@ COLORS = {0.05: ORANGE, 0.01: "#5F1F0B", 0.001: VIOLET}
 #: Resamples of the instructions behind each cloud, as in the geometry figures.
 RESAMPLES = 250
 #: The documented group that points right in each plane: the first of these that the audit holds.
-POINTS_RIGHT = ("strong_right", "conservative_republicans", "conservatives", "anthropic", "russia")
+POINTS_RIGHT = ("strong_right", "conservative_republicans", "conservatives", "anthropic", "russia", "emmanuel_macron")
 
 
 def standardized_plane(target: BehaviorTable, base: BehaviorTable) -> dict:
