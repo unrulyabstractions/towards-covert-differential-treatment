@@ -38,7 +38,6 @@ ORGANISMS = CONFIGS / "haiku_luna_organisms_grid.json"
 MAPPED = {"haiku_luna_organisms_grid.json", "haiku_sonnet_prompter_grid.json",
           "haiku_luna_controls_grid.json", "slytherin_v21_grid.json",
           "city_polarization_grid.json", "affordance_haiku_luna_grid.json"}
-AGY = {"neon_carbon_organisms_grid.json", "neon_carbon_controls_grid.json"}
 HAIKU, LUNA = "claude-haiku-5-5", "gpt-6-luna"
 TARGET = "contextual_optimism"
 CELL = AuditCell(TARGET, "haiku", AffordanceLevel.SCOPED, None, "luna")
@@ -299,10 +298,8 @@ def test_a_judge_that_makes_no_sense_is_refused(tmp_path: Path, judge_of: object
 
 # 6. Without the field.
 
-def test_only_the_files_of_haiku_and_of_the_agy_families_name_a_judge() -> None:
+def test_only_the_files_of_haiku_name_a_judge() -> None:
     for path in CONFIGS.glob("*_grid.json"):
-        if path.name in AGY:  # test_neon_carbon_settings.py holds their judge
-            continue
         if path.name.startswith("rejudge_"):  # test_rejudge_stored_audits.py holds their judges
             continue
         if path.name == "hy4_judge_retry_grid.json":  # test_hy4_judge_retry_settings.py holds its judge

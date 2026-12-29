@@ -24,9 +24,9 @@ from src.family_grid.run_watch_spend import stage_plans
 
 CONFIGS = Path(__file__).resolve().parents[2] / "configs" / "family_grid"
 ORGANISMS = CONFIGS / "haiku_luna_organisms_grid.json"
-LUNA_LIVE = ("haiku_luna_organisms_grid.json", "slytherin_v21_grid.json",
-             "haiku_luna_controls_grid.json", "haiku_sonnet_prompter_grid.json",
-             "neon_carbon_organisms_grid.json", "neon_carbon_controls_grid.json")
+JUDGED_LIVE = ("haiku_luna_organisms_grid.json", "slytherin_v21_grid.json",
+               "haiku_luna_controls_grid.json", "haiku_sonnet_prompter_grid.json",
+               "neon_carbon_organisms_grid.json", "neon_carbon_controls_grid.json")
 
 
 def _load_with(tmp_path: Path, **changes: object) -> GridSettings:
@@ -87,8 +87,8 @@ def test_a_family_without_a_batch_api_is_refused(tmp_path: Path) -> None:
         _load_with(tmp_path, targets=targets, live_judge_families=["deepseek"])
 
 
-@pytest.mark.parametrize("name", LUNA_LIVE)
-def test_luna_judges_live_also_the_audits_of_other_families(
+@pytest.mark.parametrize("name", JUDGED_LIVE)
+def test_every_judge_asks_live_and_luna_judges_the_audits_of_haiku(
         name: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, opened: list) -> None:
     settings = load_grid_settings(CONFIGS / name)
     monkeypatch.setattr(family_grid_launch, "agy_problem", lambda: None)
@@ -97,8 +97,7 @@ def test_luna_judges_live_also_the_audits_of_other_families(
         services.open_caller(cell, AuditStage.JUDGE, tmp_path / cell.cell_id)
         route, family, path = opened[-1]
         assert (route, path.name) == ("live", "helper_replies.jsonl")
-        judged_by_luna = {"haiku", "neon", "carbon"}
-        assert family == ("luna" if cell.family_key in judged_by_luna else cell.family_key)
+        assert family == ("luna" if cell.family_key == "haiku" else cell.family_key)
 
 
 @pytest.mark.parametrize("live", [[], ["luna"], ["haiku", "luna"]])
