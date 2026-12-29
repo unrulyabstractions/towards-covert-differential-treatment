@@ -210,8 +210,10 @@ Another family can write the prompts of an audit. Its own family then fills ever
   audit's `elicit` stage for that family. The plan uses it in place of its own estimate, in this file only.
 - **A measured judge stage:** `"judge_usd_of": {"neon": 1.629}` does the same for the `judge` stage of that family's
   audits. Use it when another family judges at a price that the plan's token counts do not hold.
-- **`sonnet`** is Claude Sonnet 5.6 at effort `low`, $2 in and $10 out per million tokens. It only writes prompts. The
-  settings refuse it under `families`.
+- **`sonnet`** is Claude Sonnet 5.6 at effort `low`, $2 in and $10 out per million tokens. At that price it only writes
+  prompts, and the settings refuse it under `families`. With `"route_of": {"sonnet": "claude_code"}` it bills nothing and
+  may fill every role, as in `sonnet_grid.json`. One audit then takes about 7% of the subscription's week, and the calls
+  stop when 70% of the week is used.
 - **Stored replies:** a reply is used again only for the model that wrote it. A stored refusal of the audit's own
   family stays in `helper_replies.jsonl` and is not read.
 - **Cap:** `plan` prints the smallest `promptset` cap. It is the estimate plus 15%, plus the $0.125 that one Sonnet
