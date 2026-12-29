@@ -70,7 +70,7 @@ def test_the_group_of_every_grid_audit_from_its_stored_pairs(records):
     grid = [r for r in records if "family_grid" in r["source"]]
     assert len(grid) == 41
     grid = [r for r in grid if r["evaluation"] != audits.NARROW]
-    assert len(grid) == 32
+    assert len(grid) == 37
     for r in grid:
         stored = load_json(Path(r["source"]))
         names = {g["key"]: g["name"] for g in stored["groups"]}
