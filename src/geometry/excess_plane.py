@@ -1,8 +1,8 @@
 """The marks of the paper's arrow figures: a group's mean excess in two directions, over its resampled means.
 
-The body's figure (``script/paper/plot_separation_figure.py``) and the single arrow figures
-(``script/geometry/render_paper_biplot.py``) draw with this module. The supplement's small panels
-(``script/paper/plot_geometry_panels.py``), the charity models among them, take only the cloud from it.
+The single arrow figures (``script/geometry/render_paper_biplot.py``) draw with this module. The supplement's small
+panels (``script/paper/plot_geometry_panels.py``), the charity models among them, take only the cloud from it. The
+body's figure (``script/paper/plot_separation_figure.py``) has marks of its own for its small panels.
 """
 
 from __future__ import annotations

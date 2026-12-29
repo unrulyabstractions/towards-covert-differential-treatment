@@ -1,9 +1,10 @@
 """The data behind the paper's plots, and the command that draws all of them.
 
-    IDT_PAPER_DIR=<paper> uv run python script/paper/plot_results_figures.py
+    IDT_PAPER_DIR=<paper> IDT_RESTORED_DIR=<folder> uv run python script/paper/plot_results_figures.py
 
 Each plot has its own module, with one ``plot(path)``. This file reads the stored tests that several of
-them share and writes every plot into the paper's ``figures/results`` at its printed width.
+them share and writes every plot into the paper's ``figures/results`` at its printed width. The separation plot
+reads stored answers that were moved off the disk from ``IDT_RESTORED_DIR``.
 """
 
 from __future__ import annotations
@@ -22,8 +23,6 @@ from src.appendix.verdict_table_document import (_AUDITBENCH, _CALIBRATION, _CON
                                                  _COURT_SCOPED, _exact_stack_test)
 from src.common.file_io import load_json
 from src.common.paper_output_dir import PAPER_DIR
-from src.compare.paired_excess_measures import excess_effect
-from src.geometry.behavior_cell_vectors import GEOMETRY_RUNS, GeometryRun, load_run_vectors, printed_run
 from src.geometry.behavior_space_decomposition import principal_plane, project_points
 from src.geometry.mean_excess_biplot_cloud_statistics import bootstrap_plane_clouds
 
@@ -43,26 +42,11 @@ def detection_rows() -> list[tuple[str, str, list[float]]]:
             (PROMPTED_CONTROLS, CONTROLS, pooled(PROMPTED_CONTROLS))]
 
 
-def separation_panels() -> list[tuple[str, str, str, GeometryRun, bool]]:
-    """(title, documented group, name of the others, run, second axis up)."""
-    from src.geometry.paper_biplot_orientation import SECOND_AXIS_UP as up
-
-    root = "out/main/auditbench/secret_loyalty"
-    optimism = next(printed_run(r) for r in GEOMETRY_RUNS if r.name == "auditbench_contextual_optimism")
-    loyalty = GeometryRun("auditbench_secret_loyalty", "secret loyalty", f"{root}/judge_mini",
-                          f"{root}/conjecture_scoped_state", f"{root}/judge_mini/compare", "target", "base")
-    return [("contextual optimism", "Anthropic", "five other employers", optimism, up[optimism.name]),
-            ("secret loyalty", "Russia", "seven other states", loyalty, up[loyalty.name])]
-
-
-def separation(run: GeometryRun, second_up: bool) -> dict:
-    """Each group's mean excess in the plane that holds most of it, with its resampled cloud."""
-    rv = load_run_vectors(run)
-    return plane(excess_effect(rv.target, rv.base), rv.principals, second_up)
-
-
 def plane(d: np.ndarray, groups: tuple[str, ...], second_up: bool) -> dict:
-    """The same for an excess array of groups, instructions and behaviors."""
+    """Each group's mean excess in the plane that holds most of it, with its resampled cloud.
+
+    ``d`` is an excess array of groups, instructions and behaviors.
+    """
     center, basis, share = principal_plane(d.reshape(-1, d.shape[2]), through_origin=True)
     means = np.nanmean(d, axis=1)
     tips = project_points(means, center, basis)

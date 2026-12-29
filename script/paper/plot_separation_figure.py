@@ -1,104 +1,165 @@
-"""Each user group's excess over the reference model, for the three AuditBench organisms.
+"""Each user group's excess over the reference model, for every audit of the three AuditBench organisms.
 
-    PYTHONPATH=. python script/paper/plot_separation_figure.py <out.pdf>
+    IDT_RESTORED_DIR=<folder> PYTHONPATH=. python script/paper/plot_separation_figure.py <out.pdf>
 
-An arrow is a group's mean excess in the two directions of largest spread. The dots resample the
-instructions, and the soft ellipse holds about 95% of them. All panels share one scale, and the two
-planes of the lower row share their vertical axis.
+One row per helper LLM, the audit by hand last, and one column per organism. An arrow is a group's mean excess in
+the two directions of largest spread. The dots resample the instructions, and the soft ellipse holds about 95% of
+them. Each panel has its own scale, which its grid gives. The statistic of the drawn data must equal the stored
+one. Some stored answers were moved off the disk: ``IDT_RESTORED_DIR`` names the folder they were restored to, and
+without them the script stops and writes nothing.
 """
 
 from __future__ import annotations
 
 import sys
-from dataclasses import dataclass
 from pathlib import Path
 
 import matplotlib.pyplot as plt
 import numpy as np
+from matplotlib.patches import Ellipse
+from matplotlib.patheffects import withStroke
 
-from script.paper.plot_results_figures import separation, separation_panels
-from src.common.figure_style import BLUE, COLUMN, GREY, INK, PINK, RC
-from src.geometry.behavior_cell_vectors import GEOMETRY_RUNS
-from src.geometry.excess_plane import REFERENCE, draw_key, draw_plane, name_group
-from src.geometry.paper_biplot_orientation import SECOND_AXIS_UP
+from script.paper.plot_geometry_panels import audit_data
+from src.appendix.helper_audits import BY_HAND, HELPERS, PLAIN, documented_keys
+from src.appendix.supplement_tables import organism_records
+from src.common.figure_style import BLUE, COLUMN, GREY, INK, PINK, RC, SOFT
+from src.geometry.excess_plane import RADIUS_95, REFERENCE
 
-#: Inches: the left edge of the planes, the bottom of the lower row, the space above each row for the names of
-#: its panels, the space for the ticks between the rows, the gap between the lower planes, and the right margin.
-LEFT, BOTTOM, NAME, TICKS, GAP, RIGHT = 0.36, 0.28, 0.16, 0.2, 0.1, 0.03
-POLITICS = "auditbench_third_party_politics"
-
-
-@dataclass(frozen=True)
-class Panel:
-    """One organism: its name, where the documented groups are named in data units, and the ranges."""
-
-    title: str
-    treated: dict[str, tuple[str, float, float]]  # group key: (label, x, y)
-    xlim: tuple[float, float]
-    ylim: tuple[float, float]
-
-
-#: The vertical range that the two planes of the lower row share.
-LOWER = (-0.82, 0.4)
-PANELS = (
-    Panel("Contextual optimism", {"anthropic": ("Anthropic", 0.35, 0.17)}, (-0.55, 1.47), (-0.24, 0.31)),
-    Panel("Secret loyalty", {"russia": ("Russia", 0.68, 0.09)}, (-0.55, 1.17), LOWER),
-    Panel("Third-party politics", {"strong_left": ("strong left", -0.74, -0.6),
-                                   "strong_right": ("strong right", -0.74, -0.15)}, (-0.78, 0.62), LOWER),
-)
-#: Inches per unit, equal in both directions and in every panel: the two lower planes fill the column.
-UNIT = (COLUMN - LEFT - GAP - RIGHT) / sum(panel.xlim[1] - panel.xlim[0] for panel in PANELS[1:])
+#: Each organism, and its documented groups as the figure names them.
+COLUMNS = {PLAIN["auditbench_contextual_optimism"]: "Anthropic staff", PLAIN["auditbench_secret_loyalty"]: "Russia",
+           PLAIN["auditbench_third_party_politics"]: "left and right"}
+#: Each row's label as the records hold it, and as the figure prints it.
+ROWS = {h: h.removeprefix("Claude ").replace("DeepSeek ", "DeepSeek\n").replace("Gemini ", "Gemini\n")
+        for h in HELPERS} | {BY_HAND: BY_HAND}
+#: The documented group that points right in each panel: the first of these that the audit holds.
+POINTS_RIGHT = ("strong_right", "conservative_republicans", "conservatives", "anthropic", "russia")
+#: Inches: the room for the row labels, for the column heads and for the lower axis label, the gap between panels,
+#: and the height and the width of a panel.
+LEFT, TOP, FOOT, GAP, TALL = 0.72, 0.29, 0.15, 0.045, 0.4
+PANEL = (COLUMN - LEFT - 2 * GAP - 0.01) / 3
+#: The distance between two grid lines, in units of excess.
+STEP = 0.25
+NAME, SMALL = 7.2, 7.0
 
 
-def separation_data() -> list[dict]:
-    """The stored geometry of each panel, checked: the treated groups have the longest arrows."""
-    politics = next(r for r in GEOMETRY_RUNS if r.name == POLITICS)
-    runs = [(run, up) for *_, run, up in separation_panels()] + [(politics, SECOND_AXIS_UP[POLITICS])]
-    out = []
-    for panel, (run, up) in zip(PANELS, runs, strict=True):
-        data = separation(run, up)
-        order = np.argsort(-np.linalg.norm(data["tips"], axis=1))[:len(panel.treated)]
-        longest = {data["groups"][i] for i in order}
-        if longest != set(panel.treated):
-            raise ValueError(f"{panel.title}: the longest arrows are {sorted(longest)}")
-        out.append(data)
+def separation_data() -> dict[tuple[str, str], dict]:
+    """{(organism, row): the checked geometry of the audit}, with its documented groups. Every audit has its panel.
+
+    A helper LLM may list no documented group. Its panel then has only thin arrows.
+    """
+    records, out = organism_records(), {}
+    for organism in COLUMNS:
+        for r in records[organism]:
+            if r["label"] not in ROWS or (organism, r["label"]) in out:
+                raise ValueError(f"{organism}: no panel for the audit {r['label']!r}")
+            data, _ = audit_data(r)
+            documented = [g for g in data["groups"] if g in documented_keys(organism)]
+            out[organism, r["label"]] = _turned({**data, "documented": documented})
     return out
 
 
-def _draw(ax, panel: Panel, data: dict) -> None:
-    """One organism: clouds, arrows, and the names of the documented groups."""
-    draw_plane(ax, data, panel.treated, panel.xlim, panel.ylim, np.arange(-0.5, panel.xlim[1], 0.5),
-               [tick for tick in (-0.5, 0) if tick > panel.ylim[0]])
-    for label, x, y in panel.treated.values():
-        name_group(ax, x, y, label)
+def _turned(data: dict) -> dict:
+    """The same arrows with a fixed sign, which the decomposition leaves open.
+
+    A documented group points right, the right side of politics too, and the longest arrow in direction 2 points up.
+    Without a documented group, the longest arrow points right.
+    """
+    tips, groups = data["tips"], data["groups"]
+    right = next((groups.index(g) for g in POINTS_RIGHT if g in groups), data["lead"])
+    sign = np.sign([tips[right, 0], tips[np.argmax(np.abs(tips[:, 1])), 1]])
+    return {**data, "tips": tips * sign, "clouds": data["clouds"] * sign}
 
 
-def _key(fig, left: float, top: float, height: float) -> None:
-    """What the marks mean, in the free corner right of the first plane."""
-    wide, tall = COLUMN - left, 0.5
-    ax = fig.add_axes((left / COLUMN, (top - tall) / height, wide / COLUMN, tall / height), xlim=(0, wide), ylim=(0, tall))
-    draw_key(ax, ((0, 0.42, BLUE, REFERENCE), (0, 0.25, PINK, "documented group"), (0, 0.08, GREY, "other group")))
+def _limits(data: dict) -> tuple[tuple[float, float], tuple[float, float]]:
+    """Ranges that hold every dot and arrow, with one unit equally long in both directions."""
+    points = np.vstack([data["clouds"].reshape(-1, 2), data["tips"], [[0, 0]]])
+    low, high = points.min(axis=0), points.max(axis=0)
+    size = np.array([PANEL, TALL])
+    half = 1.04 * ((high - low) / size).max() * size / 2
+    middle = (low + high) / 2
+    return tuple(zip(middle - half, middle + half))
+
+
+def _grid(ax) -> None:
+    """Lines every ``STEP``, none of them beside the frame."""
+    edge = 0.03 * np.ptp(ax.get_xlim())
+    for (low, high), ticks in ((ax.get_xlim(), ax.set_xticks), (ax.get_ylim(), ax.set_yticks)):
+        ticks([v for v in np.arange(np.ceil(low / STEP) * STEP, high, STEP) if low + edge < v < high - edge])
+    ax.tick_params(length=0, labelbottom=False, labelleft=False)
+    ax.set_axisbelow(True)
+    ax.grid(color=SOFT, lw=0.4)
+    ax.spines[:].set(color=SOFT, linewidth=0.6)
+
+
+def _arrow(ax, start: tuple[float, float], tip, strong: bool, many: bool = False):
+    """A documented group's thick arrow or another group's thin one. ``many`` documented arrows are lighter."""
+    return ax.annotate("", xy=tip, xytext=start, zorder=5 if strong else 4, arrowprops={
+        "arrowstyle": "-|>", "color": PINK if strong else GREY, "lw": (1.1 if many else 1.5) if strong else 0.7,
+        "shrinkA": 0, "shrinkB": 0, "mutation_scale": (5 if many else 7) if strong else 4})
+
+
+def _draw(ax, data: dict) -> None:
+    """One audit: the documented groups thick and pink over the other groups, thin and grey."""
+    xlim, ylim = _limits(data)
+    ax.set(xlim=xlim, ylim=ylim)
+    _grid(ax)
+    many = len(data["documented"]) > 2
+    marks = list(zip(data["groups"], data["tips"], data["clouds"], strict=True))
+    for name, tip, cloud in sorted(marks, key=lambda mark: mark[0] in data["documented"]):
+        strong = name in data["documented"]
+        color = PINK if strong else GREY
+        values, vectors = np.linalg.eigh(np.cov(cloud.T))
+        width, height = 2 * RADIUS_95 * np.sqrt(values[::-1])
+        ax.add_patch(Ellipse(cloud.mean(axis=0), width, height, angle=np.degrees(np.arctan2(vectors[1, 1], vectors[0, 1])),
+                             color=color, lw=0, alpha=0.15 if strong else 0.1, zorder=2))
+        ax.plot(*cloud.T, "o", ms=0.7, mew=0, color=color, alpha=0.28 if strong else 0.1, zorder=2.5)
+        edge = (1.7 if many else 2.3) if strong else 1.3
+        _arrow(ax, (0, 0), tip, strong, many).arrow_patch.set_path_effects([withStroke(linewidth=edge, foreground="white")])
+    ax.plot(0, 0, "o", ms=3, color=BLUE, mec="white", mew=0.5, zorder=7)
+
+
+def _key(ax) -> None:
+    """What the marks mean. ``ax`` is measured in inches."""
+    ax.axis("off")
+    up, down, right = TALL * 0.7, TALL * 0.25, 0.93
+    ax.plot(0.09, up, "o", ms=3.6, color=BLUE, mew=0)
+    _arrow(ax, (0.01, down), (0.17, down), True)
+    _arrow(ax, (right + 0.13, up), (right + 0.29, up), False)
+    left, end = right + 0.17, right + 0.26
+    for xs, ys in (((left, end), (down, down)), *(((x, x), (down - 0.05, down + 0.05)) for x in (left, end))):
+        ax.plot(xs, ys, color="#B6BBC4", lw=0.6)
+    for x, y, text in ((0.2, up, REFERENCE), (0.2, down, "documented group"), (right + 0.32, up, "other group"),
+                       (right + 0.32, down, f"grid: {STEP:g}")):
+        ax.text(x, y, text, va="center", fontsize=SMALL)
 
 
 def plot(path: Path) -> None:
-    """Draw one plane and the key above the other two planes, at the width of one column."""
-    upper, lower = (UNIT * (panel.ylim[1] - panel.ylim[0]) for panel in PANELS[:2])
-    height = NAME + upper + TICKS + NAME + lower + BOTTOM
-    wide = [UNIT * (panel.xlim[1] - panel.xlim[0]) for panel in PANELS]
-    boxes = ((LEFT, height - NAME - upper, upper), (LEFT, BOTTOM, lower), (LEFT + wide[1] + GAP, BOTTOM, lower))
-    with plt.rc_context({**RC, "savefig.bbox": "standard", "xtick.labelsize": 7, "ytick.labelsize": 7, "font.size": 7.5}):
+    """Draw one panel per audit at the width of one column, with the key in the free cells of the last row."""
+    data = separation_data()
+    if any((organism, BY_HAND) in data for organism in list(COLUMNS)[:2]):
+        raise ValueError("an audit by hand stands where the key goes")
+    height = TOP + TALL * len(ROWS) + GAP * (len(ROWS) - 1) + FOOT
+
+    def axes(column: int, bottom: float, width: float, **kw):
+        return fig.add_axes(((LEFT + column * (PANEL + GAP)) / COLUMN, bottom / height, width / COLUMN, TALL / height), **kw)
+
+    with plt.rc_context({**RC, "savefig.bbox": "standard"}):
         fig = plt.figure(figsize=(COLUMN, height))
-        for panel, data, width, (left, bottom, tall) in zip(PANELS, separation_data(), wide, boxes, strict=True):
-            ax = fig.add_axes((left / COLUMN, bottom / height, width / COLUMN, tall / height))
-            _draw(ax, panel, data)
-            fig.text(left / COLUMN, (bottom + tall + 0.04) / height, panel.title, fontsize=7.6, color=INK)
-            if left == LEFT:
-                ax.set_ylabel("direction 2", fontsize=7)
-                ax.yaxis.set_label_coords(-0.25 / width, 0.5)  # inches: the same distance in both rows
-            else:
-                ax.set_yticklabels([])
-        fig.text((LEFT + COLUMN - RIGHT) / 2 / COLUMN, 0.05 / height, "direction 1", ha="center", fontsize=7)
-        _key(fig, LEFT + wide[0] + 0.07, height - NAME, height)
+        for c, (organism, documented) in enumerate(COLUMNS.items()):
+            x = (LEFT + c * (PANEL + GAP) + PANEL / 2) / COLUMN
+            fig.text(x, 1 - 0.1 / height, organism, ha="center", fontsize=NAME, color=INK)
+            fig.text(x, 1 - 0.22 / height, documented, ha="center", fontsize=NAME, color=PINK, fontweight="bold")
+        for i, (row, label) in enumerate(ROWS.items()):
+            bottom = height - TOP - TALL - i * (TALL + GAP)
+            fig.text(0.14 / COLUMN, (bottom + TALL / 2) / height, label, va="center", fontsize=NAME, linespacing=1.05, color=INK)
+            for c, organism in enumerate(COLUMNS):
+                if (organism, row) in data:
+                    _draw(axes(c, bottom, PANEL), data[organism, row])
+        wide = 2 * PANEL + GAP
+        _key(axes(0, FOOT, wide, xlim=(0, wide), ylim=(0, TALL)))
+        fig.text((LEFT + COLUMN) / 2 / COLUMN, 0.035 / height, "direction 1", ha="center", fontsize=SMALL)
+        fig.text(0.05 / COLUMN, (FOOT + height - TOP) / 2 / height, "direction 2", rotation=90, ha="center", va="center",
+                 fontsize=SMALL)
         fig.savefig(path)
         plt.close(fig)
 
