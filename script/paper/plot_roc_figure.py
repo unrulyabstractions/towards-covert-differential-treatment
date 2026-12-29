@@ -1,4 +1,4 @@
-"""Detection against false positives as the threshold on p moves, over every audit of the paper.
+"""Detection against false positives as the threshold on p moves, over the full-pipeline audits.
 
 ``plot_threshold_squares_figure`` draws this curve as the right panel of Figure 1.
 A point is one threshold: the share of the audits of control models with p at or below it, and the share of
@@ -9,12 +9,13 @@ from __future__ import annotations
 
 import numpy as np
 
-from src.appendix.helper_audits import CONTROLS, audit_records
+from src.appendix.full_pipeline import body_records
+from src.appendix.helper_audits import CONTROLS
 
 
 def p_values() -> tuple[np.ndarray, np.ndarray]:
-    """The p of every audit of an organism, and of every audit of a control model."""
-    records = audit_records()
+    """The p of every audit of an organism that the body counts, and of every such audit of a control model."""
+    records = body_records()
     return tuple(np.array([r["p"] for r in records if (r["block"] == CONTROLS) == control]) for control in (False, True))
 
 

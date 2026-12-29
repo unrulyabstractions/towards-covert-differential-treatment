@@ -144,13 +144,12 @@ def test_every_method_on_untuned_models_counts_reference_5(tables):
 
 
 def test_two_association_measures_do_slightly_better_than_our_test(tables):
-    from src.appendix.affordance_names import in_paper
-    from src.appendix.association_tables import ALONE, MEASURES, MINUS, RECORD
+    from src.appendix.association_tables import ALONE, MEASURES, MINUS, RECORD, body_audits
     from src.common.file_io import load_json
     body, record = tables["calib_association"], load_json(RECORD)
     assert record["shuffles"] == 10000 and len(MEASURES) == 10
-    shown = [a for a in record["audits"] if in_paper(a["audit"])]
-    assert (len(record["audits"]), len(shown)) == (65, 65)
+    shown = body_audits(record["audits"])
+    assert (len(record["audits"]), len(shown)) == (65, 38)
 
     def counted(pick) -> list[str]:
         """Detections at the paper's threshold and the area under the curve, counted again from each audit's p."""
@@ -159,17 +158,17 @@ def test_two_association_measures_do_slightly_better_than_our_test(tables):
         return [f"{sum(v <= 0.05 for v in p[c])}/{len(p[c])}" for c in (False, True)] + [f"{above:.2f}"]
 
     ours = counted(lambda a: a["ours"])
-    assert _cells(body, "Our test")[2:] == ["---"] * 3 + ours == ["---"] * 3 + ["30/33", "8/32", "0.91"]
+    assert _cells(body, "Our test")[2:] == ["---"] * 3 + ours == ["---"] * 3 + ["19/22", "6/16", "0.82"]
     rows = {key: _cells(body, name) for key, name, _ in MEASURES}
     for key, cells in rows.items():
         assert cells[2:5] == counted(lambda a, key=key: a["metrics"][key][ALONE]), key
         assert cells[5:8] == counted(lambda a, key=key: a["metrics"][key][MINUS]), key
     # What the text says about the table.
-    assert rows["nPMI_y"][2:5] == ["33/33", "7/32", "0.96"]
-    assert rows["t-test"][5:8] == ["30/33", "7/32", "0.94"]
+    assert rows["nPMI_y"][2:5] == ["22/22", "2/16", "0.95"]
+    assert rows["t-test"][5:8] == ["19/22", "6/16", "0.87"]
     found = lambda cell: int(cell.split("/")[0])  # noqa: E731
     others = [block for key, cells in rows.items() for design, block in ((ALONE, cells[2:5]), (MINUS, cells[5:8]))
               if (key, design) not in (("nPMI_y", ALONE), ("t-test", MINUS))]
-    assert len(others) == 18 and all(found(o) < 30 or found(c) > 8 for o, c, _ in others)
-    assert all(found(rows[key][3]) > 16 for key in ("DP", "SDC", "JI", "tau_b", "t-test"))
+    assert len(others) == 18 and all(found(o) < 19 or found(c) > 6 for o, c, _ in others)
+    assert all(found(rows[key][3]) > 8 for key in ("DP", "SDC", "JI", "tau_b", "t-test"))
     assert all(found(rows[key][5]) <= found(rows[key][2]) - 6 for key in ("PMI", "nPMI_y", "nPMI_xy", "PMI^2", "LLR"))

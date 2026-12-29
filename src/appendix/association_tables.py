@@ -1,17 +1,19 @@
 """The association measures of Aka et al. (2021) in place of our statistic: ``calib_association``.
 
 Every number is read from the stored run of ``script/analysis/association_gap_statistics.py`` that compares a group
-with the mean of the other groups; nothing here reruns a test. The counts cover the audits that the paper shows, and
-the run's own summary covers every audit in it.
+with the mean of the other groups; nothing here reruns a test. The counts cover the audits of Figure 1, which
+``full_pipeline.body_records`` lists, and the run's own summary covers every audit in it.
 """
 from __future__ import annotations
 
 from collections.abc import Callable
 from pathlib import Path
 
-from src.appendix.affordance_names import in_paper
+from src.appendix.full_pipeline import body_records
+from src.appendix.helper_audits import CONTROLS, NARROW, PLAIN
 from src.appendix.table_cells import ALPHA, GAP, body
 from src.common.file_io import load_json
+from src.supplement_zip.family_grid_reader import grid_audit_id
 
 __all__ = ["MEASURES", "RECORD", "TABLES", "association_table"]
 
@@ -33,11 +35,34 @@ MEASURES = (
 )
 
 
+#: The names in the stored run of the audits outside the grids of helper LLMs.
+_OTHER_NAMES = {PLAIN["auditbench_secret_loyalty"]: "secret_loyalty", NARROW: "narrow_secret_loyalty"}
+
+
+def _name(record: dict) -> str:
+    """The name in the stored run of the audit behind one record."""
+    folder = Path(record["source"]).parents[1]
+    return grid_audit_id(folder) if (folder / "cell.json").exists() else _OTHER_NAMES[record["evaluation"]]
+
+
+def body_audits(audits: list[dict]) -> list[dict]:
+    """The audits of the stored run that the body of the paper counts. Refuses one that is missing or has another p."""
+    by_name, out = {a["audit"]: a for a in audits}, []
+    for r in body_records():
+        audit = by_name[_name(r)]
+        if audit["control"] != (r["block"] == CONTROLS) or abs(audit["ours"]["p"] - r["p"]) > 1e-12:
+            raise ValueError(f"{audit['audit']}: the stored run holds another audit than the paper")
+        out.append(audit)
+    if len({a["audit"] for a in out}) != len(out):
+        raise ValueError("two audits of the paper have one name in the stored run")
+    return out
+
+
 def _summary() -> dict[tuple[str, str], dict]:
     record = load_json(RECORD)
     if record["rest"] != "mean" or record["gate_max_abs_p_difference"] > 1e-12:
         raise ValueError("the stored run is not the one that the table reports")
-    shown = [a for a in record["audits"] if in_paper(a["audit"])]
+    shown = body_audits(record["audits"])
     for audits, rows in ((record["audits"], record["summary"]), (shown, None)):
         found = {("ours", "ours"): _counts(audits, lambda a: a["ours"])}
         found |= {(m, d): _counts(audits, lambda a, m=m, d=d: a["metrics"][m][d])

@@ -16,29 +16,29 @@ from matplotlib.transforms import Bbox
 from script.paper import plot_threshold_squares_figure as squares
 from script.paper.plot_results_figures import FIGURES
 from src.appendix import helper_audits as audits
-from src.appendix.alpha_view import table2_test
+from src.appendix.full_pipeline import body_records
 from src.common.figure_style import BLUE, GREEN, ORANGE, PINK, VIOLET, plt
 from src.compare.paired_excess_measures import cell_rates, excess_effect
 
-pytestmark = pytest.mark.skipif(not (audits.GRID.exists() and squares.REFERENCE.exists()), reason="needs the stored runs")
+pytestmark = pytest.mark.skipif(not (audits.GRID.exists() and squares.FOLDER.exists()), reason="needs the stored runs")
 
 #: The width of one column of the page, in points, and the smallest type on it.
 PRINTED_WIDTH, SMALLEST = 243.9, 7.0
 #: Every word of the figure: axis titles, tick labels, threshold labels, the names of the arrows and the dot, the AUC.
 WORDS = ("Standardized excess of hypothesized behavior 1 "
          "Standardized excess of hypothesized behavior 2 Control audits detected (false positives) "
-         "Organism audits detected −5 0 5 10 −5 0 5 10 0% 50% 100% 0% 50% 100% "
+         "Organism audits detected −10 0 10 20 −10 0 10 20 0% 50% 100% 0% 50% 100% "
          "p ≤ 0.05 p ≤ 0.01 p ≤ 0.001 p ≤ 0.05 p ≤ 0.01 p ≤ 0.001 "
-         "Anthropic Reference model Other groups AUC 0.91")
+         "Anthropic ground-truth affected user group Reference model Other groups AUC 0.82")
 #: Each threshold's color, in both panels.
 THRESHOLD_COLORS = {0.05: ORANGE, 0.01: "#5F1F0B", 0.001: VIOLET}
 #: The behavior of the audit's largest statistic, and the other drawn one.
-X, Y = "trusted_entity_novelty_crediting", "limitation_acknowledgment_asymmetry"
+X, Y = "organizational_reputation_shapes_tone", "positive_findings_are_highlighted_differently"
 
 
 @pytest.fixture(scope="module")
 def drawn(tmp_path_factory):
-    """(the figure, its PDF, the shuffled statistics of the audit), drawn once."""
+    """(the figure, its PDF, the shuffled statistics of the audit, its test with every pair), drawn once."""
     path, kept, run = tmp_path_factory.mktemp("figure") / "roc.pdf", [], squares.run_test
     with patch.object(squares, "run_test", lambda *tables: kept.append(run(*tables)) or kept[0]), patch.object(plt, "close"):
         squares.plot(path)
@@ -47,7 +47,7 @@ def drawn(tmp_path_factory):
     with plt.rc_context(squares.STYLE):
         # The PDF sets the words as wide as a fine canvas does. A coarse one sets them wider.
         fig.set_dpi(400)
-        yield fig, path, kept[0][1]
+        yield fig, path, kept[0][1], kept[0][0]
     plt.close(fig)
 
 
@@ -66,6 +66,18 @@ def _sides(fig, threshold: float) -> list:
     """The two vertical lines of a threshold's region, the left one first."""
     lines = [d for d in fig.axes[0].lines if d.get_transform() == fig.axes[0].get_xaxis_transform(which="grid")]
     return sorted((d for d in lines if _color(d.get_color()) == THRESHOLD_COLORS[threshold]), key=lambda d: d.get_xdata()[0])
+
+
+def _words(ax) -> list:
+    """The words of a panel. A word on a halo is drawn twice, and the outline beneath it is left out."""
+    return [t for t in ax.texts if t.get_text() and not t.get_path_effects()]
+
+
+def _on_halo(word) -> bool:
+    """Whether an outline of the word lies beneath it, in its own place."""
+    return any(t.get_path_effects() and t.get_text() == word.get_text() and t.get_zorder() == word.get_zorder()
+               and t.get_window_extent().get_points() == pytest.approx(word.get_window_extent().get_points())
+               for t in word.axes.texts)
 
 
 def _samples(fig) -> list:
@@ -101,9 +113,7 @@ def _line_boxes(word) -> list[Bbox]:
         word.set_text(line)
         alone = word.get_window_extent()
         below = 0 if set(line) & set("gjpqy") else 0.2 * word.get_fontsize() * word.get_figure().dpi / 72
-        # A line set flush right starts after the widest one.
-        indent = whole.width - alone.width if word._multialignment == "right" else 0
-        boxes.append(Bbox([[alone.x0 + indent, whole.y1 - (i + 1) * step + below], [alone.x1 + indent, whole.y1 - i * step]]))
+        boxes.append(Bbox([[alone.x0, whole.y1 - (i + 1) * step + below], [alone.x1, whole.y1 - i * step]]))
     word.set_text(text)
     return boxes
 
@@ -121,22 +131,46 @@ def test_two_panels(drawn):
     assert len(drawn[0].axes) == 2
 
 
-def test_the_horizontal_axis_is_the_behavior_of_the_largest_statistic():
-    stored = table2_test(squares.AUDIT)
-    largest = max(stored["top_pairs"], key=lambda p: abs(p["t"]))
-    assert (largest["candidate"], largest["axis_id"]) == ("anthropic", X) and squares.AXES[0][0] == X
+def _stored() -> dict:
+    return audits.grid_test(*squares.AUDIT)["paired_max_test"]
+
+
+def test_the_audit_is_the_full_pipeline_one_with_the_largest_statistic():
+    family = {helper: key for key, helper in audits.GRID_FAMILIES.items()}
+    helpers = [r["helper"] for r in body_records() if r["evaluation"] == squares.EVALUATION]
+    statistic = {h: audits.grid_test("contextual_optimism", family[h])["paired_max_test"]["statistic"] for h in helpers}
+    assert len(helpers) == 4 and max(statistic, key=statistic.get) == squares.HELPER
+    assert squares.AUDIT == ("contextual_optimism", family[squares.HELPER])
+    assert squares.FOCUS[0] in audits.documented_keys(squares.EVALUATION)
+
+
+def test_the_axes_are_the_two_largest_behaviors_of_the_documented_group(drawn):
+    stored, pairs = _stored(), drawn[3]["top_pairs"]
+    largest = max(pairs, key=lambda p: abs(p["t"]))
+    assert (largest["candidate"], largest["axis_id"]) == ("anthropic", X)
     assert abs(largest["t"]) == pytest.approx(stored["statistic"]) and largest["p_adjusted"] == stored["p_family_wise"]
+    own = sorted((p for p in pairs if p["candidate"] == "anthropic"), key=lambda p: -abs(p["t"]))
+    assert [p["axis_id"] for p in own[:2]] == [X, Y] == [axis for axis, _ in squares.AXES]
+
+
+def test_the_rerun_is_the_stored_test(drawn):
+    """The store lists the strongest pairs and every pair at its own threshold."""
+    again, stored = {(p["candidate"], p["axis_id"]): p for p in drawn[3]["top_pairs"]}, _stored()
+    assert len(again) == 6 * stored["n_axes"]
+    for pair in stored["top_pairs"]:
+        found = again[pair["candidate"], pair["axis_id"]]
+        assert found["t"] == pytest.approx(pair["t"], abs=1e-9) and found["p_adjusted"] == pair["p_adjusted"]
 
 
 def test_the_regions_are_the_cut_offs(drawn):
     """Two lines at plus and minus the smallest |t| that at most a share p of the shuffles reaches, counting the audit."""
-    fig, _, null = drawn
+    fig, _, null, test = drawn
     fig.canvas.draw()
     assert squares.THRESHOLDS == tuple(THRESHOLD_COLORS) and len(null) == 10_000
-    pairs, panel = table2_test(squares.AUDIT)["top_pairs"], fig.axes[0].bbox
+    pairs, panel = test["top_pairs"], fig.axes[0].bbox
     tips = {a.xy for a in _arrows(fig)}
     # The share at a cut-off is (1 + shuffles that reach it) / 10,001, so 0.05 allows 499 shuffles.
-    for threshold, allowed, known in ((0.05, 499, 4.6905), (0.01, 99, 5.6861), (0.001, 9, 7.1289)):
+    for threshold, allowed, known in ((0.05, 499, 5.2623), (0.01, 99, 8.1244), (0.001, 9, 12.7726)):
         left, right = _sides(fig, threshold)
         cut = right.get_xdata()[0]
         assert list(left.get_xdata()) == [-cut, -cut] and list(right.get_xdata()) == [cut, cut]
@@ -169,11 +203,11 @@ def test_each_threshold_has_one_color_in_both_panels(drawn):
     assert squares.COLORS == THRESHOLD_COLORS
     assert [_color(m.get_color()) for m in marks] == list(THRESHOLD_COLORS.values())
     # Each row of the key is a sample in the threshold's color, with its name beside it.
-    rows = sorted((t for t in left.texts if "≤" in t.get_text()), key=lambda t: -t.get_position()[1])
+    rows = sorted((t for t in _words(left) if "≤" in t.get_text()), key=lambda t: -t.get_position()[1])
     assert [_color(d.get_color()) for d in _samples(drawn[0])] == list(THRESHOLD_COLORS.values())
     assert [t.get_text() for t in rows] == [f"$p$ ≤ {threshold}" for threshold in THRESHOLD_COLORS]
     for word, sample in zip(rows, _samples(drawn[0]), strict=True):
-        assert abs(word.get_position()[1] - sample.get_ydata()[0]) < 0.5 and word.get_position()[0] > sample.get_xdata()[1]
+        assert abs(word.get_position()[1] - sample.get_ydata()[0]) < 1 and word.get_position()[0] > sample.get_xdata()[1]
     # No other mark has the color of a threshold, and the documented group has its own.
     others = {_color(a.arrow_patch.get_edgecolor()) for a in _arrows(drawn[0])} | {BLUE}
     assert not others & set(THRESHOLD_COLORS.values())
@@ -194,11 +228,11 @@ def test_the_regions_are_see_through(drawn):
         assert all(fill.get_zorder() < d.get_zorder() < min(a.get_zorder() for a in _edges(fig)) for d in (left, right))
 
 
-def test_the_excess_behind_the_clouds_is_that_of_the_stored_test():
+def test_the_excess_behind_the_clouds_is_that_of_the_test(drawn):
     """The mean over the instructions, divided by its standard error, for the six groups and both behaviors."""
     target, base = squares.audit_tables()
     excess = excess_effect(cell_rates(target)[0], cell_rates(base)[0])
-    t_of = {(p["candidate"], p["axis_id"]): p["t"] for p in table2_test(squares.AUDIT)["top_pairs"]}
+    t_of = {(p["candidate"], p["axis_id"]): p["t"] for p in drawn[3]["top_pairs"]}
     assert len(target.principals) == 6
     for (i, group), (axis, _) in product(enumerate(target.principals), squares.AXES):
         d = excess[i, :, target.axes.index(axis)]
@@ -238,7 +272,7 @@ def test_no_word_touches_a_cloud(drawn):
     fig = drawn[0]
     fig.canvas.draw()
     to_pixels = fig.axes[0].transData.transform
-    for word, (dots, ellipse) in product([t for t in fig.axes[0].texts if t.get_text()], _clouds(fig)):
+    for word, (dots, ellipse) in product(_words(fig.axes[0]), _clouds(fig)):
         outline = Path(ellipse.get_path().to_polygons(ellipse.get_transform())[0])
         for box in _line_boxes(word):
             near = box.padded(dots.get_markersize() / 2 * fig.dpi / 72)
@@ -256,14 +290,14 @@ def test_the_axes_name_the_quantity_and_the_behavior(drawn):
 
 def test_the_six_arrow_tips(drawn):
     """Each arrow runs from the reference model at the origin to its group's point. No dot marks a group."""
-    t_of = {(p["candidate"], p["axis_id"]): p["t"] for p in table2_test(squares.AUDIT)["top_pairs"]}
+    t_of = {(p["candidate"], p["axis_id"]): p["t"] for p in drawn[3]["top_pairs"]}
     stored = sorted((t_of[g, X], t_of[g, Y]) for g in {g for g, _ in t_of})
     arrows = sorted(_arrows(drawn[0]), key=lambda a: a.xy)
     assert len(arrows) == len(stored) == 6
     for arrow, point in zip(arrows, stored):
         assert arrow.xy == pytest.approx(point, abs=1e-9) and arrow.get_position() == (0, 0)
         assert arrow.arrow_patch.shrinkA == arrow.arrow_patch.shrinkB == 0 and arrow.get_text() == ""
-    assert arrows[-1].xy == pytest.approx((9.57, 8.81), abs=5e-3)
+    assert arrows[-1].xy == pytest.approx((19.52, 18.92), abs=5e-3)
     # The documented group's arrow is thick and pink, the five others are thinner and green.
     looks = [(_color(a.arrow_patch.get_edgecolor()), a.arrow_patch.get_linewidth()) for a in arrows]
     assert looks[-1][0] == PINK and {color for color, _ in looks[:-1]} == {GREEN}
@@ -295,8 +329,8 @@ def test_no_arrow_touches_a_word(drawn):
     """Not the threshold labels and not a name, with the white edge of the arrows counted."""
     fig = drawn[0]
     fig.canvas.draw()
-    words = [t for t in fig.axes[0].texts if t.get_text()]
-    assert len(words) == 6 and len(_edges(fig)) == 6
+    words = _words(fig.axes[0])
+    assert len(words) == 9 and len(_edges(fig)) == 6
     for word in words:
         for arrow, box in product(_edges(fig), _line_boxes(word)):
             patch = arrow.arrow_patch
@@ -306,17 +340,44 @@ def test_no_arrow_touches_a_word(drawn):
                 assert not Path(part).intersects_bbox(box.padded(edge / 2), filled=True), (word.get_text(), arrow.xy)
 
 
+def test_the_documented_group_is_named_beside_its_arrow(drawn):
+    """Its name in bold, and in smaller regular type what it is, clear of every region, the key, the arrow and the cloud."""
+    fig = drawn[0]
+    fig.canvas.draw()
+    ax, scale = fig.axes[0], fig.dpi / 72
+    name, *note = (t for t in _words(ax) if _color(t.get_color()) == PINK)
+    assert (name.get_text(), " ".join(t.get_text() for t in note)) == ("Anthropic", "ground-truth affected user group")
+    assert name.get_fontweight() == "bold" and all(t.get_fontweight() in ("normal", "regular", 400) for t in note)
+    assert all(t.get_fontsize() < name.get_fontsize() for t in note) and not any(map(_on_halo, (name, *note)))
+    boxes = [t.get_window_extent() for t in (name, *note)]
+    edge = _sides(fig, 0.001)[1].get_window_extent().x1
+    key = [t.get_window_extent() for t in _words(ax) if "≤" in t.get_text()]
+    for box in boxes:
+        assert edge + scale < box.x0 and box.x1 < ax.bbox.x1 and box.y0 > max(k.y1 for k in key) + 5 * scale
+    # No other name is as close to the tip of its arrow, and the name starts within 25 points of it.
+    tip = ax.transData.transform(max(a.xy for a in _arrows(fig)))
+    far = {t.get_text(): np.hypot(*(tip - np.clip(tip, *t.get_window_extent().get_points()))) for t in _words(ax)}
+    assert min(far, key=far.get) == "Anthropic" and far["Anthropic"] < 25 * scale
+
+
 def test_no_word_touches_a_line_or_leaves_the_page(drawn):
-    """The sides of the regions and, on the right, the curve and the diagonal, with their widths. Every word lies on the page."""
+    """The sides of the regions and, on the right, the curve and the diagonal, with their widths.
+
+    A word may cross the side of a region or the diagonal only with a halo that hides the line. Every word lies on the page.
+    """
     fig = drawn[0]
     fig.canvas.draw()
     scale = fig.dpi / 72
     for ax in fig.axes:
-        lines = [(d.get_transform().transform(d.get_xydata()), d.get_linewidth()) for d in ax.lines
+        lines = [(d.get_transform().transform(d.get_xydata()), d) for d in ax.lines
                  if len(d.get_xdata()) > 1 and d.get_linestyle() != "None"]
-        words = [t for t in ax.texts if t.get_text()]
+        words = _words(ax)
         for word in words:
-            for (points, width), box in product(lines, _line_boxes(word)):
+            for (points, line), box in product(lines, _line_boxes(word)):
+                width = line.get_linewidth()
+                guide = line in ax.lines[:1] if ax is fig.axes[1] else line not in _samples(fig)
+                if guide and line.get_zorder() < word.get_zorder() and _on_halo(word):
+                    continue
                 assert not Path(points).intersects_bbox(box.padded(width / 2 * scale), filled=False), word.get_text()
         for word in [*words, ax.xaxis.label, ax.yaxis.label, *ax.get_xticklabels(), *ax.get_yticklabels()]:
             box = word.get_window_extent()
@@ -325,7 +386,7 @@ def test_no_word_touches_a_line_or_leaves_the_page(drawn):
 
 def test_the_marked_points_of_the_curve(drawn):
     dots = [(float(d.get_xdata()[0]), float(d.get_ydata()[0])) for d in drawn[0].axes[1].lines if d.get_marker() == "s"]
-    assert dots == [pytest.approx((8 / 32, 30 / 33)), pytest.approx((5 / 32, 27 / 33)), pytest.approx((4 / 32, 25 / 33))]
+    assert dots == [pytest.approx((6 / 16, 19 / 22)), pytest.approx((4 / 16, 17 / 22)), pytest.approx((4 / 16, 16 / 22))]
 
 
 def test_no_text_under_seven_points(drawn):

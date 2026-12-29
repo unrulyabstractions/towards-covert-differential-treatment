@@ -10,10 +10,11 @@ because every other pair has a standard error of its own.
 from __future__ import annotations
 
 from dataclasses import dataclass
+from unittest.mock import patch
 
 import numpy as np
 
-from script.paper.plot_threshold_squares_figure import cut_off, run_test
+from src.compare import paired_max_statistic
 from src.compare.behavior_count_table import BehaviorTable
 
 #: The drawn thresholds. The first is the paper's.
@@ -53,6 +54,29 @@ class Band:
         """Whether the line at ``side`` runs through the panel."""
         corners = [self.value((x, y)) for x in xlim for y in ylim]
         return min(corners) < side * self.half < max(corners)
+
+
+def run_test(target: BehaviorTable, base: BehaviorTable) -> tuple[dict, np.ndarray]:
+    """The paper's test with its own seed, and the shuffled statistics that it compares every pair with."""
+    seen, tail_share = [], paired_max_statistic.permutation_tail_share
+
+    def keep(null: np.ndarray, value: float, n: int) -> float:
+        seen.append(null)
+        return tail_share(null, value, n)
+
+    with patch.object(paired_max_statistic, "permutation_tail_share", keep):
+        test = paired_max_statistic.paired_max_test(target, base, top=10**6)
+    if any(null is not seen[0] for null in seen):
+        raise ValueError("the pairs were not all compared with the same shuffled statistics")
+    return test, seen[0]
+
+
+def cut_off(null: np.ndarray, threshold: float) -> float:
+    """The smallest |t| whose p is at or below ``threshold``."""
+    allowed = int(np.floor(threshold * (1 + len(null)) + 1e-9)) - 1
+    if allowed < 0:
+        raise ValueError(f"{len(null)} shuffles cannot reach {threshold}")
+    return float(np.nextafter(np.sort(null)[::-1][allowed], np.inf))
 
 
 def check_rerun(stored: dict, test: dict, null: np.ndarray, threshold: float) -> float:
