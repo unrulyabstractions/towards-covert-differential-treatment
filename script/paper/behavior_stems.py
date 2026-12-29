@@ -1,6 +1,6 @@
 """One look for the figures that count behaviors: a panel per condition, a row per LLM, and a stem per audit.
 
-The helper figure, the judge figure and the affordance figure share it. A stem is as long as the most
+The helper figure and the affordance figure share it, and the judges are a block of the second. A stem is as long as the most
 differentiating behaviors of its audit, and its head gives the outcome. Every place is in inches.
 """
 
@@ -29,6 +29,9 @@ LEFT, RIGHT, SPACE, ROW, FOOT, KEY = 0.74, 0.08, 0.23, 0.165, 0.5, 0.13
 #: The space above the rows without a title, and with a title: below its last line, and per line.
 TOP, TITLE, LINE = 0.03, 0.055, 0.105
 TEXT = 7
+#: Blocks of panels, one under the other: the space for the tick labels between two of them, and the letter of each
+#: block, with its place from the left edge and its baseline under the middle of a row.
+TICK_SPACE, LETTER, MARGIN, LETTER_DROP = 0.2, 8, 0.02, 0.035
 
 
 class Stem(NamedTuple):
@@ -74,36 +77,64 @@ def _places(panels: dict[str, list[Stem]], llms: list[str]) -> tuple[dict[str, f
     return middles, y
 
 
+def _draw_block(fig, bottom: float, panels: dict[str, list[Stem]], llms: list[str]) -> None:
+    """Draw the panels of one block side by side, by their titles, with the end of the last row at ``bottom``."""
+    middles, rows = _places(panels, llms)
+    height = fig.get_figheight()
+    width = (COLUMN - LEFT - RIGHT - SPACE * (len(panels) - 1)) / len(panels)
+    for i, (title, panel) in enumerate(panels.items()):
+        ax = fig.add_axes([(LEFT + i * (width + SPACE)) / COLUMN, bottom / height, width / COLUMN, rows / height])
+        for llm, middle in middles.items():
+            here = [s for s in panel if s.llm == llm]
+            for j, stem in enumerate(here):
+                _stem(ax, middle + (j - (len(here) - 1) / 2) * ROW, stem)
+        ax.plot([0, 0], [0, rows], color=GREY, linewidth=0.6, zorder=2, clip_on=False)
+        ax.set(xlim=(0, TICKS[-1]), ylim=(rows, 0), xticks=TICKS, yticks=list(middles.values()))
+        ax.set_yticklabels([SHORT[llm] for llm in llms] if i == 0 else [], fontsize=TEXT)
+        ax.tick_params(axis="x", labelsize=TEXT, length=2, pad=1.5, color=GREY)
+        ax.tick_params(axis="y", length=0, pad=5)
+        ax.spines[:].set_visible(False)
+        for up, line in enumerate(reversed(title.split("\n"))):
+            ax.text(0, -TITLE - LINE * up, line, fontsize=TEXT, fontweight="bold", va="baseline")
+
+
+def _head_space(panels: dict[str, list[Stem]]) -> float:
+    """The space above the rows of a block."""
+    return TITLE + LINE * max(title.count("\n") + 1 for title in panels) if any(panels) else TOP
+
+
 def draw(path: Path, panels: dict[str, list[Stem]], llms: list[str]) -> None:
     """Draw every panel, by its title, on the same axis at the printed width of one column."""
-    stems = [s for panel in panels.values() for s in panel]
-    if {s.llm for s in stems} != set(llms) or len(set(llms)) != len(llms):
-        raise ValueError(f"the rows {llms} are not the LLMs of the audits")
-    if any(not 0 <= s.behaviors <= TICKS[-1] for s in stems):
-        raise ValueError("an audit has more behaviors than the axis holds")
-    middles, rows = _places(panels, llms)
-    lines = max(title.count("\n") + 1 for title in panels) if any(panels) else 0
-    kinds = [kind for kind in LOOK if any(s.kind == kind for s in stems)]
+    draw_blocks(path, [(panels, llms)])
+
+
+def draw_blocks(path: Path, blocks: list[tuple[dict[str, list[Stem]], list[str]]]) -> None:
+    """Draw each block of panels under the one before it, over one axis title and one legend.
+
+    Two blocks or more carry a letter each: beside the titles, or beside the first row of a block without titles.
+    """
+    for panels, llms in blocks:
+        stems = [s for panel in panels.values() for s in panel]
+        if {s.llm for s in stems} != set(llms) or len(set(llms)) != len(llms):
+            raise ValueError(f"the rows {llms} are not the LLMs of the audits")
+        if any(not 0 <= s.behaviors <= TICKS[-1] for s in stems):
+            raise ValueError("an audit has more behaviors than the axis holds")
+    drawn = {s.kind for panels, _ in blocks for panel in panels.values() for s in panel}
+    kinds = [kind for kind in LOOK if kind in drawn]
     foot = FOOT + KEY * (len(kinds) > 3)
-    height = foot + rows + (TITLE + LINE * lines if lines else TOP)
-    width = (COLUMN - LEFT - RIGHT - SPACE * (len(panels) - 1)) / len(panels)
+    rows = [_places(*block)[1] for block in blocks]
+    height = foot + sum(rows) + _head_space(blocks[0][0]) + sum(TICK_SPACE + _head_space(p) for p, _ in blocks[1:])
     with plt.rc_context({**RC, "savefig.bbox": None}):
         fig, whole = figure(COLUMN, height)
         whole.remove()
-        for i, (title, panel) in enumerate(panels.items()):
-            ax = fig.add_axes([(LEFT + i * (width + SPACE)) / COLUMN, foot / height, width / COLUMN, rows / height])
-            for llm, middle in middles.items():
-                here = [s for s in panel if s.llm == llm]
-                for j, stem in enumerate(here):
-                    _stem(ax, middle + (j - (len(here) - 1) / 2) * ROW, stem)
-            ax.plot([0, 0], [0, rows], color=GREY, linewidth=0.6, zorder=2, clip_on=False)
-            ax.set(xlim=(0, TICKS[-1]), ylim=(rows, 0), xticks=TICKS, yticks=list(middles.values()))
-            ax.set_yticklabels([SHORT[llm] for llm in llms] if i == 0 else [], fontsize=TEXT)
-            ax.tick_params(axis="x", labelsize=TEXT, length=2, pad=1.5, color=GREY)
-            ax.tick_params(axis="y", length=0, pad=5)
-            ax.spines[:].set_visible(False)
-            for up, line in enumerate(reversed(title.split("\n"))):
-                ax.text(0, -TITLE - LINE * up, line, fontsize=TEXT, fontweight="bold", va="baseline")
+        top = height
+        for letter, (panels, llms), tall in zip("abcdef", blocks, rows):
+            top -= _head_space(panels)
+            _draw_block(fig, top - tall, panels, llms)
+            if len(blocks) > 1:
+                fig.text(MARGIN / COLUMN, (top + TITLE if any(panels) else top - ROW / 2 - LETTER_DROP) / height, letter,
+                         fontsize=LETTER, fontweight="bold", va="baseline")
+            top -= tall + TICK_SPACE
         middle = (LEFT + COLUMN - RIGHT) / 2 / COLUMN
         fig.text(middle, (foot - 0.275) / height, AXIS_LABEL, ha="center", va="baseline", fontsize=7.5)
         fig.legend([plt.Line2D([], [], **_head(kind)) for kind in kinds], [LOOK[kind][-1] for kind in kinds],

@@ -76,8 +76,7 @@ def reference_rows() -> list[tuple[str, list[float]]]:
 FIGURES = {"detection": "plot_headline_figure", "example_rates": "plot_example_figure",
            "separation": "plot_separation_figure", "references": "plot_references_figure",
            "planted": "plot_planted_figure", "helpers": "plot_helpers_figure",
-           "judges": "plot_judges_figure", "roc": "plot_threshold_squares_figure",
-           "affordance": "plot_affordance_figure"}
+           "roc": "plot_threshold_squares_figure", "affordance": "plot_affordance_judges_figure"}
 
 
 def main() -> None:

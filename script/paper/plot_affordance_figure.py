@@ -25,8 +25,13 @@ def affordance_stems() -> dict[str, list[Stem]]:
     return levels
 
 
+def affordance_panels() -> tuple[dict[str, list[Stem]], list[str]]:
+    """The panel of each level by its title, and the rows."""
+    return {capital(level): stems for level, stems in affordance_stems().items()}, list(HELPERS)
+
+
 def plot(path: Path) -> None:
-    draw(path, {capital(level): stems for level, stems in affordance_stems().items()}, list(HELPERS))
+    draw(path, *affordance_panels())
 
 
 if __name__ == "__main__":

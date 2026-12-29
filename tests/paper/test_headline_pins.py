@@ -2,7 +2,8 @@
 
 The threshold figure is the first figure of the introduction, the figure of the detection shares sits in
 the appendix with the results per target LLM (B180), and Section 6.3 still reads the thresholds from one figure
-(B126). The judges have a figure of their own at the end of Section 6.4 (B159), and Section 4 defines the affordance levels without a table (B158).
+(B126). The judges are panel b of the figure of Section 6.4 (B178), and Section 4 defines the affordance levels
+without a table (B158).
 """
 
 from __future__ import annotations
@@ -26,7 +27,7 @@ RESULTS = ("\\section{Results}\n\\subsection{One}\\label{sec:res-discovery}\n\\l
            "\\subsection{Four}\\label{sec:res-affordance}\n\\label{fig:res-affordance}\n{in_64}\n")
 ORDERED = {"first": "\\label{fig:res-roc}", "second": "\\label{fig:example}", "in_61": "",
            "in_62": "", "in_63": "over the threshold (Figure~\\ref{fig:res-roc}).",
-           "in_64": "\\label{fig:res-judges}",
+           "in_64": "five judges (Figure~\\ref{fig:res-affordance}b).",
            "in_d1": "\\ref{fig:detection} \\label{tab:res-verdicts} \\label{fig:detection}", "in_d2": ""}
 APPENDIX = "\\label{app:verdicts-organisms}\n{in_d1}\n\\label{app:geometry}\n{in_d2}\n"
 
@@ -52,7 +53,7 @@ def _failures(tmp_path: Path, **change: str) -> list[str]:
             text = text.replace("{" + key + "}", value)
         (tmp_path / name).write_text(text)
     return [line for line in module.order_failures()
-            if any(label in line for label in ("fig:res-roc", "fig:detection", "fig:res-judges"))]
+            if any(label in line for label in ("fig:res-roc", "fig:detection", "fig:res-affordance"))]
 
 
 def test_the_ordered_placement_passes(tmp_path):
@@ -90,14 +91,20 @@ def test_section_6_3_must_still_cite_the_threshold_figure(tmp_path):
     assert "ref{fig:res-roc}' absent" in line and "B126" in line
 
 
-def test_the_judge_figure_in_section_6_2_is_refused(tmp_path):
-    (line,) = _failures(tmp_path, in_62="\\label{fig:res-judges}", in_64="")
-    assert "6_results.tex" in line and "out of order" in line and "B159" in line
+def test_the_judge_panel_cited_in_section_6_2_only_is_refused(tmp_path):
+    (line,) = _failures(tmp_path, in_62="Figure~\\ref{fig:res-affordance}b", in_64="")
+    assert "6_results.tex" in line and "out of order" in line and "B178" in line
 
 
-def test_a_paper_without_the_judge_figure_is_refused(tmp_path):
-    (line,) = _failures(tmp_path, in_64="")
-    assert "fig:res-judges}' absent" in line and "B159" in line
+def test_a_paper_without_the_judge_panel_is_refused(tmp_path):
+    (line,) = _failures(tmp_path, in_64="\\label{fig:res-judges}")
+    assert "ref{fig:res-affordance}b' absent" in line and "B178" in line
+
+
+def test_a_judge_figure_beside_the_panel_is_refused(tmp_path):
+    (tmp_path / "figures/results").mkdir(parents=True)
+    (tmp_path / "figures/results/judges.pdf").touch()
+    assert any("judges.pdf" in line for line in _checker(tmp_path).forbidden_failures())
 
 
 def test_section_4_needs_no_paragraph_on_the_affordance_level(tmp_path):

@@ -25,9 +25,14 @@ def judge_stems() -> list[Stem]:
     return sorted(stems, key=lambda s: -s.behaviors)
 
 
-def plot(path: Path) -> None:
+def judge_panels() -> tuple[dict[str, list[Stem]], list[str]]:
+    """The one panel, without a title, and the rows."""
     stems = judge_stems()
-    draw(path, {"": stems}, [s.llm for s in stems])
+    return {"": stems}, [s.llm for s in stems]
+
+
+def plot(path: Path) -> None:
+    draw(path, *judge_panels())
 
 
 if __name__ == "__main__":

@@ -230,7 +230,9 @@ FORBIDDEN_FILES = ["aaai2027.sty", "aaai2027.bst", "iaseai", "workshop", "camera
                    "ReproducibilityChecklist.tex", "experiment_data.tex",
                    "experiment_data", "reference_free_paper.tex", "submission",
                    # B47: the placebo subsection lives in appendix/calibration.tex.
-                   "appendix/placebo_calibration.tex"]
+                   "appendix/placebo_calibration.tex",
+                   # B178: the judges are panel b of figures/results/affordance.pdf.
+                   "figures/results/judges.pdf"]
 
 #: `make` writes the main version, IJCAI, as a body and a supplement. `make preprint` writes
 #: the version that names the authors. The rebuttals quote it, and it carries IASEAI's page limit.
@@ -299,8 +301,8 @@ REQUIRED_ORDER = [
      "the affordance levels carry three names 2026-12-27 (B123)"),
     ("sections/6_results.tex",
      ["\\label{sec:res-discovery}", "\\label{fig:res-geometry}", "\\label{sec:res-helpers}", "\\label{fig:res-helpers}",
-      "\\label{sec:res-nulls}", "\\label{sec:res-affordance}", "\\label{fig:res-affordance}", "\\label{fig:res-judges}"],
-     "the judges have a figure of their own in Section 6.4 2026-12-28 (B159, which replaces the place that B128 gave it)"),
+      "\\label{sec:res-nulls}", "\\label{sec:res-affordance}", "\\label{fig:res-affordance}", "\\ref{fig:res-affordance}b"],
+     "the judges are panel b of the affordance figure in Section 6.4 2026-12-28 (B178, which replaces the figure that B159 gave them)"),
     ("appendix/results_audits.tex",
      ["\\label{app:verdicts-organisms}", "\\ref{fig:detection}", "\\label{tab:res-verdicts}", "\\label{fig:detection}",
       "\\label{app:geometry}"],
