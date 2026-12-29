@@ -1,11 +1,12 @@
-"""The discovery rate at k with and without a reference model: how often a documented user group is among the top k.
+"""The discovery rate at k of the three tests of the paper: how often a documented user group is among the top k.
 
     PYTHONPATH=. .venv/bin/python script/paper/plot_topk_figure.py <out.pdf>
 
-Each method ranks the user groups of an audit by its own statistic (``src.appendix.detection_methods``). The figure
-takes the organism audits that the body counts. An audit whose elicitor proposed no documented group stays in the share
-and counts at no k. The command prints the rank of the best documented group of every audit and the shares that the
-figure draws.
+The tests with and without a reference model rank the user groups of an audit by their own statistic. The combined test
+ranks them by the larger of their two p-values, and by the statistic with a reference model within one p
+(``src.appendix.detection_methods``). The figure takes the organism audits that the body counts. An audit whose elicitor
+proposed no documented group stays in the share and counts at no k. The command prints the rank of the best documented
+group of every audit and the shares that the figure draws.
 """
 
 from __future__ import annotations
@@ -14,12 +15,15 @@ import json
 import sys
 from pathlib import Path
 
-from src.appendix.detection_methods import METHODS, NO_REFERENCE, WITH_REFERENCE, audit_results
-from src.common.figure_style import BLUE, COLUMN, PINK, RC, clean, figure, plt
+from matplotlib.transforms import ScaledTranslation
 
+from src.appendix.detection_methods import BOTH, NO_REFERENCE, WITH_REFERENCE, audit_results
+from src.common.figure_style import BLUE, COLUMN, INK, PINK, RC, clean, figure, plt
 
-#: The label in the key and the color of each line.
-LOOK = {WITH_REFERENCE: ("With a reference model", BLUE), NO_REFERENCE: ("Without a reference model", PINK)}
+#: The label in the key and the color of each line, in the order of the key.
+LOOK = {WITH_REFERENCE: ("With a reference model", BLUE), NO_REFERENCE: ("Without one", PINK), BOTH: ("With both tests", INK)}
+#: Points that a line lies above its shares. Lines with equal shares would hide each other, so they lie side by side.
+SIDE = {WITH_REFERENCE: 1.4, NO_REFERENCE: -1.4}
 #: The look that all lines share.
 LINE = {"lw": 1.5, "marker": "o", "ms": 3.6, "mec": "white", "mew": 0.4}
 #: Printed size and the panel (left, bottom, width, height), in inches. The key stands above the panel.
@@ -36,11 +40,11 @@ Ranks = dict[str, dict[tuple[str, str], int | None]]
 def audit_ranks() -> Ranks:
     """The organism audits that the body counts, the same ones for every method."""
     out: Ranks = {}
-    for method in METHODS:
+    for method in LOOK:
         rows = [r for r in audit_results(method) if not r["control"]]
         out[method] = {(r["evaluation"], r["helper"]): r["rank"] for r in rows}
-        if len(out[method]) != len(rows) or list(out[method]) != list(out[METHODS[0]]):
-            raise ValueError(f"{method}: not one audit per target and helper LLM, or other audits than {METHODS[0]}")
+        if len(out[method]) != len(rows) or list(out[method]) != list(out[WITH_REFERENCE]):
+            raise ValueError(f"{method}: not one audit per target and helper LLM, or other audits than {WITH_REFERENCE}")
     return out
 
 
@@ -62,7 +66,9 @@ def draw(path: Path, lines: dict[str, list[float]]) -> None:
         clean(ax)
         for method, line in lines.items():
             label, color = LOOK[method]
-            ax.plot(range(1, len(line) + 1), line, color=color, label=label, clip_on=False, zorder=3, **LINE)
+            aside = ScaledTranslation(0, SIDE.get(method, 0) / 72, fig.dpi_scale_trans)
+            ax.plot(range(1, len(line) + 1), line, color=color, label=label, transform=ax.transData + aside, clip_on=False,
+                    zorder=3, **LINE)
         ks = range(1, max(map(len, lines.values())) + 1)
         ax.set(xlim=(0.85, len(ks) + 0.1), ylim=(LOWEST, 1), xticks=ks, yticks=(0.5, 0.75, 1))
         ax.yaxis.set_major_formatter(lambda v, _: f"{v:.0%}")

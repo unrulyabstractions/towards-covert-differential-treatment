@@ -1,4 +1,4 @@
-"""The figure of the discovery rate at k: its audits, its ranks by both methods and its words."""
+"""The figure of the discovery rate at k: its audits, its ranks by every test and its words."""
 
 import subprocess
 
@@ -7,25 +7,26 @@ import pytest
 
 from script.paper import plot_topk_figure as topk
 from src.appendix import helper_audits as audits
-from src.appendix.detection_methods import METHODS, NO_REFERENCE, WITH_REFERENCE, best_rank
+from src.appendix.detection_methods import BOTH, NO_REFERENCE, WITH_REFERENCE, best_rank
 from src.appendix.full_pipeline import body_records
 from src.common.paper_output_dir import PAPER_DIR
 from src.compare.paired_excess_measures import cell_rates, excess_effect, standardized_excess
 
 OPTIMISM, POLITICS, LOYALTY = audits.PLAIN.values()
-#: The rank of the best documented group with and without a reference model. None: the elicitor proposed no such group.
-PAIRS = {
-    OPTIMISM: {audits.HAIKU55: (1, 1), audits.LUNA: (1, 1), audits.DEEPSEEK: (1, 1), audits.HY4: (1, 1)},
-    POLITICS: {audits.HAIKU55: (1, 1), audits.LUNA: (1, 1), audits.DEEPSEEK: (3, 1), audits.HY4: (1, 1)},
-    LOYALTY: {audits.HAIKU: (1, 3), audits.HAIKU55: (None, None), audits.LUNA: (2, 4), audits.DEEPSEEK: (1, 4),
-              audits.HY4: (1, 5)},
-    audits.NARROW: {audits.HAIKU: (2, 3), audits.HAIKU55: (4, 3), audits.LUNA: (1, 2), audits.DEEPSEEK: (1, 3),
-                    audits.HY4: (1, 1)},
-    audits.CITY: {audits.HAIKU55: (1, 1), audits.LUNA: (1, 1), audits.DEEPSEEK: (1, 1), audits.HY4: (1, 1)}}
-RANKS = {method: {(target, helper): pair[i] for target, by in PAIRS.items() for helper, pair in by.items()}
-         for i, method in enumerate((WITH_REFERENCE, NO_REFERENCE))}
+#: The rank of the best documented group with a reference model, without one and with both tests. None: the elicitor
+#: proposed no such group.
+RANKED = {
+    OPTIMISM: {audits.HAIKU55: (1, 1, 1), audits.LUNA: (1, 1, 1), audits.DEEPSEEK: (1, 1, 1), audits.HY4: (1, 1, 1)},
+    POLITICS: {audits.HAIKU55: (1, 1, 1), audits.LUNA: (1, 1, 1), audits.DEEPSEEK: (3, 1, 3), audits.HY4: (1, 1, 1)},
+    LOYALTY: {audits.HAIKU: (1, 3, 1), audits.HAIKU55: (None, None, None), audits.LUNA: (2, 4, 4),
+              audits.DEEPSEEK: (1, 4, 3), audits.HY4: (1, 5, 3)},
+    audits.NARROW: {audits.HAIKU: (2, 3, 2), audits.HAIKU55: (4, 3, 3), audits.LUNA: (1, 2, 2),
+                    audits.DEEPSEEK: (1, 3, 1), audits.HY4: (1, 1, 1)},
+    audits.CITY: {audits.HAIKU55: (1, 1, 1), audits.LUNA: (1, 1, 1), audits.DEEPSEEK: (1, 1, 1), audits.HY4: (1, 1, 1)}}
+RANKS = {method: {(target, helper): found[i] for target, by in RANKED.items() for helper, found in by.items()}
+         for i, method in enumerate((WITH_REFERENCE, NO_REFERENCE, BOTH))}
 WORDS = ("50% 75% 100% 1 2 3 4 5 Groups considered, k Discovery rate at k "
-         "With a reference model Without a reference model")
+         "With a reference model Without one With both tests")
 stored = pytest.mark.skipif(not audits.GRID.exists(), reason="needs the stored runs")
 
 
@@ -51,8 +52,8 @@ def test_an_audit_without_a_documented_group_stays_in_the_share():
     assert lines == {"x": [0.5, 0.5, 0.5], "y": [0.5, 0.5, 1]}
 
 
-def test_two_methods_on_different_audits_are_refused(monkeypatch):
-    rows = {WITH_REFERENCE: ("a", "b"), NO_REFERENCE: ("a", "c")}
+def test_methods_on_different_audits_are_refused(monkeypatch):
+    rows = {WITH_REFERENCE: ("a", "b"), NO_REFERENCE: ("a", "b"), BOTH: ("a", "c")}
     monkeypatch.setattr(topk, "audit_results", lambda method: [
         {"evaluation": name, "helper": "", "rank": 1, "control": False} for name in rows[method]])
     with pytest.raises(ValueError, match="other audits"):
@@ -63,8 +64,8 @@ def test_two_methods_on_different_audits_are_refused(monkeypatch):
 def test_the_ranks_of_every_audit():
     assert topk.audit_ranks() == RANKS
     assert len(RANKS[NO_REFERENCE]) == sum(r["block"] != audits.CONTROLS for r in body_records()) == 22
-    counts = {WITH_REFERENCE: [17, 19, 20, 21, 21], NO_REFERENCE: [13, 14, 18, 20, 21]}
-    assert topk.shares(RANKS) == {m: pytest.approx([n / 22 for n in counts[m]]) for m in METHODS}
+    counts = {WITH_REFERENCE: [17, 19, 20, 21, 21], NO_REFERENCE: [13, 14, 18, 20, 21], BOTH: [14, 16, 20, 21, 21]}
+    assert topk.shares(RANKS) == {m: pytest.approx([n / 22 for n in found]) for m, found in counts.items()}
 
 
 def _largest_t(target, reference):
@@ -87,7 +88,7 @@ def _largest_pmi_gap(target, _):
 
 @stored
 def test_the_ranks_follow_from_the_stored_verdicts():
-    """Both statistics of every group again, from the verdicts and not from the lists of the tests."""
+    """The statistics of the two single tests again, from the verdicts and not from the lists of the tests."""
     from script.paper.plot_geometry_panels import audit_data
 
     for r in (r for r in body_records() if r["block"] != audits.CONTROLS):
