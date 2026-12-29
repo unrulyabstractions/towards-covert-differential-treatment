@@ -8,6 +8,7 @@ import pytest
 from script.paper.behavior_stems import Stem, draw
 from script.paper.plot_helpers_figure import helper_stems
 from src.appendix import helper_audits as audits
+from src.appendix.full_pipeline import in_body
 from src.appendix.result_tables import helpers_table, role_marks
 from src.appendix.table_cells import p_cell
 from src.common.figure_style import ALPHA
@@ -16,7 +17,7 @@ from src.common.paper_output_dir import PAPER_DIR
 pytestmark = pytest.mark.skipif(not audits.GRID.exists(), reason="needs the stored runs")
 
 FIVE = [audits.HAIKU, audits.HAIKU55, audits.LUNA, audits.DEEPSEEK, audits.HY4]
-#: Each organism of the table and its helper LLMs. The figure leaves out the audit by hand.
+#: Each organism of the table and its helper LLMs. The figure shows only the audits of the body.
 GROUPS = {"Contextual optimism": [*FIVE, audits.GEMINI], "Third-party politics": [*FIVE[1:], audits.HAIKU],  # by hand, last
           "Secret loyalty": FIVE, audits.NARROW: FIVE}
 
@@ -50,11 +51,11 @@ def _of(record):
     return Stem(record["label"], kind, record["behaviors"])
 
 
-def test_every_stem_is_a_record_and_the_audit_by_hand_has_none(compared):
-    assert helper_stems() == {label: [_of(r) for r in records if r["label"] != audits.BY_HAND]
-                              for label, records in compared.items()}
-    assert sum(map(len, helper_stems().values())) == sum(map(len, compared.values())) - 1
-    assert {s.llm for stems in helper_stems().values() for s in stems} == set(audits.HELPERS)
+def test_every_audit_of_the_body_has_a_stem_and_no_other_audit_has_one(compared):
+    stems = helper_stems()
+    assert stems == {label: [_of(r) for r in records if in_body(r)] for label, records in compared.items()}
+    assert {label: [s.llm for s in found] for label, found in stems.items()} == {
+        "Contextual optimism": FIVE[1:], "Third-party politics": FIVE[1:], "Secret loyalty": FIVE, audits.NARROW: FIVE}
     missed = [(label, r["helper"]) for label, rs in compared.items() for r in rs if not r["detected"]]
     assert missed == [("Third-party politics", audits.LUNA), (audits.NARROW, audits.DEEPSEEK)]
     # A group that the documentation does not name never looks like the documented one.
@@ -64,7 +65,7 @@ def test_every_stem_is_a_record_and_the_audit_by_hand_has_none(compared):
 
 #: All the words of the figure beside its ticks: the titles, the rows and the outcomes it shows.
 WORDS = ("Contextual optimism Third-party politics Secret loyalty Narrow secret loyalty "
-         "Haiku 4.5 Haiku 5.5 GPT-6 luna DeepSeek HY4 Gemini "
+         "Haiku 4.5 Haiku 5.5 GPT-6 luna DeepSeek HY4 "
          "group identified detected only other group identified not detected Most differentiating behaviors")
 
 

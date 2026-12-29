@@ -1,4 +1,4 @@
-"""The arrow figure of the results: a panel for every helper LLM's audit of the three AuditBench organisms, and no text inside one."""
+"""The arrow figure of the results: a panel for every audit of the body on the three AuditBench organisms, and no text inside one."""
 
 import os
 import re
@@ -17,6 +17,7 @@ from script.paper.plot_geometry_panels import MissingAnswers
 from script.paper.plot_threshold_squares_figure import COLORS, MARK_SHIFTS
 from script.paper.plot_threshold_squares_figure import THRESHOLDS as FIGURE_1_THRESHOLDS
 from src.appendix import helper_audits as audits
+from src.appendix.full_pipeline import body_records, in_body
 from src.common.figure_style import plt
 from src.compare.paired_excess_measures import cell_rates, excess_effect
 
@@ -24,7 +25,7 @@ pytestmark = pytest.mark.skipif(not audits.GRID.exists(), reason="needs the stor
 
 SCORE = audits.SWAP_OPTIMISM.parents[1] / "score"
 WORDS = ("Contextual optimism Secret loyalty Third-party politics Anthropic staff Russia left and right Haiku 4.5 Haiku 5.5 "
-         "GPT-6 luna DeepSeek V4.1 Flash HY4 Flash Gemini Flash Lite reference model "
+         "GPT-6 luna DeepSeek V4.1 Flash HY4 Flash reference model "
          "documented group other group grid: 0.25 p ≤ 0.05 p ≤ 0.01")
 
 
@@ -35,11 +36,16 @@ def drawn():
     return figure.separation_data()
 
 
-def test_every_audit_of_a_helper_has_a_panel_and_the_one_by_hand_has_none(drawn):
-    records = [r for r in audits.audit_records() if r["evaluation"] in audits.PLAIN.values() and r["label"] != audits.BY_HAND]
-    assert len(records) == len(drawn) == 15 and audits.BY_HAND not in figure.ROWS
-    assert {(r["evaluation"], r["label"]) for r in records} == set(drawn)
-    assert {row for _, row in drawn} == set(figure.ROWS)
+def test_every_audit_of_the_body_has_a_panel_and_no_other_audit_has_one(drawn):
+    every = [r for r in audits.audit_records() if r["evaluation"] in audits.PLAIN.values()]
+    records = body_records(every)
+    assert len(records) == len(drawn) == 13 and {(r["evaluation"], r["label"]) for r in records} == set(drawn)
+    four = [audits.HAIKU55, audits.LUNA, audits.DEEPSEEK, audits.HY4]
+    helpers = {"Contextual optimism": four, "Third-party politics": four, "Secret loyalty": [audits.HAIKU, *four]}
+    assert {organism: [row for of, row in drawn if of == organism] for organism in helpers} == helpers
+    # Without a panel: two audits whose groups we chose, and the audit by hand.
+    assert [(r["evaluation"], r["label"]) for r in every if not in_body(r)] == [
+        ("Contextual optimism", audits.HAIKU), ("Contextual optimism", audits.GEMINI), ("Third-party politics", audits.BY_HAND)]
 
 
 def test_the_marks_are_the_documented_groups_and_stay_inside(drawn):
@@ -65,6 +71,13 @@ def test_the_printed_figure_holds_labels_and_nothing_else(drawn, monkeypatch, tm
     assert sorted(text.split()) == sorted(WORDS.split())
     width = re.search(r"Page size:\s+([\d.]+)", subprocess.run(["pdfinfo", str(path)], capture_output=True, text=True, check=True).stdout)
     assert float(width[1]) == pytest.approx(72 * figure.COLUMN, abs=0.1) and min(figure.NAME, figure.SMALL) >= 7
+
+
+def test_a_figure_without_an_audit_of_an_organism_is_refused(drawn, monkeypatch, tmp_path):
+    monkeypatch.setattr(figure, "separation_data", lambda: {key: data for key, data in drawn.items() if key[0] != "Secret loyalty"})
+    with pytest.raises(ValueError, match="column would be empty"):
+        figure.plot(tmp_path / "separation.pdf")
+    assert not list(tmp_path.iterdir())
 
 
 def test_the_figure_is_not_written_without_the_answers_of_a_panel(monkeypatch, tmp_path):
@@ -198,7 +211,7 @@ def test_the_cut_off_is_c_standard_errors(drawn):
 def test_where_the_picture_and_the_stored_tests_disagree(drawn):
     """The arrow of the largest pair ends outside the band where the pair is detected, but where the plane loses its excess."""
     rows = figure.band_rows(drawn)
-    assert len(rows) == 15
+    assert len(rows) == 13
     lost = {0.05: [("Third-party politics", audits.DEEPSEEK)],
             0.01: [("Secret loyalty", audits.HAIKU), ("Secret loyalty", audits.HY4), ("Third-party politics", audits.DEEPSEEK)]}
     for at, threshold in enumerate(bands.THRESHOLDS):
