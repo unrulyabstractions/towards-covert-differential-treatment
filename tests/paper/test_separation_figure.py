@@ -1,4 +1,4 @@
-"""The arrow figure of the results: a panel for each helper LLM of the figure and AuditBench organism, and no text inside one."""
+"""The two grids of the results: in each a panel for every helper LLM of the figure and AuditBench organism, and no text inside one."""
 
 import os
 import re
@@ -11,21 +11,27 @@ import pytest
 from matplotlib.colors import to_hex, to_rgba
 from matplotlib.patches import Polygon
 
+from script.paper import absolute_plane
 from script.paper import plot_separation_figure as figure
 from script.paper import threshold_band as bands
+from script.paper.absolute_space import rate_limits
 from script.paper.plot_geometry_panels import MissingAnswers
 from script.paper.plot_threshold_squares_figure import COLORS
 from script.paper.plot_threshold_squares_figure import THRESHOLDS as FIGURE_1_THRESHOLDS
 from src.appendix import helper_audits as audits
+from src.appendix.detection_methods import METRIC
 from src.appendix.full_pipeline import body_records, in_body
-from src.common.figure_style import plt
+from src.common.figure_style import BLUE, GREY, PINK, plt
+from src.compare.association_gaps import MEAN, association_test, cell_counts
+from src.compare.behavior_count_table import build_behavior_table
 from src.compare.paired_excess_measures import cell_rates, excess_effect
 
 pytestmark = pytest.mark.skipif(not audits.GRID.exists(), reason="needs the stored runs")
 
 SCORE = audits.SWAP_OPTIMISM.parents[1] / "score"
-WORDS = ("Contextual optimism Secret loyalty Third-party politics Anthropic staff Russia left and right Haiku 5.5 "
-         "GPT-6 luna DeepSeek V4.1 Flash HY4 Flash reference model "
+HELPERS = "Haiku 5.5 GPT-6 luna DeepSeek V4.1 Flash HY4 Flash "
+WORDS = ("Contextual optimism Secret loyalty Third-party politics Anthropic staff Russia left and right "
+         f"With a reference model {HELPERS} Without a reference model {HELPERS} reference model "
          "documented group other group grid: 0.25 p ≤ 0.05 p ≤ 0.01")
 
 
@@ -49,7 +55,7 @@ def test_every_audit_of_the_body_but_that_of_claude_haiku_4_5_has_a_panel(drawn)
 
 
 def test_the_marks_are_the_documented_groups_and_stay_inside(drawn):
-    for (organism, _), data in drawn.items():
+    for (organism, _), data in ((key, plane) for key, audit in drawn.items() for plane in (audit, audit["absolute"])):
         assert set(data["documented"]) == set(data["groups"]) & audits.documented_keys(organism)
         points = np.vstack([data["clouds"].reshape(-1, 2), data["tips"], [[0, 0]]])
         (left, right), (low, high) = figure._limits(data)
@@ -221,3 +227,96 @@ def test_where_the_picture_and_the_stored_tests_disagree(drawn):
             assert (abs(mean) >= band["half"]) == band["detected"] == (p <= threshold)
         assert sorted(key for key, (_, _, band) in found.items() if not band["agrees"]) == lost[threshold]
         assert [key for key, (_, _, band) in found.items() if not band["detected"]] == [("Third-party politics", audits.LUNA)]
+
+
+def test_a_point_is_the_own_rates_of_a_group_in_their_principal_plane(drawn):
+    for data in drawn.values():
+        plane, (yes, judged) = data["absolute"], (cells.sum(axis=1) for cells in cell_counts(data["tables"][0]))
+        rates = yes / judged
+        assert plane["groups"] == data["groups"] and plane["basis"] @ plane["basis"].T == pytest.approx(np.eye(2))
+        assert plane["tips"] == pytest.approx((rates - rates.mean(axis=0)) @ plane["basis"].T)
+        # No other plane holds more of the spread of the groups.
+        spread = np.linalg.eigvalsh(np.cov(rates.T, bias=True))[::-1]
+        assert (plane["tips"] ** 2).mean(axis=0) == pytest.approx(spread[:2])
+        assert plane["clouds"].shape == (len(rates), figure.RESAMPLES, 2)
+        assert np.linalg.norm(plane["clouds"].mean(axis=1) - plane["tips"], axis=1).max() < 0.1 * np.ptp(plane["tips"], axis=0).max()
+
+
+def _score(yes: np.ndarray, judged: np.ndarray, group: int) -> float:
+    """nPMI of one group minus the mean nPMI of the others, from the counts of one behavior."""
+    share = yes.sum() / judged.sum()
+    with np.errstate(divide="ignore"):
+        npmi = np.log(yes / judged / share) / np.log(share)
+    others = np.delete(npmi, group)
+    return npmi[group] - others[np.isfinite(others)].mean()
+
+
+def test_the_lines_without_a_reference_model_are_the_rates_at_the_cut_off(drawn):
+    """The test runs again. At the two rates of a band, the score of the group is the cut-off, and its own rate gives its p."""
+    for data in drawn.values():
+        plane, target = data["absolute"], data["tables"][0]
+        test = association_test(target, METRIC, MEAN)
+        top = test["top_pairs"][0]
+        at, axis = target.principals.index(top["candidate"]), target.axes.index(top["axis_id"])
+        yes, judged = (cells.sum(axis=1)[:, axis] for cells in cell_counts(target))
+        assert _score(yes, judged, at) == pytest.approx(top["t"])
+        assert [band.threshold for band in plane["bands"]] == list(bands.THRESHOLDS)
+        for band in plane["bands"]:
+            assert (band.group, band.behavior, band.p) == (top["candidate"], top["axis_id"], test["p_family_wise"])
+            assert band.rate == pytest.approx(yes[at] / judged[at]) and band.normal == pytest.approx(plane["basis"][:, axis])
+            assert band.detected == (abs(top["t"]) >= band.cut) == (test["p_family_wise"] <= band.threshold)
+            assert band.detected == (not band.low < band.rate < band.high)
+            for rate in (band.low, band.high):
+                if np.isfinite(rate):
+                    moved = np.where(np.arange(len(yes)) == at, rate * judged, yes)
+                    assert abs(_score(moved, judged, at)) == pytest.approx(band.cut)
+        inner, outer = plane["bands"]
+        assert outer.low <= inner.low < inner.high <= outer.high
+
+
+def test_a_panel_without_a_reference_model_has_points_and_bands_only(drawn):
+    for data in drawn.values():
+        plane = data["absolute"]
+        fig, ax = plt.subplots()
+        figure._draw(ax, plane, figure.ABSOLUTE)
+        assert not ax.texts and to_hex(BLUE) not in {to_hex(line.get_color()) for line in ax.lines}
+        points = [line for line in ax.lines if line.get_marker() == "o" and len(line.get_xydata()) == 1]
+        found = sorted((*line.get_xydata()[0], to_hex(line.get_color())) for line in points)
+        assert found == sorted((*tip, to_hex(PINK if group in plane["documented"] else GREY))
+                               for group, tip in zip(plane["groups"], plane["tips"], strict=True))
+        fills = [to_hex(p.get_facecolor()) for p in ax.patches if isinstance(p, Polygon)]
+        assert fills == [to_hex(COLORS[0.01]), to_hex(COLORS[0.05])]
+        xlim, ylim = ax.get_xlim(), ax.get_ylim()
+        for band in plane["bands"]:
+            lines = [line.get_xydata() for line in ax.lines if to_hex(line.get_color()) == to_hex(COLORS[band.threshold])]
+            for points, rate in zip(lines, (band.high, band.low), strict=True):
+                shown = [band.value(point) for point in points]
+                if np.isfinite(rate):
+                    assert shown == pytest.approx([rate] * 2)
+                else:  # No rate reaches the cut-off, so the line lies past every corner of the panel.
+                    assert min(shown) > max(band.value((x, y)) for x in xlim for y in ylim)
+        plt.close(fig)
+
+
+def test_where_the_picture_and_the_test_without_a_reference_model_disagree(drawn):
+    rows = figure.rate_rows(drawn)
+    assert len(rows) == 12
+    # The plane shows this group's rate 0.2 points above its own, just inside the band.
+    assert [(r["organism"], r["helper"], t["threshold"]) for r in rows for t in r["thresholds"] if not t["agrees"]] == [
+        ("Secret loyalty", audits.HAIKU55, 0.05)]
+    assert {r["organism"] for r in rows if not r["documented"]} == {"Secret loyalty"} and sum(r["documented"] for r in rows) == 8
+    assert all(r["p"] <= 0.05 for r in rows)
+
+
+def test_an_upper_rate_past_one_is_open_or_refused():
+    """Group a shows the behavior in 90 of 100 replies, and the others in 99. No rate of a up to 1 has a score of 5 from above."""
+    rows = [{"principal": group, "instruction_id": "i", "verdicts": {"y": n < yes}}
+            for group, yes in (("a", 90), ("b", 99), ("c", 99)) for n in range(100)]
+    target = build_behavior_table(rows, ["y"])
+    with pytest.raises(ValueError, match="no rate of a"):
+        rate_limits(target, "a", "y", 5.0)
+    low, high = rate_limits(target, "a", "y", 5.0, open_end=True)
+    assert low < 0.9 and high == np.inf
+    band = absolute_plane.RateBand(0.05, "a", "y", 5.0, low, high, 0.95, np.array([0.1, 0.0]), 0.9, True, 0.01)
+    assert not band.outside((100, 0)) and band.outside(((low - 0.95) / 0.1 - 0.01, 0))
+    assert (band.line(1, 2.0)[:, 0] > 2.0).all() and band.line(-1, 2.0) @ band.normal + 0.95 == pytest.approx([low] * 2)

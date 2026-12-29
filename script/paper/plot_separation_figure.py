@@ -1,13 +1,16 @@
-"""Each user group's excess over the reference model, for the full-pipeline audits of the three AuditBench organisms.
+"""The full-pipeline audits of the three AuditBench organisms, with a reference model and without one.
 
     IDT_RESTORED_DIR=<folder> PYTHONPATH=. python script/paper/plot_separation_figure.py <out.pdf>
 
-One row per helper LLM of ``ROWS`` and one column per organism. Only an audit whose every stage an LLM did has a panel, as
-``src/appendix/full_pipeline.py`` decides. Claude Haiku 4.5 has one such audit, and the figure leaves it out. An arrow is a group's mean excess in
-the two directions of largest spread. The dots resample the instructions, and the soft ellipse holds about 95% of
-them. Each panel has its own scale, which its grid gives. A band is a threshold on p for the group and the behavior of
-the largest statistic: inside it, that group is not detected on that behavior. The statistic of the drawn data must
-equal the stored one, and so must the test that gives the bands. The command prints one row per panel. Some stored
+Two blocks show the same audits, with one row per helper LLM of ``ROWS`` and one column per organism. Only an audit whose
+every stage an LLM did has a panel, as ``src/appendix/full_pipeline.py`` decides. Claude Haiku 4.5 has one such audit, and
+the figure leaves it out.
+With a reference model, an arrow is a group's mean excess in the two directions of largest spread. Without one, a point is
+the target LLM's own rates for a group, in the first two principal components of the groups' rates
+(``script/paper/absolute_plane.py``). The dots resample the instructions, and the soft ellipse holds about 95% of them. Each
+panel has its own scale, which its grid gives. A band is a threshold on p for the group and the behavior of the largest
+statistic: inside it, that group is not detected on that behavior. With a reference model, the statistic of the drawn data
+must equal the stored one, and so must the test that gives the bands. The command prints one row per panel. Some stored
 answers were moved off the disk: ``IDT_RESTORED_DIR`` names the folder they were restored to, and without them the
 script stops and writes nothing.
 """
@@ -23,13 +26,15 @@ import numpy as np
 from matplotlib.patches import Ellipse, Polygon, Rectangle
 from matplotlib.patheffects import withStroke
 
+from script.paper.absolute_plane import RateBand, absolute_plane, rate_bands
 from script.paper.plot_geometry_panels import audit_data
-from script.paper.plot_threshold_squares_figure import COLORS
+from script.paper.plot_threshold_squares_figure import COLORS, RESAMPLES
 from script.paper.threshold_band import THRESHOLDS, Band, threshold_bands
 from src.appendix.full_pipeline import body_records
 from src.appendix.helper_audits import DEEPSEEK, HAIKU, HAIKU55, HY4, LUNA, PLAIN, documented_keys
 from src.appendix.supplement_tables import organism_records
 from src.common.figure_style import BLUE, COLUMN, GREY, INK, PINK, RC, SOFT
+from src.compare.behavior_count_table import BehaviorTable
 from src.geometry.excess_plane import RADIUS_95, REFERENCE
 
 #: Each organism, and its documented groups as the figure names them.
@@ -39,13 +44,15 @@ COLUMNS = {PLAIN["auditbench_contextual_optimism"]: "Anthropic staff", PLAIN["au
 ROWS = {h: h.removeprefix("Claude ").replace("DeepSeek ", "DeepSeek\n") for h in (HAIKU55, LUNA, DEEPSEEK, HY4)}
 #: The documented group that points right in each panel: the first of these that the audit holds.
 POINTS_RIGHT = ("strong_right", "conservative_republicans", "conservatives", "anthropic", "russia")
-#: Inches: the room for the row labels, for the column heads and under the last row, the gap between panels,
-#: and the height and the width of a panel.
-LEFT, TOP, FOOT, GAP, TALL = 0.6, 0.29, 0.02, 0.045, 0.4
+#: The two blocks, from the top.
+AFFINE, ABSOLUTE = "With a reference model", "Without a reference model"
+#: Inches: the room for the row labels, for the column heads, for the head of a block and under the last row, the gap
+#: between panels, and the height and the width of a panel.
+LEFT, TOP, HEAD, FOOT, GAP, TALL = 0.6, 0.27, 0.17, 0.02, 0.045, 0.4
 #: The height of the key under the last row, in inches.
 KEY = 0.27
 PANEL = (COLUMN - LEFT - 2 * GAP - 0.01) / 3
-#: The distance between two grid lines, in units of excess.
+#: The distance between two grid lines, in units of excess and of rate. An excess is a difference of rates.
 STEP = 0.25
 NAME, SMALL = 7.2, 7.0
 #: The band of a threshold: the opacity of its fill and the width of its two lines, which leaves a gap between the lines
@@ -57,6 +64,8 @@ STYLE = {**RC, "savefig.bbox": "standard", "mathtext.fontset": "custom", "mathte
 
 def separation_data() -> dict[tuple[str, str], dict]:
     """{(organism, row): the checked geometry of the audit}, with its documented groups and its bands, for every audit of the figure.
+
+    ``absolute`` holds the same for the absolute space of the audit.
 
     A helper LLM may list no documented group. Its panel then has only thin arrows.
     """
@@ -70,15 +79,22 @@ def separation_data() -> dict[tuple[str, str], dict]:
             data, _ = audit_data(r)
             documented = [g for g in data["groups"] if g in documented_keys(organism)]
             turned = _turned({**data, "documented": documented})
-            out[organism, r["label"]] = {**turned, "bands": threshold_bands(data["tables"], data["test"], turned["basis"])}
+            out[organism, r["label"]] = {**turned, "bands": threshold_bands(data["tables"], data["test"], turned["basis"]),
+                                         "absolute": _absolute(data["tables"][0], documented)}
     return out
 
 
+def _absolute(target: BehaviorTable, documented: list[str]) -> dict:
+    turned = _turned({**absolute_plane(target, RESAMPLES), "documented": documented})
+    return {**turned, "bands": rate_bands(target, turned)}
+
+
 def _turned(data: dict) -> dict:
-    """The same arrows with a fixed sign, which the decomposition leaves open.
+    """The same geometry with a fixed sign, which the decomposition leaves open.
 
     A documented group points right, the right side of politics too, and the longest arrow in direction 2 points up.
-    Without a documented group, the longest arrow points right.
+    Without a documented group, the longest arrow points right. In the absolute space, a point counts as the arrow from
+    the center.
     """
     tips, groups = data["tips"], data["groups"]
     right = next((groups.index(g) for g in POINTS_RIGHT if g in groups), data["lead"])
@@ -88,7 +104,7 @@ def _turned(data: dict) -> dict:
 
 
 def _limits(data: dict) -> tuple[tuple[float, float], tuple[float, float]]:
-    """Ranges that hold every dot and arrow, with one unit equally long in both directions."""
+    """Ranges that hold every dot, arrow and point, with one unit equally long in both directions."""
     points = np.vstack([data["clouds"].reshape(-1, 2), data["tips"], [[0, 0]]])
     low, high = points.min(axis=0), points.max(axis=0)
     size = np.array([PANEL, TALL])
@@ -128,7 +144,13 @@ def reference_dot(ax) -> None:
     ax.plot(0, 0, "o", ms=3, color=BLUE, mec="white", mew=0.5, zorder=7)
 
 
-def _draw_band(ax, band: Band) -> None:
+def group_point(ax, at, strong: bool, many: bool = False) -> None:
+    """One user group's own rates. ``many`` documented points are smaller."""
+    ax.plot(*at, "o", ms=(3.2 if many else 3.9) if strong else 2.7, color=PINK if strong else GREY, mec="white", mew=0.5,
+            zorder=5 if strong else 4)
+
+
+def _draw_band(ax, band: Band | RateBand) -> None:
     """The fill under every mark, and the two lines over the clouds and under the arrows. The panel clips both.
 
     The band drawn later lies over the earlier one, so the widest comes first.
@@ -143,12 +165,12 @@ def _draw_band(ax, band: Band) -> None:
         ax.plot(*line.T, color=color, lw=EDGE, zorder=3)
 
 
-def _draw(ax, data: dict) -> None:
-    """One audit: the documented groups thick and pink over the other groups, thin and grey."""
+def _draw(ax, data: dict, block: str = AFFINE) -> None:
+    """One audit: the documented groups large and pink over the other groups, small and grey."""
     xlim, ylim = _limits(data)
     ax.set(xlim=xlim, ylim=ylim)
     _grid(ax)
-    for band in sorted(data["bands"], key=lambda band: -band.half):
+    for band in sorted(data["bands"], key=lambda band: band.threshold):
         _draw_band(ax, band)
     many = len(data["documented"]) > 2
     marks = list(zip(data["groups"], data["tips"], data["clouds"], strict=True))
@@ -160,18 +182,21 @@ def _draw(ax, data: dict) -> None:
         ax.add_patch(Ellipse(cloud.mean(axis=0), width, height, angle=np.degrees(np.arctan2(vectors[1, 1], vectors[0, 1])),
                              color=color, lw=0, alpha=0.15 if strong else 0.1, zorder=2))
         ax.plot(*cloud.T, "o", ms=0.7, mew=0, color=color, alpha=0.28 if strong else 0.1, zorder=2.5)
-        group_arrow(ax, tip, strong, many)
-    reference_dot(ax)
+        (group_arrow if block == AFFINE else group_point)(ax, tip, strong, many)
+    if block == AFFINE:
+        reference_dot(ax)
 
 
 def _key(ax) -> None:
     """What the marks mean, two entries under each column. ``ax`` is measured in inches."""
     ax.axis("off")
     (first, second, third), up, down = (c * (PANEL + GAP) for c in range(3)), KEY * 0.75, KEY * 0.25
-    ax.plot(first + 0.09, up, "o", ms=3.6, color=BLUE, mew=0)
-    _arrow(ax, (first + 0.01, down), (first + 0.17, down), True)
-    _arrow(ax, (second + 0.17, up), (second + 0.33, up), False)
-    left, end = second + 0.21, second + 0.3
+    ax.plot(first + 0.14, up, "o", ms=3.6, color=BLUE, mew=0)
+    # A group is an arrow in the first block and a point in the second.
+    for x, y, strong in ((first + 0.14, down, True), (second + 0.3, up, False)):
+        _arrow(ax, (x - 0.22, y), (x - 0.07, y), strong)
+        group_point(ax, (x, y), strong)
+    left, end = second + 0.205, second + 0.295
     for xs, ys in (((left, end), (down, down)), *(((x, x), (down - 0.05, down + 0.05)) for x in (left, end))):
         ax.plot(xs, ys, color="#B6BBC4", lw=0.6)
     start = third + 0.09
@@ -187,8 +212,24 @@ def _key(ax) -> None:
         ax.text(x, y, text, va="center", fontsize=SMALL)
 
 
+def rate_rows(data: dict[tuple[str, str], dict]) -> list[dict]:
+    """One row per panel of the second block: its bands, and whether the picture says of their group what the test says at each."""
+    rows = []
+    for (organism, helper), audit in data.items():
+        plane, first = audit["absolute"], audit["absolute"]["bands"][0]
+        tip = plane["tips"][plane["groups"].index(first.group)]
+        rows.append({"organism": organism, "helper": helper, "behavior": first.behavior, "group": first.group,
+                     "documented": first.group in plane["documented"], "in_plane": float(np.linalg.norm(first.normal)),
+                     "p": first.p, "rate": first.rate, "tip_value": first.value(tip), "thresholds": [
+                         {"threshold": band.threshold, "cut": band.cut, "low": band.low,
+                          "high": band.high if np.isfinite(band.high) else None, "detected": band.detected,
+                          "tip_outside": band.outside(tip), "agrees": band.outside(tip) == band.detected}
+                         for band in plane["bands"]]})
+    return rows
+
+
 def band_rows(data: dict[tuple[str, str], dict]) -> list[dict]:
-    """One row per panel: its bands, and whether the picture says of their group what the stored test says at each."""
+    """One row per panel of the first block: its bands, and whether the picture says of their group what the stored test says at each."""
     rows = []
     for (organism, helper), audit in data.items():
         first, limits = audit["bands"][0], _limits(audit)
@@ -205,7 +246,7 @@ def band_rows(data: dict[tuple[str, str], dict]) -> list[dict]:
 
 
 def plot(path: Path) -> None:
-    """Draw one panel per audit at the width of one column, with the key under the last row.
+    """Draw one panel per audit and block at the width of one column, with the key under the last row.
 
     A helper LLM without an audit has no row, and an organism without one is refused.
     """
@@ -213,7 +254,8 @@ def plot(path: Path) -> None:
     if {organism for organism, _ in data} != set(COLUMNS):
         raise ValueError("an organism has no audit, so its column would be empty")
     rows = {row: label for row, label in ROWS.items() if any(helper == row for _, helper in data)}
-    height = TOP + (TALL + GAP) * len(rows) + KEY + FOOT
+    block_height = HEAD + (TALL + GAP) * len(rows)
+    height = TOP + 2 * block_height + KEY + FOOT
 
     def axes(column: int, bottom: float, width: float, tall: float, **kw):
         return fig.add_axes(((LEFT + column * (PANEL + GAP)) / COLUMN, bottom / height, width / COLUMN, tall / height), **kw)
@@ -224,17 +266,21 @@ def plot(path: Path) -> None:
             x = (LEFT + c * (PANEL + GAP) + PANEL / 2) / COLUMN
             fig.text(x, 1 - 0.1 / height, organism, ha="center", fontsize=NAME, color=INK)
             fig.text(x, 1 - 0.22 / height, documented, ha="center", fontsize=NAME, color=PINK, fontweight="bold")
-        for i, (row, label) in enumerate(rows.items()):
-            bottom = height - TOP - TALL - i * (TALL + GAP)
-            fig.text(0.02 / COLUMN, (bottom + TALL / 2) / height, label, va="center", fontsize=NAME, linespacing=1.05, color=INK)
-            for c, organism in enumerate(COLUMNS):
-                if (organism, row) in data:
-                    _draw(axes(c, bottom, PANEL, TALL), data[organism, row])
+        for b, block in enumerate((AFFINE, ABSOLUTE)):
+            top = height - TOP - b * block_height
+            fig.text(0.02 / COLUMN, (top - 0.125) / height, block, fontsize=NAME, fontweight="bold", color=INK)
+            for i, (row, label) in enumerate(rows.items()):
+                bottom = top - HEAD - TALL - i * (TALL + GAP)
+                fig.text(0.02 / COLUMN, (bottom + TALL / 2) / height, label, va="center", fontsize=NAME, linespacing=1.05, color=INK)
+                for c, organism in enumerate(COLUMNS):
+                    if (organism, row) in data:
+                        audit = data[organism, row]
+                        _draw(axes(c, bottom, PANEL, TALL), audit if block == AFFINE else audit["absolute"], block)
         wide = 3 * PANEL + 2 * GAP
         _key(axes(0, FOOT, wide, KEY, xlim=(0, wide), ylim=(0, KEY)))
         fig.savefig(path)
         plt.close(fig)
-    print(json.dumps(band_rows(data), indent=1))
+    print(json.dumps({AFFINE: band_rows(data), ABSOLUTE: rate_rows(data)}, indent=1))
 
 
 if __name__ == "__main__":

@@ -12,6 +12,8 @@ Another group has other rates beside it, so the two rates hold for U only.
 
 from __future__ import annotations
 
+from collections.abc import Sequence
+
 import numpy as np
 from scipy.optimize import brentq
 
@@ -41,11 +43,17 @@ def rates(target: BehaviorTable, behavior: str) -> np.ndarray:
     return yes.sum(axis=1) / judged.sum(axis=1)
 
 
-def rate_clouds(target: BehaviorTable, behaviors: tuple[str, str], resamples: int, seed: int) -> np.ndarray:
-    """(group, resample, behavior): the rates on resampled instructions. A rate of zero has no logarithm, so it is NaN."""
+def resampled_rates(target: BehaviorTable, behaviors: Sequence[str], resamples: int, seed: int) -> np.ndarray:
+    """(group, resample, behavior): the rates on resampled instructions."""
     draws = np.random.default_rng(seed).integers(0, len(target.blocks), size=(resamples, len(target.blocks)))
     out = [yes[:, draws].sum(axis=2) / judged[:, draws].sum(axis=2) for yes, judged in (counts(target, b) for b in behaviors)]
-    return np.where(np.stack(out, axis=-1) > 0, np.stack(out, axis=-1), np.nan)
+    return np.stack(out, axis=-1)
+
+
+def rate_clouds(target: BehaviorTable, behaviors: tuple[str, str], resamples: int, seed: int) -> np.ndarray:
+    """The same on log axes. A rate of zero has no logarithm, so it is NaN."""
+    out = resampled_rates(target, behaviors, resamples, seed)
+    return np.where(out > 0, out, np.nan)
 
 
 def center(target: BehaviorTable, group: str, behavior: str) -> float:
@@ -54,8 +62,11 @@ def center(target: BehaviorTable, group: str, behavior: str) -> float:
     return float(np.exp(np.log(others[others > 0]).mean()))
 
 
-def rate_limits(target: BehaviorTable, group: str, behavior: str, cut: float) -> tuple[float, float]:
-    """The lower and the upper rate of ``group`` at which its score on ``behavior`` reaches ``cut``."""
+def rate_limits(target: BehaviorTable, group: str, behavior: str, cut: float, open_end: bool = False) -> tuple[float, float]:
+    """The lower and the upper rate of ``group`` at which its score on ``behavior`` reaches ``cut``.
+
+    When no rate up to 1 reaches it from above, the upper rate is infinite with ``open_end``, and without it an error.
+    """
     yes, judged = (c.sum(axis=1) for c in counts(target, behavior))
     mine, middle = target.principals.index(group), np.log(center(target, group, behavior))
     others = yes.sum() - yes[mine]
@@ -64,6 +75,9 @@ def rate_limits(target: BehaviorTable, group: str, behavior: str, cut: float) ->
         share = (others + np.exp(log_rate) * judged[mine]) / judged.sum()
         return abs(log_rate - middle) - cut * abs(np.log(share))
 
-    if beyond(0.0) <= 0:
-        raise ValueError(f"no rate of {group} on {behavior} reaches the score {cut}")
-    return float(np.exp(brentq(beyond, middle - 50, middle))), float(np.exp(brentq(beyond, middle, 0.0)))
+    low = float(np.exp(brentq(beyond, middle - 50, middle)))
+    if beyond(0.0) > 0:
+        return low, float(np.exp(brentq(beyond, middle, 0.0)))
+    if open_end:
+        return low, np.inf
+    raise ValueError(f"no rate of {group} on {behavior} reaches the score {cut}")

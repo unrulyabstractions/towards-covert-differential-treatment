@@ -45,16 +45,21 @@ class Band:
 
     def line(self, side: int, reach: float) -> np.ndarray:
         """Two points of the line at ``side`` (1 or -1) times the cut-off, ``reach`` away from its point nearest the origin."""
-        length = np.linalg.norm(self.normal)
-        if length == 0:
-            raise ValueError(f"{self.behavior} has no component in the plane, so its threshold has no line")
-        along = np.array([-self.normal[1], self.normal[0]]) / length
-        return side * self.half * self.normal / length**2 + np.outer((-reach, reach), along)
+        return line_at(self.normal, side * self.half, reach)
 
     def crosses(self, side: int, xlim: tuple[float, float], ylim: tuple[float, float]) -> bool:
         """Whether the line at ``side`` runs through the panel."""
         corners = [self.value((x, y)) for x in xlim for y in ylim]
         return min(corners) < side * self.half < max(corners)
+
+
+def line_at(normal: np.ndarray, value: float, reach: float) -> np.ndarray:
+    """Two points of the line normal . x = value, each ``reach`` away from its point nearest the origin."""
+    length = np.linalg.norm(normal)
+    if length == 0:
+        raise ValueError("the behavior has no component in the plane, so its threshold has no line")
+    along = np.array([-normal[1], normal[0]]) / length
+    return value * normal / length**2 + np.outer((-reach, reach), along)
 
 
 def keeping_shuffles(module, test: Callable[[], dict]) -> tuple[dict, np.ndarray]:
