@@ -26,10 +26,18 @@ _TOKEN = re.compile(
     r"|\\(?P<level>(?:sub)?section)\{|\\label\{(?P<label>[^}]*)\}|\\(?:auto)?ref\{(?P<ref>(?:fig|tab):[^}]*)\}")
 
 
+def body_files() -> list[Path]:
+    """The numbered section files in the order main.tex reads them. Two may share a number, so their names do not give it."""
+    root = PAPER_DIR / "main.tex"
+    read = re.findall(r"(?m)^\\input\{sections/([^}]*)\}", root.read_text()) if root.exists() else []
+    place = {name: i for i, name in enumerate(read)}
+    return sorted((PAPER_DIR / "sections").glob("[1-8]_*.tex"), key=lambda p: (place.get(p.stem, len(place)), p.name))
+
+
 def read_sources() -> tuple[dict, dict, list]:
     """Each body float's section and width, the section that first cites it, and the headings, from sections/*.tex."""
     floats, cited, headings = {}, {}, []
-    for path in sorted((PAPER_DIR / "sections").glob("[1-8]_*.tex")):
+    for path in body_files():
         text = re.sub(r"(?<!\\)%.*", "", path.read_text())
         kind, pending, section = None, False, None
         for m in _TOKEN.finditer(text):

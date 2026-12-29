@@ -117,7 +117,7 @@ def test_a_helper_figure_without_its_judge_in_the_caption_is_refused(tmp_path):
     (tmp_path / "sections").mkdir()
 
     def failures(caption: str) -> list[str]:
-        (tmp_path / "sections/6_results.tex").write_text(
+        (tmp_path / "sections/7_exp_results.tex").write_text(
             f"\\begin{{figure}}\n\\caption{{{caption}}}\n\\label{{fig:res-helpers}}\n\\end{{figure}}\n")
         return checker.helper_caption_failures()
 

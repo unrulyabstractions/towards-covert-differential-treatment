@@ -85,3 +85,16 @@ def test_a_float_first_cited_in_another_section_is_refused(monkeypatch, tmp_path
 def test_a_float_of_a_subsection_stays_in_that_subsection(monkeypatch, tmp_path):
     (failure,) = _failures(monkeypatch, tmp_path, (3, 60, 600), "sec:four-one", source="sec:four-one")
     assert "after the heading 4.2, outside its section 4.1 " in failure
+
+
+def test_two_section_files_with_one_number_are_read_in_the_order_of_the_root(monkeypatch, tmp_path):
+    """The results print before the discussion, although 7_discussion comes first by name."""
+    (tmp_path / "sections").mkdir()
+    (tmp_path / "main.tex").write_text("\\input{sections/7_exp_results}\n\\input{sections/7_discussion}\n")
+    (tmp_path / "sections/7_exp_results.tex").write_text(
+        "\\section{Results}\n\\label{sec:four}\nFigure~\\ref{fig:x}\n" + FIGURE)
+    (tmp_path / "sections/7_discussion.tex").write_text(
+        "\\section{Discussion}\n\\label{sec:five}\nFigure~\\ref{fig:x}\n")
+    monkeypatch.setattr(float_sections, "PAPER_DIR", tmp_path)
+    _, cited, headings = float_sections.read_sources()
+    assert cited == {"fig:x": "sec:four"} and headings == ["sec:four", "sec:five"]

@@ -1,8 +1,8 @@
 """The paper check pins the headline figure where the owner ordered it (B152).
 
 The threshold figure is the first figure of the introduction, the figure of the detection shares sits in
-the appendix with the results per target LLM (B180), and Section 6.3 still reads the thresholds from one figure
-(B126). The paper has no affordance levels, no Section 6.4 and no comparison of five judges (B194).
+the appendix with the results per target LLM (B180), and Section 7.3 still reads the thresholds from one figure
+(B126). The paper has no affordance levels, no section on them and no comparison of five judges (B194).
 """
 
 from __future__ import annotations
@@ -44,7 +44,7 @@ def _failures(tmp_path: Path, **change: str) -> list[str]:
     parts = {**ORDERED, **change}
     (tmp_path / "sections").mkdir()
     (tmp_path / "appendix").mkdir()
-    for name, text in (("sections/1_introduction.tex", INTRO), ("sections/6_results.tex", RESULTS),
+    for name, text in (("sections/1_introduction.tex", INTRO), ("sections/7_exp_results.tex", RESULTS),
                        ("appendix/results_audits.tex", APPENDIX)):
         for key, value in parts.items():
             text = text.replace("{" + key + "}", value)
@@ -61,7 +61,7 @@ def test_the_placement_before_the_swap_is_refused(tmp_path):
     lines = _failures(tmp_path, first="\\label{fig:detection}", in_d1="", in_63="\\label{fig:res-roc}")
     assert any("1_introduction.tex" in x and "fig:res-roc}' absent" in x for x in lines)
     assert any("results_audits.tex" in x and "fig:detection}' absent" in x for x in lines)
-    assert any("6_results.tex" in x and "ref{fig:res-roc}' absent" in x for x in lines)
+    assert any("7_exp_results.tex" in x and "ref{fig:res-roc}' absent" in x for x in lines)
 
 
 def test_the_threshold_figure_is_the_first_figure_of_the_introduction(tmp_path):
@@ -79,11 +79,11 @@ def test_the_detection_figure_outside_the_first_subsection_of_the_audits_is_refu
     ("\\includegraphics[width=\\linewidth]{figures/results/detection.pdf}", 1), ("Figure~\\ref{fig:detection}", 0)])
 def test_the_table_of_the_organisms_and_the_detection_figure_stay_out_of_the_body(tmp_path, capsys, words, count):
     """The owner moved both to the appendix (B180). A pointer to them may stay."""
-    lines = _check_lines(tmp_path, capsys, "sections/6_results.tex", words)
+    lines = _check_lines(tmp_path, capsys, "sections/7_exp_results.tex", words)
     assert len([x for x in lines if "left the body" in x]) == count
 
 
-def test_section_6_3_must_still_cite_the_threshold_figure(tmp_path):
+def test_section_7_3_must_still_cite_the_threshold_figure(tmp_path):
     (line,) = _failures(tmp_path, in_63="")
     assert "ref{fig:res-roc}' absent" in line and "B126" in line
 
@@ -166,7 +166,7 @@ GENERAL = TYPED + JOINT
 
 def _check_lines(tmp_path: Path, capsys, name: str, text: str) -> list[str]:
     """The lines of the whole check on the file ``name``, on a paper whose other files are empty."""
-    for file, content in (("main.tex", ""), ("preamble.tex", ""), ("sections/6_results.tex", ""), (name, text)):
+    for file, content in (("main.tex", ""), ("preamble.tex", ""), ("sections/7_exp_results.tex", ""), (name, text)):
         (tmp_path / file).parent.mkdir(exist_ok=True)
         (tmp_path / file).write_text(content)
     module = _checker(tmp_path)

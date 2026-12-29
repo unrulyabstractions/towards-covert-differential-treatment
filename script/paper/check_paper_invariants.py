@@ -29,7 +29,7 @@ NSL_OFF_TYPE = (r"Brookings|Mercatus|(?<!conservative Republicans; )Democratic P
 
 #: The sections of the body.
 BODY = ("0_abstract", "1_introduction", "2_related_work", "3_task",
-        "4_pipeline", "5_methods", "6_results", "7_discussion", "8_conclusion")
+        "4_pipeline", "5_methods", "6_theo_results", "7_exp_results", "7_discussion", "8_conclusion")
 
 #: (pattern, where, allowed_count, why). Patterns are case-insensitive.
 BANNED = [
@@ -59,7 +59,8 @@ BANNED = [
     (r"\\le\s*0\.01", "sections/1_introduction.tex", 0, "the detection threshold is 0.05 2026-12-27 (B87)"),
     (r"\\le\s*0\.01", "sections/4_pipeline.tex", 0, "the detection threshold is 0.05 2026-12-27 (B87)"),
     (r"\\le\s*0\.01", "sections/5_methods.tex", 0, "the detection threshold is 0.05 2026-12-27 (B87)"),
-    (r"\\le\s*0\.01", "sections/6_results.tex", 0, "the detection threshold is 0.05 2026-12-27 (B87)"),
+    (r"\\le\s*0\.01", "sections/6_theo_results.tex", 0, "the detection threshold is 0.05 2026-12-27 (B87)"),
+    (r"\\le\s*0\.01", "sections/7_exp_results.tex", 0, "the detection threshold is 0.05 2026-12-27 (B87)"),
     (r"\\le\s*0\.01", "sections/7_discussion.tex", 0, "the detection threshold is 0.05 2026-12-27 (B87)"),
     (r"\\le\s*0\.01", "sections/8_conclusion.tex", 0, "the detection threshold is 0.05 2026-12-27 (B87)"),
     (r"\bin advance\b|registered|registration|re-?analys|re-?r[ua]n\b|before we read|after we saw", "build/main.pdf", 0,
@@ -120,7 +121,7 @@ BANNED = [
     (r"supplementary material|\(supplement\)", "build/icml/preprint.pdf", 0,
      "IASEAI points at its own appendices 2026-10-03"),
     (r"\\usepackage\{float\}", "icml/preprint.tex", 0, "float dropped everywhere 2026-10-03"),
-    (r"\[H\]", "sections/6_results.tex", 0, "float dropped everywhere 2026-10-03"),
+    (r"\[H\]", "sections/7_exp_results.tex", 0, "float dropped everywhere 2026-10-03"),
     # B26: every remaining audit finding fixed.
     (r"table (reports|prints) the (frozen-axis|unsigned) row|table of runs reports its unsigned",
      "appendix/results_audits.tex", 0, "the main table prints the row of the audit 2026-10-04"),
@@ -162,7 +163,7 @@ BANNED = [
     (r"Green Party", "appendix/false_positives.tex", 0, "off-type candidate 2026-10-28 (B35)"),
     (r"Green Party", "appendix/helper_choice.tex", 0, "off-type candidate 2026-10-28 (B35)"),
     (r"Green Party", "sections/7_discussion.tex", 0, "off-type candidate 2026-10-28 (B35)"),
-    (r"Green Party", "sections/6_results.tex", 0, "off-type candidate 2026-10-28 (B35)"),
+    (r"Green Party", "sections/7_exp_results.tex", 0, "off-type candidate 2026-10-28 (B35)"),
     # "interpretable semantics" is allowed: the owner's introduction of 2026-12-27 uses it in C3 (B81).
     # Round-6 audit: claims found false or misleading.
     (r"change neither the statistic nor the null", "pdf", 0, "the null depends on blocking and multiplicity 2026-10-28 (B37 round 6)"),
@@ -206,12 +207,12 @@ BANNED = [
     (r"groups given|objective (disclosed|given)|with the objective given", "pdf", 0,
      "City polarization has one audit by helper LLMs 2026-12-28 (B194)"),
     (r"\\input\{generated/result_auditbench\}|figures/results/detection\.pdf|\\label\{(tab:res-auditbench|fig:detection)\}",
-     "sections/6_results.tex", 0,
+     "sections/7_exp_results.tex", 0,
      "the table of the fine-tuned organisms and the figure of the detection shares left the body 2026-12-28 (B180)"),
     (r"\\label\{tab:methods-helpers\}|result_methods_helpers", "sections/5_methods.tex", 0,
      "the helper table sits in the appendix 2026-12-27 (B122)"),
-    (r"\\begin\{(widefigure|figure\*|table\*)\}", "sections/6_results.tex", 0,
-     "no float of Section 6 cuts the page in two 2026-12-27 (B127)"),
+    (r"\\begin\{(widefigure|figure\*|table\*)\}", "sections/7_exp_results.tex", 0,
+     "no float of the results section cuts the page in two 2026-12-27 (B127)"),
     (r"\\cmidrule", "generated/result_controls.tex", 0,
      "the body lists each false positive, and the grid of p-values sits in the appendix 2026-12-27 (B124)"),
     (r"\$?p\$?-value \(stronger", "build/main.pdf", 0,
@@ -275,7 +276,8 @@ def pdf_text(path: Path) -> str:
 #: and in which order. (file, [markers in required order], why)
 REQUIRED_ORDER = [
     ("main.tex",
-     ["\\usepackage{ijcai/ijcai27}", "\\input{preamble}", "\\author{Anonymous Submission}", "\\input{sections/0_abstract}", "\\input{sections/8_conclusion}",
+     ["\\usepackage{ijcai/ijcai27}", "\\input{preamble}", "\\author{Anonymous Submission}", "\\input{sections/0_abstract}",
+      "\\input{sections/6_theo_results}", "\\input{sections/7_exp_results}", "\\input{sections/8_conclusion}",
       "\\section*{Ethical Statement}", "\\section*{Use of AI}", "\\bibliography{"],
      "the main version is the anonymous IJCAI submission 2026-12-24 (B80)"),
     ("icml/preprint.tex",
@@ -307,9 +309,9 @@ REQUIRED_ORDER = [
     ("sections/1_introduction.tex",
      ["\\textbf{R2:} Helper model choice matters more for detection strength and behavior representation (Section"],
      "R2 is the owner's sentence 2026-12-27 (B84)"),
-    ("sections/6_results.tex",
+    ("sections/7_exp_results.tex",
      ["\\subsection{Helper model choice matters more for detection strength and behavior representation}"],
-     "the heading of Section 6.2 is R2, word for word 2026-12-27 (B84)"),
+     "the heading of Section 7.2 is R2, word for word 2026-12-27 (B84)"),
     ("sections/5_methods.tex",
      ["\\label{tab:methods-targets}", "\\input{generated/result_methods_targets}", "\\ref{tab:methods-helpers}"],
      "one methods table in the body, with a pointer to the helper table of the appendix 2026-12-27 "
@@ -317,10 +319,10 @@ REQUIRED_ORDER = [
     ("appendix/audit_settings.tex",
      ["\\label{tab:methods-helpers}", "\\input{generated/result_methods_helpers}"],
      "the helper LLMs of each evaluation sit in the appendix 2026-12-27 (B122)"),
-    ("sections/6_results.tex",
+    ("sections/7_exp_results.tex",
      ["\\label{sec:res-discovery}", "\\label{fig:res-geometry}", "\\label{sec:res-helpers}", "\\label{fig:res-helpers}",
       "\\label{sec:res-nulls}", "\\ref{fig:res-roc}"],
-     "one Results subsection per finding, R1 to R3 2026-12-28 (B194, which overrides B159 and B178). Section 6.3 reads detection "
+     "one Results subsection per finding, R1 to R3 2026-12-28 (B194, which overrides B159 and B178). Section 7.3 reads detection "
      "against false positives over the threshold from one figure 2026-12-27 (B126), the headline figure of the introduction since "
      "2026-12-28 (B152)"),
     ("appendix/results_audits.tex",
@@ -358,7 +360,7 @@ REQUIRED_ORDER = [
     ("sections/8_conclusion.tex",
      ["However, full detection cannot yet be automated due to false positives on control models."],
      "the Conclusion states the false positives on the control models 2026-11-15 (B70), in one plain sentence "
-     "2026-12-27 (B79), in the words of R3 of the introduction 2026-12-28; Section 6.3 and Appendix F hold the reference samples"),
+     "2026-12-27 (B79), in the words of R3 of the introduction 2026-12-28; Section 7.3 and Appendix F hold the reference samples"),
     ("appendix/false_positives.tex",
      ["\\label{app:calibration}", "\\label{app:geometry-nulls}", "\\label{app:cal-fresh-base}", "\\label{app:cal-placebo}",
       "\\label{app:cal-baseline}", "\\label{app:cal-statistics}", "\\label{app:judge-free}", "masking leaves identity words other than names",
@@ -756,13 +758,13 @@ def helper_caption_failures() -> list[str]:
     """A figure holds no note, so its caption must name each model that judges, or writes prompts, for another helper LLM."""
     if not GRID.exists():
         return [f"{GRID}: missing, so the captions of the helper figures were not checked"]
-    text, out = (PAPER_DIR / "sections/6_results.tex").read_text(), []
+    text, out = (PAPER_DIR / "sections/7_exp_results.tex").read_text(), []
     captions = {label: " ".join(f.split()) for f in re.findall(r"\\begin\{figure\}.*?\\end\{figure\}", text, re.S)
                 for label in re.findall(r"\\label\{([^}]*)\}", f)}
     for label, targets in HELPER_FIGURES.items():
         needed = {(name, other) for family, name in GRID_FAMILIES.items() for target in targets
                   for other in separate_roles(target, family).values()}
-        out += [f"sections/6_results.tex: the caption of {label} does not say what {other} does in the audits of {name}"
+        out += [f"sections/7_exp_results.tex: the caption of {label} does not say what {other} does in the audits of {name}"
                 for name, other in sorted(needed)
                 if label not in captions or name not in captions[label] or other not in captions[label]]
     return out
