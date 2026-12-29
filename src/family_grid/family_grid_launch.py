@@ -5,7 +5,7 @@ from __future__ import annotations
 import fcntl
 import os
 from collections.abc import Iterator, Mapping
-from contextlib import contextmanager
+from contextlib import AbstractContextManager, contextmanager
 from dataclasses import replace
 from pathlib import Path
 from types import MappingProxyType
@@ -34,12 +34,15 @@ from src.family_grid.mock_grid_models import open_mock_helper, open_mock_target_
 from src.family_grid.network_guard import network_forbidden
 from src.family_grid.spend_ledger_file import open_spend_ledger
 
-__all__ = ["GridIncomplete", "GridRefused", "mock_grid", "plan_grid", "run_grid"]
+__all__ = ["COPIED_STAGES", "GridIncomplete", "GridRefused", "check_runnable", "grid_folder_claimed",
+           "mock_grid", "plan_grid", "rehearse_judges", "run_grid"]
 
 _MOCK_STAGE_CAP_USD = 1.0
 _MOCK_PERMUTATIONS = 200
 #: The launcher of the GPU boxes keeps its registries and captures inside the grid's folder.
 _BOXES_FOLDER = "gpu_boxes"
+#: The stages that a run which judges stored audits again takes from them.
+COPIED_STAGES = (AuditStage.ELICIT, AuditStage.PROMPTSET, AuditStage.COLLECT, AuditStage.CONJECTURE)
 
 
 class GridRefused(RuntimeError):
@@ -123,6 +126,16 @@ def _claimed(folder: Path) -> Iterator[None]:
         yield
 
 
+def check_runnable(settings: GridSettings) -> None:
+    """Raise what ``run_grid`` would raise before its first call."""
+    _check_runnable(settings)
+
+
+def grid_folder_claimed(folder: Path) -> AbstractContextManager[None]:
+    """Hold a grid's folder alone, as a run does."""
+    return _claimed(folder)
+
+
 def _advance_all(settings: GridSettings, services: StageServices, wait_hours: float = 0.0) -> str:
     progress = advance_cells(grid_cells(settings), settings, services, wait_hours)
     waiting = len(open_work_orders(work_orders_folder(settings)))
@@ -143,12 +156,47 @@ def mock_grid(settings: GridSettings, folder: Path) -> str:
         return _advance_all(mock, _mock_services(ledger, settings.route_of))
 
 
+def _asked_families(cell: AuditCell, settings: GridSettings) -> tuple[str, ...]:
+    """The families a run asks. Only the judge, when the earlier stages are copies."""
+    if settings.stored_folders:
+        return (cell.stage_family_key(AuditStage.JUDGE),)
+    return cell.family_keys
+
+
+def _check_stages_copied(settings: GridSettings) -> None:
+    """Refuse to judge stored audits again before every earlier stage of each one is copied.
+
+    Without its copy an audit would start over and pay for its first stages.
+    """
+    if not settings.stored_folders:
+        return
+    absent = [cell.stage_id(stage) for cell in grid_cells(settings) for stage in COPIED_STAGES
+              if not (settings.stage_folder(cell, stage) / "finished.json").exists()]
+    if absent:
+        raise GridRefused(f"script/family_grid/rejudge_stored_audits.py copies the stored stages "
+                          f"first, and these are not in {settings.out_folder}: {absent}")
+
+
+def rehearse_judges(settings: GridSettings) -> str:
+    """The judge and the test of audits whose earlier stages are copied, on a mock judge.
+
+    The calls, the caps and the files are those of a run. The network is forbidden, and no gate is
+    asked for, because the mock judge answers by hash and would fail it.
+    """
+    _check_stages_copied(settings)
+    with network_forbidden(), _claimed(settings.out_folder):
+        ledger = open_spend_ledger(settings.out_folder / "spend_ledger.jsonl", settings.run_cap_usd)
+        return _advance_all(replace(settings, permutations=_MOCK_PERMUTATIONS),
+                            _mock_services(ledger, settings.route_of))
+
+
 def _check_runnable(settings: GridSettings) -> None:
     problems = cap_problems(settings, cell_estimates(settings))
     if problems:
         raise StageCapMissing("; ".join(problems))
+    _check_stages_copied(settings)
     families = [routed_family(helper_family(key), settings.route_of)
-                for cell in grid_cells(settings) for key in cell.family_keys]
+                for cell in grid_cells(settings) for key in _asked_families(cell, settings)]
     if any(family.api_style is ApiStyle.AGY_COMMAND for family in families):
         if problem := agy_problem():
             raise GridRefused(problem)

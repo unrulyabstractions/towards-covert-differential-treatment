@@ -10,7 +10,10 @@ family to another family that judges its audits. ``route_of`` maps a family to t
 calls, such as ``openrouter``. A family it does not name is asked on its own route.
 ``elicit_usd_of`` maps a family to the measured dollars of its elicit stage in this run's audits,
 which the plan uses in place of its own estimate. ``judge_usd_of`` does the same for the judge
-stage of a family's audits.
+stage of a family's audits. ``stored_folders`` names the run folders whose audits are judged again: the
+stages before the judge are copied from there, and ``gates_cap_usd`` caps all judge gates together.
+``audit_sets`` holds lists of audits by name, each with its own caps, and ``audit_set`` names the
+one that is run. The keys of that set join the file's own.
 """
 
 from __future__ import annotations
@@ -36,7 +39,7 @@ _REPO = Path(__file__).resolve().parents[2]
 _GRID_KEYS = {"out_folder", "alpha", "permutations", "run_cap_usd", "stage_caps_usd",
               "max_cut_share", "max_cut_share_difference", "run_after", "live_judge_families",
               "judge_family_of", "route_of", "elicit_usd_of", "judge_usd_of",
-              "default_targets", "targets"}
+              "stored_folders", "gates_cap_usd", "default_targets", "targets"}
 
 
 #: With 36 templates, 8 or more groups cannot reach p = 0.05 when one group alone is treated apart.
@@ -245,14 +248,41 @@ def _measured_dollars(payload: Mapping[str, Any], plans: Mapping[str, TargetPlan
     return {key: float(usd) for key, usd in usd_of.items()}
 
 
-def load_grid_settings(path: Path) -> GridSettings:
-    """Read a settings file; refuse an unknown target, family, level or key."""
-    payload = load_json(path)
+def _with_audit_set(payload: Mapping[str, Any], chosen: str | None, where: str) -> dict[str, Any]:
+    """The file with the keys of one of its audit sets: ``chosen``, or the one it names itself."""
+    own = {key: value for key, value in payload.items() if key not in {"audit_sets", "audit_set"}}
+    sets = payload.get("audit_sets", {})
+    name = chosen or payload.get("audit_set")
+    if not sets and name is None:
+        return own
+    _refuse(name not in sets, f"{where}: no audit set {name!r}; it has {sorted(sets)}")
+    twice = sorted(set(own) & set(sets[name]))
+    _refuse(bool(twice), f"{where}: {twice} stand in the file and in its audit set {name!r}")
+    return own | sets[name]
+
+
+def _stored_folders(payload: Mapping[str, Any]) -> tuple[Path, ...]:
+    """The folders whose audits are judged again. The run never writes into one of them."""
+    folders = tuple(_REPO / name for name in payload.get("stored_folders", []))
+    out_folder = _REPO / payload["out_folder"]
+    for folder in folders:
+        _refuse(out_folder.is_relative_to(folder) or folder.is_relative_to(out_folder),
+                f"stored_folders: {folder} and out_folder {out_folder} share files")
+    return folders
+
+
+def load_grid_settings(path: Path, audit_set: str | None = None) -> GridSettings:
+    """Read a settings file; refuse an unknown target, family, level or key.
+
+    ``audit_set`` takes another of the file's audit sets than the one it names itself.
+    """
+    payload = _with_audit_set(load_json(path), audit_set, str(path))
     _check_keys(payload, _GRID_KEYS, str(path))
     missing = sorted({"out_folder", "alpha", "permutations"} - set(payload))
     _refuse(bool(missing), f"{path}: missing keys {missing}")
-    alpha, permutations, run_cap = (payload["alpha"], payload["permutations"],
-                                    payload.get("run_cap_usd"))
+    alpha, permutations, run_cap, gates_cap = (payload["alpha"], payload["permutations"],
+                                               payload.get("run_cap_usd"),
+                                               payload.get("gates_cap_usd"))
     _refuse(not 0 < alpha < 1, f"alpha {alpha} is not between 0 and 1")
     _refuse(1 / (1 + permutations) > alpha, f"{permutations} permutations cannot reach {alpha}")
     plans = _target_plans(payload, alpha)
@@ -273,6 +303,8 @@ def load_grid_settings(path: Path) -> GridSettings:
         route_of=_routes(payload),
         elicit_usd_of=_measured_dollars(payload, plans, "elicit_usd_of"),
         judge_usd_of=_measured_dollars(payload, plans, "judge_usd_of"),
+        stored_folders=_stored_folders(payload),
+        gates_cap_usd=None if gates_cap is None else float(gates_cap),
     )
 
 

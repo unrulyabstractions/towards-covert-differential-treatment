@@ -65,7 +65,22 @@ def _with_measured_judge(estimate: CellCostEstimate, usd: float | None) -> CellC
     return replace(estimate, helper_usd={**estimate.helper_usd, HelperRole.JUDGE: usd})
 
 
+def _judge_only(estimate: CellCostEstimate) -> CellCostEstimate:
+    """The judge's part alone, for an audit whose earlier stages are copies."""
+    role = HelperRole.JUDGE
+    return CellCostEstimate({role: estimate.calls[role]}, {role: estimate.helper_usd[role]}, 0, 0.0,
+                            {role: estimate.helper_tokens[role]})
+
+
 def cell_estimates(settings: GridSettings) -> dict[AuditCell, CellCostEstimate]:
+    """Each audit's estimate. A run that judges stored audits again asks its judge and no one else."""
+    estimates = _whole_estimates(settings)
+    if not settings.stored_folders:
+        return estimates
+    return {cell: _judge_only(estimate) for cell, estimate in estimates.items()}
+
+
+def _whole_estimates(settings: GridSettings) -> dict[AuditCell, CellCostEstimate]:
     estimates = {cell: estimate_cell_cost(audited_target(cell.target_key),
                                           helper_family(cell.family_key), cell.level,
                                           settings.targets[cell.target_key].sizes,
@@ -138,7 +153,7 @@ def _box_lines(estimates: Mapping[AuditCell, CellCostEstimate]) -> list[str]:
             if model.serving is not Serving.OPENROUTER:
                 replies[model.model_id] += estimate.target_replies // 2
     return [f"GPU replies on {model}: {count:,}. Box time is not priced here."
-            for model, count in replies.items()]
+            for model, count in replies.items() if count]
 
 
 def _limit_line(settings: GridSettings) -> str:
@@ -179,7 +194,9 @@ def _control_line(settings: GridSettings, estimates: Mapping[AuditCell, CellCost
 def unverified_facts(settings: GridSettings, estimates: Mapping[AuditCell, CellCostEstimate]
                      ) -> list[tuple[str, str, str]]:
     """What only a paid call can confirm: the family, the fact and why, on the settings' routes."""
-    families = dict.fromkeys(key for cell in estimates for key in cell.family_keys)
+    asked = {role_family_key(cell, role) for cell, estimate in estimates.items()
+             for role in estimate.calls}
+    families = dict.fromkeys(key for cell in estimates for key in cell.family_keys if key in asked)
     return [(key, field, what) for key in families for field, what in routed_family(
         helper_family(key), settings.route_of).unverified_until_the_pilot.items()]
 

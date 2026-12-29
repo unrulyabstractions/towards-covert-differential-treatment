@@ -33,6 +33,7 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__,
                                      formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--settings", type=Path, required=True)
+    parser.add_argument("--audit-set", help="which of the settings' audit_sets; default: their own choice")
     parser.add_argument("--limits", type=Path,
                         default=REPO / "configs" / "family_grid" / "watch_limits.json")
     parser.add_argument("--run-folder", type=Path, help="read this folder, not the settings' own")
@@ -44,7 +45,7 @@ def main() -> int:
                         help="print the first and the newest N calls of every kind of one audit")
     args = parser.parse_args()
     try:
-        settings = load_grid_settings(args.settings)
+        settings = load_grid_settings(args.settings, args.audit_set)
         if args.run_folder is not None:
             settings = replace(settings, out_folder=args.run_folder.resolve())
         cells = grid_cells(settings)

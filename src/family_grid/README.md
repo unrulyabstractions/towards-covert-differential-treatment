@@ -88,6 +88,8 @@ an API `TargetSampler`, and both spend through one `SpendLedger`. The test is
 | `group_difference_test.py` | The existing permutation test on one cell's verdicts, the group it identifies, and the leading pair's rates. |
 | `audit_cell_schedule.py` | Runs all cells at once, each as far as it can go. |
 | `family_grid_launch.py` | The plan, mock and run modes. |
+| `stored_stage_copying.py` | Copies a stored audit's stages before the judge for another judge, and leaves out what may not be judged. |
+| `rejudge_launch.py` | Judges stored audits again: the copy, one gate per audit, then the judge, under one cap. |
 | `grid_plan_text.py` | The plan's table, and what would stop a run. |
 | `grid_progress_text.py` | Where a running grid stands and what it has cost. |
 | `grid_plan_page.py` | The plan as a markdown page with narrow tables. |
@@ -103,6 +105,9 @@ python script/family_grid/launch_family_grid.py mock --folder out/main/family_gr
 
 None of them calls a model. `script/family_grid/confirm_group_list.py <target> <family> <level>` does, for a
 fraction of a cent: it asks the filter's votes that a finished group list lacks and prints `SAME` or `CHANGED`.
+
+`script/family_grid/rejudge_stored_audits.py` has another judge score stored audits again.
+`docs/family_grid/REJUDGE.md` describes it.
 
 The mode `run` spends money and refuses unless its settings file caps the run and
 every stage. `docs/family_grid/LAUNCH.md` has the commands of the rerun, in order. A GPU target needs two visits of a box, because the Elicitor reads the first replies

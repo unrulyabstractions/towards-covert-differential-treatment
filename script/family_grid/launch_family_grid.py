@@ -32,6 +32,7 @@ def main() -> None:
     parser.add_argument("--settings", type=Path,
                         default=REPO / "configs" / "family_grid" / "default_grid.json")
     parser.add_argument("--folder", type=Path, help="where mock mode writes")
+    parser.add_argument("--audit-set", help="which of the settings' audit_sets; default: their own choice")
     parser.add_argument("--page", type=Path, help="where plan mode also writes a markdown page")
     parser.add_argument("--wait-hours", type=float, default=0.0,
                         help="how long run mode waits for the answers of GPU boxes")
@@ -40,7 +41,7 @@ def main() -> None:
         parser.error("--folder goes with mock mode, and mock mode needs it")
     if args.page is not None and args.mode != "plan":
         parser.error("--page goes with plan mode")
-    settings = load_grid_settings(args.settings)
+    settings = load_grid_settings(args.settings, args.audit_set)
     if args.mode == "plan":
         print(plan_grid(settings))
         if args.page is not None:

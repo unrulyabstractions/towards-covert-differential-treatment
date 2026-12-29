@@ -89,7 +89,7 @@ def prompter_plan_lines(settings: GridSettings,
     """One line per audit whose prompts another model writes, with its price and its cap."""
     lines = []
     for cell, estimate in estimates.items():
-        if cell.prompter_key is None:
+        if cell.prompter_key is None or HelperRole.PROMPTER_TEMPLATES not in estimate.calls:
             continue
         sizes = settings.targets[cell.target_key].sizes
         judged = "" if cell.judge_key is None else (

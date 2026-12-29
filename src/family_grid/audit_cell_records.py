@@ -110,6 +110,11 @@ class GridSettings:
     #: Measured dollars of one audit's judge stage, by the family whose audits are judged. They
     #: replace the estimate from the assumed tokens. A family not named keeps that estimate.
     judge_usd_of: Mapping[str, float] = field(default_factory=dict)
+    #: Run folders whose audits this run judges again. Every stage before the judge is a copy
+    #: from one of them, so only the judge asks a model.
+    stored_folders: tuple[Path, ...] = ()
+    #: What all judge gates of such a run may spend together, beside ``run_cap_usd``.
+    gates_cap_usd: float | None = None
 
     def stage_cap_usd(self, cell: AuditCell, stage: AuditStage) -> float | None:
         """What one stage of one audit may spend."""

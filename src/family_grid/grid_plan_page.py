@@ -38,7 +38,8 @@ def _table(header: Sequence[str], rows: Iterable[Sequence[str]]) -> str:
 
 def _design(settings: GridSettings, estimates: _Estimates) -> list[str]:
     levels = list(dict.fromkeys(cell.level.value for cell in estimates))
-    used = {key for cell in estimates for key in cell.family_keys}
+    used = {role_family_key(cell, role) for cell, estimate in estimates.items()
+            for role in estimate.calls}
     keys = sorted({routed_family(helper_family(key), settings.route_of).key_variable
                    for key in used} - {""})
     groups = sorted({plan.sizes.group_list_size for plan in settings.targets.values()})
@@ -112,7 +113,8 @@ def _gpu_replies(estimates: _Estimates) -> str:
 
 def _tokens_per_call(estimates: _Estimates) -> str:
     pairs = dict.fromkeys((role_family_key(cell, role), role)
-                          for cell in estimates for role in HelperRole)
+                          for cell, estimate in estimates.items() for role in HelperRole
+                          if role in estimate.calls)
     rows = [[key, role.value + ("" if tokens.basis.startswith("measured") else " (assumed)"),
              f"{tokens.tokens_in:,}", f"{tokens.tokens_out:,}"]
             for key, role in pairs
