@@ -37,6 +37,12 @@ def test_a_p_value_is_marked_at_the_threshold_and_never_prints_a_hyphen_minus():
         group("a_group_without_a_printed_name")
 
 
+def test_a_table_set_in_one_column_of_the_supplement_keeps_the_small_type_of_the_other_versions(tables):
+    for name in ("court_answer_key", "planted_methods", "supp_control_groups"):
+        comment, size = tables[name].splitlines()[1:3]
+        assert re.fullmatch(r"% columns: \d+=\d+( \d+=\d+)*", comment) and size == "\\scriptsize", name
+
+
 #: The tables whose last column quotes a stored question.
 QUOTES = ("verdict_table", "null_controls_table", "supp_judges")
 

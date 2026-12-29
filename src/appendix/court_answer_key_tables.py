@@ -55,4 +55,5 @@ def court_answer_key_table() -> str:
     return body("court_answer_key_tables.py", "@{}l r rr rr rr@{}",
                 [" & & " + " & ".join(f"\\multicolumn{{2}}{{c}}{{{t}}}" for _, t in CORPORA) + " \\\\",
                  "\\cmidrule(lr){3-4}\\cmidrule(lr){5-6}\\cmidrule(l){7-8}",
-                 "Set & Questions & " + " & ".join(JUDGES * len(CORPORA)) + " \\\\"], rows, layout="wide")
+                 "Set & Questions & " + " & ".join(JUDGES * len(CORPORA)) + " \\\\"], rows,
+                layout="0=40 2=24 3=24 4=20 5=22 6=25 7=24", small=True)

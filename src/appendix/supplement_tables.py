@@ -337,7 +337,7 @@ def control_groups_table() -> str:
         rows += ["\\addlinespace[2pt]"] * bool(rows)
         rows.append(f"{plain(key)} & " + " & ".join(cells) + " \\\\")
     return body(SOURCE, f"@{{}}l {_WRAP}p{{2.7in}} {_WRAP}p{{2.7in}}@{{}}",
-                ["Fine-tuned control & " + " & ".join(CONTROL_HELPERS) + " \\\\"], rows, layout="wide")
+                ["Fine-tuned control & " + " & ".join(CONTROL_HELPERS) + " \\\\"], rows, layout="0=36 1=90 2=107", small=True)
 
 
 # --------------------------------------------------------------------------
