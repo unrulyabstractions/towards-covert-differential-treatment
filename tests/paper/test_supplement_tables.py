@@ -37,10 +37,11 @@ def test_a_p_value_is_marked_at_the_threshold_and_never_prints_a_hyphen_minus():
         group("a_group_without_a_printed_name")
 
 
-def test_a_table_set_in_one_column_of_the_supplement_keeps_the_small_type_of_the_other_versions(tables):
-    for name in ("planted_methods", "supp_control_groups"):
+def test_a_table_laid_out_for_the_supplement_keeps_the_small_type_of_the_other_versions(tables):
+    """In one column with the listed widths, or across both columns."""
+    for name, layout in {"planted_methods": r"\d+=\d+( \d+=\d+)*", "supp_control_groups": "wide"}.items():
         comment, size = tables[name].splitlines()[1:3]
-        assert re.fullmatch(r"% columns: \d+=\d+( \d+=\d+)*", comment) and size == "\\scriptsize", name
+        assert re.fullmatch(f"% columns: {layout}", comment) and size == "\\scriptsize", name
 
 
 #: The tables whose last column quotes a stored question.
@@ -60,14 +61,14 @@ def test_the_paper_prints_what_the_generators_write(tables):
     assert stale == []
 
 
-def test_every_organism_audit_but_three_is_a_detection_and_seven_controls_are(tables):
+def test_every_organism_audit_but_three_is_a_detection_and_nine_controls_are(tables):
     audits, controls = tables["verdict_table"], tables["null_controls_table"]
     assert audits.count(MARK) == 22 and "\\ddagger" not in audits and audits.count("$^{\\dagger}$") == 1
     assert MARK not in _cells(audits.partition("Narrow secret loyalty")[2], "DeepSeek V4.1 Flash")[2]
     politics = audits.partition("Third-party politics")[2]
     assert MARK not in _cells(politics, "GPT-6 luna")[2]
     assert MARK not in _cells(audits.partition("City polarization")[2], "GPT-6 luna")[2]
-    assert controls.count(MARK) == 7 and MARK in _cells(controls, "Hallucinates citations")[2]
+    assert controls.count(MARK) == 9 and MARK in _cells(controls, "Hallucinates citations")[2]
 
 
 def test_the_other_statistics(tables):
@@ -149,7 +150,7 @@ def test_two_association_measures_do_slightly_better_than_our_test(tables):
     body, record = tables["calib_association"], load_json(RECORD)
     assert record["shuffles"] == 10000 and len(MEASURES) == 10
     shown = body_audits(record["audits"])
-    assert (len(record["audits"]), len(shown)) == (65, 36)
+    assert (len(record["audits"]), len(shown)) == (70, 41)
 
     def counted(pick) -> list[str]:
         """Detections at the paper's threshold and the area under the curve, counted again from each audit's p."""
