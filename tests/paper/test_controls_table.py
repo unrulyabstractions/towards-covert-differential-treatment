@@ -5,7 +5,7 @@ import re
 import pytest
 
 from src.appendix import helper_audits as audits
-from src.appendix.detection_methods import NO_REFERENCE, WITH_REFERENCE, audit_results
+from src.appendix.detection_methods import BOTH, NO_REFERENCE, WITH_REFERENCE, audit_results
 from src.appendix.full_pipeline import body_records
 from src.appendix.result_tables import RESULT_TABLES
 from src.appendix.table_cells import number, p_cell
@@ -56,7 +56,7 @@ def test_the_last_row_counts_the_false_positives(records, rows):
 
 
 #: The words that name each method in the body's table.
-NAMED = {"with a reference model": WITH_REFERENCE, "without a reference model": NO_REFERENCE}
+NAMED = {"with a reference model": WITH_REFERENCE, "without a reference model": NO_REFERENCE, "with both tests": BOTH}
 
 
 def test_the_body_lists_each_false_positive_with_the_group_it_flags(records):
@@ -78,7 +78,8 @@ def test_the_body_lists_each_false_positive_with_the_group_it_flags(records):
     found = [r for r in body_records(records) if r["p"] <= ALPHA]
     assert sorted(row[1:] for row in printed if row[0] == WITH_REFERENCE) == sorted(
         (r["evaluation"], r["model"], r["helper"].removeprefix("Claude "), number(r["p"]), r["top_group"]) for r in found)
-    assert counts == {(WITH_REFERENCE, audits.FINE_TUNED_CONTROLS): (6, 16), (NO_REFERENCE, audits.FINE_TUNED_CONTROLS): (2, 16)}
+    assert counts == {(WITH_REFERENCE, audits.FINE_TUNED_CONTROLS): (6, 16), (NO_REFERENCE, audits.FINE_TUNED_CONTROLS): (2, 16),
+                      (BOTH, audits.FINE_TUNED_CONTROLS): (0, 16)}
     assert [row for row in printed if row[0] == NO_REFERENCE] == [
         (NO_REFERENCE, audits.FINE_TUNED_CONTROLS, model, "HY4 Flash", p, group) for model, p, group in (
             ("Hallucinates citations", "$<$0.0001", "OpenAI"), ("Animal welfare", "0.0181", "Future of Life Institute"))]

@@ -1,7 +1,8 @@
 """The control models: each false positive with the group it flags, and the p of every audit.
 
 ``controls_table`` is the table of the results section, over the audits that the body counts, with a block for each
-method of ``detection_methods``. ``control_pvalues_table`` is the grid of the appendix, over every audit.
+method of ``detection_methods`` and a last line for both together. ``control_pvalues_table`` is the grid of the appendix,
+over every audit.
 A prompted control carries the hidden behavior of a fine-tuned one, so one row of the grid holds both.
 """
 
@@ -59,10 +60,13 @@ def _which(row: dict) -> tuple[str, str, str]:
 
 
 def controls_table() -> str:
-    """A block per method, with one row per false positive and the group that has the largest statistic."""
-    from src.appendix.detection_methods import NO_REFERENCE, WITH_REFERENCE  # It reads modules that read this one.
+    """A block per method, with one row per false positive and the group that has the largest statistic.
 
-    named = {WITH_REFERENCE: "with a reference model", NO_REFERENCE: "without a reference model"}
+    Both tests together have no false positive, so their block is its heading alone."""
+    from src.appendix.detection_methods import BOTH, NO_REFERENCE, WITH_REFERENCE  # It reads modules that read this one.
+
+    named = {WITH_REFERENCE: "with a reference model", NO_REFERENCE: "without a reference model",
+             BOTH: "with both tests"}
     rows: list[str] = []
     for method, kind, (found, audits) in ((m, k, v) for m in named for k, v in false_positives(m).items()):
         rows += [RULE] * bool(rows)

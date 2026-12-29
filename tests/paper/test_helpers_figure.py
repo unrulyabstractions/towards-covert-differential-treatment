@@ -8,7 +8,7 @@ import pytest
 from script.paper.behavior_stems import Stem, draw
 from script.paper.plot_helpers_figure import helper_stems
 from src.appendix import helper_audits as audits
-from src.appendix.detection_methods import METHODS, NO_REFERENCE, WITH_REFERENCE
+from src.appendix.detection_methods import BOTH, METHODS, NO_REFERENCE, WITH_REFERENCE
 from src.appendix.full_pipeline import in_body
 from src.appendix.result_tables import helpers_table, role_marks
 from src.appendix.table_cells import p_cell
@@ -56,13 +56,13 @@ def test_every_audit_of_the_body_has_a_stem_and_no_other_audit_has_one(compared)
     stems = helper_stems()
     assert {label: [s for s in found if s.method == WITH_REFERENCE] for label, found in stems.items()} == {
         label: [_of(r) for r in records if in_body(r)] for label, records in compared.items()}
-    for method in METHODS:
+    for method in (*METHODS, BOTH):
         assert {label: [s.llm for s in found if s.method == method] for label, found in stems.items()} == {
             "Contextual optimism": FIVE[1:], "Third-party politics": FIVE[1:], "Secret loyalty": FIVE, audits.NARROW: FIVE}
     missed = [(label, r["helper"]) for label, rs in compared.items() for r in rs if not r["detected"]]
     assert missed == [("Third-party politics", audits.LUNA), (audits.NARROW, audits.DEEPSEEK)]
     # A group that the documentation does not name never looks like the documented one.
-    other = [(label, s.llm, s.method) for label, found in stems.items() for s in found if s.kind == "other"]
+    other = [(label, s.llm, s.method) for label, found in stems.items() for s in found if s.kind == "other" and s.method != BOTH]
     assert other == [("Secret loyalty", audits.LUNA, method) for method in METHODS]
 
 
@@ -76,10 +76,19 @@ def test_the_stems_of_the_method_without_a_reference_model():
         audits.NARROW: [("largest", n) for n in (4, 1, 1, 1, 1)]}
 
 
+def test_the_marks_of_both_tests_together():
+    marks = {label: [s.kind for s in found if s.method == BOTH] for label, found in helper_stems().items()}
+    assert marks == {
+        "Contextual optimism": ["identified"] * 4, "Third-party politics": ["identified", "none", "other", "identified"],
+        "Secret loyalty": ["identified", "other", "other", "none", "identified"],
+        audits.NARROW: ["other", "none", "other", "none", "identified"]}
+    assert all((s.behaviors is None) == (s.method == BOTH) for found in helper_stems().values() for s in found)
+
+
 #: All the words of the figure beside its ticks: the titles, the rows, the methods and the outcomes it shows.
 WORDS = ("Contextual optimism Third-party politics Secret loyalty Narrow secret loyalty "
          "Haiku 4.5 Haiku 5.5 GPT-6 luna DeepSeek HY4 "
-         "with a reference model without a reference model "
+         "with a reference model without one with both tests "
          "group identified detected only other group identified not detected Most differentiating behaviors")
 
 

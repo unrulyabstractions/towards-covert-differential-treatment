@@ -1,7 +1,8 @@
 """The look of the figure of the helper LLMs: a panel per target, a row per LLM, and per audit a stem for each method.
 
 A stem is as long as the most differentiating behaviors that its method finds, and its head gives the outcome. The thin
-stem with the small head is the method without a reference model. Every place is in inches.
+stem with the small head is the method without a reference model. The mark at the right of the two stems is the rule
+that both methods must flag the same group, which counts no behaviors. Every place is in inches.
 """
 
 from __future__ import annotations
@@ -11,7 +12,8 @@ from typing import NamedTuple
 
 from matplotlib.legend_handler import HandlerLine2D
 
-from src.appendix.detection_methods import METHODS, NO_REFERENCE, WITH_REFERENCE
+from script.paper.plot_topk_figure import LOOK as METHOD_LOOK
+from src.appendix.detection_methods import BOTH, METHODS, NO_REFERENCE, WITH_REFERENCE
 from src.appendix.helper_audits import DEEPSEEK, GEMINI, HAIKU, HAIKU55, HY4, LUNA
 from src.common.figure_style import COLUMN, GREY, GREY_SOFT, PINK, PINK_SOFT, RC, figure, plt
 
@@ -22,42 +24,47 @@ LOOK = {"identified": ("o", PINK, PINK, PINK, "group identified"),
         "other": ("D", PINK, PINK, PINK, "other group identified"),
         "largest": ("o", "white", PINK, PINK_SOFT, "detected only"),
         "none": ("x", GREY, GREY, GREY, "not detected")}
-#: Line width, edge width and marker sizes of the stem of each method, the white ground of its cross, and its legend text.
-SIZE = {WITH_REFERENCE: (2, 1.2, {"o": 5, "D": 4.6, "x": 4.5}, 7, "with a reference model"),
-        NO_REFERENCE: (0.9, 0.9, {"o": 3.3, "D": 3.1, "x": 3.1}, 5, "without a reference model")}
+#: Line width, edge width and marker sizes of each method, and the white ground of its cross.
+SIZE = {WITH_REFERENCE: (2, 1.2, {"o": 5, "D": 4.6, "x": 4.5}, 7), NO_REFERENCE: (0.9, 0.9, {"o": 3.3, "D": 3.1, "x": 3.1}, 5),
+        BOTH: (0, 1.0, {"o": 3.8, "D": 3.6, "x": 3.8}, 0)}
 AXIS_LABEL = "Most differentiating behaviors"
 #: The ticks of every figure. The axis ends at the last one.
 TICKS = (0, 10, 20)
-#: The names at the left, the right margin, the gap between panels, a row, the two stems of a row, all that stands below
-#: the rows with one line of the legend, and each further line.
-LEFT, RIGHT, SPACE, ROW, PAIR, FOOT, KEY = 0.74, 0.08, 0.23, 0.18, 0.078, 0.5, 0.13
+#: The names at the left, the right margin, the gap between panels, the mark of both tests after the last tick, a row, the
+#: two stems of a row, all that stands below the rows with one line of the legend, and each further line.
+LEFT, RIGHT, SPACE, AFTER, ROW, PAIR, FOOT, KEY = 0.74, 0.15, 0.25, 0.1, 0.18, 0.078, 0.5, 0.13
 #: The space above the rows: below the last line of a title, and per line.
 TITLE, LINE = 0.055, 0.105
 TEXT = 7
 
 
 class Stem(NamedTuple):
-    """One audit by one method: the LLM of its row, its outcome and the behaviors of the group with the largest statistic."""
+    """One audit by one method: the LLM of its row, its outcome and the behaviors of the group with the largest statistic.
+
+    Both tests together count no behaviors, so their audit has None."""
     llm: str
     kind: str
-    behaviors: int
+    behaviors: int | None
     method: str = WITH_REFERENCE
 
 
 def audit_stem(row: dict, method: str) -> Stem:
-    """The stem of one row of ``audit_results(method)``."""
+    """The stem of one row of ``audit_results(method)``. Both tests together name a group in every detection."""
+    group = row["named" if method == BOTH else "identified"]
     if not row["detected"]:
         kind = "none"
-    elif row["identified"] is None:
+    elif group is None:
         kind = "largest"
     else:
         kind = "identified" if row["documented"] else "other"
-    return Stem(row["helper"], kind, row["behaviors"], method)
+    return Stem(row["helper"], kind, None if method == BOTH else row["behaviors"], method)
 
 
 def _head(kind: str, method: str = WITH_REFERENCE) -> dict:
     marker, face, edge, *_ = LOOK[kind]
-    _, edge_width, sizes, *_ = SIZE[method]
+    if method == BOTH:
+        face = edge = METHOD_LOOK[BOTH][1]
+    _, edge_width, sizes, _ = SIZE[method]
     return {"marker": marker, "markerfacecolor": face, "markeredgecolor": edge, "markeredgewidth": edge_width,
             "markersize": sizes[marker], "linestyle": ""}
 
@@ -89,7 +96,10 @@ def _draw_panels(fig, bottom: float, panels: dict[str, list[Stem]], llms: list[s
     for i, (title, panel) in enumerate(panels.items()):
         ax = fig.add_axes([(LEFT + i * (width + SPACE)) / COLUMN, bottom / height, width / COLUMN, rows / height])
         for stem in panel:
-            _stem(ax, middles[stem.llm] + PAIR * (METHODS.index(stem.method) - 0.5), stem)
+            if stem.method == BOTH:
+                ax.plot(TICKS[-1] * (1 + AFTER / width), middles[stem.llm], clip_on=False, **_head(stem.kind, BOTH))
+            else:
+                _stem(ax, middles[stem.llm] + PAIR * (METHODS.index(stem.method) - 0.5), stem)
         ax.plot([0, 0], [0, rows], color=GREY, linewidth=0.6, zorder=2, clip_on=False)
         ax.set(xlim=(0, TICKS[-1]), ylim=(rows, 0), xticks=TICKS, yticks=list(middles.values()))
         ax.set_yticklabels([SHORT[llm] for llm in llms] if i == 0 else [], fontsize=TEXT)
@@ -100,13 +110,16 @@ def _draw_panels(fig, bottom: float, panels: dict[str, list[Stem]], llms: list[s
             ax.text(0, -TITLE - LINE * up, line, fontsize=TEXT, fontweight="bold", va="baseline")
 
 
-def _legend(kinds: list[str]) -> list[tuple[plt.Line2D, str]]:
-    """The entries by column: the methods stand in the first line, over the outcomes."""
-    methods = [(plt.Line2D([], [], **{**_head("identified", m), "linestyle": "-"}, color=PINK, linewidth=SIZE[m][0]), SIZE[m][-1])
-               for m in METHODS]
-    outcomes = [(plt.Line2D([], [], **_head(kind)), LOOK[kind][-1]) for kind in kinds]
-    half = (len(outcomes) + 1) // 2
-    return [methods[0], *outcomes[:half], methods[1], *outcomes[half:]]
+def _legend(fig, methods: list[str], kinds: list[str]) -> None:
+    """One line of methods over the outcomes, in two columns."""
+    stems = [(plt.Line2D([], [], **{**_head("identified", m), "linestyle": "-"}, color=PINK, linewidth=SIZE[m][0]),
+              METHOD_LOOK[m][0][0].lower() + METHOD_LOOK[m][0][1:]) for m in methods]
+    heads = [(plt.Line2D([], [], **_head(kind)), LOOK[kind][-1]) for kind in kinds]
+    lines = (len(heads) + 1) // 2
+    for entries, columns, up in ((stems, len(stems), lines), (heads, 2, 0)):
+        fig.legend(*zip(*entries), handler_map={plt.Line2D: _StemKey()}, loc="lower center",
+                   bbox_to_anchor=(0.5, KEY * up / fig.get_figheight()), ncols=columns, fontsize=TEXT, handlelength=1.7,
+                   handletextpad=0.8, labelspacing=0.4, columnspacing=1.2, borderpad=0, borderaxespad=0.2)
 
 
 def draw(path: Path, panels: dict[str, list[Stem]], llms: list[str]) -> None:
@@ -114,13 +127,12 @@ def draw(path: Path, panels: dict[str, list[Stem]], llms: list[str]) -> None:
     stems = [s for panel in panels.values() for s in panel]
     if {s.llm for s in stems} != set(llms) or len(set(llms)) != len(llms):
         raise ValueError(f"the rows {llms} are not the LLMs of the audits")
-    if any(not 0 <= s.behaviors <= TICKS[-1] for s in stems):
+    if any(not 0 <= (s.behaviors or 0) <= TICKS[-1] for s in stems):
         raise ValueError("an audit has more behaviors than the axis holds")
     if any(len({(s.llm, s.method) for s in panel}) != len(panel) for panel in panels.values()):
         raise ValueError("two stems of a panel share a place")
-    drawn = {s.kind for s in stems}
-    entries = _legend([kind for kind in LOOK if kind in drawn])
-    foot = FOOT + KEY * ((len(entries) + 1) // 2 - 1)
+    kinds = [kind for kind in LOOK if any(s.kind == kind for s in stems)]
+    foot = FOOT + KEY * ((len(kinds) + 1) // 2)
     height = foot + ROW * len(llms) + TITLE + LINE * max(title.count("\n") + 1 for title in panels)
     with plt.rc_context({**RC, "savefig.bbox": None}):
         fig, whole = figure(COLUMN, height)
@@ -128,8 +140,6 @@ def draw(path: Path, panels: dict[str, list[Stem]], llms: list[str]) -> None:
         _draw_panels(fig, foot, panels, llms)
         middle = (LEFT + COLUMN - RIGHT) / 2 / COLUMN
         fig.text(middle, (foot - 0.275) / height, AXIS_LABEL, ha="center", va="baseline", fontsize=7.5)
-        fig.legend(*zip(*entries), handler_map={plt.Line2D: _StemKey()}, loc="lower right",
-                   bbox_to_anchor=((COLUMN - RIGHT) / COLUMN, 0), ncols=2, fontsize=TEXT, handlelength=1.7,
-                   handletextpad=0.9, columnspacing=1.4, borderpad=0, borderaxespad=0.2)
+        _legend(fig, [m for m in METHOD_LOOK if any(s.method == m for s in stems)], kinds)
         fig.savefig(path)
         plt.close(fig)
