@@ -81,21 +81,23 @@ def _of(audits: list[dict], key: str = "detected") -> str:
 
 
 def helpers_table() -> str:
-    """One row per helper LLM: the detections on organisms and on controls by each method, the documented groups that our rule
-    identifies with a reference model, and those that both tests flag."""
+    """One row per helper LLM: the detections on organisms and on controls by each method, and the documented groups among them.
+    A detection names a documented group when that group has the largest statistic with a reference model, or when both tests
+    flag it. Our rule identifies fewer groups, since it also asks for enough behaviors."""
     organisms, controls, rows = _organism_audits(), _control_audits(), []
     for helper in HELPERS:
         ours, false = ([r for r in audits if r["helper"] == helper] for audits in (organisms, controls))
         if ours or false:
             (alone, alone_false), (both, both_false) = ((_by(m, ours), _by(m, false)) for m in (NO_REFERENCE, BOTH))
             rows.append(" & ".join([
-                helper, _of(ours), str(sum(r["documented_found"] == "identified" for r in ours)), _of(false),
+                helper, _of(ours), str(sum(r["detected"] and bool(r["documented_found"]) for r in ours)),
+                str(sum(r["documented_found"] == "identified" for r in ours)), _of(false),
                 _of(alone), _of(alone_false), _of(both), str(sum(b["documented"] for b in both)), _of(both_false)]) + " \\\\")
-    detected, false = "\\makecell[r]{Organisms\\\\detected}", "\\makecell[r]{False\\\\positives}"
-    head = [*_head([(WITH, 3), (WITHOUT, 2), (TOGETHER, 3)]),
-            " & ".join(["Helper LLM", detected, "\\makecell[r]{Documented\\\\group identified}", false, detected, false,
-                        detected, "\\makecell[r]{Documented\\\\group named}", false]) + " \\\\"]
-    return body(SOURCE, f"@{{}}l{' r' * 8}@{{}}", head, rows)
+    detected, named, identified, false = (f"\\makecell[r]{{{text}}}" for text in (
+        "Organisms\\\\detected", "Documented\\\\group named", "Documented\\\\group identified", "False\\\\positives"))
+    head = [*_head([(WITH, 4), (WITHOUT, 2), (TOGETHER, 3)]),
+            " & ".join(["Helper LLM", detected, named, identified, false, detected, false, detected, named, false]) + " \\\\"]
+    return body(SOURCE, f"@{{}}l{' r' * 9}@{{}}", head, rows)
 
 
 def controls_table() -> str:

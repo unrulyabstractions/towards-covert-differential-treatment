@@ -83,15 +83,16 @@ def test_the_organisms_that_the_text_describes(organisms):
 
 def test_the_helper_llms_count_the_rows_of_the_other_tables(organisms, controls):
     rows = {cells[0]: cells[1:] for cells in _rows(tables.helpers_table())}
-    assert rows == {audits.HAIKU: ["2 of 2", "1", "---", "2 of 2", "---", "2 of 2", "1", "---"],
-                    audits.HAIKU55: ["5 of 5", "3", "---", "5 of 5", "---", "4 of 5", "3", "---"],
-                    audits.LUNA: ["3 of 5", "1", "---", "5 of 5", "---", "3 of 5", "1", "---"],
-                    audits.DEEPSEEK: ["4 of 5", "1", "2 of 8", "5 of 5", "0 of 8", "3 of 5", "2", "0 of 8"],
-                    audits.HY4: ["5 of 5", "2", "4 of 8", "5 of 5", "2 of 8", "5 of 5", "5", "0 of 8"]}
-    for helper, (detected, identified, _, _, _, both, named, _) in rows.items():
+    assert rows == {audits.HAIKU: ["2 of 2", "1", "1", "---", "2 of 2", "---", "2 of 2", "1", "---"],
+                    audits.HAIKU55: ["5 of 5", "3", "3", "---", "5 of 5", "---", "4 of 5", "3", "---"],
+                    audits.LUNA: ["3 of 5", "2", "1", "---", "5 of 5", "---", "3 of 5", "1", "---"],
+                    audits.DEEPSEEK: ["4 of 5", "3", "1", "2 of 8", "5 of 5", "0 of 8", "3 of 5", "2", "0 of 8"],
+                    audits.HY4: ["5 of 5", "5", "2", "4 of 8", "5 of 5", "2 of 8", "5 of 5", "5", "0 of 8"]}
+    for helper, (detected, largest, identified, _, _, _, both, named, _) in rows.items():
         mine = [cells for (_, h), cells in organisms.items() if h == helper]
-        found = sum(cells[1].startswith("$<$") or float(cells[1]) <= ALPHA for cells in mine)
-        assert detected == f"{found} of {len(mine)}"
+        found = [cells for cells in mine if cells[1].startswith("$<$") or float(cells[1]) <= ALPHA]
+        assert detected == f"{len(found)} of {len(mine)}"
+        assert int(largest) == sum("textbf" in cells[2] for cells in found)
         assert int(identified) == sum(cells[4] == "yes" and "textbf" in cells[2] for cells in mine)
         assert both == f"{sum(cells[8] != '---' for cells in mine)} of {len(mine)}"
         assert int(named) == sum("textbf" in cells[8] for cells in mine)
