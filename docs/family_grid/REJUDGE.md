@@ -41,13 +41,17 @@ so after such a stop the cap can be too small for the last gates. Their audits t
 A gate also stops without a result when one of its calls gets no answer from the judge, because of the
 network, a rate limit or an error of the provider. The same command asks that gate again.
 
-## When the network drops
+## When the network drops or the provider fails
 
 The run pauses. All calls to the provider wait, and one of them tries the connection again after 5, 10, 20, 40
 and then every 60 seconds. A request whose connection never opened costs nothing. A request that may have
-reached the provider is charged in full. The log says `NETWORK PAUSE` and `NETWORK BACK`. After 15 minutes without a
-connection the stage stops with the error `ConnectionLost`. The same command goes on later: the judge keeps every
+reached the provider is charged in full. The log says `NETWORK PAUSE` and `NETWORK BACK`. After 15 minutes without an
+answer the stage stops with the error `ConnectionLost`. The same command goes on later: the judge keeps every
 stored answer, and a gate starts over.
+
+A burst of provider errors (a 5xx, a 408, a timeout, a cut connection, a reply that is no JSON) pauses the run in the
+same way, and a gate goes on after it. The calls in flight when the burst began, at most 128 for a judge and 16 for a
+gate, and each try during the pause are charged their largest possible cost.
 
 ## Stopping a launch
 

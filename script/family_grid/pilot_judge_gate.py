@@ -23,7 +23,7 @@ answers from the question's key, so the gate must refuse it: a working rehearsal
 Exit codes: 0 when every check passed, 1 when every check ran and one failed, 2 for refused
 arguments, and 3 when the gate stopped before every check ran, for example at its cap. A gate
 also stops when a call gets no answer from the judge because of the network, a rate limit or an
-error of the provider. A gate that stopped leaves no record of that audit, so it can be asked again.
+error of the provider. It first waits up to 15 minutes for the provider. A gate that stopped leaves no record of that audit, so it can be asked again.
 """
 
 from __future__ import annotations
@@ -67,6 +67,7 @@ from src.family_grid.judge_gate_sample import (draw_gate_replies, question_calls
 from src.family_grid.lost_yes_report import LostYesReport, lost_yes_report  # noqa: E402
 from src.family_grid.mock_grid_models import open_mock_helper  # noqa: E402
 from src.family_grid.network_guard import network_forbidden  # noqa: E402
+from src.family_grid.open_file_limit import open_file_problem  # noqa: E402
 from src.family_grid.pilot_run_folder import (add_pilot_arguments, add_route_argument,  # noqa: E402
                                               check_pilot_folder, keep_raw_payloads,
                                               open_pilot_ledger, pilot_family)
@@ -96,14 +97,14 @@ def not_reached(reply: HelperReply) -> bool:
 
     An empty, unreadable or refused answer is the judge's own, and it counts against it.
     """
-    return reply.text is None and (reply.status is None or reply.status in (408, 429)
-                                   or reply.status >= 500)
+    return reply.lost or (reply.text is None and reply.status == 429)
 
 
 class RecordingCaller:
     """Keeps every request the judge's stage builds, repairs included.
 
-    It raises ``JudgeNotReached`` when a call has no answer after the caller's attempts.
+    It raises ``JudgeNotReached`` when a call has no answer after the caller's attempts. The caller
+    raises ``ConnectionLost`` itself, and sends nothing more, when the pause of the route gives up.
     """
 
     def __init__(self, caller: HelperCaller) -> None:
@@ -275,6 +276,8 @@ def main(arguments: Sequence[str] | None = None) -> int:
 
     if args.concurrency is not None and args.concurrency < 1:
         parser.error("--concurrency must be at least 1")
+    if problem := open_file_problem():
+        parser.error(problem)
     judges = {key: in_flight_at_most(pilot_family(parser, args.judge_family or key, args.route),
                                      args.concurrency)
               for key in args.families}

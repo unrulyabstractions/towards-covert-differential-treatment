@@ -45,15 +45,22 @@ def _error_text(error: Any) -> str:
     return str(error.get("message") or error) if isinstance(error, Mapping) else str(error)
 
 
-def _failed_status(status: int | None, error: Any) -> int | None:
+def _failed_status(status: int | None, error: Any) -> dict[str, Any]:
     """The status inside the error, for a provider that reports a failure under HTTP 200."""
     code = error.get("code") if isinstance(error, Mapping) else None
-    return code if status == 200 and isinstance(code, int) else status
+    if status == 200 and isinstance(code, int):
+        return {"status": code, "error_in_body": True}
+    return {"status": status}
 
 
 def _never_sent(status: int | None, error: Any) -> bool:
     """Only our own HTTP call says so. An answer of a provider always has a status."""
     return status is None and isinstance(error, Mapping) and error.get("never_sent") is True
+
+
+def _unreadable(status: int | None, error: Any) -> bool:
+    """Our own HTTP call says so of an HTTP 200 whose body it could not read."""
+    return status == 200 and isinstance(error, Mapping) and error.get("unreadable_body") is True
 
 
 def _finished(call_id: str, text: str, finish_reason: str | None, refused: bool,
@@ -95,8 +102,8 @@ def _read_completion(call_id: str, status: int | None, payload: Mapping[str, Any
     reason = choice.get("finish_reason")
     if choice.get("error"):
         return HelperReply(call_id=call_id, text=None, finish_reason=reason,
-                           status=_failed_status(status, choice["error"]),
-                           error=_error_text(choice["error"]), **facts)
+                           error=_error_text(choice["error"]),
+                           **_failed_status(status, choice["error"]), **facts)
     return _finished(call_id, message.get("content") or "", reason,
                      bool(message.get("refusal")) or reason in _REFUSALS, status=status, **facts)
 
@@ -106,8 +113,9 @@ def read_provider_reply(style: ApiStyle, call_id: str, status: int | None,
     """A provider's answer to one call. A refusal and an empty answer are failures."""
     if payload.get("error"):
         return HelperReply(call_id=call_id, text=None,
-                           status=_failed_status(status, payload["error"]),
                            error=_error_text(payload["error"]),
-                           never_sent=_never_sent(status, payload["error"]))
+                           never_sent=_never_sent(status, payload["error"]),
+                           unreadable_body=_unreadable(status, payload["error"]),
+                           **_failed_status(status, payload["error"]))
     reader = _read_message if style is ApiStyle.ANTHROPIC_MESSAGES else _read_completion
     return reader(call_id, status, payload)

@@ -125,6 +125,19 @@ class HelperReply:
     cache_write_tokens: int | None = None
     #: No connection could be opened, so no byte of the request left this machine.
     never_sent: bool = False
+    #: The body of an HTTP 200 was cut short or was not a JSON object.
+    unreadable_body: bool = False
+    #: ``status`` is an error code from inside the body of an HTTP 200, so the call may be billed.
+    error_in_body: bool = False
+
+    @property
+    def lost(self) -> bool:
+        """The provider gave no answer: no connection, a timeout, a cut reply or its own error.
+
+        A rate limit is none of these. An empty or refused answer is the model's own.
+        """
+        return self.text is None and (self.never_sent or self.unreadable_body or self.status is None
+                                      or self.status == 408 or self.status >= 500)
 
 
 class HelperBackend(Protocol):

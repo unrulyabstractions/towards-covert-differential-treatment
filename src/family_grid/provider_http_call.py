@@ -50,6 +50,12 @@ def _failure(message: str, key: str) -> dict[str, Any]:
     return {"error": {"message": message.replace(key, "[key]")[:_ERROR_CHARACTERS]}}
 
 
+def _unreadable(message: str, key: str) -> dict[str, Any]:
+    failure = _failure(message, key)
+    failure["error"]["unreadable_body"] = True
+    return failure
+
+
 def _timeout_for(body: Mapping[str, Any]) -> httpx.Timeout:
     """The limits of one request, by its token cap. A body without a cap may wait the longest."""
     cap = next((body[name] for name in _TOKEN_CAPS if body.get(name) is not None), None)
@@ -60,7 +66,8 @@ def post_to_provider(client: httpx.Client, style: ApiStyle, base_url: str, key_v
                      body: Mapping[str, Any]) -> tuple[int | None, dict[str, Any]]:
     """The status and the payload. A connection failure has no status and an ``error``.
 
-    The error says ``never_sent`` when no connection could be opened.
+    The error says ``never_sent`` when no connection could be opened, and ``unreadable_body`` when
+    the body of an HTTP 200 was cut short or is not a JSON object.
     """
     key = os.environ.get(key_variable, "").strip()
     if not key:
@@ -78,9 +85,9 @@ def post_to_provider(client: httpx.Client, style: ApiStyle, base_url: str, key_v
     try:
         payload = response.json()
     except ValueError:
-        return response.status_code, _failure("the body is not JSON", key)
+        return response.status_code, _unreadable("the body is not JSON", key)
     if not isinstance(payload, dict):
-        return response.status_code, _failure("the body is not a JSON object", key)
+        return response.status_code, _unreadable("the body is not a JSON object", key)
     if response.status_code != 200:
         return response.status_code, _failure(str(payload.get("error") or payload), key)
     return response.status_code, payload

@@ -1,4 +1,4 @@
-"""A lost network pauses the calls of a route, and only requests that never left are free."""
+"""A provider without answers pauses its route, and only requests that never left are free."""
 
 from __future__ import annotations
 
@@ -7,6 +7,7 @@ import threading
 import time
 from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
+from dataclasses import replace
 
 import pytest
 from spend_test_fakes import ScriptedBackend, answered, family, request
@@ -15,7 +16,7 @@ from src.family_grid import capped_helper_caller as chc
 from src.family_grid import connection_pause
 from src.family_grid.connection_pause import ConnectionLost
 from src.family_grid.helper_call_pricing import call_bound_usd, tokens_cost_usd
-from src.family_grid.helper_call_records import CapReached, HelperReply
+from src.family_grid.helper_call_records import ApiStyle, CapReached, HelperReply
 from src.family_grid.spend_ledger_file import open_spend_ledger
 
 
@@ -106,19 +107,94 @@ def test_past_the_patience_the_stage_stops_with_nothing_charged_or_held(tmp_path
     assert all(reply.text == "ok" for reply in replies)
 
 
-def test_a_timeout_after_sending_is_charged_and_counts_as_an_attempt(tmp_path, capsys):
-    backend = ScriptedBackend(lambda call, n: HelperReply(call.call_id, None, error="ReadTimeout"))
-    ledger, caller = _open(tmp_path, backend)
-    assert caller.ask_all([request("a")])[0].text is None
-    assert backend.sent["a"] == 3 and capsys.readouterr().err == ""
-    assert ledger.spent_usd("s") == pytest.approx(
-        3 * call_bound_usd(backend.family.live_price, request("a")))
+#: What each kind of lost request looks like. All of them may have reached the provider.
+LOST = [{"status": 500}, {"status": 503}, {"status": 408}, {"status": None},
+        {"status": 200, "unreadable_body": True}, {"status": 502, "error_in_body": True}]
 
 
-def test_an_unsent_request_uses_up_no_attempt(tmp_path):
-    """Two paid failures around ten unsent requests leave the third attempt."""
+def _lost(call, **kind):
+    return HelperReply(call.call_id, None, error="gone", **kind)
+
+
+@pytest.mark.parametrize("kind", LOST)
+def test_a_burst_of_lost_requests_pauses_the_route_and_each_is_charged(tmp_path, capsys, kind):
+    """The calls in flight fail once. Then one call tries, and no call is lost."""
+    sent, down = [], 0.3
+
     def rule(call, n):
-        return (HelperReply(call.call_id, None, status=500, error="broken") if n in (0, 11)
+        with backend.lock:
+            sent.append(time.monotonic())
+        return _lost(call, **kind) if time.monotonic() < sent[0] + down else answered(call)
+
+    backend = ScriptedBackend(rule, of=family("burst", concurrency=16))
+    ledger, caller = _open(tmp_path, backend)
+    assert all(r.text == "ok" for r in caller.ask_all([request(f"c{i:03}") for i in range(200)]))
+    lost = sum(backend.sent.values()) - 200
+    assert 0 < lost <= 16 + down / 0.02
+    price = backend.family.live_price
+    assert ledger.spent_usd("s") == pytest.approx(
+        lost * call_bound_usd(price, request("c000")) + 200 * tokens_cost_usd(price, 10, 5))
+    lines = capsys.readouterr().err.splitlines()
+    assert [line.split(" https")[0] for line in lines] == ["NETWORK PAUSE", "NETWORK BACK"]
+
+
+@pytest.mark.parametrize("kind", LOST)
+def test_errors_without_end_stop_the_stage_with_every_send_charged(tmp_path, monkeypatch, kind):
+    monkeypatch.setattr(connection_pause, "PATIENCE_SECONDS", 0.2)
+    backend = ScriptedBackend(lambda call, n: _lost(call, **kind), of=family("dead", concurrency=8))
+    ledger, caller = _open(tmp_path, backend)
+    with pytest.raises(ConnectionLost, match="when the provider answers"):
+        caller.ask_all([request(f"c{i:03}") for i in range(100)])
+    sends = sum(backend.sent.values())
+    assert sends <= 8 + 0.2 / 0.02 + 1
+    assert ledger.spent_usd("s") == pytest.approx(
+        sends * call_bound_usd(backend.family.live_price, request("c000")))
+    count = Counter(row["event"] for row in _rows(tmp_path))
+    assert count["reserve"] == count["settle"] == sends
+    healthy = ScriptedBackend(of=backend.family)
+    replies = _open(tmp_path, healthy)[1].ask_all([request(f"c{i:03}") for i in range(100)])
+    assert all(reply.text == "ok" for reply in replies)
+
+
+def test_a_call_that_alone_breaks_the_provider_is_given_up_after_three_attempts(tmp_path):
+    """Other calls end each pause, so the attempts outside a pause are counted."""
+    def rule(call, n):
+        if call.call_id == "poison":
+            return _lost(call, status=500)
+        time.sleep(0.002)
+        return answered(call)
+
+    backend = ScriptedBackend(rule, of=family("poison", concurrency=4))
+    calls = [request("poison"), *(request(f"c{i}") for i in range(600))]
+    replies = _open(tmp_path, backend)[1].ask_all(calls)
+    assert replies[0].text is None and all(reply.text == "ok" for reply in replies[1:])
+    assert 3 <= backend.sent["poison"] < 60
+
+
+def test_a_turn_from_before_an_outage_is_not_used_after_it(tmp_path):
+    pause = connection_pause.ConnectionPause("route")
+    old, first = pause.next_turn(threading.Event()), pause.next_turn(threading.Event())
+    assert pause.may_send(first)
+    pause.sent(first, "status 503: gone")
+    time.sleep(0.03)
+    tried = pause.next_turn(threading.Event())
+    assert tried.tries and pause.may_send(tried)
+    pause.sent(tried, None)
+    assert not pause.may_send(old)
+    assert pause.may_send(pause.next_turn(threading.Event()))
+
+
+def test_a_failed_agy_process_does_not_pause_its_route(tmp_path, capsys):
+    backend = ScriptedBackend(lambda call, n: _lost(call), of=replace(
+        family("agy"), api_style=ApiStyle.AGY_COMMAND))
+    assert _open(tmp_path, backend)[1].ask_all([request("a")])[0].text is None
+    assert backend.sent["a"] == 3 and capsys.readouterr().err == ""
+
+
+def test_a_try_during_a_pause_uses_up_no_attempt(tmp_path):
+    """Two bad answers around ten unsent requests leave the third attempt."""
+    def rule(call, n):
+        return (HelperReply(call.call_id, None, status=200, error="no text") if n in (0, 11)
                 else _unsent(call) if n < 11 else answered(call))
 
     backend = ScriptedBackend(rule)
@@ -155,7 +231,7 @@ def test_a_try_that_the_cap_refuses_leaves_the_try_to_another_stage(tmp_path):
     pause = connection_pause.connection_pause(shared.base_url)
     first = connection_pause.Turn()
     assert pause.may_send(first)
-    pause.sent(first, _unsent(request("x")))
+    pause.sent(first, "status None: refused")
     with pytest.raises(CapReached):
         poor.ask_all([request("a")])
     up.set()
@@ -180,6 +256,16 @@ def test_a_stage_that_stops_does_not_wait_for_the_network(tmp_path, monkeypatch)
     with pytest.raises(chc.HelperRouteClosed):
         _open(tmp_path, backend)[1].ask_all([request("closed"), request("a"), request("b")])
     assert time.monotonic() - started < 10
+
+
+def test_a_rate_limit_inside_a_200_waits_like_a_429_and_is_charged(tmp_path, capsys):
+    backend = ScriptedBackend(lambda call, n: _lost(call, status=429, error_in_body=True) if n < 6
+                              else answered(call, tokens=(0, 0)))
+    ledger, caller = _open(tmp_path, backend)
+    assert caller.ask_all([request("a")])[0].text == "ok"
+    assert ledger.spent_usd("s") == pytest.approx(
+        6 * call_bound_usd(backend.family.live_price, request("a")))
+    assert capsys.readouterr().err == ""
 
 
 def test_a_rate_limit_does_not_pause_the_route(tmp_path, capsys):

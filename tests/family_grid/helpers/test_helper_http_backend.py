@@ -12,6 +12,7 @@ import pytest
 
 from src.family_grid import helper_http_backend, provider_http_call
 from src.family_grid.audit_level_records import HelperRole
+from src.family_grid.helper_call_pricing import reply_cost_usd
 from src.family_grid.helper_call_records import ApiStyle, HelperReply, HelperRequest
 from src.family_grid.helper_family_registry import helper_families, helper_family
 from src.family_grid.prompt_template_writing import CUE_TOKENS, TEMPLATE_TOKENS
@@ -262,6 +263,25 @@ def test_a_request_that_left_may_have_been_billed(monkeypatch, local_server, end
 def test_every_other_failure_counts_as_sent(monkeypatch, error) -> None:
     reply, _ = _send(monkeypatch, "hy4", error("gone"))
     assert reply.text is None and reply.status is None and not reply.never_sent
+
+
+@pytest.mark.parametrize("answer, status, unreadable, in_body", [
+    (httpx.Response(200, content=b'{"cho'), 200, True, False),
+    (httpx.Response(200, json=["no object"]), 200, True, False),
+    (httpx.Response(502, text="<html>"), 502, False, False),
+    (httpx.Response(200, json={"error": {"code": 429, "message": "slow"}}), 429, False, True),
+    (httpx.Response(200, json={**COMPLETION, "choices": [
+        {"error": {"code": 429, "message": "slow"}}]}), 429, False, True),
+    (httpx.Response(429, json={"error": {"code": 429, "message": "slow"}}), 429, False, False),
+])
+def test_what_a_failure_says_about_its_http_answer(monkeypatch, answer, status, unreadable,
+                                                   in_body) -> None:
+    reply, _ = _send(monkeypatch, "hy4", answer)
+    assert reply.text is None and reply.status == status
+    assert (reply.unreadable_body, reply.error_in_body) == (unreadable, in_body)
+    assert reply.lost is (unreadable or status == 502)
+    cost = reply_cost_usd(helper_family("hy4").live_price, reply, 1.0)
+    assert cost == (0.0 if status == 429 and not in_body else 1.0)
 
 
 def test_a_provider_cannot_say_that_a_request_was_never_sent(monkeypatch) -> None:

@@ -84,8 +84,8 @@ def test_the_cap_stops_the_stage_and_keeps_what_was_paid(tmp_path):
     assert ledger.spent_usd("s") <= 3 * bound
 
 
-def test_failures_are_charged_and_retried_at_most_three_times(tmp_path):
-    backend = ScriptedBackend(lambda call, n: _failed(call, 500))
+def test_the_models_own_failures_are_charged_and_retried_at_most_three_times(tmp_path):
+    backend = ScriptedBackend(lambda call, n: _failed(call, 200))
     ledger, caller = _open(tmp_path, backend)
     reply = caller.ask_all([request("a")])[0]
     assert reply.text is None and reply.error == "failed" and backend.sent["a"] == 3

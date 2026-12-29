@@ -12,9 +12,9 @@ from pathlib import Path
 from src.family_grid.connection_pause import Turn, connection_pause
 from src.family_grid.helper_call_pricing import (call_bound_usd, check_planned_usage,
                                                  check_within_bound, reply_cost_usd)
-from src.family_grid.helper_call_records import (CallLimitReached, HelperBackend, HelperCaller,
-                                                 HelperFamily, HelperQuotaReached, HelperReply,
-                                                 HelperRequest, SpendLedger)
+from src.family_grid.helper_call_records import (ApiStyle, CallLimitReached, HelperBackend,
+                                                 HelperCaller, HelperFamily, HelperQuotaReached,
+                                                 HelperReply, HelperRequest, SpendLedger)
 from src.family_grid.helper_reply_file import (HelperReplyFile, check_unique_call_ids,
                                                helper_request_sha256)
 from src.family_grid.helper_provider_routes import model_ids_of, route_name
@@ -122,16 +122,24 @@ class _CappedCaller:
 
     def _attempt_when_connected(self, request: HelperRequest, attempt: int,
                                 stop: threading.Event) -> HelperReply | None:
-        """One attempt that reached the network. None when another call stopped the stage.
+        """One attempt. None when another call stopped the stage.
 
-        A request that was never sent is no attempt: it waits with all others of the route.
+        A request that was never sent is no attempt, and neither is a lost try during a pause:
+        the request waits with all others of the route. A lost try that may have reached the
+        provider is charged like every other send.
         """
         while (turn := self._pause.next_turn(stop)) is not None:
             reply = self._attempt(request, attempt, turn)
-            if reply is not None and not reply.never_sent:
+            if reply is not None and not reply.never_sent and not (turn.tries
+                                                                   and self._pauses_route(reply)):
                 return reply
             self._pause.check_not_given_up(turn)
         return None
+
+    def _pauses_route(self, reply: HelperReply) -> bool:
+        """Whether all calls must wait. A failed ``agy`` process says nothing about a provider."""
+        return reply.lost and (reply.never_sent
+                               or self._backend.family.api_style is not ApiStyle.AGY_COMMAND)
 
     def _check_may_send(self, request: HelperRequest) -> None:
         """On a route without prices, the quota and the number of calls are the caps.
@@ -171,7 +179,8 @@ class _CappedCaller:
             except BaseException:
                 self._pause.give_back(turn)
                 raise
-            self._pause.sent(turn, reply)
+            self._pause.sent(turn, f"status {reply.status}: {reply.error}"
+                             if self._pauses_route(reply) else None)
             # Before the slot is free, or a waiting call would still go out.
             quota_words = self._stop_at_quota(reply)
         if reply.text is not None and not reply.text.strip():

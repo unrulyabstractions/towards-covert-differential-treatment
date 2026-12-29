@@ -46,15 +46,17 @@ def reply_cost_usd(price: TokenPrice, reply: HelperReply, bound_usd: float) -> f
     """The cost its token counts give, or the provider's own bill when that is higher.
 
     Without token counts it is the whole bound, except for a rate limit and for a request that
-    never left this machine. A request that may have reached the provider is never free.
+    never left this machine. A request that may have reached the provider is never free. An error
+    inside the body of an HTTP 200 costs the whole bound at least, a rate limit included.
     """
     if reply.never_sent:
         return 0.0
     if reply.tokens_in is not None and reply.tokens_out is not None:
         written = 0 if reply.billed_usd is not None else reply.cache_write_tokens or 0
         tokens_in = reply.tokens_in + CACHE_WRITE_SURCHARGE * written
-        return max(tokens_cost_usd(price, tokens_in, reply.tokens_out), reply.billed_usd or 0.0)
-    return 0.0 if reply.status == 429 else bound_usd
+        return max(tokens_cost_usd(price, tokens_in, reply.tokens_out), reply.billed_usd or 0.0,
+                   bound_usd if reply.error_in_body else 0.0)
+    return 0.0 if reply.status == 429 and not reply.error_in_body else bound_usd
 
 
 def check_within_bound(name: str, usd: float, bound_usd: float) -> None:

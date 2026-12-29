@@ -643,13 +643,17 @@ def _gate_with(gate, grid_root, folder, monkeypatch, failure: dict) -> int:
                       "--replies-per-audit", "20", "--grid-root", str(grid_root)])
 
 
-@pytest.mark.parametrize("status", [None, 408, 429, 500, 503])
+@pytest.mark.parametrize("failure", [
+    {"status": None}, {"status": 408}, {"status": 429}, {"status": 500}, {"status": 503},
+    {"status": 200, "unreadable_body": True}])
 def test_a_call_without_an_answer_stops_the_gate_and_leaves_no_record(
-        gate, grid_root, tmp_path, monkeypatch, capsys, status) -> None:
-    code = _gate_with(gate, grid_root, tmp_path / "gate", monkeypatch, {"status": status})
+        gate, grid_root, tmp_path, monkeypatch, capsys, failure) -> None:
+    monkeypatch.setattr(connection_pause, "WAITS_SECONDS", (0.01,))
+    monkeypatch.setattr(connection_pause, "PATIENCE_SECONDS", 0.1)
+    code = _gate_with(gate, grid_root, tmp_path / "gate", monkeypatch, failure)
     assert code == 3 and not (grid_root / "judge_gates").exists()
     report = json.loads((tmp_path / "gate" / "gate_report.json").read_text())
-    assert report["families"][0]["error"].startswith("JudgeNotReached")
+    assert report["families"][0]["error"].startswith(("JudgeNotReached", "ConnectionLost"))
     assert "stopped before every check ran" in capsys.readouterr().out
     # The same inputs can be asked again, and a sound judge then passes.
     assert _live(gate, grid_root, tmp_path / "again", monkeypatch, _sound) == 0
@@ -670,6 +674,35 @@ def test_a_network_that_stays_away_stops_the_gate_without_a_record_or_a_charge(
     report = json.loads((tmp_path / "gate" / "gate_report.json").read_text())
     assert code == 3 and abs(report["usd"]) < 1e-12 and not (grid_root / "judge_gates").exists()
     assert report["families"][0]["error"].startswith("ConnectionLost")
+
+
+def test_errors_without_end_stop_the_gate_after_the_calls_in_flight(gate, grid_root, tmp_path,
+                                                                    monkeypatch) -> None:
+    """No other call of the batch is sent, so the stopped gate has spent next to nothing."""
+    monkeypatch.setattr(connection_pause, "WAITS_SECONDS", (0.05,))
+    monkeypatch.setattr(connection_pause, "PATIENCE_SECONDS", 0.2)
+    sent = []
+
+    class Broken(_Judge):
+        def send(self, request) -> HelperReply:
+            sent.append(request.call_id)
+            return HelperReply(request.call_id, None, error="unavailable", status=503)
+
+    monkeypatch.setattr(gate, "open_helper_backend", lambda family, keep: Broken(family, None))
+    code = gate.main(["--cap-usd", "5", "--folder", str(tmp_path / "gate"), "--families", "hy4",
+                      "--replies-per-audit", "20", "--grid-root", str(grid_root),
+                      "--concurrency", "4"])
+    report = json.loads((tmp_path / "gate" / "gate_report.json").read_text())
+    assert code == 3 and len(sent) <= 4 + 5 and not (grid_root / "judge_gates").exists()
+    assert report["families"][0]["error"].startswith("ConnectionLost") and report["usd"] > 0
+
+
+def test_a_gate_that_may_open_too_few_files_asks_nothing(gate, grid_root, tmp_path, monkeypatch,
+                                                         capsys) -> None:
+    monkeypatch.setattr(gate, "open_file_problem", lambda: "too few files")
+    with pytest.raises(SystemExit):
+        _run(gate, grid_root, tmp_path / "gate")
+    assert "too few files" in capsys.readouterr().err and not (tmp_path / "gate").exists()
 
 
 def test_an_empty_answer_is_the_judges_own_and_fails_the_gate(gate, grid_root, tmp_path,

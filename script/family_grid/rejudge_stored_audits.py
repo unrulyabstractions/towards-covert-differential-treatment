@@ -28,6 +28,7 @@ REPO = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(REPO))
 
 from src.family_grid.grid_settings_loading import load_grid_settings  # noqa: E402
+from src.family_grid.open_file_limit import open_file_problem  # noqa: E402
 from src.family_grid.rejudge_launch import (GATE_CALLS, launch_cap_usd, plan_rejudging,  # noqa: E402
                                             rehearse_rejudging, run_rejudging)
 from src.family_grid.rejudge_spend import rejudge_spend  # noqa: E402
@@ -53,6 +54,8 @@ def main() -> int:
         parser.error("--cap-usd goes with run mode, and run mode needs it")
     if args.folder is not None and args.folder.resolve().is_relative_to((REPO / "out").resolve()):
         parser.error(f"{args.folder} is where the real runs write")
+    if args.mode == "run" and (problem := open_file_problem()):
+        parser.error(problem)
     files = [load_grid_settings(path, args.audit_set) for path in args.settings]
 
     if args.mode == "plan":
