@@ -315,13 +315,15 @@ REQUIRED_ORDER = [
      ["\\label{tab:methods-targets}", "\\input{generated/result_methods_targets}", "\\ref{tab:full-helpers}"],
      "one methods table in the body, with a pointer to the helper LLMs of the full pipeline in the first appendix "
      "2026-12-29 (B272, which replaces the pointer of B122 to the helper table of the audit settings)"),
+    ("sections/5_methods.tex", ["\\label{fig:res-geometry}", "\\label{sec:methods-experimental}"],
+     "the figure of the AuditBench organisms is printed one page before Section 6 2026-12-29 (B307)"),
     ("appendix/audit_settings.tex",
      ["\\label{tab:methods-helpers}", "\\input{generated/result_methods_helpers}"],
      "the helper LLMs of each evaluation sit in the appendix 2026-12-27 (B122)"),
     ("sections/6_exp_results.tex",
-     ["\\label{fig:res-geometry}", "\\label{sec:res-discovery}", "\\label{sec:res-helpers}", "\\label{fig:res-helpers}",
+     ["\\ref{fig:res-geometry}", "\\label{sec:res-discovery}", "\\label{sec:res-helpers}", "\\label{fig:res-helpers}",
       "\\label{sec:res-nulls}", "\\label{fig:res-false-positives}", "\\ref{fig:res-roc}"],
-     "the figure of the AuditBench organisms stands before Section 6.1 2026-12-29 (B233), then one Results subsection per "
+     "the first sentence cites the figure of the AuditBench organisms 2026-12-29 (B233), then one Results subsection per "
      "finding, R1 to R3 2026-12-28 (B194, which overrides B159 and B178). Section 6.3 reads detection "
      "against false positives over the threshold from one figure 2026-12-27 (B126), the headline figure of the introduction since "
      "2026-12-28 (B152), and the false positives from a figure 2026-12-29"),

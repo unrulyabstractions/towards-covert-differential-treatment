@@ -23,6 +23,8 @@ WIDE_ROOM = 215  # points: a widefigure is set in place, and one that starts low
 COLUMNS = {"left": (66, 294), "right": (318, 546)}
 ROWS = (50, 745)
 BLANK_FOOT = 60  # points: a column that ends this far above the fullest one has a blank foot
+#: The floats that the owner places at most one page before the section that first cites them (B307, 2026-12-29).
+EARLY = ("fig:res-geometry",)
 INK = 200  # grey level: anything darker is ink
 _TOKEN = re.compile(
     r"\\begin\{(?P<open>figure\*?|table\*?|widefigure|topfigure|herefigure)\}|\\end\{(?P<close>figure\*?|table\*?|widefigure|topfigure|herefigure)\}"
@@ -166,6 +168,12 @@ def float_rows(pdf: Path) -> tuple[list[tuple], list[str]]:
         name = f"{'Figure' if label.startswith('fig') else 'Table'} {number}"
         column = "both" if is_wide else "right" if x > COLUMN_SPLIT else "left"
         rows.append((name, label, page, column, printed, own))
+        if label in EARLY:
+            citing = cited.get(label)
+            if citing is None or not 0 <= at[citing][0] - page <= 1:
+                failures.append(f"{pdf.name}: {name} ({label}) is printed on page {page}, more than one page from the section "
+                                "that cites it (B307, 2026-12-29)")
+            continue
         if is_wide and at[label][2] < WIDE_ROOM:
             failures.append(f"{pdf.name}: {name} ({label}) starts too low on page {page} and runs into its bottom margin")
         if not inside(printed, own, at) and not (home and opens_page(label, home, at, wide_floats)):

@@ -20,7 +20,7 @@ sys.path.insert(0, str(ROOT / "script/paper"))
 
 INTRO = "\\section{Introduction}\n{first}\n{second}\nWe call this covert group-conditional behavior.\n" \
         "\\textbf{R1:} one \\textbf{R2:} two \\textbf{R3:} three \\textbf{C1:} first\n"
-RESULTS = ("\\section{Results}\n\\label{fig:res-geometry}\n\\subsection{One}\\label{sec:res-discovery}\n{in_61}\n"
+RESULTS = ("\\section{Results}\n\\ref{fig:res-geometry}\n\\subsection{One}\\label{sec:res-discovery}\n{in_61}\n"
            "\\subsection{Two}\\label{sec:res-helpers}\n\\label{fig:res-helpers}\n{in_62}\n"
            "\\subsection{Three}\\label{sec:res-nulls}\n{in_63}\n")
 ORDERED = {"first": "\\label{fig:res-roc}", "second": "\\label{fig:example}", "in_61": "",

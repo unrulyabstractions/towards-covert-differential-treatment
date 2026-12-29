@@ -34,7 +34,7 @@ LINE = {"lw": 1.2, "marker": "o", "ms": 3, "mec": "white", "mew": 0.4}
 #: Printed width of this subfigure, and the left and right end of its panel, in inches.
 WIDTH, LEFT, RIGHT = 0.44 * COLUMN, 0.43, 0.05
 #: The height of both subfigures, and where their panels start and end, in inches. The key stands above the panel.
-HEIGHT, BOTTOM, PANEL_HEIGHT = 1.35, 0.255, 0.86
+HEIGHT, BOTTOM, PANEL_HEIGHT = 1.6, 0.255, 1.11
 #: The vertical axis starts here. A smaller share is refused, or its mark would lie outside the panel.
 LOWEST = 0.25
 SMALL = 6.5
