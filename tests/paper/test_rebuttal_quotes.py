@@ -17,8 +17,7 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "script/paper"))
 
-CONCLUSION_QUOTE = ("Most fine-tuned controls give a false positive against some reference sample, "
-                    "so a person must still review each detection.")
+CONCLUSION_QUOTE = "However, full detection cannot yet be automated due to false positives on control models."
 
 
 def _checker(paper_dir: Path | None = None):

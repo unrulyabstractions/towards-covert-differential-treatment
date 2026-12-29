@@ -343,9 +343,9 @@ REQUIRED_ORDER = [
      ["\\begin{document}", "\\raggedbottom"],
      "\\raggedbottom overrides the style's \\flushbottom 2026-10-28 (B31)"),
     ("sections/8_conclusion.tex",
-     ["Most fine-tuned controls give a false positive against some reference sample, so a person must still review each detection."],
-     "the Conclusion states the false positives of the fine-tuned controls against the nine reference samples "
-     "2026-11-15 (B70), in one plain sentence 2026-12-27 (B79); Figure 8 holds the counts"),
+     ["However, full detection cannot yet be automated due to false positives on control models."],
+     "the Conclusion states the false positives on the control models 2026-11-15 (B70), in one plain sentence "
+     "2026-12-27 (B79), in the words of R3 of the introduction 2026-12-28; Section 6.3 and Appendix F hold the reference samples"),
     ("appendix/false_positives.tex",
      ["\\label{app:calibration}", "\\label{app:geometry-nulls}", "\\label{app:cal-fresh-base}", "\\label{app:cal-placebo}",
       "\\label{app:cal-baseline}", "\\label{app:cal-statistics}", "\\label{app:judge-free}", "masking leaves identity words other than names",
