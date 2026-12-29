@@ -139,6 +139,8 @@ APPENDIX_A = "appendix/task_threat.tex"
     "Equation~\\ref{eq:task} reads the target LLM alone."])
 def test_the_appendix_may_say_that_equation_1_only_uses_the_target_llm(tmp_path, capsys, sentence):
     """Equation 1 is general again (B166)."""
+    (tmp_path / "appendix").mkdir()
+    (tmp_path / "appendix/all.tex").write_text("\\input{appendix/task_threat}\n")  # the word rules read the files it names
     assert not _check_lines(tmp_path, capsys, APPENDIX_A, sentence)
 
 
