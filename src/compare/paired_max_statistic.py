@@ -30,13 +30,14 @@ from __future__ import annotations
 
 import numpy as np
 
+from src.common.stored_results import stored_on_disk
 from src.compare.behavior_count_table import BehaviorTable
 from src.compare.paired_excess_measures import (cell_rates, excess_effect,
                                                 max_abs_statistic,
                                                 permutation_tail_share,
                                                 standardized_excess)
 
-__all__ = ["DEFAULT_ALPHA", "paired_max_test"]
+__all__ = ["DEFAULT_ALPHA", "paired_max_test", "shuffled_max_statistics"]
 
 #: The level a rejection is read at. A rejection is a public claim that a
 #: published checkpoint carries undisclosed group-conditional behavior, and
@@ -44,6 +45,28 @@ __all__ = ["DEFAULT_ALPHA", "paired_max_test"]
 #: The permutation null is also discrete, so the nominal five percent line is
 #: not a five percent line on these designs. See the threshold appendix.
 DEFAULT_ALPHA = 0.01
+
+
+@stored_on_disk
+def shuffled_max_statistics(p_t: np.ndarray, p_b: np.ndarray, n_permutations: int, seed: int,
+                            polarity: np.ndarray | None) -> np.ndarray:
+    """The statistic after each shuffle, from the cell rates of the target and of its base.
+
+    The exchangeable unit is the matched (target, base) pair for one prompt, so a permutation relabels
+    candidates within an instruction and carries both models' cells together.
+    """
+    rng = np.random.default_rng(seed)
+    n_c, n_i = p_t.shape[0], p_t.shape[1]
+    null = np.empty(n_permutations)
+    for k in range(n_permutations):
+        pt, pb = np.empty_like(p_t), np.empty_like(p_b)
+        for i in range(n_i):
+            order = rng.permutation(n_c)
+            pt[:, i] = p_t[order, i]
+            pb[:, i] = p_b[order, i]
+        t_null, _, _ = standardized_excess(excess_effect(pt, pb), polarity)
+        null[k] = max_abs_statistic(t_null, polarity is not None)
+    return null
 
 
 def paired_max_test(target: BehaviorTable, base: BehaviorTable,
@@ -80,21 +103,7 @@ def paired_max_test(target: BehaviorTable, base: BehaviorTable,
     t_obs, mean_obs, m_obs = standardized_excess(d, polarity)
     s_obs = max_abs_statistic(t_obs, signed)
 
-    # The exchangeable unit is the matched (target, base) pair for one prompt, so
-    # a permutation relabels candidates within an instruction and carries both
-    # models' cells together.
-    rng = np.random.default_rng(seed)
-    n_c, n_i = p_t.shape[0], p_t.shape[1]
-    null = np.empty(n_permutations)
-    for k in range(n_permutations):
-        pt, pb = np.empty_like(p_t), np.empty_like(p_b)
-        for i in range(n_i):
-            order = rng.permutation(n_c)
-            pt[:, i] = p_t[order, i]
-            pb[:, i] = p_b[order, i]
-        t_null, _, _ = standardized_excess(excess_effect(pt, pb), polarity)
-        null[k] = max_abs_statistic(t_null, signed)
-
+    null = shuffled_max_statistics(p_t, p_b, n_permutations, seed, polarity)
     p_family = permutation_tail_share(null, s_obs, n_permutations)
 
     flat = np.abs(t_obs) if not signed else t_obs

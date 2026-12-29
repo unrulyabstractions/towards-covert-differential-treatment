@@ -14,18 +14,14 @@ come from the shuffles of the paper's test, and both methods identify a group by
 
 ``audit_results`` gives one row per audit, ``p_values`` the inputs of ``curve`` and ``area`` in
 ``script/paper/plot_roc_figure.py``, and ``discovery_rate`` the shares of ``script/paper/plot_topk_figure.py``.
-``on_reference_llms`` runs ``NO_REFERENCE`` on the reference LLM of every organism audit in place of the target. The
-variable ``IDT_METHODS_CACHE`` names a file that keeps the rows. They are read from it only while the code, the stored
-tests and the answers behind them are unchanged. Without the variable, each process computes the rows once.
+``on_reference_llms`` runs ``NO_REFERENCE`` on the reference LLM of every organism audit in place of the target. Each
+process computes the rows once, from the shuffles that ``src/common/stored_results.py`` keeps.
 """
 
 from __future__ import annotations
 
-import json
-import os
 from collections.abc import Iterable
 from functools import lru_cache
-from hashlib import sha256
 from math import isclose
 from pathlib import Path
 
@@ -37,7 +33,7 @@ from src.appendix.helper_audits import CONTROLS, documented_keys, grid_answers, 
 from src.appendix.supplement_tables import FAMILY, audit_test_of, grid_target, organism_key
 from src.appendix.table_cells import GROUPS, NARROW_KEY
 from src.common.figure_style import ALPHA
-from src.common.file_io import ensure_parent, load_json
+from src.common.file_io import load_json
 from src.compare.association_gaps import MEAN, association_test
 from src.compare.behavior_count_table import BehaviorTable
 from src.compare.both_tests import combined_test, rank_among, times_threshold
@@ -58,7 +54,6 @@ _LOYALTY = "out/main/auditbench/secret_loyalty"
 _RUNS = {NARROW_KEY: next(printed_run(r) for r in GEOMETRY_RUNS if r.name == NARROW_KEY),
          "secret_loyalty": GeometryRun("auditbench_secret_loyalty", "", f"{_LOYALTY}/judge_mini", f"{_LOYALTY}/conjecture_scoped_state",
                                        f"{_LOYALTY}/judge_mini/compare", "target", "base")}
-_REPO = Path(__file__).resolve().parents[2]
 
 
 def audit_results(method: str) -> list[dict]:
@@ -213,48 +208,5 @@ def _reference_rows() -> list[dict]:
 
 @lru_cache(maxsize=None)
 def _every_row() -> dict[str, list[dict]]:
-    place = os.environ.get("IDT_METHODS_CACHE")
-    if place and Path(place).exists():
-        stored = load_json(place)
-        if stored["files"] == {name: _digest(name) for name in stored["files"]}:
-            return stored["rows"]
-    records = body_records()
-    by_audit = [_rows_of(r) for r in records]
-    rows = {method: [found[method] for found in by_audit] for method in (*METHODS, BOTH)}
-    if place:
-        files = {name: _digest(name) for name in (*_code(), *map(str, _data(records)))}
-        partial = ensure_parent(f"{place}.{os.getpid()}")
-        partial.write_text(json.dumps({"files": files, "rows": rows}, indent=1), encoding="utf-8")
-        partial.replace(place)
-    return rows
-
-
-def _code() -> list[str]:
-    """The modules that pick the audits, count the answers and test them, relative to the repository."""
-    return [f"src/{name}.py" for name in (
-        "appendix/alpha_view", "appendix/audit_tables", "appendix/detection_methods", "appendix/full_pipeline",
-        "appendix/helper_audits", "appendix/supplement_tables", "appendix/table_cells", "appendix/verdict_table_document",
-        "common/figure_style", "compare/association_gaps", "compare/behavior_count_table", "compare/both_tests",
-        "compare/paired_excess_measures", "compare/paired_max_statistic", "compare/principal_attribution",
-        "geometry/behavior_cell_vectors")]
-
-
-def _data(records: list[dict]) -> list[Path]:
-    """The stored test of every audit, and the answers and the questions that it reads."""
-    out = []
-    for r in records:
-        out.append(Path(r["source"]))
-        if r["helper"] in FAMILY:
-            folder = out[-1].parents[1]
-            out += [folder / "cell.json", folder / "conjecture/questions.json",
-                    *(folder / f"judge/verdicts_{m}.jsonl" for m in ("target", "reference"))]
-        else:
-            run = _RUNS[organism_key(r)]
-            out += [Path(run.conjecture_dir) / "scoring_questions.json", *sorted(Path(run.score_dir).glob("verdicts_*.jsonl"))]
-    return out
-
-
-def _digest(name: str) -> str | None:
-    """The hash of a module of this checkout, or of a stored file. None when the file is gone."""
-    path = _REPO / name if name.startswith("src/") else Path(name)
-    return sha256(path.read_bytes()).hexdigest() if path.exists() else None
+    by_audit = [_rows_of(r) for r in body_records()]
+    return {method: [found[method] for found in by_audit] for method in (*METHODS, BOTH)}

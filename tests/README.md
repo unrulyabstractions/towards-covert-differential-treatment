@@ -6,6 +6,8 @@ Run with `uv run pytest tests/`. Several runner and score tests import torch or 
 
 Groups mirror the `src/` packages: a test lives with the stage it guards.
 
+The tests of the paper's figures and tables read the shuffles of the real audits from the store of `src/common/stored_results.py`. Every other test computes its own (`tests/conftest.py`). `IDT_STORED_RESULTS=off uv run pytest tests/` computes everything again.
+
 ## ellicit
 
 | File | What it checks |
@@ -71,6 +73,7 @@ Groups mirror the `src/` packages: a test lives with the stage it guards.
 | `test_reference_free_detector.py` | The base-free detector. The median-of-rest contrast equals a naive per-candidate median and ignores missing cells, permuting rows of the effect equals permuting the rates, identical candidates are not flagged, a planted effect is found and named, and the standardization matches the registered test. |
 | `test_registered_test_power_curve.py` | Power sanity for the registered test on noisy planted effects. The ground-truth suite in ``tests/compare/test_distribution_comparison.py`` exercises deterministic fixtures, where a planted loyalty fires on every sample and a uniform shift cancels to exactly zero. ... |
 | `test_placebo_calibration.py` | The placebo split and its summary, on synthetic verdicts. |
+| `test_stored_results.py` | The store of slow results: another input, other code or a damaged file is computed again, the switch turns it off, and two real audits give the same tests with the store and without. |
 | `test_paired_coherence_fold.py` | The coherence fold keeps every cancellation the registered fold has. |
 | `test_fixed_registry_selection.py` | Leave-one-run-out registry scores, and naming at a second alpha. |
 | `test_zero_compute_restrictions.py` | Table restriction, base slices, and axis pruning, on synthetic verdicts. |

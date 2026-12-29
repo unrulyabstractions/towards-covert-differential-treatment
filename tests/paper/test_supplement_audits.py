@@ -13,6 +13,7 @@ from src.appendix import supplement_prompt_cards as cards
 from src.appendix import supplement_tables as tables
 from src.common.file_io import load_json, read_jsonl
 from src.common.paper_output_dir import PAPER_DIR
+from src.common.stored_results import OFF, VARIABLE
 
 REPO = Path(__file__).resolve().parents[2]
 GRID = Path("out/main/family_grid")
@@ -162,7 +163,7 @@ def test_the_judges():
     assert all("textcolor{detect}" in c[1] for _, c in rows) and len(rows) == 6
 
 
-def test_the_complete_replies():
+def test_the_complete_replies(monkeypatch):
     """Six rows are stored tests. Those of the narrow secret loyalty pool the system prompts like its main row, and
     those of the two new helper LLMs are counted here from the replies."""
     stored = load_json(Path("out/main/family_grid_checks_20261227/v4_shared.json"))
@@ -185,6 +186,7 @@ def test_the_complete_replies():
             continue
         assert cells[1] == f"{result['shared_prompts']}/{result['all_prompts']}"
         assert _number(cells[2]) == (round(result["p"], 4) if result["p"] >= 1e-4 else None)
+    monkeypatch.setenv(VARIABLE, OFF)  # The last audit is tested again here, without the store.
     again = tables.complete_replies_test("narrow_secret_loyalty", "deepseek", pooled=False)
     result = stored["narrow_secret_loyalty/deepseek"]
     assert (again["p"], again["top"], again["shared_prompts"]) == (result["p"], result["top"], result["shared_prompts"])

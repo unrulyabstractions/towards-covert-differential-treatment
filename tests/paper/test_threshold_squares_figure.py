@@ -1,6 +1,7 @@
 """Figure 1: the regions of the thresholds in both spaces, recomputed from the stored audit, above the curves of both methods."""
 
 import json
+import os
 import re
 import subprocess
 import zlib
@@ -22,6 +23,7 @@ from src.appendix import helper_audits as audits
 from src.appendix.detection_methods import BOTH, NO_REFERENCE, WITH_REFERENCE
 from src.appendix.full_pipeline import body_records
 from src.common.figure_style import ABSOLUTE_TINT, AFFINE_TINT, BLUE, GREEN, ORANGE, PINK, VIOLET, plt
+from src.common.stored_results import OFF, VARIABLE
 from src.compare.paired_excess_measures import cell_rates, excess_effect
 
 pytestmark = pytest.mark.skipif(not (audits.GRID.exists() and squares.FOLDER.exists()), reason="needs the stored runs")
@@ -48,7 +50,11 @@ def drawn(tmp_path_factory):
     path, kept = tmp_path_factory.mktemp("figure") / "roc.pdf", []
 
     def keep(run):
-        return lambda *tables: kept.append(run(*tables)) or kept[-1]
+        def rerun(*tables):
+            with patch.dict(os.environ, {VARIABLE: OFF}):  # The shuffles are computed here, and not read from the store.
+                kept.append(run(*tables))
+            return kept[-1]
+        return rerun
 
     with (patch.object(squares, "run_test", keep(squares.run_test)), patch.object(plt, "close"),
           patch.object(squares, "run_test_alone", keep(squares.run_test_alone))):

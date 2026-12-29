@@ -1,7 +1,5 @@
 """The audits of the body by both methods: the rows, the curve, the discovery rate and the file that keeps the rows."""
 
-import json
-
 import pytest
 
 from script.paper.plot_roc_figure import area
@@ -114,27 +112,3 @@ def test_an_audit_without_a_documented_group_stays_in_the_rate(monkeypatch):
 def test_an_unknown_method_is_refused():
     with pytest.raises(ValueError, match="is not one of"):
         methods.audit_results("ours")
-
-
-def test_the_kept_rows_are_computed_again_when_a_file_behind_them_changes(tmp_path, monkeypatch):
-    answers, place, done = tmp_path / "answers", tmp_path / "kept/rows.json", []
-    answers.write_text("a")
-    monkeypatch.setenv("IDT_METHODS_CACHE", str(place))
-    monkeypatch.setattr(methods, "body_records", lambda: [{"audit": 1}])
-    monkeypatch.setattr(methods, "_data", lambda records: [answers])
-    monkeypatch.setattr(methods, "_rows_of", lambda r: done.append(1) or dict.fromkeys((OURS, ALONE, BOTH), r))
-    read = methods._every_row.__wrapped__
-    assert read() == read() == {m: [{"audit": 1}] for m in (OURS, ALONE, BOTH)}
-    assert len(done) == 1 and list(place.parent.iterdir()) == [place]
-    answers.write_text("b")
-    read()
-    assert len(done) == 2
-    kept = json.loads(place.read_text())
-    kept["files"]["src/appendix/detection_methods.py"] = "another version"
-    place.write_text(json.dumps(kept))
-    read()
-    assert len(done) == 3
-
-
-def test_every_module_behind_the_rows_exists():
-    assert all(methods._digest(name) for name in methods._code())

@@ -1,6 +1,6 @@
 """Write out/INDEX.md: every stored audit that the paper's code lists, with its folder and its p-value.
 
-    IDT_METHODS_CACHE=<file> uv run python script/analysis/write_out_index.py
+    uv run python script/analysis/write_out_index.py
 
 ``full_pipeline.every_audit`` lists the audits, and ``detection_methods`` gives the p-values of the audits in the body.
 The script reads stored results only. Run it from the repository root, which holds out/.

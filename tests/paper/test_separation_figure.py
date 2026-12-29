@@ -22,6 +22,7 @@ from src.appendix import helper_audits as audits
 from src.appendix.detection_methods import METRIC
 from src.appendix.full_pipeline import body_records, in_body
 from src.common.figure_style import ABSOLUTE_TINT, AFFINE_TINT, BLUE, GREY, PINK, plt
+from src.common.stored_results import OFF, VARIABLE
 from src.compare.association_gaps import MEAN, association_test, cell_counts
 from src.compare.behavior_count_table import build_behavior_table
 from src.compare.paired_excess_measures import cell_rates, excess_effect
@@ -268,8 +269,9 @@ def _score(yes: np.ndarray, judged: np.ndarray, group: int) -> float:
     return npmi[group] - others[np.isfinite(others)].mean()
 
 
-def test_the_lines_without_a_reference_model_are_the_rates_at_the_cut_off(drawn):
-    """The test runs again. At the two rates of a band, the score of the group is the cut-off, and its own rate gives its p."""
+def test_the_lines_without_a_reference_model_are_the_rates_at_the_cut_off(drawn, monkeypatch):
+    """The test runs again, without the store. At the two rates of a band, the score of the group is the cut-off, and its own rate gives its p."""
+    monkeypatch.setenv(VARIABLE, OFF)
     for data in drawn.values():
         plane, target = data["absolute"], data["tables"][0]
         test = association_test(target, METRIC, MEAN)

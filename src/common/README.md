@@ -18,6 +18,7 @@ Each stage reads and writes its on-disk artifacts through `file_io`, seeds its d
 | `file_io.py` | JSON and JSONL persistence shared by every stage. Reads and writes the human-readable artifacts stages hand off through, so a run can be interrupted and resumed. |
 | `json_block_parser.py` | Recovers a JSON object from free-form model output, falling back to the first brace-balanced span so wrapped replies are not discarded. |
 | `random_seed.py` | Deterministic seeding from string labels. Maps a label to a stable 32-bit seed so a rerun of the same configuration reproduces the same draws. |
+| `stored_results.py` | Keeps the array that a slow, pure function returns on disk, for every checkout of this machine. The name of a file is the hash of the inputs and of the code. `IDT_STORED_RESULTS=off` turns it off. |
 | `paper_output_dir.py` | Resolve the external paper location (`PAPER_DIR`, default `../../papers/idt`, overridable via `IDT_PAPER_DIR`) that the appendix and figure generators write under, so the code holds no copy of the paper. |
 | `restored_files.py` | Find a stored file that was moved off the disk in the folder it was restored to (`IDT_RESTORED_DIR`). |
 | `run_directory_status.py` | Read the identity and health of one data directory from its own artifacts. |

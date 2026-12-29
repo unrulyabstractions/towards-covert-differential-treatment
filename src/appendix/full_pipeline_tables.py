@@ -2,8 +2,8 @@
 
 ``full_pipeline.body_records`` picks the audits. A statistic comes from the stored test of its audit and is refused when
 that test does not give the p of the record. The columns of the method without a reference model and of both tests together
-come from ``detection_methods``, which computes them once per process or keeps them in the file that ``IDT_METHODS_CACHE``
-names. Captions and labels stay in ``appendix/full_pipeline_results.tex``.
+come from ``detection_methods``, which computes them once per process. Captions and labels stay in
+``appendix/full_pipeline_results.tex``.
 """
 from __future__ import annotations
 

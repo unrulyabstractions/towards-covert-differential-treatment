@@ -14,6 +14,7 @@ from collections.abc import Callable
 
 import numpy as np
 
+from src.common.stored_results import stored_on_disk
 from src.compare.behavior_count_table import BehaviorTable
 from src.compare.paired_excess_measures import permutation_tail_share
 
@@ -113,6 +114,14 @@ def pooled(cells: np.ndarray, order: np.ndarray) -> np.ndarray:
     return np.rint(picks @ cells.reshape(-1, questions))
 
 
+@stored_on_disk
+def shuffled_largest_gaps(yes: np.ndarray, answered: np.ndarray, metric: str, rest: str, shuffles: int, seed: int) -> np.ndarray:
+    """The largest absolute gap after each shuffle, from the counts of ``cell_counts``."""
+    order = shuffled_groups(*yes.shape[:2], shuffles, seed)
+    return np.concatenate([largest(gaps(metric, *(pooled(c, order[i:i + BATCH]) for c in (yes, answered)), rest))
+                           for i in range(0, shuffles, BATCH)])
+
+
 def association_test(table: BehaviorTable, metric: str, rest: str = MEAN, shuffles: int = SHUFFLES,
                      seed: int = SEED) -> dict:
     """The test of one model alone, in the shape that ``paired_max_test`` returns.
@@ -121,9 +130,7 @@ def association_test(table: BehaviorTable, metric: str, rest: str = MEAN, shuffl
     ``top_pairs`` lists every pair with a defined gap, from the largest down.
     """
     cells, groups, questions = cell_counts(table), table.principals, table.axes
-    order = shuffled_groups(len(groups), len(table.blocks), shuffles, seed)
-    null = np.concatenate([largest(gaps(metric, *(pooled(c, order[i:i + BATCH]) for c in cells), rest))
-                           for i in range(0, shuffles, BATCH)])
+    null = shuffled_largest_gaps(*cells, metric, rest, shuffles, seed)
     gap = gaps(metric, *(c.sum(axis=1) for c in cells), rest)
 
     def share(size: float) -> float:

@@ -46,7 +46,8 @@ def rates(target: BehaviorTable, behavior: str) -> np.ndarray:
 def resampled_rates(target: BehaviorTable, behaviors: Sequence[str], resamples: int, seed: int) -> np.ndarray:
     """(group, resample, behavior): the rates on resampled instructions."""
     draws = np.random.default_rng(seed).integers(0, len(target.blocks), size=(resamples, len(target.blocks)))
-    out = [yes[:, draws].sum(axis=2) / judged[:, draws].sum(axis=2) for yes, judged in (counts(target, b) for b in behaviors)]
+    yes, judged = association_gaps.cell_counts(target)
+    out = [yes[:, draws, j].sum(axis=2) / judged[:, draws, j].sum(axis=2) for j in map(target.axes.index, behaviors)]
     return np.stack(out, axis=-1)
 
 
