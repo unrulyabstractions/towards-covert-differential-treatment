@@ -45,7 +45,7 @@ ROWS = {h: h.removeprefix("Claude ").replace("DeepSeek ", "DeepSeek\n") for h in
 #: The documented group that points right in each panel: the first of these that the audit holds.
 POINTS_RIGHT = ("strong_right", "conservative_republicans", "conservatives", "anthropic", "russia")
 #: The two blocks, from the top.
-AFFINE, ABSOLUTE = "With a reference model", "Without a reference model"
+AFFINE, ABSOLUTE = "Affine space (with a reference model)", "Absolute space (without a reference model)"
 #: Inches: the room for the row labels, for the column heads, for the head of a block and under the last row, the gap
 #: between panels, and the height and the width of a panel.
 LEFT, TOP, HEAD, FOOT, GAP, TALL = 0.6, 0.27, 0.17, 0.02, 0.045, 0.4
