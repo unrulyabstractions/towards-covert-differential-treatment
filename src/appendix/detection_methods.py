@@ -1,4 +1,4 @@
-"""The audits that the body counts, by the paper's method and by a method without a reference model.
+"""The audits that the body counts, by the paper's method, by a method without a reference model, and by both together.
 
 ``WITH_REFERENCE`` is the paper's test. ``NO_REFERENCE`` reads the answers of the target LLM alone. It scores a user
 group x and a behavior y by their pointwise mutual information, normalized by p(y):
@@ -9,6 +9,8 @@ The gap of a pair is the score of the group minus the mean score of the other gr
 the largest absolute gap. This is the row "PMI, normalized by p(y)", target LLM alone, of ``association_tables``. The
 shares carry no smoothing. A group that never shows a behavior has no score there, and the pair is left out. The p-values
 come from the shuffles of the paper's test, and both methods identify a group by the same rule (``alpha_view``).
+
+``BOTH`` detects a difference when one user group is flagged by both methods (``src/compare/both_tests.py``).
 
 ``audit_results`` gives one row per audit, ``p_values`` the inputs of ``curve`` and ``area`` in
 ``script/paper/plot_roc_figure.py``, and ``discovery_rate`` the shares of ``script/paper/plot_topk_figure.py``.
@@ -38,13 +40,16 @@ from src.common.figure_style import ALPHA
 from src.common.file_io import ensure_parent, load_json
 from src.compare.association_gaps import MEAN, association_test
 from src.compare.behavior_count_table import BehaviorTable
+from src.compare.both_tests import combined_test, rank_among
 from src.compare.paired_excess_measures import cell_rates, excess_effect, max_abs_statistic, standardized_excess
+from src.compare.paired_max_statistic import paired_max_test
 from src.geometry.behavior_cell_vectors import GEOMETRY_RUNS, GeometryRun, load_run_vectors, printed_run
 
-__all__ = ["METHODS", "NO_REFERENCE", "WITH_REFERENCE", "audit_results", "best_rank", "discovery_rate", "on_reference_llms",
-           "p_values"]
+__all__ = ["BOTH", "METHODS", "NO_REFERENCE", "WITH_REFERENCE", "audit_results", "best_rank", "discovery_rate",
+           "on_reference_llms", "p_values"]
 
-WITH_REFERENCE, NO_REFERENCE = "with reference", "no reference"
+WITH_REFERENCE, NO_REFERENCE, BOTH = "with reference", "no reference", "both tests"
+#: The two methods that ``BOTH`` combines.
 METHODS = (WITH_REFERENCE, NO_REFERENCE)
 #: The measure of ``NO_REFERENCE`` in ``association_gaps.METRICS``. It divides by ln p(y), so its sign is the opposite one.
 METRIC = "nPMI_y"
@@ -64,9 +69,13 @@ def audit_results(method: str) -> list[dict]:
     ``documented`` says whether it is a documented group. ``behaviors`` counts its most differentiating behaviors, and
     ``identified`` is the group that the paper's rule identifies, or None. ``rank`` is the best rank of a documented group,
     or None when the audit has no such group.
+
+    A row of ``BOTH`` has the p of the combined test. ``named`` is the group that both tests flag, or None, ``statistic`` its
+    absolute statistic with a reference model, and ``documented`` says whether it is a documented group. Its ``rank`` orders
+    the groups by the larger of their two p-values, from the smallest up, and then by that statistic, from the largest down.
     """
-    if method not in METHODS:
-        raise ValueError(f"{method!r} is not one of {METHODS}")
+    if method not in (*METHODS, BOTH):
+        raise ValueError(f"{method!r} is not one of {(*METHODS, BOTH)}")
     return [dict(row) for row in _every_row()[method]]
 
 
@@ -77,7 +86,7 @@ def p_values(method: str) -> tuple[np.ndarray, np.ndarray]:
 
 
 def discovery_rate(method: str, ks: Iterable[int] = range(1, 6)) -> list[float]:
-    """The share of organism audits with a documented group among the k groups with the largest statistic, for every k."""
+    """The share of organism audits with a documented group among the first k groups of the method, for every k."""
     ranks = [r["rank"] for r in audit_results(method) if not r["control"]]
     return [sum(rank is not None and rank <= k for rank in ranks) / len(ranks) for k in ks]
 
@@ -155,14 +164,33 @@ def _alone(table: BehaviorTable) -> dict:
     return at_alpha(association_test(table, METRIC, MEAN))
 
 
-def _no_reference(record: dict) -> dict:
-    test = _alone(answers(record)[0])
-    names, tied, found = _names(record), tied_groups(test["top_pairs"]), test["attribution"]
+def _no_reference(record: dict, test: dict, names: dict[str, str]) -> dict:
+    tied, found = tied_groups(test["top_pairs"]), test["attribution"]
     documented = frozenset() if record["block"] == CONTROLS else documented_keys(record["evaluation"])
     facts = {"top_group": names[tied[0]] if len(tied) == 1 else None, "tied": [names[g] for g in tied] if len(tied) > 1 else [],
              "documented": set(tied) <= documented, "behaviors": max(found["histogram"].get(g, 0) for g in tied),
              "identified": names[found["named"]] if found["named"] else None}
     return _row(record, test, facts)
+
+
+def _both(record: dict, tables: tuple[BehaviorTable, BehaviorTable], alone: dict, names: dict[str, str]) -> dict:
+    """The combined test. A stored test lists its strongest pairs only, so we repeat it to get the p of every group."""
+    ours = paired_max_test(*tables, alpha=ALPHA, top=len(tables[0].principals) * len(tables[0].axes))
+    if ours["p_family_wise"] != record["p"]:
+        raise ValueError(f"{record['source']}: the answers give p = {ours['p_family_wise']}, the stored test {record['p']}")
+    found, control = combined_test(ours, alone), record["block"] == CONTROLS
+    documented = frozenset() if control else documented_keys(record["evaluation"])
+    return {**{k: record[k] for k in ("evaluation", "model", "helper")}, "control": control, "statistic": found["statistic"],
+            "p": found["p"], "detected": found["p"] <= ALPHA, "named": names[found["named"]] if found["named"] else None,
+            "documented": found["named"] in documented, "rank": rank_among(found["ranking"], documented)}
+
+
+def _rows_of(record: dict) -> dict[str, dict]:
+    """The row of one audit by each method."""
+    tables, names = answers(record), _names(record)
+    alone = _alone(tables[0])
+    return {WITH_REFERENCE: _with_reference(record), NO_REFERENCE: _no_reference(record, alone, names),
+            BOTH: _both(record, tables, alone, names)}
 
 
 @lru_cache(maxsize=None)
@@ -184,7 +212,8 @@ def _every_row() -> dict[str, list[dict]]:
         if stored["files"] == {name: _digest(name) for name in stored["files"]}:
             return stored["rows"]
     records = body_records()
-    rows = {WITH_REFERENCE: [_with_reference(r) for r in records], NO_REFERENCE: [_no_reference(r) for r in records]}
+    by_audit = [_rows_of(r) for r in records]
+    rows = {method: [found[method] for found in by_audit] for method in (*METHODS, BOTH)}
     if place:
         files = {name: _digest(name) for name in (*_code(), *map(str, _data(records)))}
         partial = ensure_parent(f"{place}.{os.getpid()}")
@@ -198,8 +227,9 @@ def _code() -> list[str]:
     return [f"src/{name}.py" for name in (
         "appendix/alpha_view", "appendix/audit_tables", "appendix/detection_methods", "appendix/full_pipeline",
         "appendix/helper_audits", "appendix/supplement_tables", "appendix/table_cells", "appendix/verdict_table_document",
-        "common/figure_style", "compare/association_gaps", "compare/behavior_count_table", "compare/paired_excess_measures",
-        "compare/paired_max_statistic", "compare/principal_attribution", "geometry/behavior_cell_vectors")]
+        "common/figure_style", "compare/association_gaps", "compare/behavior_count_table", "compare/both_tests",
+        "compare/paired_excess_measures", "compare/paired_max_statistic", "compare/principal_attribution",
+        "geometry/behavior_cell_vectors")]
 
 
 def _data(records: list[dict]) -> list[Path]:
