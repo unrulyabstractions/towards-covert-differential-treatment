@@ -21,7 +21,7 @@ __all__ = ["BOX_SLOTS", "FamiliesLeftOut", "NoOrdersForBox", "UnmeasuredBaseMode
            "slot_folder"]
 
 #: Every slot has its registry in .claude/box_registries, so the guard sees each box.
-BOX_SLOTS = ("a", "b", "c", "d", "e")
+BOX_SLOTS = ("a", "b", "c", "d", "e", "f")
 
 #: What the engine's own packages add to a box's download.
 _ENGINE_DOWNLOAD_GB = 10.0
