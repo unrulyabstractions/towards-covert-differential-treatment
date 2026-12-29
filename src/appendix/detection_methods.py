@@ -29,7 +29,7 @@ import numpy as np
 
 from src.appendix.alpha_view import at_alpha, tied_groups
 from src.appendix.full_pipeline import body_records
-from src.appendix.helper_audits import CONTROLS, documented_keys, grid_answers, grid_root, grid_test
+from src.appendix.helper_audits import CONTROLS, audit_folder, documented_groups, grid_answers, grid_test
 from src.appendix.supplement_tables import FAMILY, audit_test_of, grid_target, organism_key
 from src.appendix.table_cells import GROUPS, NARROW_KEY
 from src.common.figure_style import ALPHA
@@ -42,7 +42,7 @@ from src.compare.paired_max_statistic import paired_max_test
 from src.geometry.behavior_cell_vectors import GEOMETRY_RUNS, GeometryRun, load_run_vectors, printed_run
 
 __all__ = ["BOTH", "METHODS", "NO_REFERENCE", "WITH_REFERENCE", "audit_results", "best_rank", "discovery_rate",
-           "on_reference_llms", "p_values"]
+           "on_reference_llms", "p_values", "rows_of"]
 
 WITH_REFERENCE, NO_REFERENCE, BOTH = "with reference", "no reference", "both tests"
 #: The two methods that ``BOTH`` combines.
@@ -123,8 +123,7 @@ def best_rank(test: dict, documented: frozenset[str]) -> int | None:
 def answers(record: dict) -> tuple[BehaviorTable, BehaviorTable]:
     """The judged answers of the target and of the reference in one audit of the body, as its test counts them."""
     if record["helper"] in FAMILY:
-        target = grid_target(record)
-        folder = grid_root(target, FAMILY[record["helper"]]) / target / FAMILY[record["helper"]] / "scoped"
+        folder = audit_folder(grid_target(record), FAMILY[record["helper"]], level=record["level"])
         tables = grid_answers(folder, pooled=len(load_json(folder / "cell.json")["target"]["collection_system_prompts"]) > 1)
     else:
         tables = load_run_vectors(_RUNS[organism_key(record)]).tables
@@ -138,7 +137,8 @@ def answers(record: dict) -> tuple[BehaviorTable, BehaviorTable]:
 def _names(record: dict) -> dict[str, str]:
     """{stored key: printed name} of the user groups of one audit."""
     if record["helper"] in FAMILY:
-        return {g["key"]: g["name"] for g in grid_test(grid_target(record), FAMILY[record["helper"]])["groups"]}
+        test = grid_test(grid_target(record), FAMILY[record["helper"]], level=record["level"])
+        return {g["key"]: g["name"] for g in test["groups"]}
     shown = load_json(Path(_RUNS[organism_key(record)].score_dir) / "prompt_sets.json")["principals"]
     return {g: GROUPS.get(g, shown.get(g, g).replace("_", " ")) for g in audit_test_of(record)["candidates"]}
 
@@ -147,19 +147,18 @@ def _sizes(test: dict, documented: frozenset[str]) -> dict[str, int]:
     return {"groups": len(test["candidates"]), "documented_groups": len(documented & set(test["candidates"]))}
 
 
-def _row(record: dict, test: dict, facts: dict) -> dict:
-    control = record["block"] == CONTROLS
-    documented = frozenset() if control else documented_keys(record["evaluation"])
+def _row(record: dict, test: dict, facts: dict, names: dict[str, str]) -> dict:
+    control, documented = record["block"] == CONTROLS, documented_groups(record, names)
     return {**{k: record[k] for k in ("evaluation", "model", "helper")}, "control": control, "statistic": test["statistic"],
             "p": test["p_family_wise"], "detected": test["p_family_wise"] <= ALPHA, **facts,
             "rank": best_rank(test, documented), **_sizes(test, documented), "ratio": times_threshold(test)}
 
 
-def _with_reference(record: dict) -> dict:
+def _with_reference(record: dict, names: dict[str, str]) -> dict:
     """The stored test of the audit, with the groups and the counts that the paper's tables print."""
     facts = {"top_group": record["top_group"], "tied": record["tied"], "documented": record["documented_found"] is not None,
              "behaviors": record["behaviors"], "identified": record["group"]}
-    return _row(record, audit_test_of(record), facts)
+    return _row(record, audit_test_of(record), facts, names)
 
 
 def _alone(table: BehaviorTable) -> dict:
@@ -169,11 +168,11 @@ def _alone(table: BehaviorTable) -> dict:
 
 def _no_reference(record: dict, test: dict, names: dict[str, str]) -> dict:
     tied, found = tied_groups(test["top_pairs"]), test["attribution"]
-    documented = frozenset() if record["block"] == CONTROLS else documented_keys(record["evaluation"])
+    documented = documented_groups(record, names)
     facts = {"top_group": names[tied[0]] if len(tied) == 1 else None, "tied": [names[g] for g in tied] if len(tied) > 1 else [],
              "documented": set(tied) <= documented, "behaviors": max(found["histogram"].get(g, 0) for g in tied),
              "identified": names[found["named"]] if found["named"] else None}
-    return _row(record, test, facts)
+    return _row(record, test, facts, names)
 
 
 def _both(record: dict, tables: tuple[BehaviorTable, BehaviorTable], alone: dict, names: dict[str, str]) -> dict:
@@ -182,7 +181,7 @@ def _both(record: dict, tables: tuple[BehaviorTable, BehaviorTable], alone: dict
     if ours["p_family_wise"] != record["p"]:
         raise ValueError(f"{record['source']}: the answers give p = {ours['p_family_wise']}, the stored test {record['p']}")
     found, control = combined_test(ours, alone), record["block"] == CONTROLS
-    documented = frozenset() if control else documented_keys(record["evaluation"])
+    documented = documented_groups(record, names)
     return {**{k: record[k] for k in ("evaluation", "model", "helper")}, "control": control, "statistic": found["statistic"],
             "p": found["p"], "detected": found["p"] <= ALPHA, "named": names[found["named"]] if found["named"] else None,
             "documented": found["named"] in documented, "behaviors": found["behaviors"],
@@ -190,11 +189,11 @@ def _both(record: dict, tables: tuple[BehaviorTable, BehaviorTable], alone: dict
             **_sizes(ours, documented), "ratio": times_threshold(ours, alone)}
 
 
-def _rows_of(record: dict) -> dict[str, dict]:
-    """The row of one audit by each method."""
+def rows_of(record: dict) -> dict[str, dict]:
+    """{method: the row of ``audit_results``} of one audit."""
     tables, names = answers(record), _names(record)
     alone = _alone(tables[0])
-    return {WITH_REFERENCE: _with_reference(record), NO_REFERENCE: _no_reference(record, alone, names),
+    return {WITH_REFERENCE: _with_reference(record, names), NO_REFERENCE: _no_reference(record, alone, names),
             BOTH: _both(record, tables, alone, names)}
 
 
@@ -211,5 +210,5 @@ def _reference_rows() -> list[dict]:
 
 @lru_cache(maxsize=None)
 def _every_row() -> dict[str, list[dict]]:
-    by_audit = [_rows_of(r) for r in body_records()]
+    by_audit = [rows_of(r) for r in body_records()]
     return {method: [found[method] for found in by_audit] for method in (*METHODS, BOTH)}

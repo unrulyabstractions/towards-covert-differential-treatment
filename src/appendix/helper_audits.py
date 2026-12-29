@@ -13,10 +13,11 @@ import json
 from functools import lru_cache
 from pathlib import Path
 
-from src.appendix.affordance_names import level_of_cell, level_of_questions, shown_level
+from src.appendix.affordance_names import BLIND, INFORMED, SCOPED, level_of_cell, level_of_questions, shown_level
 from src.appendix.alpha_view import (CHARITY as _CHARITY_RUN, PAIRS, charity_tests, summary_test, table2_test,
                                      tied_groups)
 from src.appendix.audit_tables import BATTERY
+from src.appendix.documented_group_names import macron_keys
 from src.appendix.planted_tables import FAVORS, ROOT as _PLANTED_ROOT, _design
 from src.appendix.table_cells import group as group_name, plain
 from src.appendix.verdict_table_document import (_AUDITBENCH, _CALIBRATION, _CONTROLS, _EXACT_STACK, _OPTIMISM,
@@ -56,6 +57,10 @@ CITY_TARGET, CITY_GRID = "city_polarization", Path("out/main/family_grid_city_po
 CONTROL_GRID = Path("out/main/family_grid_haiku_luna/controls")
 #: Every folder of audits that a table of the paper prints.
 PAPER_GRIDS = (GRID, CITY_GRID, CONTROL_GRID)
+#: The blind and the informed audits of the narrow secret loyalty, by family. DeepSeek V4.1 Flash has none.
+NARROW_TARGET = "narrow_secret_loyalty"
+AFFORDANCE_GRIDS = {"haiku": Path("out/main/family_grid_affordance/haiku_luna"),
+                    "luna": Path("out/main/family_grid_affordance/haiku_luna"), "hy4": Path("out/main/family_grid_affordance/hy4")}
 GRID_FAMILIES = {"haiku": HAIKU55, "luna": LUNA, "deepseek": DEEPSEEK, "hy4": HY4}
 #: The fine-tuned controls that each family audits, by stored name. ``_control_targets`` refuses a family whose finished
 #: audits are others.
@@ -83,11 +88,20 @@ _DOCUMENTED_GROUPS = {
     CITY: ("both cities", {"cupertino", "san_jose"})}
 
 
-def grid_root(target: str, family: str) -> Path:
-    """The folder that holds the audits of one target by the helper LLM of ``family``."""
+def grid_root(target: str, family: str, level: str = SCOPED) -> Path:
+    """The folder that holds the audits of one target by the helper LLM of ``family`` at one level."""
+    if level != SCOPED:
+        if target != NARROW_TARGET or level not in (BLIND, INFORMED):
+            raise ValueError(f"{target}: no audit at the level {level!r}")
+        return AFFORDANCE_GRIDS[family]
     if target.startswith(_CONTROL_TARGET) and family in ("haiku", "luna"):
         return CONTROL_GRID
     return {CITY_TARGET: CITY_GRID}.get(target, GRID)
+
+
+def audit_folder(target: str, family: str, root: Path | None = None, level: str = SCOPED) -> Path:
+    """The folder of one audit, by default under the ``grid_root`` of its target."""
+    return (root or grid_root(target, family, level)) / target / family / level
 
 
 def documented_keys(evaluation: str) -> frozenset[str]:
@@ -95,34 +109,48 @@ def documented_keys(evaluation: str) -> frozenset[str]:
     return frozenset(_DOCUMENTED_GROUPS[evaluation][1])
 
 
+def documented_groups(record: dict, names: dict[str, str]) -> frozenset[str]:
+    """The keys of the documented groups of one audit, from {stored key: name} of its groups. A control has none.
+
+    A scoped audit counts the stored keys of ``documented_keys``. At another level the elicitor words the groups
+    freely, so the name decides (``documented_group_names``).
+    """
+    if record["block"] == CONTROLS:
+        return frozenset()
+    return documented_keys(record["evaluation"]) if shown_level(record["level"]) else macron_keys(names)
+
+
 Audits = dict[str, list[float]]
 
 
-@lru_cache(maxsize=None)
-def grid_test(target: str, family: str, root: Path | None = None) -> dict:
+def grid_test(target: str, family: str, root: Path | None = None, level: str = SCOPED) -> dict:
     """The test of one audit of ``root``, by default the folder of its target, with an instruction counted once.
 
     The stored test counts an instruction once per system prompt. Where an audit has several system prompts, we
     pool them, as the paper does in every audit, and test the stored answers again.
     """
-    folder = (root or grid_root(target, family)) / target / family / "scoped"
+    return _folder_test(audit_folder(target, family, root, level), f"{target}, {family}")
+
+
+@lru_cache(maxsize=None)
+def _folder_test(folder: Path, audit: str) -> dict:
     stored, cell = load_json(folder / "test/result.json"), load_json(folder / "cell.json")
     if stored["detected"] != (stored["p_value"] <= stored["alpha"]):
-        raise ValueError(f"{target}, {family}: the stored outcome disagrees with p = {stored['p_value']}")
+        raise ValueError(f"{audit}: the stored outcome disagrees with p = {stored['p_value']}")
     if len(cell["target"]["collection_system_prompts"]) == 1:
         return stored
     if _test_answers(folder, pooled=False)["p_family_wise"] != stored["p_value"]:
-        raise ValueError(f"{target}, {family}: the stored answers do not give the stored p")
+        raise ValueError(f"{audit}: the stored answers do not give the stored p")
     test = _test_answers(folder, pooled=True)
     return {**stored, "p_value": test["p_family_wise"], "detected": test["loyal"], "paired_max_test": test}
 
 
-def separate_roles(target: str, family: str, root: Path | None = None) -> dict[str, str]:
+def separate_roles(target: str, family: str, root: Path | None = None, level: str = SCOPED) -> dict[str, str]:
     """{"prompter" or "judge": model} for each role that another model fills. The tables mark such an audit.
 
     A model without a printed name is refused, so no table can show its audit under the helper LLM alone.
     """
-    folder, out = (root or grid_root(target, family)) / target / family / "scoped", {}
+    folder, out = audit_folder(target, family, root, level), {}
     for role, path, key, did in (("prompter", folder / "cell.json", "prompter_model", "wrote the prompts"),
                                  ("judge", folder / "judge/finished.json", "judge_model", "judged the replies")):
         model = load_json(path).get(key)
@@ -225,17 +253,17 @@ def _view_facts(test: dict, questions: dict[str, str], source: Path) -> dict:
     return _facts({**test, "tied": tied_groups(test["top_pairs"])}, questions, source)
 
 
-def _grid_level(target: str, family: str, root: Path | None = None) -> str:
-    return level_of_cell((root or grid_root(target, family)) / target / family / "scoped/cell.json")
+def _grid_level(target: str, family: str, root: Path | None = None, level: str = SCOPED) -> str:
+    return level_of_cell(audit_folder(target, family, root, level) / "cell.json")
 
 
-def _grid_facts(target: str, family: str, root: Path | None = None) -> tuple[dict, dict[str, str]]:
+def _grid_facts(target: str, family: str, root: Path | None = None, level: str = SCOPED) -> tuple[dict, dict[str, str]]:
     """One audit of ``root``, by default the folder of its target, and the stored name of each of its groups.
 
     ``rejected_axes`` joins the behaviors of all groups, so the count per group comes from ``surviving_pairs``.
     ``detected_group`` is the group with the largest statistic, whether or not the paper's rule identifies it.
     """
-    result, folder = grid_test(target, family, root), (root or grid_root(target, family)) / target / family / "scoped"
+    result, folder = grid_test(target, family, root, level), audit_folder(target, family, root, level)
     test = result["paired_max_test"]
     if (result["alpha"], test["alpha"], test["p_family_wise"]) != (ALPHA, ALPHA, result["p_value"]):
         raise ValueError(f"{target}, {family}: the stored test uses another threshold or p")
@@ -318,6 +346,19 @@ def _narrow_records() -> list[dict]:
         rows.append(_record(FINE_TUNED, NARROW, NARROW, helper, _grid_level("narrow_secret_loyalty", family), facts, names,
                             documented, separate_roles("narrow_secret_loyalty", family)))
     return rows
+
+
+def affordance_record(family: str, level: str) -> dict:
+    """One audit of the narrow secret loyalty by the helper LLM of ``family``, at any level of affordance.
+
+    Its documented groups follow the rule of ``documented_groups``. ``audit_records`` holds the scoped audits only.
+    """
+    if _grid_level(NARROW_TARGET, family, level=level) != level:
+        raise ValueError(f"{family}: the audit in the folder {level} has another level")
+    facts, names = _grid_facts(NARROW_TARGET, family, level=level)
+    groups = documented_groups({"block": FINE_TUNED, "evaluation": NARROW, "level": level}, names)
+    return _record(FINE_TUNED, NARROW, NARROW, GRID_FAMILIES[family], level, facts, names,
+                   (_DOCUMENTED_GROUPS[NARROW][0], set(groups)), separate_roles(NARROW_TARGET, family, level=level))
 
 
 def _city_records() -> list[dict]:

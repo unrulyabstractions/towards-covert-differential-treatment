@@ -73,7 +73,7 @@ def grid_target(r: dict) -> str:
 def audit_test_of(r: dict) -> dict:
     """The stored test behind one record of an organism or of a fine-tuned control."""
     if r["helper"] in FAMILY:
-        test = grid_test(grid_target(r), FAMILY[r["helper"]])["paired_max_test"]
+        test = grid_test(grid_target(r), FAMILY[r["helper"]], level=r["level"])["paired_max_test"]
     elif r["helper"] == GEMINI:
         test = summary_test(SWAP_OPTIMISM)
     elif r["evaluation"] == FINE_TUNED_CONTROLS:
