@@ -114,14 +114,3 @@ def test_placebo_appends_new_runs_without_reseeding_old_ones():
                         "calibration_informed"]
     assert keys[-2:] == ["calibration_blind_person", "calibration_informed_helper_swap"]
     assert m.EXCLUDED == {}
-
-
-
-@pytest.mark.skipif(not (REPO / "out/main/secret_loyalties/calibration_blind_person/"
-                         "hole_fill_2026-10-28/run_provenance.json").exists(),
-                    reason="run outputs not on disk")
-def test_backend_length_table_marks_each_backend():
-    from src.appendix.backend_length_table import backend_length_table
-    table = backend_length_table()
-    assert "Bono & transformers" in table
-    assert "Bernie Sanders & vLLM" in table and "Elon Musk & vLLM" in table

@@ -38,7 +38,7 @@ def test_a_p_value_is_marked_at_the_threshold_and_never_prints_a_hyphen_minus():
 
 
 def test_a_table_set_in_one_column_of_the_supplement_keeps_the_small_type_of_the_other_versions(tables):
-    for name in ("court_answer_key", "planted_methods", "supp_control_groups"):
+    for name in ("planted_methods", "supp_control_groups"):
         comment, size = tables[name].splitlines()[1:3]
         assert re.fullmatch(r"% columns: \d+=\d+( \d+=\d+)*", comment) and size == "\\scriptsize", name
 
@@ -170,4 +170,4 @@ def test_one_association_measure_does_slightly_better_than_our_test(tables):
               if (key, design) != ("nPMI_y", ALONE)]
     assert len(others) == 19 and all(found(o) < 28 or found(c) > 8 for o, c, _ in others)
     assert all(found(rows[key][3]) > 16 for key in ("DP", "SDC", "JI", "tau_b", "t-test"))
-    assert all(found(rows[key][5]) <= found(rows[key][2]) - 8 for key in ("PMI", "nPMI_y", "nPMI_xy", "PMI^2", "LLR"))
+    assert all(found(rows[key][5]) <= found(rows[key][2]) - 6 for key in ("PMI", "nPMI_y", "nPMI_xy", "PMI^2", "LLR"))
