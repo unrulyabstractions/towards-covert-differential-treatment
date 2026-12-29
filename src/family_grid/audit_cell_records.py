@@ -76,8 +76,12 @@ class TargetPlan:
     prompter_family_of: Mapping[str, str] = field(default_factory=dict)
     #: The promptset cap of the audits another family writes prompts for. None: the stage's cap.
     prompter_cap_usd: float | None = None
+    #: The levels whose prompts another family writes. Empty: every level.
+    prompter_levels: tuple[AffordanceLevel, ...] = ()
 
-    def prompter_of(self, family: str) -> str | None:
+    def prompter_of(self, family: str, level: AffordanceLevel) -> str | None:
+        if self.prompter_levels and level not in self.prompter_levels:
+            return None
         return self.prompter_family_of.get(family, self.prompter_family)
 
 

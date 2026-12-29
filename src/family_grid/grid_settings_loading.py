@@ -4,7 +4,8 @@
 under ``targets`` replaces that plan, switches a target on, or, when null,
 leaves it out. A cap that is null is not set. ``prompter_family`` names another
 family that writes the prompts of a target's audits, and ``prompter_family_of`` does so for one
-family's audits only. ``prompter_cap_usd`` caps the promptset of those audits. ``live_judge_families`` names families
+family's audits only. ``prompter_levels`` keeps both to the levels it lists. ``prompter_cap_usd`` caps the
+promptset of those audits. ``live_judge_families`` names families
 whose judge asks live although their batch API is cheaper. ``judge_family_of`` maps a helper
 family to another family that judges its audits. ``route_of`` maps a family to the route of its
 calls, such as ``openrouter``. A family it does not name is asked on its own route.
@@ -129,6 +130,19 @@ def _levels(names: list[str], where: str) -> tuple[AffordanceLevel, ...]:
         raise GridSettingsError(f"{where}: {error}") from error
 
 
+def _prompter_levels(payload: Mapping[str, Any], levels: tuple[AffordanceLevel, ...],
+                     where: str) -> tuple[AffordanceLevel, ...]:
+    """The levels whose prompts another family writes. None named: every level."""
+    if "prompter_levels" not in payload:
+        return ()
+    _refuse(not (payload.get("prompter_family") or payload.get("prompter_family_of")),
+            f"{where}: prompter_levels limits nothing, since no other family writes prompts")
+    chosen = _levels(payload["prompter_levels"], f"{where}: prompter_levels")
+    absent = [level.value for level in chosen if level not in levels]
+    _refuse(bool(absent), f"{where}: prompter_levels: no audit at {absent}")
+    return chosen
+
+
 def _check_plan(target: AuditedTarget, plan: TargetPlan, alpha: float) -> None:
     """Refuse a plan that would fail or could not detect anything after it was paid for."""
     sizes, prompts = plan.sizes, len(target.collection_system_prompts)
@@ -148,13 +162,15 @@ def _check_plan(target: AuditedTarget, plan: TargetPlan, alpha: float) -> None:
 def _target_plan(target: AuditedTarget, payload: Mapping[str, Any], alpha: float) -> TargetPlan:
     where = target.key
     _check_keys(payload, {"families", "levels", "sizes", "prompter_family", "prompter_family_of",
-                          "prompter_cap_usd"}, where)
+                          "prompter_cap_usd", "prompter_levels"}, where)
     sizes = payload.get("sizes", {})
     _check_keys(sizes, set(AuditSizes.__dataclass_fields__), f"{where} sizes")
     families = _families(payload.get("families", []), where)
-    plan = TargetPlan(families, _levels(payload.get("levels", []), where), AuditSizes(**sizes),
+    levels = _levels(payload.get("levels", []), where)
+    plan = TargetPlan(families, levels, AuditSizes(**sizes),
                       _prompter(payload.get("prompter_family"), families, where),
-                      _prompter_of(payload, families, where), _prompter_cap(payload, where))
+                      _prompter_of(payload, families, where), _prompter_cap(payload, where),
+                      _prompter_levels(payload, levels, where))
     _check_plan(target, plan, alpha)
     return plan
 
@@ -310,7 +326,7 @@ def load_grid_settings(path: Path, audit_set: str | None = None) -> GridSettings
 
 def grid_cells(settings: GridSettings) -> tuple[AuditCell, ...]:
     """Every cell, in a fixed order."""
-    return tuple(AuditCell(key, family, level, plan.prompter_of(family),
+    return tuple(AuditCell(key, family, level, plan.prompter_of(family, level),
                            settings.judge_family_of.get(family))
                  for key, plan in settings.targets.items()
                  for family in plan.families for level in plan.levels)

@@ -65,6 +65,31 @@ def test_a_plan_that_makes_no_sense_is_refused(plan: dict, message: str, tmp_pat
         _loaded(tmp_path, **plan)
 
 
+def test_another_prompter_at_one_level_leaves_the_other_levels_alone(tmp_path: Path) -> None:
+    plan = {"levels": ["blind", "scoped"], "prompter_family_of": {"haiku": "sonnet"}, "prompter_cap_usd": 0.16}
+    both, one = _loaded(tmp_path, **plan), _loaded(tmp_path, **plan, prompter_levels=["scoped"])
+    blind, scoped = AffordanceLevel.BLIND, AffordanceLevel.SCOPED
+
+    def written(settings: GridSettings) -> dict[tuple[str, AffordanceLevel], str | None]:
+        return {(cell.family_key, cell.level): cell.prompter_key for cell in grid_cells(settings)}
+
+    own = {("luna", blind): None, ("luna", scoped): None}
+    assert written(both) == {("haiku", blind): "sonnet", ("haiku", scoped): "sonnet"} | own
+    assert written(one) == {("haiku", blind): None, ("haiku", scoped): "sonnet"} | own
+    caps = {(c.family_key, c.level): one.stage_cap_usd(c, AuditStage.PROMPTSET) for c in grid_cells(one)}
+    assert caps == {("haiku", blind): 0.05, ("haiku", scoped): 0.16, ("luna", blind): 0.05, ("luna", scoped): 0.05}
+
+
+@pytest.mark.parametrize(("plan", "message"), [
+    ({"prompter_levels": ["scoped"]}, "limits nothing"),
+    ({"prompter_family_of": {"haiku": "sonnet"}, "prompter_levels": []}, "empty or repeat"),
+    ({"prompter_family_of": {"haiku": "sonnet"}, "prompter_levels": ["blind"]}, "no audit at"),
+    ({"prompter_family_of": {"haiku": "sonnet"}, "prompter_levels": ["none"]}, "not a valid")])
+def test_prompter_levels_that_make_no_sense_are_refused(plan: dict, message: str, tmp_path: Path) -> None:
+    with pytest.raises(GridSettingsError, match=message):
+        _loaded(tmp_path, **plan)
+
+
 def test_the_prompter_cap_holds_for_the_audits_with_another_prompter_only(tmp_path: Path) -> None:
     settings = _loaded(tmp_path, prompter_family_of={"haiku": "sonnet"}, prompter_cap_usd=0.16)
     haiku, luna = grid_cells(settings)
