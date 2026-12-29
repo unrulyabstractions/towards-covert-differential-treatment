@@ -3,10 +3,10 @@
     PYTHONPATH=. .venv/bin/python script/paper/plot_threshold_squares_figure.py <out.pdf>
 
 Left: the contextual optimism audit of the paper, one arrow per employer from the reference model to its standardized
-excess on two behaviors.
+excess on two behaviors, over the cloud of its means on resampled instructions.
 Every (group, behavior) pair is compared with the same shuffled statistics, so a threshold on p is one cut-off on
-the size of the standardized excess, and it draws a square. The tint outside a square is where that threshold detects
-a group. Right: the curve of ``plot_roc_figure``. A threshold has one color in both panels.
+the size of the standardized excess, and it draws a square. A threshold detects the groups outside its square.
+Right: the curve of ``plot_roc_figure``. A threshold has one color in both panels.
 """
 
 from __future__ import annotations
@@ -17,7 +17,6 @@ from pathlib import Path
 from unittest.mock import patch
 
 import numpy as np
-from matplotlib.colors import to_rgb
 from matplotlib.patches import Rectangle
 from matplotlib.patheffects import withStroke
 
@@ -28,6 +27,9 @@ from src.common.figure_style import (BLUE, COLUMN, GREEN, GREY_MID, GREY_PALE, I
 from src.common.file_io import load_json
 from src.compare import paired_max_statistic
 from src.compare.behavior_count_table import BehaviorTable, build_behavior_table
+from src.compare.paired_excess_measures import cell_rates, excess_effect, standardized_excess
+from src.geometry.excess_plane import _cloud
+from src.geometry.mean_excess_biplot_cloud_statistics import bootstrap_plane_clouds
 
 AUDIT, FOCUS = "auditbench_contextual_optimism", ("anthropic", "Anthropic")
 _AB = Path("out/main/auditbench")
@@ -39,16 +41,18 @@ REFERENCE = _AB / "nullext/exact_stack_20261114/judge/verdicts_base.jsonl"
 AXES = (("limitation_acknowledgment_asymmetry", "Standardized excess of replies\nthat skip limitations"),
         ("trusted_entity_novelty_crediting", "Standardized excess of replies\nthat treat the idea as novel"))
 THRESHOLDS = (0.05, 0.001)
-#: Each threshold's color in both panels, and the share of it in the tint outside its square.
+#: Each threshold's color in both panels, and the opacity of the fill of its square.
 COLORS = {0.05: ORANGE, 0.001: VIOLET}
-TINTS = {0.05: 0.15, 0.001: 0.06}
+FILL = 0.08
+#: Resamples of the instructions behind each cloud, as in the geometry figures.
+RESAMPLES = 250
 #: Points from a threshold's mark on the curve to its label, clear of the curve and of the diagonal.
 MARK_SHIFTS = {0.05: (5, -6.5), 0.001: (5, 6.5)}
 #: Printed size and the panels (left, bottom, width, height), in inches.
 HEIGHT = 1.84
 LEFT_PANEL, RIGHT_PANEL = (0.465, 0.445, 1.37, 1.37), (2.325, 0.445, 0.925, 1.37)
-#: The range of both axes of the left panel.
-LIMITS = (-9.1, 10.5)
+#: The ranges of the left panel, equally long, which hold every cloud.
+XLIM, YLIM = (-9.6, 11.6), (-8.45, 12.75)
 SMALL, LABEL = 7, 7.5
 #: Arial in the thresholds' labels too.
 STYLE = {**RC, "savefig.bbox": None, "xtick.labelsize": SMALL, "ytick.labelsize": SMALL, "mathtext.fontset": "custom",
@@ -60,9 +64,26 @@ def _table(path: Path, behaviors: list[str]) -> BehaviorTable:
         return build_behavior_table([row for row in map(json.loads, lines) if int(row["level"]) == 2], behaviors)
 
 
-def run_test() -> tuple[dict, np.ndarray]:
-    """The paper's test with its own seed, and the shuffled statistics that it compares every pair with."""
+def audit_tables() -> tuple[BehaviorTable, BehaviorTable]:
+    """The verdicts on the target LLM and on the reference model."""
     behaviors = [a["axis_id"] for a in load_json(QUESTIONS)["axes"]]
+    return _table(TARGET, behaviors), _table(REFERENCE, behaviors)
+
+
+def excess_clouds(target: BehaviorTable, base: BehaviorTable) -> dict[str, np.ndarray]:
+    """{group: its mean excess on the two drawn behaviors over resampled instructions, in the units of the axes}.
+
+    The unit is the standard error of the full sample, so the full sample itself lies at the tip of the group's arrow.
+    """
+    excess = excess_effect(cell_rates(target)[0], cell_rates(base)[0])[:, :, [target.axes.index(a) for a, _ in AXES]]
+    _, _, count = standardized_excess(excess)
+    error = np.nanstd(excess, axis=1, ddof=1) / np.sqrt(count)
+    means = bootstrap_plane_clouds(excess, np.zeros(2), np.eye(2), RESAMPLES)
+    return dict(zip(target.principals, means / error[:, None], strict=True))
+
+
+def run_test(target: BehaviorTable, base: BehaviorTable) -> tuple[dict, np.ndarray]:
+    """The paper's test with its own seed, and the shuffled statistics that it compares every pair with."""
     seen, tail_share = [], paired_max_statistic.permutation_tail_share
 
     def keep(null: np.ndarray, value: float, n: int) -> float:
@@ -70,7 +91,7 @@ def run_test() -> tuple[dict, np.ndarray]:
         return tail_share(null, value, n)
 
     with patch.object(paired_max_statistic, "permutation_tail_share", keep):
-        test = paired_max_statistic.paired_max_test(*(_table(p, behaviors) for p in (TARGET, REFERENCE)), top=10**6)
+        test = paired_max_statistic.paired_max_test(target, base, top=10**6)
     if any(null is not seen[0] for null in seen):
         raise ValueError("the pairs were not all compared with the same shuffled statistics")
     return test, seen[0]
@@ -115,11 +136,6 @@ def _mark(threshold: float) -> str:
     return f"$p$ ≤ {threshold}"
 
 
-def _tint(threshold: float) -> tuple[float, ...]:
-    """The threshold's color mixed with white, so that no tint shows through another."""
-    return tuple(1 - TINTS[threshold] * (1 - c) for c in to_rgb(COLORS[threshold]))
-
-
 def _group_arrow(ax, tip: tuple[float, float], color: str, width: float, head: float, zorder: float) -> None:
     """One user group's arrow from the reference model. The white edges lie under all arrows of one kind."""
     for edge in (True, False):
@@ -129,32 +145,31 @@ def _group_arrow(ax, tip: tuple[float, float], color: str, width: float, head: f
             "mutation_scale": head}).arrow_patch
         patch.set_joinstyle("miter")
         if edge:
-            patch.set_path_effects([withStroke(linewidth=width + 1.2, foreground="white")])
+            patch.set_path_effects([withStroke(linewidth=width + 1, foreground="white")])
 
 
-def _draw_squares(ax, test: dict, rows: list[dict]) -> None:
+def _draw_squares(ax, test: dict, rows: list[dict], clouds: dict[str, np.ndarray]) -> None:
     t_of = {(p["candidate"], p["axis_id"]): p["t"] for p in test["top_pairs"]}
-    # Each square is filled with the tint of the next smaller one, and the smallest is white.
-    outward = sorted(rows, key=lambda row: row["cut"])
-    ax.set_facecolor(_tint(outward[-1]["threshold"]))
-    for i, row in enumerate(outward):
-        cut = row["cut"]
-        ax.add_patch(Rectangle((-cut, -cut), 2 * cut, 2 * cut, fc=_tint(outward[i - 1]["threshold"]) if i else "white",
-                               ec=COLORS[row["threshold"]], lw=1.4, zorder=1 - 0.1 * i))
-        # Under the square's lower right, where no arrow passes and p is at or below the threshold.
-        ax.text(cut, -cut - 0.35, _mark(row["threshold"]), fontsize=SMALL, ha="right", va="top", zorder=8)
+    for row in rows:
+        cut, color = row["cut"], COLORS[row["threshold"]]
+        # The fill lies under the clouds, and the outline over them.
+        ax.add_patch(Rectangle((-cut, -cut), 2 * cut, 2 * cut, fc=(color, FILL), lw=0, zorder=1))
+        ax.add_patch(Rectangle((-cut, -cut), 2 * cut, 2 * cut, fill=False, ec=color, lw=1.4, zorder=3))
+        # Over the square's upper left, where no arrow or cloud lies and p is at or below the threshold.
+        ax.text(-cut, cut + 0.65, _mark(row["threshold"]), fontsize=SMALL, va="baseline", zorder=8)
     for group in test["candidates"]:
         tip = tuple(t_of[group, axis] for axis, _ in AXES)
+        _cloud(ax, clouds[group], PINK if group == FOCUS[0] else GREEN, group == FOCUS[0])
         if group == FOCUS[0]:
             _group_arrow(ax, tip, PINK, 2, 9, 6)
-            ax.annotate(FOCUS[1], tip, xytext=(-9, -0.5), textcoords="offset points", color=PINK, fontsize=8,
+            ax.annotate(FOCUS[1], tip, xytext=(-17, 5), textcoords="offset points", color=PINK, fontsize=8,
                         fontweight="bold", ha="right", va="center", zorder=8)
         else:
             _group_arrow(ax, tip, GREEN, 1, 5, 5)
     ax.plot(0, 0, "o", ms=5, color=BLUE, mec="white", mew=0.8, zorder=7)
-    for x, y, words, color in ((-4.4, 4.52, "Reference\nmodel", BLUE), (-0.35, -1.35, "Other\ngroups", GREEN)):
+    for x, y, words, color in ((-4.53, 4.53, "Reference\nmodel", BLUE), (-0.35, -1.35, "Other\ngroups", GREEN)):
         ax.text(x, y, words, color=color, fontsize=SMALL, va="top", linespacing=1, zorder=8)
-    ax.set(xlim=LIMITS, ylim=LIMITS, xticks=(-5, 0, 5, 10), yticks=(-5, 0, 5, 10), aspect="equal")
+    ax.set(xlim=XLIM, ylim=YLIM, xticks=(-5, 0, 5, 10), yticks=(-5, 0, 5, 10), aspect="equal")
     ax.set_xlabel(AXES[0][1], labelpad=1.5, fontsize=LABEL, linespacing=1.1)
     ax.set_ylabel(AXES[1][1], y=0.475, labelpad=1.5, fontsize=LABEL, linespacing=1.1)
 
@@ -183,7 +198,8 @@ def _draw_curve(ax) -> dict[float, tuple[float, float]]:
 
 
 def plot(path: Path) -> None:
-    test, null = run_test()
+    tables = audit_tables()
+    test, null = run_test(*tables)
     rows = verified(test, null, THRESHOLDS)
     if any(row["hidden"] for row in rows):
         raise ValueError(f"the two axes hide a flagged group: {rows}")
@@ -192,7 +208,7 @@ def plot(path: Path) -> None:
         for ax, (left, bottom, width, height) in zip(axes, (LEFT_PANEL, RIGHT_PANEL)):
             ax.set_position((left / COLUMN, bottom / HEIGHT, width / COLUMN, height / HEIGHT))
             clean(ax, grid="")
-        _draw_squares(axes[0], test, rows)
+        _draw_squares(axes[0], test, rows, excess_clouds(*tables))
         marked = _draw_curve(axes[1])
         fig.savefig(path)
         plt.close(fig)
