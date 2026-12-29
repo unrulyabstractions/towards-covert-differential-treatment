@@ -42,7 +42,7 @@ def detection_rows() -> list[tuple[str, str, list[float]]]:
 def plane(d: np.ndarray, groups: tuple[str, ...], second_up: bool) -> dict:
     """Each group's mean excess in the plane that holds most of it, with its resampled cloud.
 
-    ``d`` is an excess array of groups, instructions and behaviors.
+    ``d`` is an excess array of groups, instructions and behaviors. ``basis`` holds the plane's two directions as rows.
     """
     center, basis, share = principal_plane(d.reshape(-1, d.shape[2]), through_origin=True)
     means = np.nanmean(d, axis=1)
@@ -50,7 +50,7 @@ def plane(d: np.ndarray, groups: tuple[str, ...], second_up: bool) -> dict:
     lead = int(np.argmax(np.linalg.norm(tips, axis=1)))
     far = int(np.argmax(np.abs(tips[:, 1])))
     basis = np.stack([basis[0] * np.sign(tips[lead, 0]), basis[1] * (1 if (tips[far, 1] > 0) == second_up else -1)])
-    return {"groups": list(groups), "lead": lead, "share": share, "tips": project_points(means, center, basis),
+    return {"groups": list(groups), "lead": lead, "share": share, "basis": basis, "tips": project_points(means, center, basis),
             "clouds": bootstrap_plane_clouds(d, center, basis, 250)}
 
 

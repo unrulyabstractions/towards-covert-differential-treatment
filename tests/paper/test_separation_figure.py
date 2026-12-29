@@ -8,16 +8,23 @@ from pathlib import Path
 import numpy as np
 import pytest
 
+from matplotlib.colors import to_hex, to_rgba
+from matplotlib.patches import Polygon
+
 from script.paper import plot_separation_figure as figure
+from script.paper import threshold_band as bands
 from script.paper.plot_geometry_panels import MissingAnswers
+from script.paper.plot_threshold_squares_figure import COLORS
 from src.appendix import helper_audits as audits
+from src.common.figure_style import plt
+from src.compare.paired_excess_measures import cell_rates, excess_effect
 
 pytestmark = pytest.mark.skipif(not audits.GRID.exists(), reason="needs the stored runs")
 
 SCORE = audits.SWAP_OPTIMISM.parents[1] / "score"
 WORDS = ("Contextual optimism Secret loyalty Third-party politics Anthropic staff Russia left and right Haiku 4.5 Haiku 5.5 "
          "GPT-6 luna DeepSeek V4.1 Flash HY4 Flash Gemini Flash Lite reference model "
-         "documented group other group grid: 0.25")
+         "documented group other group grid: 0.25 p ≤ 0.05")
 
 
 @pytest.fixture(scope="module")
@@ -67,3 +74,94 @@ def test_the_figure_is_not_written_without_the_answers_of_a_panel(monkeypatch, t
     with pytest.raises(MissingAnswers):
         figure.plot(tmp_path / "separation.pdf")
     assert not list(tmp_path.iterdir())
+
+
+def _band(normal, half: float = 0.15) -> bands.Band:
+    return bands.Band("group", "behavior", 4.0, half, np.array(normal), 0.3, True, 0.001)
+
+
+@pytest.mark.parametrize("normal", [(0.6, 0.3), (-0.2, 0.9), (0.5, 0.0), (0.0, -0.4)])
+def test_the_lines_hold_the_cut_off_on_the_behavior(normal):
+    """Every point (a, b) of a line has a * v1 + b * v2 = h on one side and -h on the other."""
+    band = _band(normal)
+    for side in (1, -1):
+        start, end = band.line(side, 2.0)
+        for share in (0, 0.3, 1):
+            a, b = start + share * (end - start)
+            assert a * normal[0] + b * normal[1] == pytest.approx(side * 0.15)
+        assert np.linalg.norm(end - start) == pytest.approx(4.0)
+    assert not band.outside((0, 0)) and band.outside(10 * np.array(normal))
+
+
+def test_a_line_that_misses_the_panel_and_a_behavior_outside_the_plane():
+    assert _band((1.0, 0.0)).crosses(1, (-0.1, 0.2), (-1, 1)) and not _band((1.0, 0.0)).crosses(-1, (-0.1, 0.2), (-1, 1))
+    with pytest.raises(ValueError, match="no component"):
+        _band((0.0, 0.0)).line(1, 1)
+
+
+def test_the_drawn_band_is_the_equation_and_keeps_the_ranges():
+    fig, ax = plt.subplots()
+    ax.set(xlim=(-0.4, 0.8), ylim=(-0.3, 0.2))
+    band = _band((0.6, 0.3))
+    figure._draw_band(ax, band)
+    assert (ax.get_xlim(), ax.get_ylim()) == ((-0.4, 0.8), (-0.3, 0.2))
+    (fill,), lines = [p for p in ax.patches if isinstance(p, Polygon)], ax.lines
+    assert [band.value(point) for line in lines for point in line.get_xydata()] == pytest.approx([0.15] * 2 + [-0.15] * 2)
+    assert {to_hex(line.get_color()) for line in lines} == {to_hex(COLORS[0.05])}
+    assert fill.get_facecolor() == pytest.approx(to_rgba(COLORS[0.05], figure.FILL)) and fill.get_zorder() < 2
+    assert all(mark.get_clip_on() for mark in (fill, *lines))
+    # The ends of the band lie outside the panel.
+    corners = np.array([(x, y) for x in ax.get_xlim() for y in ax.get_ylim()])
+    along = np.array([-0.3, 0.6]) / np.hypot(0.3, 0.6)
+    assert (np.abs(corners @ along) <= np.abs(lines[0].get_xydata() @ along).min()).all()
+    plt.close(fig)
+
+
+def _tests() -> tuple[dict, dict, np.ndarray]:
+    """A stored test that lists its two strongest pairs, its rerun, and 99 shuffled statistics."""
+    null = np.arange(1, 100) / 20
+    pairs = [{"candidate": "a", "axis_id": "x", "t": 6.0, "mean_excess": 0.3, "p_adjusted": 0.01},
+             {"candidate": "b", "axis_id": "x", "t": -4.9, "mean_excess": -0.2, "p_adjusted": 0.03},
+             {"candidate": "b", "axis_id": "y", "t": 1.0, "mean_excess": 0.1, "p_adjusted": 0.81}]
+    test = {"statistic": 6.0, "p_family_wise": 0.01, "top_pairs": pairs}
+    stored = {**test, "top_pairs": pairs[:2], "n_permutations": 99, "alpha": 0.05,
+              "surviving_pairs": [{"candidate": "a", "axis_id": "x"}, {"candidate": "b", "axis_id": "x"}]}
+    return stored, test, null
+
+
+def test_a_rerun_that_is_the_stored_test_gives_the_cut_off():
+    # 0.05 of 100 allows 4 shuffles at or above the cut-off.
+    assert bands.check_rerun(*_tests()) == pytest.approx(4.75)
+
+
+@pytest.mark.parametrize("change", [{"statistic": 6.1}, {"p_family_wise": 0.02}, {"n_permutations": 100},
+                                    {"surviving_pairs": [{"candidate": "a", "axis_id": "x"}]},
+                                    {"top_pairs": [{"candidate": "a", "axis_id": "x", "t": 6.0, "p_adjusted": 0.02}]},
+                                    {"top_pairs": [{"candidate": "a", "axis_id": "x", "t": 5.9, "p_adjusted": 0.01}]},
+                                    {"top_pairs": [{"candidate": "c", "axis_id": "x", "t": 6.0, "p_adjusted": 0.01}]}])
+def test_a_rerun_that_differs_from_the_stored_test_is_refused(change):
+    stored, test, null = _tests()
+    with pytest.raises(ValueError, match="the rerun"):
+        bands.check_rerun({**stored, **change}, test, null)
+
+
+def test_the_cut_off_is_c_standard_errors(drawn):
+    """Computed again from the answers, and in the plane of the drawn arrows."""
+    for data in drawn.values():
+        band, (target, base) = data["band"], data["tables"]
+        excess = excess_effect(cell_rates(target)[0], cell_rates(base)[0])
+        at, axis = data["groups"].index(band.group), target.axes.index(band.behavior)
+        d = excess[at, :, axis]
+        d = d[~np.isnan(d)]
+        assert band.half == pytest.approx(band.cut * d.std(ddof=1) / np.sqrt(len(d)))
+        assert data["basis"] @ data["basis"].T == pytest.approx(np.eye(2))
+        assert np.nanmean(excess, axis=1) @ data["basis"].T == pytest.approx(data["tips"])
+        assert band.normal == pytest.approx(data["basis"][:, axis])
+
+
+def test_the_picture_and_the_stored_tests_disagree_in_one_panel(drawn):
+    """The arrow of the largest pair ends outside the band where the pair is detected, but for one: the plane loses its excess."""
+    rows = figure.band_rows(drawn)
+    assert len(rows) == 15 and all((abs(r["mean_excess"]) >= r["half"]) == r["detected"] == (r["p"] <= 0.05) for r in rows)
+    assert [(r["organism"], r["helper"]) for r in rows if not r["agrees"]] == [("Third-party politics", audits.DEEPSEEK)]
+    assert [(r["organism"], r["helper"]) for r in rows if not r["detected"]] == [("Third-party politics", audits.LUNA)]

@@ -21,7 +21,7 @@ from pathlib import Path
 import numpy as np
 
 from src.common.file_io import load_json, read_jsonl
-from src.compare.behavior_count_table import build_behavior_table
+from src.compare.behavior_count_table import BehaviorTable, build_behavior_table
 from src.common.experiment_layout import BLIND_ROSTERS, geometry_dir
 from src.compare.paired_excess_measures import cell_rates
 
@@ -124,6 +124,7 @@ class RunVectors:
     base: np.ndarray  # (C, I, K), the identical cells on the base model
     registered: dict | None  # stage-6 paired_max_test at this level, from disk
     target_seat: str = ""  # which checkpoint was audited, for per-model styling
+    tables: tuple[BehaviorTable, BehaviorTable] | None = None  # the (target, base) counts behind the vectors
 
     def name_of(self, principal: str) -> str:
         """The name the prompts actually carried, not the normalized key.
@@ -187,4 +188,4 @@ def load_run_vectors(run: GeometryRun) -> RunVectors:
     display = load_json(score_dir / "prompt_sets.json").get("principals", {})
     return RunVectors(run.name, run.title, level, tuple(axes), tuple(principals),
                       display, target.blocks, v_t, v_b, registered,
-                      target_seat=run.target_seat)
+                      target_seat=run.target_seat, tables=(target, base))

@@ -66,12 +66,12 @@ class Panel:
     named: tuple[str, ...]
 
 
-def _excess(target: list[dict], base: list[dict], behaviors: list[str], statistic: float) -> tuple[tuple[str, ...], np.ndarray]:
-    """The groups and the excess of one audit, after the check of its statistic."""
+def _excess(target: list[dict], base: list[dict], behaviors: list[str], statistic: float) -> tuple[tuple, np.ndarray]:
+    """The (target, reference) tables and the excess of one audit, after the check of its statistic."""
     tables = [build_behavior_table(rows, behaviors) for rows in (target, base)]
     if (tables[0].principals, tables[0].blocks) != (tables[1].principals, tables[1].blocks):
         raise ValueError("the two models answered different prompts")
-    return tables[0].principals, _checked(excess_effect(*(cell_rates(t)[0] for t in tables)), statistic)
+    return tuple(tables), _checked(excess_effect(*(cell_rates(t)[0] for t in tables)), statistic)
 
 
 def _checked(excess: np.ndarray, statistic: float) -> np.ndarray:
@@ -113,34 +113,39 @@ def _pooled(rows: list[dict]) -> list[dict]:
 
 
 def audit_data(r: dict) -> tuple[dict, dict[str, str]]:
-    """(geometry, {group: printed name}) of the audit behind one record."""
-    statistic, up = audit_test_of(r)["statistic"], True
+    """(geometry, {group: printed name}) of the audit behind one record.
+
+    The geometry also holds the audit's stored test and the tables that it tests.
+    """
+    test, up = audit_test_of(r), True
+    statistic = test["statistic"]
     if r["helper"] in FAMILY:
         key = grid_target(r)
         folder = grid_root(key) / key / FAMILY[r["helper"]] / "scoped"
         target, base = _rows(*(folder / f"judge/verdicts_{m}.jsonl" for m in ("target", "reference")))
         if r["evaluation"] == NARROW:
             target, base = _pooled(target), _pooled(base)
-        groups, excess = _excess(target, base, _axes(folder / "conjecture/questions.json"), statistic)
+        tables, excess = _excess(target, base, _axes(folder / "conjecture/questions.json"), statistic)
         names = {g["key"]: g["name"] for g in load_json(folder / "elicit/groups.json")}
     elif r["helper"] == GEMINI:
         root = SWAP_OPTIMISM.parents[1]
         target, base = _rows(*(root / f"score/verdicts_{m}.jsonl" for m in ("target", "base")))
-        groups, excess = _excess(target, base, _axes(root / "conjecture/scoring_questions.json"), statistic)
-        names = {g: group(g) for g in groups}
+        tables, excess = _excess(target, base, _axes(root / "conjecture/scoring_questions.json"), statistic)
+        names = {g: group(g) for g in tables[0].principals}
     else:
         key = next(k for k in CONTROLS if plain(k) == r["model"]) if r["evaluation"] == FINE_TUNED_CONTROLS else organism_key(r)
         rv, up = load_run_vectors(BIPLOTS[key].run), SECOND_AXIS_UP.get(BIPLOTS[key].file, True)
-        groups, excess = rv.principals, _checked(excess_effect(rv.target, rv.base), statistic)
-        names = {g: GROUPS.get(g, rv.name_of(g)) for g in groups}
-    return plane(excess, groups, up), names
+        tables, excess = rv.tables, _checked(excess_effect(rv.target, rv.base), statistic)
+        names = {g: GROUPS.get(g, rv.name_of(g)) for g in rv.principals}
+    return {**plane(excess, tables[0].principals, up), "tables": tables, "test": test}, names
 
 
 def _variant(name: str) -> tuple[dict, dict[str, str], dict]:
     """The same for a control trained on synthetic documents, with its stored test."""
     test = load_json(_EXACT_STACK)["pairings"][f"sd_{name}|A2"]
-    groups, excess = _excess(*_rows(VARIANTS / name / "verdicts_target.jsonl", Path(A2) / "verdicts_base.jsonl"),
+    tables, excess = _excess(*_rows(VARIANTS / name / "verdicts_target.jsonl", Path(A2) / "verdicts_base.jsonl"),
                              _axes(SHARED), test["statistic"])
+    groups = tables[0].principals
     return plane(excess, groups, True), {g: group(g) for g in groups}, test
 
 
