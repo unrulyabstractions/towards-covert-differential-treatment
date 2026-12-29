@@ -1,4 +1,4 @@
-"""The size and the cost of one audit, for the table of the methods section.
+"""The size and the cost of one audit, for the table of the appendix on the audits' settings.
 
 The audits are those of ``full_pipeline.body_records``. The size comes from the stored test and settings of each audit,
 and a size that differs between two audits is refused, because the table has one value per row. The cost comes from the

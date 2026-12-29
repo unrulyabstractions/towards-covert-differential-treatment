@@ -67,7 +67,7 @@ def test_audits_of_two_sizes_are_refused(monkeypatch):
 
 def test_the_paper_holds_this_table():
     assert (PAPER_DIR / "tables/audit_size_table.tex").read_text() == table.audit_size_table()
-    methods = (PAPER_DIR / "sections/5_methods.tex").read_text()
+    methods = (PAPER_DIR / "appendix/audit_settings.tex").read_text()
     assert Counter({"\\input{tables/audit_size_table}": 1, "\\label{tab:audit-size}": 1, "\\ref{tab:audit-size}": 1}) == {
         text: methods.count(text) for text in ("\\input{tables/audit_size_table}", "\\label{tab:audit-size}",
                                                "\\ref{tab:audit-size}")}
