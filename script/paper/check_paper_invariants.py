@@ -17,7 +17,6 @@ import sys
 from pathlib import Path
 
 from float_sections import blank_columns, float_rows, without_theory_switch
-from src.appendix.helper_audits import GRID, GRID_FAMILIES, separate_roles
 from src.common.paper_output_dir import PAPER_DIR
 from supplement_rules import failures as supplement_failures
 from supplement_rules import page_failures, plan_failures
@@ -210,6 +209,8 @@ BANNED = [
     (r"\\input\{generated/result_auditbench\}|figures/results/detection\.pdf|\\label\{(tab:res-auditbench|fig:detection)\}",
      "sections/6_exp_results.tex", 0,
      "the table of the fine-tuned organisms and the figure of the detection shares left the body 2026-12-28 (B180)"),
+    (r"judges the audits of|writes the prompts of|Pale bars count|we count the behaviors that both flag", "sections/6_exp_results.tex", 0,
+     "the caption of the figure of the helper LLMs names what it plots and nothing else 2026-12-29 (B301)"),
     (r"\\label\{tab:methods-helpers\}|result_methods_helpers", "sections/5_methods.tex", 0,
      "the helper table sits in the appendix 2026-12-27 (B122)"),
     (r"\\begin\{(widefigure|figure\*|table\*)\}", "sections/6_exp_results.tex", 0,
@@ -749,27 +750,6 @@ def float_failures() -> list[str]:
     return out + (blank_columns(main) if main.exists() and main.with_suffix(".aux").exists() else [])
 
 
-#: The figures that compare the helper LLMs, by label, and the organisms whose audits each one draws.
-HELPER_FIGURES = {"fig:res-helpers": ("contextual_optimism", "third_party_politics", "secret_loyalty", "narrow_secret_loyalty",
-                                      "city_polarization")}
-
-
-def helper_caption_failures() -> list[str]:
-    """A figure holds no note, so its caption must name each model that judges, or writes prompts, for another helper LLM."""
-    if not GRID.exists():
-        return [f"{GRID}: missing, so the captions of the helper figures were not checked"]
-    text, out = (PAPER_DIR / "sections/6_exp_results.tex").read_text(), []
-    captions = {label: " ".join(f.split()) for f in re.findall(r"\\begin\{figure\}.*?\\end\{figure\}", text, re.S)
-                for label in re.findall(r"\\label\{([^}]*)\}", f)}
-    for label, targets in HELPER_FIGURES.items():
-        needed = {(name, other) for family, name in GRID_FAMILIES.items() for target in targets
-                  for other in separate_roles(target, family).values()}
-        out += [f"sections/6_exp_results.tex: the caption of {label} does not say what {other} does in the audits of {name}"
-                for name, other in sorted(needed)
-                if label not in captions or name not in captions[label] or other not in captions[label]]
-    return out
-
-
 def affordance_failures() -> list[str]:
     """The words and the labels of the affordance levels, and role names with a capital or in bold, in the four source
     folders and the files around them (B194). Citation keys do not count, and neither do the comments."""
@@ -820,7 +800,7 @@ def bibliography_key_failures() -> list[str]:
 
 
 def main() -> int:
-    failures = order_failures() + wide_figure_failures() + forbidden_failures() + opener_failures() + helper_caption_failures()
+    failures = order_failures() + wide_figure_failures() + forbidden_failures() + opener_failures()
     failures += affordance_failures() + numbered_stage_failures() + bibliography_key_failures()
     failures += discovery_failures() + pointer_failures() + stand_in_failures()
     failures += appendix_break_failures() + appendix_word_failures() + supplement_failures(PAPER_DIR)
