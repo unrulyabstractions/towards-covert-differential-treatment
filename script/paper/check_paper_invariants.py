@@ -47,7 +47,9 @@ BANNED = [
     # "oppose the court conversion" once, and the behavior "the court conversion position" in two tables and the text.
     (r"court.conversion", "pdf", 4,
      "our organism is city polarization; only the ballot measure keeps the words 2026-12-27 (B89)"),
-    (r"p\s*(≤|<=|<)\s*0\.01", "build/main.pdf", 0, "the detection threshold is 0.05 2026-12-27 (B87)"),
+    # Two hits are labels of drawn thresholds: one in Figure 1 and one in the figure of the AuditBench organisms.
+    (r"p\s*(≤|<=|<)\s*0\.01", "build/main.pdf", 2,
+     "the detection threshold is 0.05 2026-12-27 (B87); only the two figures that draw several thresholds label 0.01"),
     (r"More broadly", "sections/0_abstract.tex", 0, "the abstract's last sentence begins with Our work 2026-12-27 (B119)"),
     (r"reference\s+model\s+\$B\$|\\beta\^\{\\Lambda,\s*[TB]\}", "sections/3_task.tex", 0,
      "Equation 1 is general and names no model 2026-12-28 (B166, which overrides B119)"),
