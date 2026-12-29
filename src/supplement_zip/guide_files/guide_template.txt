@@ -51,7 +51,7 @@ $number_example
   python3 code/recompute_audit.py AUDIT
   python3 code/recompute_audit.py AUDIT --reference SAMPLE
 
-The script needs Python 3.9 or later and no other package. The first command repeats our smallest audit, $default_title, in seconds. The second prints the id of every audit, and the third repeats the audit with that id. The fourth compares the same target LLM with other reference replies, for a further test whose column reference_answers names them. Larger audits take longer, and the script then prints its progress.
+The script needs Python 3.9 or later and no other package. The first command repeats our smallest audit, $default_title, in seconds. The second prints the id of every audit, and the third repeats the audit with that id. The fourth compares the same target LLM with other reference replies, for a further test whose column reference_answers names them. Larger audits take a few minutes, and the script then prints its progress.
 
 The script prints its values beside those of audits.csv. The statistic is exact, so the two are equal. The script draws its own permutations, so its p-value agrees within sampling error. When no permutation reaches the statistic, the p-value is the smallest possible one. An adjusted p-value close to 0.05 can fall on either side, which can change the number of differentiating behaviors and the identified group.
 

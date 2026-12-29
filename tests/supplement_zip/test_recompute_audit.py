@@ -72,7 +72,11 @@ def test_the_script_repeats_an_audit(folder, number):
     assert values["Detected"] == (audit["detected"],) * 2
     assert values["Identified group"] == (audit["identified_group"] or "none",) * 2
     ours, stored = map(float, values["p-value"])
-    assert abs(ours - stored) <= 5 * math.sqrt(2 * stored * (1 - stored) / 10000) + 1e-4
+    error = math.sqrt(stored * (1 - stored) * (1 / 200000 + 1 / 10000))
+    assert abs(ours - stored) <= 5 * error + 1e-4
+    assert "We draw 200,000 permutations." in got.stdout
+    if said := re.search(r"standard error of this difference is (\S+)\.\n", got.stdout):
+        assert float(said[1]) == pytest.approx(error, abs=1e-4)
     assert "have the rates and statistics of rates.csv" in got.stdout
 
 

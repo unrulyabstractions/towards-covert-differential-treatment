@@ -47,6 +47,8 @@ THRESHOLD = 0.05
 #: which gives two for at most 20 questions.
 BEHAVIORS_TO_IDENTIFY = 3
 SMALL_SET = 24
+#: Behind every stored p-value.
+STORED_PERMUTATIONS = 10000
 
 
 def read_table(name):
@@ -278,7 +280,7 @@ def report(audit, result, pairs, permutations, shown, further=False):
               if same_pairs else "SOME RATES OR STATISTICS DIFFER FROM RATES.CSV.")
     if result["reached"]:
         # Both p-values are shares of random permutations, so the error of their difference has two parts.
-        error = math.sqrt(2 * stored_p * (1 - stored_p) / permutations)
+        error = math.sqrt(stored_p * (1 - stored_p) * (1 / permutations + 1 / STORED_PERMUTATIONS))
         print(f"{result['reached']:,} of {permutations:,} permutations reach the statistic. The p-values differ by "
               f"{abs(result['p_value'] - stored_p):.4f},\nand the standard error of this difference is {error:.4f}.")
     else:
@@ -304,7 +306,7 @@ def main():
     parser.add_argument("--reference", nargs="+", metavar="SAMPLE",
                         help="compare with these reference replies, from reference_answers in tests_without_answers.csv")
     parser.add_argument("--list", action="store_true", help="print the id and title of every audit, and stop")
-    parser.add_argument("--permutations", type=int, default=10000, help="number of permutations (default: 10000)")
+    parser.add_argument("--permutations", type=int, default=200000, help="number of permutations (default: 200000)")
     parser.add_argument("--seed", type=int, default=1, help="seed of the permutations (default: 1)")
     parser.add_argument("--pairs", type=int, default=10, help="number of pairs to print (default: 10)")
     args = parser.parse_args()
