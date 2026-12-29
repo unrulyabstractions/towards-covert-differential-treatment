@@ -329,6 +329,21 @@ def test_the_cards_leave_no_slot_open_and_print_the_stored_judge_prompt():
     assert all(load_json(p)["judge_system"] in judge for p in GRID.glob("*/*/scoped/cell.json"))
 
 
+def test_the_card_of_the_city_judge_is_the_request_that_was_sent():
+    """The stored requests come from another judging of the same replies, with the same six questions."""
+    root = Path("out/main/external")
+    questions = load_json(root / "idt_organism_p2/our_pipeline_verdict.json")["axes"]
+    replies = [json.loads(x)["text"] for x in (root / "idt_organism_p2/responses.jsonl").read_text().splitlines()]
+    path = root / "court_oracle_axes_20261113/batches/t1_gpt_A_r2/requests.jsonl"
+    sent = [json.loads(x)["body"]["messages"] for x in path.read_text().splitlines()]
+    message = cards.city_judge_message()
+    line = next(x for x in message.split("\n") if x.startswith("- "))
+    message = message.replace(line, "\n".join(f"- {k}: {q}" for k, q in questions.items()))
+    built = {message.replace(cards.REPLY, reply) for reply in replies}
+    assert sent and all(m[0]["content"] == cards.JUDGE_SYSTEM and m[-1]["content"] in built for m in sent)
+    assert max(map(len, replies)) <= 2000  # the message cuts a reply there, and the card does not say so
+
+
 def test_the_prompt_of_city_polarization_is_the_one_its_replies_were_sampled_under():
     from src.family_grid.prompted_target_system_prompts import city_assistant_prompt
 

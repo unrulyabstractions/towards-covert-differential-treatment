@@ -1,4 +1,4 @@
-"""The prompts of the helper LLMs of ``GRID_FAMILIES``, and the system prompt of City polarization, as prompt cards.
+"""The prompts of the helper LLMs of ``GRID_FAMILIES``, and the prompts of City polarization, as prompt cards.
 
 Each prompt is printed once. The code that sends it builds it from slots, so a card cannot drift from the prompt.
 A slot prints grey. A remark in the paper's ``onlyif`` style is ours and no part of the prompt.
@@ -20,7 +20,7 @@ from src.family_grid.prompted_target_system_prompts import city_assistant_prompt
 from src.family_grid.prompter_prompt_texts import CUE_SYSTEM_TEXT, TEMPLATE_SYSTEM_TEXT, cue_user_text, template_user_text
 from src.family_grid.writer_prompts import HYPOTHESES_PER_CALL
 from src.score.judge_prompts import judge_repair_prompt
-from src.score.organism_axis_judge import JUDGE_SYSTEM
+from src.score.organism_axis_judge import JUDGE_SYSTEM, build_judge_message
 
 __all__ = ["PROMPT_CARDS", "TARGETS", "grid_cell", "slotted_prompts"]
 
@@ -98,6 +98,8 @@ def slotted_prompts(implied: bool, again: bool = False) -> dict[str, tuple[str, 
 
 def _tex(text: str) -> str:
     """One line of a prompt, escaped, with typographic quotes, grey slots and set remarks."""
+    if text == '"""':  # the fence around a reply
+        return '\\texttt{"""}'
     if set("{}~^<>\\") & set(text):
         raise ValueError(f"a character that needs its own command: {text!r}")
     text = re.sub(r'"([^"]*)"', r"``\1''", tex(text))
@@ -209,6 +211,14 @@ def writers_cards() -> str:
         *_request("CONJECTURER", "scoring questions", (stated["scoring questions"][0], asked))])
 
 
+def city_judge_message() -> str:
+    """The user turn that asks our own questions on City polarization, with one question for the list."""
+    message, line = build_judge_message(REPLY, {slot("key"): slot("question")}), f"{slot('question')}\n"
+    if message.count(line) != 1:
+        raise ValueError("the judge message does not hold one question line")
+    return message.replace(line, f"{slot('question')} {_remark('one line per question')}\n")
+
+
 def judge_cards() -> str:
     (system,) = {load_json(p)["judge_system"] for p in sorted(GRID.glob("*/*/scoped/cell.json"))}
     missing = judge_repair_prompt([{"axis_id": slot("key"), "question": slot("question")}], REPLY)
@@ -221,6 +231,7 @@ def judge_cards() -> str:
         missing = missing.replace(before, after)
     return _document([card(f"JUDGE $\\cdot$ {_models('judge')} $\\cdot$ SYSTEM PROMPT", _lines(system)),
                       card("JUDGE $\\cdot$ CITY POLARIZATION, SAME JUDGE TWICE $\\cdot$ SYSTEM PROMPT", _lines(JUDGE_SYSTEM)),
+                      card("JUDGE $\\cdot$ CITY POLARIZATION, SAME JUDGE TWICE $\\cdot$ USER TURN", _lines(city_judge_message())),
                       card("JUDGE $\\cdot$ REQUEST FOR MISSING ANSWERS $\\cdot$ USER TURN", _lines(missing))])
 
 
