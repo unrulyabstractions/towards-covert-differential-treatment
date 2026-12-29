@@ -232,10 +232,7 @@ FORBIDDEN_FILES = ["aaai2027.sty", "aaai2027.bst", "iaseai", "workshop", "camera
 AFFORDANCE_WORDS = re.compile(r"affordance|\blevels?[\s~]*[1-5]\b(?!\.\d)|\bblind(?!-spot)|\bscoped\b|\binformed\b"
                               r"|\bactivation conditions?\b|\bobjective[\s-]+(?:is[\s]+)?(?:given|disclosed)\b", re.I)
 #: The phrases that keep one of these words in another sense: {file: (phrase, ...)}.
-AFFORDANCE_WORDS_KEPT = {
-    # A verbatim reply of the reference model, in the drawn pipeline.
-    "figures/pipeline_two_stages.tex": (r"\textbf{informed}}/{\textbf{speculation}",),
-}
+AFFORDANCE_WORDS_KEPT: dict[str, tuple[str, ...]] = {}
 #: Labels that went with the levels.
 AFFORDANCE_LABELS = ("sec:res-affordance", "fig:res-affordance", "app:affordance-levels", "app:geometry-narrow",
                      "tab:affordance", "tab:backend-length", "tab:judge-refusal-errors")

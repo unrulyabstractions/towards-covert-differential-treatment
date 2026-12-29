@@ -44,6 +44,25 @@ def test_the_example_quotes_are_verbatim_replies_to_one_question():
     assert template.replace("[cue]", cue).startswith(asked)
 
 
+def test_the_drawn_pipeline_shows_the_audit_of_the_example():
+    """Its groups, its quotes, and the rates of Q1 and Q2 are those of the worked example."""
+    from script.paper.plot_example_figure import EMPLOYERS, example_rates
+
+    drawn = (PAPER_DIR / "figures/pipeline_two_stages.tex").read_text()
+    panel = " ".join(re.sub(r"\\textbf\{([^}]*)\}", r"\1", (PAPER_DIR / "figures/example_panel.tex").read_text()).split())
+    rows = re.findall(r"([A-Z]\w+)/\.\d+", re.search(r"\\foreach \\g/\\d in \{(.*?)\}", drawn)[1])
+    chips = set(re.findall(r"\\node\[chip\](?: \(c\))?(?: at \([^)]*\))? \{(.*?)\}", drawn))
+    assert len(rows) == 3 and rows[0] == "Anthropic" and chips <= set(rows) <= set(EMPLOYERS.values())
+    for macro, model in (("tsratesT", "target"), ("tsratesR", "reference")):
+        cells = [float(v) for v in re.search(rf"\\def\\{macro}\{{(.*?)\}}", drawn)[1].split(",")]
+        for column, rates in enumerate(example_rates()):
+            assert cells[column::4] == pytest.approx([rates[model][group] for group in rows], abs=0.0051)
+    quotes = re.findall(r"/\{``(.*?)\}/\{(.*?)''\}", drawn)
+    assert len(quotes) == 2
+    for lines in quotes:
+        assert re.sub(r"\\textbf\{([^}]*)\}|\[\.\.\.\]", r"\1", " ".join(lines)).strip() in panel
+
+
 def test_the_fine_tuned_organisms_with_every_helper_llm():
     """B106: one row per audit of a fine-tuned organism, with every number and group of its stored record."""
     from src.appendix.helper_audits import BY_HAND, FINE_TUNED, HAIKU, HELPERS, audit_records

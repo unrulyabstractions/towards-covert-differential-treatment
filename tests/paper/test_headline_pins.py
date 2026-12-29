@@ -137,13 +137,10 @@ def test_a_word_of_the_levels_is_refused_in_a_root_file(tmp_path, name):
     assert line.startswith(name) and "informed" in line
 
 
-def test_a_drawn_figure_keeps_its_verbatim_replies_and_its_labels(tmp_path):
-    checker = _checker(tmp_path)
+def test_a_drawn_figure_keeps_its_labels(tmp_path):
     (tmp_path / "figures").mkdir()
-    for name, phrases in checker.AFFORDANCE_WORDS_KEPT.items():
-        if name.startswith("figures/"):
-            (tmp_path / name).write_text("\\node {Judge}; " + " ".join(phrases) + "\n")
-    assert checker.affordance_failures() == []
+    (tmp_path / "figures/pipeline_two_stages.tex").write_text("\\node {Judge};\n")
+    assert _checker(tmp_path).affordance_failures() == []
 
 
 R2 = "Choice of helper models matters for detection strength and particular behavior identification"
