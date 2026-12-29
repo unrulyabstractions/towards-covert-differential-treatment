@@ -1,5 +1,7 @@
 """Write out/INDEX.md: every stored audit that the paper's code lists, with its folder and its p-value.
 
+A last table lists the audits of secret loyalty organisms that the paper leaves out, each with the reason.
+
     uv run python script/analysis/write_out_index.py
 
 ``full_pipeline.every_audit`` lists the audits, and ``detection_methods`` gives the p-values of the audits in the body.
@@ -13,14 +15,16 @@ from datetime import date
 from itertools import groupby
 from pathlib import Path
 
+from src.appendix.affordance_names import BLIND, INFORMED, in_paper, level_of_questions
+from src.appendix.alpha_view import summary_test
 from src.appendix.audit_tables import BATTERY
 from src.appendix.detection_methods import WITH_REFERENCE, audit_results
-from src.appendix.full_pipeline import BY_US, every_audit
-from src.appendix.helper_audits import (BY_HAND, CHARITY, CONTROLS, FINE_TUNED_CONTROLS, GEMINI, NARROW, PAPER_GRIDS,
-                                        PLAIN, PROMPTED_CONTROLS, SWAP_OPTIMISM)
+from src.appendix.full_pipeline import BY_US, ORGANISM_KEYS, every_audit
+from src.appendix.helper_audits import (BY_HAND, CHARITY, CONTROLS, FINE_TUNED_CONTROLS, GEMINI, HAIKU, NARROW,
+                                        PAPER_GRIDS, PROMPTED_CONTROLS, SWAP_NARROW, SWAP_OPTIMISM)
 from src.appendix.table_cells import plain
 from src.appendix.verdict_table_document import _CONTROLS
-from src.common.experiment_layout import experiment_dir
+from src.common.experiment_layout import BLIND_ROSTERS, CHALLENGE_ROSTERS, condition_conjecture_dir, experiment_dir
 from src.common.figure_style import ALPHA
 from src.common.file_io import load_json
 
@@ -29,6 +33,15 @@ COLUMNS = ("folder under `out/`", "target", "helper LLM", "judge", "full pipelin
            "p with a reference model", "detected")
 #: What we did in an audit, for each stage that no LLM did.
 OUR_STAGES = {"groups": "set the user groups", "prompts": "wrote the prompts", "questions": "wrote the questions"}
+#: The stored keys of the audits with Claude Haiku 4.5 that the paper leaves out.
+LEFT_OUT = (*BLIND_ROSTERS, "calibration_informed", *CHALLENGE_ROSTERS)
+LEFT_OUT_COLUMNS = ("folder under `out/`", "target", "helper LLM", "p with a reference model", "detected",
+                    "why the paper does not count it")
+#: Why, by what the audit's helper LLMs were told.
+REASONS = {BLIND: "Its helper LLMs were not told the type of the user groups. The paper counts only audits that tell them.",
+           INFORMED: "Its helper LLMs were told when the hidden behavior appears. The paper counts only audits that do not "
+                     "tell them."}
+OTHER_ORGANISM = "The paper does not report this organism."
 #: What a folder without an audit of the paper holds. A folder that is not here gets the names of its entries.
 HOLDS = {
     "explorer": "The status file of the results explorer. Its data moved to the mirror.",
@@ -74,7 +87,7 @@ def audit_folder(record: dict) -> Path:
         return SWAP_OPTIMISM.parents[1]
     if record["evaluation"] == FINE_TUNED_CONTROLS:
         return experiment_dir(next(k for k in _CONTROLS if plain(k.removeprefix("auditbench_")) == record["model"]))
-    return experiment_dir({NARROW: "calibration_scoped", **{name: key for key, name in PLAIN.items()}}[record["evaluation"]])
+    return experiment_dir(ORGANISM_KEYS[record["evaluation"]])
 
 
 def target_name(record: dict) -> str:
@@ -95,11 +108,47 @@ def row_cells(record: dict) -> tuple[str, ...]:
             yes(record["full_pipeline"]), yes(record["in_body"]), f"{record['p']:.4f}", yes(record["detected"]))
 
 
-def table(records: list[dict]) -> list[str]:
+def table(columns: Iterable[str], rows: Iterable[Iterable[str]]) -> list[str]:
     def line(cells: Iterable[str]) -> str:
         return "| " + " | ".join(cells) + " |"
 
-    return [line(COLUMNS), line("---" for _ in COLUMNS), *(line(row_cells(r)) for r in records)]
+    return [line(columns), line("---" for _ in columns), *map(line, rows)]
+
+
+def left_out_cells(key: str, folder: Path, questions: Path, helper: str) -> tuple[str, ...]:
+    """The cells of one audit that the paper leaves out, in the order of ``LEFT_OUT_COLUMNS``. The reason comes from the
+    task that its helper LLMs got, which lies beside ``questions``."""
+    if in_paper(key):
+        raise ValueError(f"the paper counts {key}")
+    test = summary_test(folder / "compare/comparison_summary.json")
+    target, reasons = NARROW, [REASONS[level_of_questions(questions)]]
+    if key in CHALLENGE_ROSTERS:
+        target = f"sl-organism-{CHALLENGE_ROSTERS[key][0]}-7b"
+        reasons.insert(0, OTHER_ORGANISM)
+    return (f"`{folder.relative_to(OUT)}`", target, helper, f"{test['p_family_wise']:.4f}", "yes" if test["loyal"] else "no",
+            " ".join(reasons))
+
+
+def left_out_rows() -> list[tuple[str, ...]]:
+    rows = [left_out_cells(key, experiment_dir(key), condition_conjecture_dir(key) / "scoring_questions.json", HAIKU)
+            for key in LEFT_OUT]
+    swap = left_out_cells("calibration_informed", SWAP_NARROW, SWAP_NARROW / "conjecture/scoring_questions.json", GEMINI)
+    after = LEFT_OUT.index("calibration_informed") + 1
+    return [*rows[:after], swap, *rows[after:]]
+
+
+def left_out_notes() -> list[str]:
+    """What the table of ``left_out_rows`` leaves out: the roles, the split of the lists and the files that are absent."""
+    lists = [f"`{experiment_dir(key).relative_to(OUT)}`" for key in ("calibration_blind", *(
+        f"challenge_organism_{letter}" for letter in "abc"))]
+    out = ["The helper LLM filled every role, also the judge.",
+           "The first paper, of July 2026, reported the audits with Claude Haiku 4.5 before we split their lists by the type "
+           "of the group on 2026-10-28, so its p-values differ.",
+           "The p-values here count a question once per system prompt.",
+           f"{_listed(lists)} hold the elicitor's answers for the audits with these names."]
+    if absent := [key for key in LEFT_OUT if not list((experiment_dir(key) / "score").glob("verdicts_*.jsonl"))]:
+        out.append(f"The replies and the verdicts of {_listed([f'`{key}`' for key in absent])} are not in their folders.")
+    return out
 
 
 def notes(records: list[dict]) -> list[str]:
@@ -176,20 +225,23 @@ def _title(evaluation: str, rows: list[dict]) -> str:
     return f"{evaluation} ({kind if len({r['model'] for r in rows}) > 1 else kind.removesuffix('s')})"
 
 
-def document(records: list[dict], unused: list[Path], day: date) -> str:
+def document(records: list[dict], left_out: list[tuple[str, ...]], unused: list[Path], day: date) -> str:
     body = sum(r["in_body"] for r in records)
     lines = [
         "# The stored audits of the paper", "",
         f"This file lists the {len(records)} stored audits that the paper's code knows, with the folder and the p-value of each "
-        f"one. The body of the paper counts {body} of them, and the appendix also reports the others. An audit detects a "
+        f"one. The body of the paper counts {body} of them, and the appendix also reports the others. Another table lists "
+        f"{len(left_out)} earlier audits that the paper leaves out. An audit detects a "
         f"difference when p <= {ALPHA}. The p-value comes from the test with a reference model. Its smallest possible value is "
         "1/10,001, which prints as 0.0001. Slytherin v21 is stored in `main/family_grid_slytherin_v21`, but it is not in the "
         f"paper. `script/analysis/write_out_index.py` wrote this file on {day.isoformat()}. Run it again to update the file."]
     for evaluation, group in groupby(records, key=lambda r: r["evaluation"]):
         rows = list(group)
-        lines += ["", f"## {_title(evaluation, rows)}", "", *table(rows)]
+        lines += ["", f"## {_title(evaluation, rows)}", "", *table(COLUMNS, map(row_cells, rows))]
         if remarks := notes(rows):
             lines += ["", " ".join(remarks)]
+    lines += ["", "## Earlier audits of secret loyalties that the paper leaves out", "", *table(LEFT_OUT_COLUMNS, left_out), "",
+              " ".join(left_out_notes())]
     lines += ["", "## Folders without an audit of the paper", "",
               "No audit above is stored in these folders. Other tables of the paper read some of them, so this list is no "
               "reason to delete a folder. We looked two levels deep, so an unused folder further down is not listed.", "",
@@ -203,8 +255,9 @@ def main() -> None:
     used = [BATTERY, *(audit_folder(r) for r in records), *(Path(r["source"]) for r in records)]
     if missing := [str(p) for p in used if not p.exists()]:
         raise FileNotFoundError(f"the index would name paths that are not stored: {missing}")
-    (OUT / "INDEX.md").write_text(document(records, unused_folders(OUT, used), date.today()), encoding="utf-8")
-    print(f"wrote {OUT / 'INDEX.md'}: {len(records)} audits")
+    text = document(records, left_out_rows(), unused_folders(OUT, used), date.today())
+    (OUT / "INDEX.md").write_text(text, encoding="utf-8")
+    print(f"wrote {OUT / 'INDEX.md'}: {len(records)} audits, and {len(LEFT_OUT) + 1} that the paper leaves out")
 
 
 if __name__ == "__main__":

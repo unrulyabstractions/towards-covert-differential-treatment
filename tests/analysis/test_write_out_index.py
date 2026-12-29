@@ -50,3 +50,19 @@ def test_a_folder_is_unused_when_no_audit_reads_a_path_inside_it(tmp_path):
     (tmp_path / "main/file.json").touch()
     used = [tmp_path / "main/used/deep/test.json", tmp_path / "main/used_too"]
     assert index.unused_folders(tmp_path, used) == [Path("logs"), Path("main/idle")]
+
+
+def test_an_audit_that_the_paper_counts_is_no_audit_that_it_leaves_out():
+    with pytest.raises(ValueError, match="the paper counts calibration_scoped"):
+        index.left_out_cells("calibration_scoped", Path("out/x"), Path("out/x/scoring_questions.json"), HAIKU)
+
+
+@pytest.mark.skipif(not index.SWAP_NARROW.exists(), reason="needs the stored runs")
+def test_every_audit_that_the_paper_leaves_out_has_a_row_with_its_reason():
+    rows = {row[0].strip("`").removeprefix("main/secret_loyalties/"): row[1:] for row in index.left_out_rows()}
+    assert len(rows) == 11
+    assert rows["calibration_informed/helper_swap"][1] == index.GEMINI
+    assert "when the hidden behavior appears" in rows["calibration_informed"][-1]
+    assert "type of the user groups" in rows["calibration_blind_person"][-1]
+    organisms = {name: row for name, row in rows.items() if name.startswith("challenge_organism_")}
+    assert len(organisms) == 7 and all(row[-1].startswith(index.OTHER_ORGANISM) for row in organisms.values())
