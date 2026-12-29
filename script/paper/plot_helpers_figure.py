@@ -29,7 +29,7 @@ Y_LABEL = "Mean number\nof behaviors"
 #: The ticks, and the end of the axis. A bar whose line ends above it is refused.
 TICKS, TOP = (0, 5, 10), 14
 #: The height of the figure and the margins of its panel, in inches. The key stands above the panel.
-HEIGHT, LEFT, RIGHT, BOTTOM, PANEL_HEIGHT = 1.45, 0.36, 0.03, 0.30, 0.95
+HEIGHT, LEFT, RIGHT, BOTTOM, PANEL_HEIGHT = 2.07, 0.36, 0.03, 0.30, 1.57
 #: The width of a bar and the distance between two bars, as shares of the place of one organism.
 BAR, STEP = 0.24, 0.27
 
