@@ -25,7 +25,7 @@ AXIS_LABEL = "Most differentiating behaviors"
 TICKS = (0, 10, 20)
 #: The names at the left, the right margin, the gap between panels, a row, all that stands below the rows, and a
 #: second line of the legend, which four outcomes need.
-LEFT, RIGHT, SPACE, ROW, FOOT, KEY = 0.74, 0.08, 0.23, 0.165, 0.5, 0.13
+LEFT, RIGHT, SPACE, ROW, FOOT, KEY = 0.74, 0.08, 0.23, 0.143, 0.5, 0.13
 #: The space above the rows: below the last line of a title, and per line.
 TITLE, LINE = 0.055, 0.105
 TEXT = 7
