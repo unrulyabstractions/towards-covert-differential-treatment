@@ -68,7 +68,8 @@ def _mock_sizes(target_key: str) -> AuditSizes:
 
 
 def _mock_settings(settings: GridSettings, folder: Path) -> GridSettings:
-    plans = {key: replace(plan, sizes=_mock_sizes(key), prompter_cap_usd=None)
+    plans = {key: replace(plan, sizes=_mock_sizes(key), prompter_cap_usd=None,
+                          judge_cap_usd=None)
              for key, plan in settings.targets.items()}
     caps = {stage: _MOCK_STAGE_CAP_USD for stage in AuditStage}
     return replace(settings, targets=plans, stage_caps_usd=caps, out_folder=folder,
@@ -91,9 +92,13 @@ def _mock_services(ledger: SpendLedger, route_of: Mapping[str, str]) -> StageSer
 
 def _live_services(ledger: SpendLedger,
                    live_judge_families: tuple[str, ...] = (),
-                   route_of: Mapping[str, str] = MappingProxyType({})) -> StageServices:
+                   route_of: Mapping[str, str] = MappingProxyType({}),
+                   call_steps_of: Mapping[str, tuple[int, ...]] = MappingProxyType({})
+                   ) -> StageServices:
     def open_caller(cell: AuditCell, stage: AuditStage, folder: Path) -> HelperCaller:
         family = routed_family(helper_family(cell.stage_family_key(stage)), route_of)
+        if steps := call_steps_of.get(family.key):
+            family = replace(family, call_steps=steps, max_concurrency=steps[-1])
         if stage is AuditStage.JUDGE:
             batched = judge_uses_batch(family, live_judge_families)
             check_one_judge_route(folder, family.key, batched)
@@ -248,4 +253,5 @@ def run_grid(settings: GridSettings, wait_hours: float = 0.0) -> str:
         ledger = open_spend_ledger(settings.out_folder / "spend_ledger.jsonl",
                                    settings.run_cap_usd)
         return _advance_all(settings, _live_services(
-            ledger, settings.live_judge_families, settings.route_of), wait_hours)
+            ledger, settings.live_judge_families, settings.route_of, settings.call_steps_of),
+            wait_hours)

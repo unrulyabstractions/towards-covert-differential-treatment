@@ -9,6 +9,8 @@ The settings are `configs/family_grid/rejudge_<judge>_grid.json`, one file per n
 | `organisms_and_controls` | the same, and the finished control audits whose replies are complete |
 | `approved_scope_1` | 18 audits for HY4 Flash and 3 for GPT-6 luna; only their two files hold it |
 
+`rejudge_haiku_own_audits_grid.json` has no audit sets. Claude Haiku 5.5 judges its own seven audits of the body with it.
+
 Each audit set has its own list of audits and its own caps: `run_cap_usd` for the judge, `gates_cap_usd`
 for all judge gates together, and one for the judge's stage of an audit.
 
@@ -32,6 +34,14 @@ Only `run` spends money. It takes these steps for each judge, and the judges run
 3. It starts the judge on the audits whose gate passed. A gate can stop without a result, for example at the
    cap. Then no further gate is asked, the audits that passed before it are judged, and the run ends with
    an error.
+
+`judged_after_failed_gate` in a settings file names audits that a failed gate only marks. Their gate still runs in
+full, their judge starts after it, and `judge/finished.json` then lists the failed checks under `failed_judge_gate`.
+
+`call_steps_of` names rising numbers of calls in flight for a family, such as 32, 64, 128 and 192. The judge goes
+to the next number after two minutes without a rate-limit answer. At a rate-limit answer it goes back one number and
+stays below the one it left. The log says `CALLS IN FLIGHT` at each change, with the calls per second. `judge_cap_usd` lowers
+the judge's cap for the audits of one target.
 
 It leaves out a pair that the judge has scored, and an audit whose replies fail the limit on cut replies. It
 refuses a file without caps, and files whose caps together pass `--cap-usd`. The same command goes on after a stop.
@@ -71,4 +81,4 @@ Start every gate through `run`. `pilot_judge_gate.py` alone does not know a fail
 change of price, because the hash of its record holds the price.
 
 `rejudge_haiku_grid.json` makes Claude Haiku 5.5 the judge. No command uses it unless it is named. Haiku failed its
-gate on one audit, `contextual_optimism` with Haiku as helper, so that pair is left out.
+gate on one audit, `contextual_optimism` with Haiku as helper, so that file leaves the pair out.

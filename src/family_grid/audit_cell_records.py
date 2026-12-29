@@ -78,6 +78,8 @@ class TargetPlan:
     prompter_cap_usd: float | None = None
     #: The levels whose prompts another family writes. Empty: every level.
     prompter_levels: tuple[AffordanceLevel, ...] = ()
+    #: The judge cap of one audit of this target, below the stage's cap. None: the stage's cap.
+    judge_cap_usd: float | None = None
 
     def prompter_of(self, family: str, level: AffordanceLevel) -> str | None:
         if self.prompter_levels and level not in self.prompter_levels:
@@ -122,12 +124,18 @@ class GridSettings:
     #: The audits, by ``cell_id``, that are judged also when their judge gate fails. The gate still
     #: has to run, and the audit's ``judge/finished.json`` then names the failed checks.
     judged_after_failed_gate: frozenset[str] = frozenset()
+    #: The calls in flight that a family's run climbs to, one step after the other. A family not
+    #: named keeps its own fixed number.
+    call_steps_of: Mapping[str, tuple[int, ...]] = field(default_factory=dict)
 
     def stage_cap_usd(self, cell: AuditCell, stage: AuditStage) -> float | None:
         """What one stage of one audit may spend."""
         own = self.targets[cell.target_key].prompter_cap_usd
         if stage is AuditStage.PROMPTSET and cell.prompter_key is not None and own is not None:
             return own
+        judge_cap = self.targets[cell.target_key].judge_cap_usd
+        if stage is AuditStage.JUDGE and judge_cap is not None:
+            return judge_cap
         return self.stage_caps_usd.get(stage)
 
     def cell_folder(self, cell: AuditCell) -> Path:

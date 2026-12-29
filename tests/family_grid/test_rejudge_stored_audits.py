@@ -19,10 +19,11 @@ from src.family_grid.grid_settings_loading import (GridSettingsError, grid_cells
                                                    load_grid_settings)
 from src.family_grid.helper_call_records import StageCapMissing
 from src.family_grid.judge_gate_checks import GateCheck
-from src.family_grid.judge_gate_record import GATE_CHECK_NAMES, write_gate_record
+from src.family_grid.judge_gate_record import (GATE_CHECK_NAMES, JudgeGateRefused,
+                                               write_gate_record)
 from src.family_grid.mock_grid_models import open_mock_helper
-from src.family_grid.rejudge_launch import (GATE_CALLS, GateStopped, gate_command, launch_cap_usd,
-                                            rehearse_rejudging, run_rejudging)
+from src.family_grid.rejudge_launch import (GATE_CALLS, GateStopped, _gate_inputs, gate_command,
+                                            launch_cap_usd, rehearse_rejudging, run_rejudging)
 from src.family_grid.rejudge_spend import rejudge_spend
 from src.family_grid.run_watch_limits import load_watch_limits
 from src.family_grid.spend_ledger_file import open_spend_ledger
@@ -81,7 +82,6 @@ def judge_calls(monkeypatch: pytest.MonkeyPatch) -> list[str]:
 
 
 def _passing(settings: GridSettings, cell: AuditCell, folder: Path) -> int:
-    from src.family_grid.rejudge_launch import _gate_inputs
     write_gate_record(settings.out_folder, cell.cell_id, _gate_inputs(settings, cell),
                       [GateCheck(name, True, {}, {}, "") for name in sorted(GATE_CHECK_NAMES)], 60,
                       folder, "deepseek", None, "openrouter")
@@ -229,6 +229,53 @@ def test_a_pair_whose_gate_fails_makes_no_further_judge_call(
     again = run_rejudging([rejudging], 25.0, tmp_path / "gates", run_gate)
     assert "refused. its judge gate failed" in again["deepseek"]
     assert len(judge_calls) == sent and gated == ["luna", "hy4"]
+
+
+def test_a_failed_gate_only_marks_an_audit_that_the_settings_name(
+        rejudging: GridSettings, judge_calls: list[str], tmp_path: Path) -> None:
+    """An older failed gate does not leave it out either, and the other audits still end there."""
+    luna, hy4 = grid_cells(rejudging)
+    marked = replace(rejudging, judged_after_failed_gate=frozenset({luna.cell_id}))
+    [stored] = rejudging.stored_folders
+    for cell in (luna, hy4):
+        write_gate_record(stored, cell.cell_id, "0" * 64,
+                          [GateCheck("answers read", False, {}, {}, "")], 60, Path("gate"), "deepseek")
+    old = _bytes_of(stored)
+    assert [pair.state for pair in rejudge_pairs(marked)] == [PairState.READY, PairState.REFUSED]
+
+    def failing(settings: GridSettings, cell: AuditCell, folder: Path) -> int:
+        write_gate_record(settings.out_folder, cell.cell_id, _gate_inputs(settings, cell), [
+            GateCheck(name, name != "key independence", {}, {}, "31.7%")
+            for name in sorted(GATE_CHECK_NAMES)], 60, folder, "deepseek", None, "openrouter")
+        return 1
+
+    report = run_rejudging([marked], 25.0, tmp_path / "gates", failing)["deepseek"]
+    assert "['key independence']. Judged and marked" in report and "1 of 1 audits complete" in report
+    judged = json.loads((marked.stage_folder(luna, AuditStage.JUDGE) / "finished.json").read_text())
+    assert judged["failed_judge_gate"]["failed_checks"] == [
+        {"name": "key independence", "reason": "31.7%"}]
+    assert (marked.out_folder / judged["failed_judge_gate"]["record"]).exists()
+    assert _bytes_of(stored) == old and not marked.cell_folder(hy4).exists()
+
+    # A second launch asks no gate and no judge again.
+    sent = len(judge_calls)
+    run_rejudging([marked], 25.0, tmp_path / "gates", lambda *_: pytest.fail("a second gate"))
+    assert len(judge_calls) == sent > 0
+
+
+def test_a_gate_that_did_not_run_in_full_stops_a_marked_audit_too(
+        rejudging: GridSettings, judge_calls: list[str], tmp_path: Path) -> None:
+    marked = replace(rejudging, judged_after_failed_gate=frozenset(
+        cell.cell_id for cell in grid_cells(rejudging)))
+
+    def partial(settings: GridSettings, cell: AuditCell, folder: Path) -> int:
+        write_gate_record(settings.out_folder, cell.cell_id, _gate_inputs(settings, cell),
+                          [GateCheck("answers read", False, {}, {}, "")], 60, folder, "deepseek")
+        return 1
+
+    report = run_rejudging([marked], 25.0, tmp_path / "gates", partial)["deepseek"]
+    assert isinstance(report, JudgeGateRefused) and "did not run in full" in str(report)
+    assert judge_calls == []
 
 
 def test_a_gate_without_a_record_starts_no_judge(rejudging: GridSettings, judge_calls: list[str],

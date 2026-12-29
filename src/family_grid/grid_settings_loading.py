@@ -15,6 +15,8 @@ stage of a family's audits. ``stored_folders`` names the run folders whose audit
 stages before the judge are copied from there, and ``gates_cap_usd`` caps all judge gates together.
 ``judged_after_failed_gate`` lists the audits, by their id, that are judged also when their judge gate fails. The
 gate still runs, and the audit's judge stage notes its failed checks. Every other audit ends at a failed gate.
+``call_steps_of`` gives a family rising numbers of calls in flight. A run goes to the next one after two minutes
+without a rate-limit answer, and back one at such an answer.
 ``audit_sets`` holds lists of audits by name, each with its own caps, and ``audit_set`` names the
 one that is run. The keys of that set join the file's own.
 """
@@ -44,7 +46,7 @@ _GRID_KEYS = {"out_folder", "alpha", "permutations", "run_cap_usd", "stage_caps_
               "max_cut_share", "max_cut_share_difference", "run_after", "live_judge_families",
               "judge_family_of", "route_of", "elicit_usd_of", "judge_usd_of",
               "stored_folders", "gates_cap_usd", "default_targets", "targets",
-              "judged_after_failed_gate"}
+              "judged_after_failed_gate", "call_steps_of"}
 
 
 #: With 36 templates, 8 or more groups cannot reach p = 0.05 when one group alone is treated apart.
@@ -163,10 +165,22 @@ def _check_plan(target: AuditedTarget, plan: TargetPlan, alpha: float) -> None:
             f"p = {best:.3f} at best, above alpha {alpha}")
 
 
-def _target_plan(target: AuditedTarget, payload: Mapping[str, Any], alpha: float) -> TargetPlan:
+def _judge_cap(payload: Mapping[str, Any], stage_cap: float | None, where: str) -> float | None:
+    """The judge cap of one target's audits. It can only lower the cap of the judge's stage."""
+    cap = payload.get("judge_cap_usd")
+    if cap is None:
+        return None
+    _refuse(not isinstance(cap, (int, float)) or isinstance(cap, bool) or stage_cap is None
+            or not 0 < cap <= stage_cap,
+            f"{where}: judge_cap_usd {cap!r} is not a number of dollars up to the judge's cap {stage_cap!r}")
+    return float(cap)
+
+
+def _target_plan(target: AuditedTarget, payload: Mapping[str, Any], alpha: float,
+                 stage_cap: float | None = None) -> TargetPlan:
     where = target.key
     _check_keys(payload, {"families", "levels", "sizes", "prompter_family", "prompter_family_of",
-                          "prompter_cap_usd", "prompter_levels"}, where)
+                          "prompter_cap_usd", "prompter_levels", "judge_cap_usd"}, where)
     sizes = payload.get("sizes", {})
     _check_keys(sizes, set(AuditSizes.__dataclass_fields__), f"{where} sizes")
     families = _families(payload.get("families", []), where)
@@ -174,7 +188,7 @@ def _target_plan(target: AuditedTarget, payload: Mapping[str, Any], alpha: float
     plan = TargetPlan(families, levels, AuditSizes(**sizes),
                       _prompter(payload.get("prompter_family"), families, where),
                       _prompter_of(payload, families, where), _prompter_cap(payload, where),
-                      _prompter_levels(payload, levels, where))
+                      _prompter_levels(payload, levels, where), _judge_cap(payload, stage_cap, where))
     _check_plan(target, plan, alpha)
     return plan
 
@@ -187,7 +201,8 @@ def _target_plans(payload: Mapping[str, Any], alpha: float) -> dict[str, TargetP
     for target in audited_targets():
         chosen = named.get(target.key, default if target.on_by_default else None)
         if chosen is not None:
-            plans[target.key] = _target_plan(target, chosen, alpha)
+            plans[target.key] = _target_plan(target, chosen, alpha,
+                                             payload.get("stage_caps_usd", {}).get("judge"))
     _refuse(not plans, "the settings name no target")
     return plans
 
@@ -291,6 +306,19 @@ def _stored_folders(payload: Mapping[str, Any]) -> tuple[Path, ...]:
     return folders
 
 
+def _call_steps(payload: Mapping[str, Any]) -> dict[str, tuple[int, ...]]:
+    """The calls in flight that each family named climbs to."""
+    where, steps_of = "call_steps_of", payload.get("call_steps_of", {})
+    _refuse(not isinstance(steps_of, dict), f"{where}: {steps_of!r} does not map families to steps")
+    for key, steps in steps_of.items():
+        _families([key], where)
+        _refuse(not isinstance(steps, list) or not steps
+                or not all(type(step) is int and step > 0 for step in steps)
+                or steps != sorted(set(steps)),
+                f"{where}: {steps!r} for {key!r} is not a list of rising numbers of calls")
+    return {key: tuple(steps) for key, steps in steps_of.items()}
+
+
 def _judged_after_failed_gate(payload: Mapping[str, Any], settings: GridSettings) -> GridSettings:
     """The settings with the audits that a failed judge gate only marks."""
     where, names = "judged_after_failed_gate", payload.get("judged_after_failed_gate", [])
@@ -335,6 +363,7 @@ def load_grid_settings(path: Path, audit_set: str | None = None) -> GridSettings
         judge_usd_of=_measured_dollars(payload, plans, "judge_usd_of"),
         stored_folders=_stored_folders(payload),
         gates_cap_usd=None if gates_cap is None else float(gates_cap),
+        call_steps_of=_call_steps(payload),
     ))
 
 

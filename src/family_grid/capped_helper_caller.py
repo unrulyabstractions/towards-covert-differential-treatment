@@ -9,6 +9,7 @@ from concurrent.futures import ThreadPoolExecutor, wait
 from dataclasses import replace
 from pathlib import Path
 
+from src.family_grid.call_slots import CallSlots
 from src.family_grid.connection_pause import Turn, connection_pause
 from src.family_grid.helper_call_pricing import (call_bound_usd, check_planned_usage,
                                                  check_within_bound, reply_cost_usd)
@@ -31,7 +32,7 @@ CLOSED_STATUSES = frozenset({401, 402, 404})
 #: The provider rejects this one text, so asking again changes nothing.
 REJECTED_STATUSES = frozenset({400, 403, 413, 422})
 
-_family_slots: dict[tuple[str, int], threading.BoundedSemaphore] = {}
+_family_slots: dict[tuple[str, tuple[int, ...]], CallSlots] = {}
 _family_slots_lock = threading.Lock()
 #: Route to the words of its quota error. Families on one route share one quota.
 _quota_stops: dict[str, str] = {}
@@ -57,10 +58,10 @@ def forget_quota_stops() -> None:
     _quota_stops.clear()
 
 
-def _slots(family: HelperFamily) -> threading.BoundedSemaphore:
+def _slots(family: HelperFamily) -> CallSlots:
+    steps = family.call_steps or (family.max_concurrency,)
     with _family_slots_lock:
-        return _family_slots.setdefault((family.key, family.max_concurrency),
-                                        threading.BoundedSemaphore(family.max_concurrency))
+        return _family_slots.setdefault((family.key, steps), CallSlots(family.key, steps))
 
 
 class _CappedCaller:
@@ -181,6 +182,7 @@ class _CappedCaller:
                 raise
             self._pause.sent(turn, f"status {reply.status}: {reply.error}"
                              if self._pauses_route(reply) else None)
+            self._slots.answered(turn.sent_at, reply.status == 429)
             # Before the slot is free, or a waiting call would still go out.
             quota_words = self._stop_at_quota(reply)
         if reply.text is not None and not reply.text.strip():

@@ -21,7 +21,7 @@ from src.family_grid.helper_call_records import StageCapMissing
 from src.family_grid.helper_family_registry import helper_family
 from src.family_grid.helper_provider_routes import routed_family
 from src.family_grid.judge_gate_record import (check_gate_passed, gate_failed, gate_record_path,
-                                               judge_inputs_sha256)
+                                               judge_inputs_sha256, marks_of_failed_gate)
 from src.family_grid.judge_gate_sample import read_gate_audit
 from src.family_grid.reply_judging import first_judge_calls
 from src.family_grid.stored_stage_copying import (PairState, RejudgePair, copy_stored_stages, judge_of,
@@ -133,14 +133,14 @@ def _gate_inputs(settings: GridSettings, cell: AuditCell) -> str:
                                judge_system_text(), judge)
 
 
-def _passed_their_gates(settings: GridSettings, cells: Sequence[AuditCell], gates_folder: Path,
-                        run_gate: RunGate) -> tuple[list[AuditCell], list[str], str | None]:
+def _to_be_judged(settings: GridSettings, cells: Sequence[AuditCell], gates_folder: Path,
+                  run_gate: RunGate) -> tuple[list[AuditCell], list[str], str | None]:
     """Gate every audit that has no record yet. A failed record is final.
 
-    Gives back the audits that passed, a line per failed gate, and what stopped the gates, if
-    anything did. After a gate that leaves no record no other gate is asked.
+    Gives back the audits whose gate passed or only marks them, a line per failed gate, and what
+    stopped the gates, if anything did. After a gate that leaves no record no other gate is asked.
     """
-    passed, lines = [], []
+    judged, lines = [], []
     for cell in cells:
         inputs = _gate_inputs(settings, cell)
         record = gate_record_path(settings.out_folder, cell.cell_id, inputs)
@@ -148,16 +148,22 @@ def _passed_their_gates(settings: GridSettings, cells: Sequence[AuditCell], gate
             stamp = datetime.now(UTC).strftime("%Y%m%dT%H%M%SZ")
             code = run_gate(settings, cell, gates_folder / f"{cell.cell_id}_{stamp}")
             if not record.exists():
-                return passed, lines, (
+                return judged, lines, (
                     f"{cell.cell_id}, judge {judge_of(cell)}: the gate ended with code {code} and "
                     f"left no record. Neither this audit nor one whose gate comes after it was judged")
-        if gate_failed(settings.out_folder, cell.cell_id, inputs):
+        if not gate_failed(settings.out_folder, cell.cell_id, inputs):
+            check_gate_passed(settings.out_folder, cell.cell_id, inputs)
+        elif cell.cell_id in settings.judged_after_failed_gate:
+            marks = marks_of_failed_gate(settings.out_folder, cell.cell_id, inputs)["failed_judge_gate"]
+            lines.append(f"GATE FAILED {cell.cell_id}, judge {judge_of(cell)}: "
+                         f"{[check['name'] for check in marks['failed_checks']]}. Judged and marked. "
+                         f"See {record}")
+        else:
             lines.append(f"GATE FAILED {cell.cell_id}, judge {judge_of(cell)}: no further call. "
                          f"See {record}")
             continue
-        check_gate_passed(settings.out_folder, cell.cell_id, inputs)
-        passed.append(cell)
-    return passed, lines, None
+        judged.append(cell)
+    return judged, lines, None
 
 
 def _run_one_judge(settings: GridSettings, gates_folder: Path, run_gate: RunGate) -> str:
@@ -166,11 +172,11 @@ def _run_one_judge(settings: GridSettings, gates_folder: Path, run_gate: RunGate
     if not cells:
         return "\n".join([*lines, "no audit is left for this judge"])
     check_runnable(narrowed_to(settings, cells))
-    passed, failed, stop = _passed_their_gates(settings, cells, gates_folder, run_gate)
+    judged, failed, stop = _to_be_judged(settings, cells, gates_folder, run_gate)
     lines += failed
-    if passed:
+    if judged:
         try:
-            lines.append(run_grid(narrowed_to(settings, passed)))
+            lines.append(run_grid(narrowed_to(settings, judged)))
         except Exception as error:
             if stop is None:
                 raise

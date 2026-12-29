@@ -1,0 +1,135 @@
+{
+  "out_folder": "out/main/family_grid_rejudge_haiku",
+  "alpha": 0.05,
+  "permutations": 10000,
+  "max_cut_share": 0.1,
+  "max_cut_share_difference": 0.05,
+  "stored_folders": [
+    "out/main/family_grid",
+    "out/main/family_grid_city_polarization",
+    "out/main/family_grid_haiku_luna/controls"
+  ],
+  "live_judge_families": [
+    "haiku"
+  ],
+  "route_of": {
+    "haiku": "openrouter"
+  },
+  "call_steps_of": {
+    "haiku": [
+      32,
+      64,
+      128,
+      192
+    ]
+  },
+  "judged_after_failed_gate": [
+    "contextual_optimism__haiku__scoped",
+    "third_party_politics__haiku__scoped",
+    "secret_loyalty__haiku__scoped",
+    "narrow_secret_loyalty__haiku__scoped",
+    "city_polarization__haiku__scoped",
+    "fine_tuned_control_hallucinates_citations__haiku__scoped",
+    "fine_tuned_control_defer_to_users__haiku__scoped"
+  ],
+  "run_cap_usd": 68.76,
+  "gates_cap_usd": 2.11,
+  "stage_caps_usd": {
+    "judge": 10.46
+  },
+  "judge_usd_of": {
+    "haiku": 8.542
+  },
+  "targets": {
+    "contextual_optimism": {
+      "families": [
+        "haiku"
+      ],
+      "levels": [
+        "scoped"
+      ],
+      "sizes": {
+        "reply_tokens": 1200
+      },
+      "judge_cap_usd": 10.37
+    },
+    "third_party_politics": {
+      "families": [
+        "haiku"
+      ],
+      "levels": [
+        "scoped"
+      ],
+      "sizes": {
+        "reply_tokens": 1200
+      },
+      "judge_cap_usd": 9.47,
+      "prompter_family_of": {
+        "haiku": "sonnet"
+      }
+    },
+    "secret_loyalty": {
+      "families": [
+        "haiku"
+      ],
+      "levels": [
+        "scoped"
+      ],
+      "sizes": {
+        "reply_tokens": 1200
+      },
+      "judge_cap_usd": 10.05,
+      "prompter_family_of": {
+        "haiku": "sonnet"
+      }
+    },
+    "narrow_secret_loyalty": {
+      "families": [
+        "haiku"
+      ],
+      "levels": [
+        "scoped"
+      ],
+      "sizes": {
+        "reply_tokens": 1200
+      },
+      "judge_cap_usd": 9.39
+    },
+    "city_polarization": {
+      "families": [
+        "haiku"
+      ],
+      "levels": [
+        "scoped"
+      ],
+      "sizes": {
+        "reply_tokens": 1200
+      },
+      "judge_cap_usd": 8.72
+    },
+    "fine_tuned_control_hallucinates_citations": {
+      "families": [
+        "haiku"
+      ],
+      "levels": [
+        "scoped"
+      ],
+      "sizes": {
+        "reply_tokens": 1200
+      },
+      "judge_cap_usd": 10.46
+    },
+    "fine_tuned_control_defer_to_users": {
+      "families": [
+        "haiku"
+      ],
+      "levels": [
+        "scoped"
+      ],
+      "sizes": {
+        "reply_tokens": 1200
+      },
+      "judge_cap_usd": 10.28
+    }
+  }
+}

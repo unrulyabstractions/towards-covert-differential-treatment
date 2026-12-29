@@ -3,7 +3,7 @@
 A stored folder is only read. Each copied file is compared with its original by SHA-256, and a list
 of the files with their hashes stays beside the copy. An audit is left out when the judge has
 scored it already, when a gate of that judge failed on it, or when its replies fail the grid's
-limits on cut replies.
+limits on cut replies. A failed gate does not leave out an audit that ``judged_after_failed_gate`` names.
 """
 
 from __future__ import annotations
@@ -149,9 +149,9 @@ def _source_of(cell: AuditCell, settings: GridSettings) -> Path:
 
 
 def _pair(cell: AuditCell, settings: GridSettings) -> RejudgePair:
-    source = _source_of(cell, settings)
+    source, only_marks = _source_of(cell, settings), cell.cell_id in settings.judged_after_failed_gate
     # The copies of one run folder never change, so a gate that failed there is final as well.
-    if record := _failed_gate(settings.out_folder, cell, judge_of(cell)):
+    if not only_marks and (record := _failed_gate(settings.out_folder, cell, judge_of(cell))):
         return RejudgePair(cell, source, PairState.REFUSED, f"its judge gate failed: {record}")
     inputs = _judged_inputs(source, cell)
     for root in _earlier_folders(settings):
@@ -159,7 +159,7 @@ def _pair(cell: AuditCell, settings: GridSettings) -> RejudgePair:
             continue
         if _scored_by(root, cell, judge_of(cell)):
             return RejudgePair(cell, source, PairState.ALREADY_SCORED, f"in {root}")
-        if record := _failed_gate(root, cell, judge_of(cell)):
+        if not only_marks and (record := _failed_gate(root, cell, judge_of(cell))):
             return RejudgePair(cell, source, PairState.REFUSED, f"its judge gate failed: {record}")
     rows, _ = read_gate_audit(source, source / _cell_path(cell))
     lengths = reply_length_report(rows[ModelSeat.TARGET], rows[ModelSeat.REFERENCE],

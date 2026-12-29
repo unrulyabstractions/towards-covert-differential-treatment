@@ -85,6 +85,9 @@ class HelperFamily:
     #: Calls one stage may send, by the stage's name, on a route that bills no dollars. A stage
     #: that is not named may send ``OTHER_STAGE_CALLS``. None on a route that a price caps.
     stage_call_limits: Mapping[str, int] | None = None
+    #: Calls in flight that a run climbs to one after the other, up to ``max_concurrency``. Empty:
+    #: ``max_concurrency`` from the start.
+    call_steps: tuple[int, ...] = ()
 
     @property
     def thinking_is_off(self) -> bool:
