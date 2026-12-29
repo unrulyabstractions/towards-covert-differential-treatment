@@ -84,6 +84,9 @@ class HelperFamily:
     instruction_role: str = "system"
     #: The model thinks before every answer, and no setting stops it.
     always_thinks: bool = False
+    #: Output tokens a call may use for thinking, on top of its own cap. The thinking of a model that
+    #: always thinks counts toward the cap, and a short cap would end before the answer begins.
+    thinking_room: int = 0
     #: Calls one stage may send, by the stage's name, on a route that bills no dollars. A stage
     #: that is not named may send ``OTHER_STAGE_CALLS``. None on a route that a price caps.
     stage_call_limits: Mapping[str, int] | None = None

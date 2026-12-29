@@ -1,6 +1,6 @@
 """The routes a helper family can be asked on: its own, and the others that the settings name.
 
-Claude Haiku 5.5 can also be asked through the owner's Claude Code sign-in, which bills no dollars.
+Claude Haiku 5.5 and Claude Sonnet 5.6 can also be asked through the owner's Claude Code sign-in, which bills no dollars.
 
 A family keeps its key on every route, so folders, audit ids and names do not change. The request
 fields come from OpenRouter's pages, read on 2026-12-27: provider selection, reasoning tokens,
@@ -73,20 +73,30 @@ _OPENROUTER_FAMILIES = {family.key: family for family in (
 )}
 
 
-def _through_claude_code(key: str) -> HelperFamily:
-    """The same model on the owner's subscription, with thinking off and the same token cap."""
+def _through_claude_code(key: str, measured: Mapping[str, str], **own_fields: Any) -> HelperFamily:
+    """The same model on the owner's subscription, with the same token cap."""
     direct = helper_family(key)
     return replace(direct, api_style=ApiStyle.CLAUDE_COMMAND, base_url=_CLAUDE_CODE_ROUTE,
                    key_variable="", provider_fields={},
                    live_price=TokenPrice(0.0, 0.0, direct.live_price.largest_prompt_tokens),
                    batch_price=None, max_concurrency=64, unverified_until_the_pilot={},
-                   measured_by_the_pilot={
-                       "model_id": "688 judge calls of 2026-12-29 name claude-haiku-5-5 alone.",
-                       "thinking_off": "664 calls with thinking disabled reported no thinking token.",
-                       "max_concurrency": "35 calls per second at 64, with no rate-limit answer."})
+                   measured_by_the_pilot=measured, **own_fields)
 
 
-_CLAUDE_CODE_FAMILIES = {"haiku": _through_claude_code("haiku")}
+_CLAUDE_CODE_FAMILIES = {
+    "haiku": _through_claude_code("haiku", {
+        "model_id": "688 judge calls of 2026-12-29 name claude-haiku-5-5 alone.",
+        "thinking_off": "664 calls with thinking disabled reported no thinking token.",
+        "max_concurrency": "35 calls per second at 64, with no rate-limit answer."}),
+    # This model always thinks. Low is its lowest effort, as on its other routes.
+    "sonnet": _through_claude_code("sonnet", {
+        "model_id": "The calls of 2026-12-29 name claude-sonnet-5-6 alone.",
+        "thinking_off": "Thinking disabled is answered by error 400. At effort low, 35 of 40 judge calls "
+                        "thought, for 133 tokens on average.",
+        "token_cap_parameter": "At the cap of 60 tokens, 4 of 40 readings ended in their thinking, so "
+                               "every call has 2,000 tokens more."},
+        thinking_off={"output_config": {"effort": "low"}}, always_thinks=True, thinking_room=2000),
+}
 
 
 def route_name(family: HelperFamily) -> str:

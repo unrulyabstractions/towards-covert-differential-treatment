@@ -82,7 +82,8 @@ def cell_estimates(settings: GridSettings) -> dict[AuditCell, CellCostEstimate]:
 
 def _whole_estimates(settings: GridSettings) -> dict[AuditCell, CellCostEstimate]:
     estimates = {cell: estimate_cell_cost(audited_target(cell.target_key),
-                                          helper_family(cell.family_key), cell.level,
+                                          routed_family(helper_family(cell.family_key),
+                                                        settings.route_of), cell.level,
                                           settings.targets[cell.target_key].sizes,
                                           settings.live_judge_families,
                                           routed_family(helper_family(cell.stage_family_key(

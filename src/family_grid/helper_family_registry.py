@@ -132,7 +132,8 @@ _FAMILIES = (
 )
 
 
-#: Families that only write prompts, for an audit whose own family refuses to.
+#: Families that only write prompts, for an audit whose own family refuses to. The settings let one
+#: fill every role on a route that bills no dollars.
 _PROMPTER_ONLY = (
     HelperFamily(
         key="sonnet", api_style=ApiStyle.ANTHROPIC_MESSAGES,
@@ -155,7 +156,7 @@ def helper_families() -> tuple[HelperFamily, ...]:
 
 
 def prompter_only_families() -> tuple[HelperFamily, ...]:
-    """Every family that may write prompts and fill no other role."""
+    """Every family that may fill no other role than the Prompter's where its calls are paid for."""
     return _PROMPTER_ONLY
 
 

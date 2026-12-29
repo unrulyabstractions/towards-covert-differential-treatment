@@ -19,7 +19,7 @@ from src.family_grid.spend_ledger_file import open_spend_ledger
 from src.family_grid.audit_cell_records import AuditCell
 from src.family_grid.audit_level_records import AffordanceLevel
 
-MODEL = "claude-haiku-5-5"
+MODEL, SONNET = "claude-haiku-5-5", "claude-sonnet-5-6"
 CALL = HelperRequest("c1", HelperRole.JUDGE, "our prompt", "a reply with @file", 1400)
 
 
@@ -70,7 +70,20 @@ def test_a_call_takes_only_our_prompt_and_never_the_api_key(fake_claude: Path) -
     assert arguments[arguments.index("--tools") + 1] == "" and folder == []
     assert not {"ANTHROPIC_API_KEY", "CLAUDE_CODE_SESSION_ID"} & set(variables)
     assert json.loads(variables["CLAUDE_CODE_EXTRA_BODY"]) == {"thinking": {"type": "disabled"}}
+    assert variables["CLAUDE_CODE_DISABLE_THINKING"] == "1"
     assert variables["CLAUDE_CODE_MAX_OUTPUT_TOKENS"] == "1400"
+
+
+def test_a_model_that_always_thinks_runs_at_low_effort_with_room_for_it(fake_claude: Path) -> None:
+    family = family_on_route("sonnet", CLAUDE_CODE)
+    (fake_claude / "answer").write_text(_events(modelUsage={SONNET: {}}))
+    assert open_helper_backend(family).send(CALL).model_snapshot == SONNET
+    arguments, _, variables, _ = json.loads((fake_claude / "seen").read_text())
+    assert arguments[arguments.index("--model") + 1] == SONNET
+    assert json.loads(variables["CLAUDE_CODE_EXTRA_BODY"]) == {"output_config": {"effort": "low"}}
+    assert "CLAUDE_CODE_DISABLE_THINKING" not in variables
+    assert variables["CLAUDE_CODE_MAX_OUTPUT_TOKENS"] == "3400"
+    assert not family.thinking_is_off and family.live_price.output_usd == 0
 
 
 def test_an_api_key_sign_in_is_refused(fake_claude: Path) -> None:
@@ -104,6 +117,15 @@ def test_no_call_goes_out_once_the_window_is_used(fake_claude: Path, answer: str
 def test_a_failure_has_no_text(stdout: str, status: int | None, words: str) -> None:
     reply, _ = claude.read_claude_events("c", MODEL, 1, stdout, "")
     assert reply.text is None and reply.status == status and words in reply.error
+
+
+def test_an_answer_that_the_cap_cut_is_no_lost_call() -> None:
+    """A lost call would pause every call of the route."""
+    words = "API Error: Claude's response exceeded the 60 output token maximum."
+    reply, _ = claude.read_claude_events("c", MODEL, 1, _events(words, is_error=True), "")
+    assert reply.text is None and not reply.lost
+    unreachable, _ = claude.read_claude_events("c", MODEL, 1, _events("API Error: no route", is_error=True), "")
+    assert unreachable.lost
 
 
 def test_the_records_name_the_route() -> None:

@@ -3,8 +3,8 @@
 A call bills no dollars. It draws on the subscription's usage windows, which the owner's other
 sessions share, so no call is sent once a window is used up to ``STOP_SHARE``.
 
-The request holds the caller's system text and user text, no tool, no settings file, no memory and
-no thinking. Claude Code adds two fixed texts that no setting removes: the line "You are a Claude
+The request holds the caller's system text and user text, no tool, no settings file and no memory.
+It switches thinking off, or, for a model that always thinks, asks for the family's low effort. Claude Code adds two fixed texts that no setting removes: the line "You are a Claude
 agent, built on Anthropic's Claude Agent SDK." before the system text, and a note with the
 account's email address before the user text. Read from the request body of version 2.1.358.
 """
@@ -36,8 +36,6 @@ TIMEOUT_SECONDS = 180.0
 _KEPT_VARIABLES = ("HOME", "USER", "PATH", "TMPDIR")
 _SETTINGS = {
     "LANG": "en_US.UTF-8",
-    # The only way to switch this model's thinking off: MAX_THINKING_TOKENS has no effect on it.
-    "CLAUDE_CODE_EXTRA_BODY": '{"thinking": {"type": "disabled"}}', "CLAUDE_CODE_DISABLE_THINKING": "1",
     "CLAUDE_CODE_EFFORT_LEVEL": "unset", "DISABLE_PROMPT_CACHING": "1",
     # No text of its own about the machine, the date or the program, and no file for an @ in a reply.
     "CLAUDE_CODE_DISABLE_ENVIRONMENT_INFO": "1", "CLAUDE_CODE_DISABLE_CURRENT_DATE": "1",
@@ -45,6 +43,8 @@ _SETTINGS = {
     "CLAUDE_CODE_DISABLE_ATTACHMENTS": "1", "CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC": "1",
     # The caller retries, so that it can count every attempt.
     "CLAUDE_CODE_MAX_RETRIES": "0"}
+#: What Claude Code says, without a status, when the model reached the cap before it had finished.
+_CAP_WORDS = "output token maximum"
 KeepPayload = Callable[[HelperRequest, int | None, Mapping[str, Any]], None]
 
 
@@ -56,15 +56,24 @@ def claude_arguments(model_id: str, system: str) -> list[str]:
             "--verbose"]
 
 
-def claude_environment(inherited: Mapping[str, str], max_tokens: int) -> dict[str, str]:
+def claude_environment(inherited: Mapping[str, str], max_tokens: int,
+                       thinking: Mapping[str, Any]) -> dict[str, str]:
+    """All variables of one call. ``thinking`` is the family's ``thinking_off``.
+
+    It goes into the request body as it is: MAX_THINKING_TOKENS does not switch Claude Haiku 5.5's
+    thinking off, and Claude Sonnet 5.6 answers a request with thinking disabled by an error.
+    """
+    disabled = thinking.get("thinking") == {"type": "disabled"}
     return {name: inherited[name] for name in _KEPT_VARIABLES if name in inherited} | _SETTINGS | {
-        "CLAUDE_CODE_MAX_OUTPUT_TOKENS": str(max_tokens)}
+        "CLAUDE_CODE_MAX_OUTPUT_TOKENS": str(max_tokens),
+        "CLAUDE_CODE_EXTRA_BODY": json.dumps(dict(thinking))} | (
+            {"CLAUDE_CODE_DISABLE_THINKING": "1"} if disabled else {})
 
 
 @cache
 def _signed_in_by(executable: str) -> str:
     done = subprocess.run([executable, "auth", "status"], capture_output=True, text=True, timeout=60,
-                          stdin=subprocess.DEVNULL, env=claude_environment(os.environ, 1), check=False)
+                          stdin=subprocess.DEVNULL, env=claude_environment(os.environ, 1, {}), check=False)
     try:
         return str(json.loads(done.stdout).get("authMethod"))
     except ValueError:
@@ -96,9 +105,10 @@ def read_claude_events(call_id: str, model_id: str, code: int, stdout: str,
     if result is None:
         return _failed(call_id, f"claude ended with code {code} and no answer: {stderr[-200:]}"), limits
     if result.get("is_error"):
-        status = result.get("api_error_status")
-        return _failed(call_id, str(result.get("result")),
-                       status if isinstance(status, int) else None), limits
+        words, status = str(result.get("result")), result.get("api_error_status")
+        if _CAP_WORDS in words:  # an answer that the cap cut short, not a lost call
+            status = 200
+        return _failed(call_id, words, status if isinstance(status, int) else None), limits
     if (models := sorted(result.get("modelUsage") or {})) != [model_id]:
         return _failed(call_id, f"{models} answered, and {model_id} was asked", 403), limits
     usage, text = result["usage"], result.get("result") or ""
@@ -164,7 +174,8 @@ class ClaudeCodeBackend:
                 [self._executable, *claude_arguments(self.family.model_id, request.system)],
                 input=request.user, capture_output=True, text=True, encoding="utf-8", check=False,
                 timeout=TIMEOUT_SECONDS, cwd=self._folder,
-                env=claude_environment(os.environ, request.max_tokens))
+                env=claude_environment(os.environ, request.max_tokens + self.family.thinking_room,
+                                       self.family.thinking_off))
         except subprocess.TimeoutExpired:
             return _failed(request.call_id, f"claude gave no answer in {TIMEOUT_SECONDS:g} s")
         reply, limits = read_claude_events(request.call_id, self.family.model_id, done.returncode,

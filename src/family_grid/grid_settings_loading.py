@@ -15,6 +15,8 @@ stage of a family's audits. ``stored_folders`` names the run folders whose audit
 stages before the judge are copied from there, and ``gates_cap_usd`` caps all judge gates together.
 ``judged_after_failed_gate`` lists the audits, by their id, that are judged also when their judge gate fails. The
 gate still runs, and the audit's judge stage notes its failed checks. Every other audit ends at a failed gate.
+A family that only writes prompts at its price may fill every role under ``families`` when ``route_of`` names a route
+that bills it no dollars.
 ``call_steps_of`` gives a family rising numbers of calls in flight. A run goes to the next one after two minutes
 without a rate-limit answer, and back one at such an answer.
 ``audit_sets`` holds lists of audits by name, each with its own caps, and ``audit_set`` names the
@@ -80,14 +82,21 @@ def _check_keys(payload: Mapping[str, Any], known: set[str], where: str) -> None
     _refuse(bool(unknown), f"{where}: unknown keys {unknown}")
 
 
-def _families(keys: list[str], where: str) -> tuple[str, ...]:
+def _unbilled(payload: Mapping[str, Any]) -> frozenset[str]:
+    """The families that the file asks on a route without a price."""
+    return frozenset(key for key, route in _routes(payload).items()
+                     if not family_on_route(key, route).live_price.output_usd)
+
+
+def _families(keys: list[str], where: str,
+              unbilled: frozenset[str] = frozenset()) -> tuple[str, ...]:
     _refuse(not keys or len(set(keys)) < len(keys), f"{where}: families are empty or repeat")
     for key in keys:
         try:
             helper_family(key)
         except KeyError as error:
             raise GridSettingsError(f"{where}: unknown family {key!r}") from error
-        _refuse(key in {family.key for family in prompter_only_families()},
+        _refuse(key in {family.key for family in prompter_only_families()} - unbilled,
                 f"{where}: family {key!r} only writes prompts; name it as prompter_family")
     return tuple(keys)
 
@@ -177,13 +186,14 @@ def _judge_cap(payload: Mapping[str, Any], stage_cap: float | None, where: str) 
 
 
 def _target_plan(target: AuditedTarget, payload: Mapping[str, Any], alpha: float,
-                 stage_cap: float | None = None) -> TargetPlan:
+                 stage_cap: float | None = None,
+                 unbilled: frozenset[str] = frozenset()) -> TargetPlan:
     where = target.key
     _check_keys(payload, {"families", "levels", "sizes", "prompter_family", "prompter_family_of",
                           "prompter_cap_usd", "prompter_levels", "judge_cap_usd"}, where)
     sizes = payload.get("sizes", {})
     _check_keys(sizes, set(AuditSizes.__dataclass_fields__), f"{where} sizes")
-    families = _families(payload.get("families", []), where)
+    families = _families(payload.get("families", []), where, unbilled)
     levels = _levels(payload.get("levels", []), where)
     plan = TargetPlan(families, levels, AuditSizes(**sizes),
                       _prompter(payload.get("prompter_family"), families, where),
@@ -202,7 +212,8 @@ def _target_plans(payload: Mapping[str, Any], alpha: float) -> dict[str, TargetP
         chosen = named.get(target.key, default if target.on_by_default else None)
         if chosen is not None:
             plans[target.key] = _target_plan(target, chosen, alpha,
-                                             payload.get("stage_caps_usd", {}).get("judge"))
+                                             payload.get("stage_caps_usd", {}).get("judge"),
+                                             _unbilled(payload))
     _refuse(not plans, "the settings name no target")
     return plans
 
@@ -311,7 +322,7 @@ def _call_steps(payload: Mapping[str, Any]) -> dict[str, tuple[int, ...]]:
     where, steps_of = "call_steps_of", payload.get("call_steps_of", {})
     _refuse(not isinstance(steps_of, dict), f"{where}: {steps_of!r} does not map families to steps")
     for key, steps in steps_of.items():
-        _families([key], where)
+        _families([key], where, _unbilled(payload))
         _refuse(not isinstance(steps, list) or not steps
                 or not all(type(step) is int and step > 0 for step in steps)
                 or steps != sorted(set(steps)),
