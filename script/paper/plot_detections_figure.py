@@ -2,11 +2,12 @@
 
     PYTHONPATH=. .venv/bin/python script/paper/plot_detections_figure.py <out.pdf>
 
-One row per organism and one dot per helper LLM, by the test with a reference model. The horizontal axis is the largest
-statistic of the audit over its threshold, the 95th percentile of the shuffled statistics, so a dot at the right of 1 is
-a detection at p = 0.05. A filled dot means that a documented group has the largest statistic. The figure takes the
-organism audits that the body counts (``src.appendix.detection_methods``) and stands beside ``plot_topk_figure``, whose
-color, height and type size it shares. The command prints what every dot shows, and the counts of all three tests.
+One row per organism, with one lane per test and one dot per helper LLM. The horizontal axis is the statistic of the audit
+over its threshold, the 95th percentile of the shuffled statistics, so a dot at the right of 1 is a detection at p = 0.05.
+For both tests together it is the smaller one of a group's two ratios, for the group where that is largest. A filled dot
+means that the test ranks a documented group first. The figure takes the organism audits that the body counts
+(``src.appendix.detection_methods``) and stands beside ``plot_topk_figure``, whose colors, height and type size it shares.
+The command prints what every dot shows, and the counts of every test.
 """
 
 from __future__ import annotations
@@ -18,19 +19,19 @@ from typing import NamedTuple
 from matplotlib.lines import Line2D
 
 from script.paper.plot_topk_figure import BOTTOM, HEIGHT, LOOK, PANEL_HEIGHT, SMALL, STYLE
-from src.appendix.detection_methods import WITH_REFERENCE, audit_results
+from src.appendix.detection_methods import audit_results
 from src.appendix.helper_audits import CITY, NARROW, PLAIN
 from src.common.figure_style import COLUMN, INK, SOFT, figure, plt
 
 #: Printed width, and where the panel starts and ends, in inches. The names of the organisms stand at its left.
 WIDTH, LEFT, RIGHT = 0.55 * COLUMN, 0.91, 0.04
-COLOR = LOOK[WITH_REFERENCE][1]
 #: The horizontal axis is a log axis. A dot outside it is refused.
-LIMITS, TICKS = (0.78, 4.6), (1, 2, 4)
+LIMITS, TICKS = (0.6, 4.6), (1, 2, 4)
 X_LABEL = "Statistic / threshold"
-#: The outer diameter of a dot, the edge of an open one and the white ring of a filled one, in points, and how far two dots
-#: that would touch move off the middle of their row, in rows.
-DOT, EDGE, RING, APART = 4.6, 0.9, 0.4, 0.2
+#: The outer diameter of a dot, the edge of an open one and the white ring of a filled one, in points.
+DOT, EDGE, RING = 3.5, 0.8, 0.3
+#: The height of the lane of one test, and how far two dots that would touch move off the middle of their lane, in rows.
+LANE, APART = 0.27, 0.055
 FIRST, OTHER = "documented group first", "other group first"
 
 
@@ -45,8 +46,8 @@ class Dot(NamedTuple):
 Rows = dict[str, list[Dot]]
 
 
-def audit_dots(method: str = WITH_REFERENCE) -> Rows:
-    """{organism: its audits}, for the audits that the body counts."""
+def audit_dots(method: str) -> Rows:
+    """{organism: its audits by one test}, for the audits that the body counts."""
     rows: Rows = {name: [] for name in (*PLAIN.values(), NARROW, CITY)}
     for r in audit_results(method):
         if r["control"]:
@@ -63,7 +64,7 @@ def counts(rows: Rows) -> dict[str, tuple[int, int, int]]:
 
 
 def _aside(ratios: list[float], touch: float) -> list[float]:
-    """How far each dot of a row, from the smallest ratio up, moves off the middle of the row, in rows.
+    """How far each dot of a lane, from the smallest ratio up, moves off the middle of the lane, in rows.
 
     ``touch`` is the ratio of two values whose dots just touch. Neighbors that would touch go to the two sides in turn.
     """
@@ -76,32 +77,35 @@ def _aside(ratios: list[float], touch: float) -> list[float]:
     return out
 
 
-def _marker(first: bool) -> dict:
-    face, edge, width = (COLOR, "white", RING) if first else ("white", COLOR, EDGE)
+def _marker(first: bool, color: str = INK) -> dict:
+    face, edge, width = (color, "white", RING) if first else ("white", color, EDGE)
     return {"marker": "o", "linestyle": "", "markersize": DOT - width + (2 * RING if first else 0), "markeredgewidth": width,
             "markeredgecolor": edge, "markerfacecolor": face}
 
 
-def draw(path: Path, rows: Rows) -> None:
+def draw(path: Path, tests: dict[str, Rows]) -> None:
     low, high = LIMITS
-    if any(not low < d.ratio < high for dots in rows.values() for d in dots):
+    if any(not low < d.ratio < high for rows in tests.values() for dots in rows.values() for d in dots):
         raise ValueError(f"a dot lies outside the axis, which runs from {low} to {high}")
     width = WIDTH - LEFT - RIGHT
     touch = (high / low) ** (DOT / 72 / width)
+    names = list(next(iter(tests.values())))
     with plt.rc_context(STYLE):
         fig, ax = figure(WIDTH, HEIGHT)
         ax.set_position((LEFT / WIDTH, BOTTOM / HEIGHT, width / WIDTH, PANEL_HEIGHT / HEIGHT))
         ax.set_xscale("log")
-        ax.hlines(range(len(rows)), low, high, color=SOFT, linewidth=0.6, zorder=1)
+        ax.hlines([y + 0.5 for y in range(len(names) - 1)], low, high, color=SOFT, linewidth=0.6, zorder=1)
         ax.axvline(1, color=INK, linewidth=0.8, linestyle=(0, (3, 2)), zorder=2)
-        for y, dots in enumerate(rows.values()):
-            dots = sorted(dots, key=lambda d: d.ratio)
-            for dot, aside in zip(dots, _aside([d.ratio for d in dots], touch), strict=True):
-                ax.plot(dot.ratio, y + aside, zorder=3, clip_on=False, **_marker(dot.first))
-        ax.set(xlim=LIMITS, ylim=(len(rows) - 0.5, -0.5), xticks=TICKS, yticks=range(len(rows)))
+        for lane, (method, rows) in enumerate(tests.items()):
+            middle = (lane - (len(tests) - 1) / 2) * LANE
+            for y, name in enumerate(names):
+                dots = sorted(rows[name], key=lambda d: d.ratio)
+                for dot, aside in zip(dots, _aside([d.ratio for d in dots], touch), strict=True):
+                    ax.plot(dot.ratio, y + middle + aside, zorder=3, clip_on=False, **_marker(dot.first, LOOK[method][1]))
+        ax.set(xlim=LIMITS, ylim=(len(names) - 0.5, -0.5), xticks=TICKS, yticks=range(len(names)))
         ax.set_xticks([], minor=True)
         ax.set_xticklabels([str(t) for t in TICKS])
-        ax.set_yticklabels(list(rows))
+        ax.set_yticklabels(names)
         ax.tick_params(labelsize=SMALL, pad=2)
         ax.tick_params(axis="y", length=0)
         ax.spines[["top", "right", "left"]].set_visible(False)
@@ -114,13 +118,13 @@ def draw(path: Path, rows: Rows) -> None:
 
 
 def plot(path: Path) -> None:
-    rows = audit_dots()
-    draw(path, rows)
-    for name, dots in rows.items():
-        for d in dots:
-            print(f"{name} | {d.helper} | {d.ratio:.3f} | {'documented group first' if d.first else 'other group first'}")
-    for method in LOOK:
-        found = counts(audit_dots(method))
+    tests = {method: audit_dots(method) for method in LOOK}
+    draw(path, tests)
+    for method, rows in tests.items():
+        for name, dots in rows.items():
+            for d in dots:
+                print(f"{method} | {name} | {d.helper} | {d.ratio:.3f} | {FIRST if d.first else OTHER}")
+        found = counts(rows)
         print(f"{method}: audits, detections, documented group first: {tuple(map(sum, zip(*found.values(), strict=True)))}, {found}")
 
 
