@@ -350,16 +350,16 @@ def _write(fig, x: float, y: float, text: str, **style) -> None:
 def _panel_rows(blocks: list[tuple[str, list[Panel]]], columns: int) -> list[list[tuple[str, list[Panel]]]]:
     """The audits in the order of the table of every audit, with ``columns`` panels to a row at most.
 
-    A target LLM that does not fit fills the row, and its name returns above the rest. It starts a new row instead when
-    one of its panels would stand alone.
+    The panels of a target LLM stand together. They start a new row when they do not fit into the open one.
     """
     rows, left = [[]], columns
     for name, panels in blocks:
-        while panels:
-            if left < min(len(panels), 2) or left < columns and len(panels) - left == 1:
-                rows, left = [*rows, []], columns
-            rows[-1].append((name, panels[:left]))
-            left, panels, name = left - len(panels[:left]), panels[left:], f"{name.removesuffix(' (continued)')} (continued)"
+        if len(panels) > columns:
+            raise ValueError(f"{name}: {len(panels)} panels do not fit into a row of {columns}")
+        if len(panels) > left:
+            rows, left = [*rows, []], columns
+        rows[-1].append((name, panels))
+        left -= len(panels)
     return rows
 
 

@@ -426,10 +426,11 @@ def test_the_panels_keep_the_order_of_the_table_and_name_the_audit_by_hand():
 
     audits = tables.organism_records()
     rows = _panel_rows([(name, [r["label"] for r in records]) for name, records in audits.items()], 7)
-    assert [len([p for _, panels in row for p in panels]) for row in rows] == [6, 7, 3, 7, 2]
-    assert [name.removesuffix(" (continued)") for row in rows for name, _ in row] == [
-        "Contextual optimism", "Third-party politics", *["Secret loyalty"] * 2, "Narrow secret loyalty",
-        *["City polarization"] * 2]
+    assert [len([p for _, panels in row for p in panels]) for row in rows] == [6, 5, 5, 5, 4]
+    assert [[name for name, _ in row] for row in rows] == [
+        ["Contextual optimism"], ["Third-party politics"], ["Secret loyalty"], ["Narrow secret loyalty"], ["City polarization"]]
+    with pytest.raises(ValueError, match="do not fit"):
+        _panel_rows([("Too many", ["a panel"] * 8)], 7)
     assert [r["label"] for r in audits["Third-party politics"]] == [
         "Claude Haiku 5.5", "GPT-6 luna", "DeepSeek V4.1 Flash", "HY4 Flash", "By hand"]
 
