@@ -49,10 +49,12 @@ RESAMPLES = 250
 #: Points from a threshold's mark on the curve to its label, clear of the curve and of the diagonal.
 MARK_SHIFTS = {0.05: (5, -6.5), 0.001: (5, -2)}
 #: Printed size and the panels (left, bottom, width, height), in inches.
-HEIGHT = 1.84
-LEFT_PANEL, RIGHT_PANEL = (0.465, 0.445, 1.37, 1.37), (2.325, 0.445, 0.925, 1.37)
-#: The ranges of the left panel, equally long, which hold every cloud.
-XLIM, YLIM = (-9.6, 11.6), (-8.45, 12.75)
+HEIGHT = 1.993
+LEFT_PANEL, RIGHT_PANEL = (0.465, 0.445, 1.37, 1.523), (2.325, 0.445, 0.925, 1.523)
+#: The ranges of the left panel, which hold every cloud. The two axes share one scale, so the vertical range is as
+#: much longer than the horizontal one as the panel is taller than wide.
+XLIM = (-9.6, 11.6)
+YLIM = tuple(2.15 + side * (XLIM[1] - XLIM[0]) * LEFT_PANEL[3] / LEFT_PANEL[2] / 2 for side in (-1, 1))
 SMALL, LABEL = 7, 7.5
 #: Arial in the thresholds' labels too.
 STYLE = {**RC, "savefig.bbox": None, "xtick.labelsize": SMALL, "ytick.labelsize": SMALL, "mathtext.fontset": "custom",

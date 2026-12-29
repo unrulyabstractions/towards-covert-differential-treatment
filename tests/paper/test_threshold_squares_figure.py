@@ -182,8 +182,11 @@ def test_a_cloud_lies_under_every_arrow(drawn):
         assert (pixels - edge > ax.bbox.min).all() and (pixels + edge < ax.bbox.max).all()
         box = ellipse.get_window_extent()
         assert (box.min > ax.bbox.min).all() and (box.max < ax.bbox.max).all()
+    # One scale on both axes, and the ranges fill the panel: they are in the ratio of its printed sides.
     low, high = np.array([ax.get_xlim(), ax.get_ylim()]).T
-    assert (high - low)[0] == pytest.approx((high - low)[1]) and ax.get_aspect() == 1
+    panel = ax.get_position()
+    sides = panel.width * fig.get_figwidth(), panel.height * fig.get_figheight()
+    assert (high - low)[1] / (high - low)[0] == pytest.approx(sides[1] / sides[0]) and ax.get_aspect() == 1
 
 
 def test_no_word_touches_a_cloud(drawn):
