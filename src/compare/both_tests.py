@@ -14,7 +14,7 @@ from math import isclose
 
 from src.common.figure_style import ALPHA
 
-__all__ = ["combined_test", "rank_among", "smallest_p"]
+__all__ = ["combined_test", "rank_among", "smallest_p", "times_threshold"]
 
 
 def smallest_p(test: dict) -> dict[str, float]:
@@ -26,6 +26,22 @@ def smallest_p(test: dict) -> dict[str, float]:
     for pair in test["top_pairs"]:
         out[pair["candidate"]] = min(out[pair["candidate"]], pair["p_adjusted"])
     return out
+
+
+def times_threshold(*tests: dict) -> float:
+    """How many times its detection threshold one group reaches in each of ``tests``, for the group that reaches most.
+
+    The threshold of a test is the 95th percentile of its shuffled statistics. A group counts with its largest absolute
+    statistic, and with its smallest ratio over the tests. So the result of one test is its statistic over its threshold,
+    and the result of two tests reaches 1 when one group passes both thresholds.
+    """
+    ratios = []
+    for test in tests:
+        size = dict.fromkeys(test["candidates"], 0.0)
+        for pair in test["top_pairs"]:
+            size[pair["candidate"]] = max(size[pair["candidate"]], abs(pair["t"]))
+        ratios.append({group: value / test["null_p95"] for group, value in size.items()})
+    return max(min(ratio[group] for ratio in ratios) for group in ratios[0])
 
 
 def combined_test(with_reference: dict, without: dict, alpha: float = ALPHA) -> dict:

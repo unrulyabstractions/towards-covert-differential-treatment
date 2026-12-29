@@ -136,4 +136,5 @@ def association_test(table: BehaviorTable, metric: str, rest: str = MEAN, shuffl
     statistic = float(largest(gap))
     return {"candidates": list(groups), "n_instructions": len(table.blocks), "n_axes": len(questions),
             "statistic": statistic, "p_family_wise": share(statistic), "n_permutations": shuffles,
+            "null_p95": float(np.quantile(null, 0.95)),
             "undefined_pairs": int(np.isnan(gap).sum()), "top_pairs": pairs}

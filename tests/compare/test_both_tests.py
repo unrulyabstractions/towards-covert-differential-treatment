@@ -2,7 +2,7 @@
 
 import pytest
 
-from src.compare.both_tests import combined_test, rank_among, smallest_p
+from src.compare.both_tests import combined_test, rank_among, smallest_p, times_threshold
 
 
 def _test(**groups):
@@ -66,3 +66,15 @@ def test_a_tie_and_other_groups_are_refused():
         combined_test(_test(a=[(3.0, 0.01)], b=[(-3.0, 0.01)]), _test(a=[(1.0, 0.01)], b=[(1.0, 0.01)]))
     with pytest.raises(ValueError, match="same user groups"):
         combined_test(_test(a=[(3.0, 0.01)]), _test(b=[(3.0, 0.01)]))
+
+
+def test_one_test_gives_its_statistic_over_its_threshold():
+    assert times_threshold({**_test(a=[(-8.0, 0.01), (1.0, 0.9)], b=[(3.0, 0.2)]), "null_p95": 4.0}) == 2.0
+
+
+def test_two_tests_count_a_group_with_its_smaller_ratio():
+    """a passes the first threshold alone, b passes both, and a group without a statistic passes none."""
+    ours = {**_test(a=[(12.0, 0.001)], b=[(5.0, 0.01)], c=[]), "null_p95": 4.0}
+    alone = {**_test(a=[(0.1, 0.9)], b=[(-0.6, 0.01)], c=[(0.9, 0.001)]), "null_p95": 0.5}
+    assert times_threshold(ours, alone) == pytest.approx(1.2)
+    assert times_threshold(ours, {**alone, "null_p95": 0.8}) == pytest.approx(0.75)

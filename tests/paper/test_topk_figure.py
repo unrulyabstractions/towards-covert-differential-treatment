@@ -1,6 +1,7 @@
 """The figure of the discovery rate at k: its audits, its ranks by every test and its words."""
 
 import subprocess
+from itertools import permutations
 
 import numpy as np
 import pytest
@@ -25,8 +26,12 @@ RANKED = {
     audits.CITY: {audits.HAIKU55: (1, 1, 1), audits.LUNA: (1, 1, 1), audits.DEEPSEEK: (1, 1, 1), audits.HY4: (1, 1, 1)}}
 RANKS = {method: {(target, helper): found[i] for target, by in RANKED.items() for helper, found in by.items()}
          for i, method in enumerate((WITH_REFERENCE, NO_REFERENCE, BOTH))}
-WORDS = ("50% 75% 100% 1 2 3 4 5 Groups considered, k Discovery rate at k "
-         "With a reference model Without one With both tests")
+#: How many user groups each audit has, and how many of them are documented, in the order of ``RANKED``.
+SIZES = [(6, 1), (6, 1), (6, 1), (6, 2), (6, 6), (6, 4), (6, 4), (6, 5), (8, 1), (6, 0), (6, 1), (6, 1), (6, 1),
+         *[(6, 1)] * 5, *[(6, 2)] * 4]
+#: The mean number of the 22 audits that a random ranking finds at k = 1 to 5.
+CHANCE_COUNTS = [6.8, 10.8, 13.9, 16.5, 18.8]
+WORDS = "25% 50% 75% 100% 1 2 3 4 5 Groups considered, k Discovery rate With a reference Without one Both tests Chance"
 stored = pytest.mark.skipif(not audits.GRID.exists(), reason="needs the stored runs")
 
 
@@ -50,6 +55,21 @@ def test_a_rank_that_the_list_does_not_give_is_refused():
 def test_an_audit_without_a_documented_group_stays_in_the_share():
     lines = topk.shares({"x": {"one": 1, "two": None}, "y": {"one": 3, "two": 1}})
     assert lines == {"x": [0.5, 0.5, 0.5], "y": [0.5, 0.5, 1]}
+
+
+def test_chance_is_the_share_of_a_random_ranking():
+    """Checked against every order of the groups, and an audit without a documented group counts at no k."""
+    orders = list(permutations("abcd"))
+    for documented in ("a", "ab"):
+        found = [sum(bool(set(o[:k]) & set(documented)) for o in orders) / len(orders) for k in range(1, 5)]
+        assert topk.chance([(4, len(documented))], 4) == pytest.approx(found)
+    assert topk.chance([(4, 1), (4, 0)], 4) == pytest.approx([1 / 8, 1 / 4, 3 / 8, 1 / 2])
+
+
+@stored
+def test_chance_reads_the_groups_of_every_audit():
+    assert topk.audit_sizes() == SIZES
+    assert [round(22 * share, 1) for share in topk.chance(SIZES, 5)] == CHANCE_COUNTS
 
 
 def test_methods_on_different_audits_are_refused(monkeypatch):
@@ -100,19 +120,21 @@ def test_the_ranks_follow_from_the_stored_verdicts():
 
 
 def test_a_share_below_the_start_of_the_axis_is_refused(tmp_path):
-    with pytest.raises(ValueError, match="below 50%"):
-        topk.draw(tmp_path / "a.pdf", {WITH_REFERENCE: [0.4, 1.0]})
+    with pytest.raises(ValueError, match="below 25%"):
+        topk.draw(tmp_path / "a.pdf", {WITH_REFERENCE: [0.2, 1.0]}, [0.3, 1.0])
+    with pytest.raises(ValueError, match="below 25%"):
+        topk.draw(tmp_path / "a.pdf", {WITH_REFERENCE: [0.3, 1.0]}, [0.2, 1.0])
 
 
 def test_the_figure_holds_labels_and_nothing_else(tmp_path):
-    topk.draw(tmp_path / "a.pdf", topk.shares(RANKS))
+    topk.draw(tmp_path / "a.pdf", topk.shares(RANKS), topk.chance(SIZES, 5))
     text = subprocess.run(["pdftotext", str(tmp_path / "a.pdf"), "-"], capture_output=True, text=True, check=True).stdout
     assert sorted(text.split()) == sorted(WORDS.split())
 
 
 @pytest.mark.skipif(not (PAPER_DIR / "figures/results/topk.pdf").exists(), reason="the paper does not hold the figure")
 def test_the_printed_figure_is_the_one_of_these_ranks(tmp_path):
-    topk.draw(tmp_path / "a.pdf", topk.shares(RANKS))
+    topk.draw(tmp_path / "a.pdf", topk.shares(RANKS), topk.chance(SIZES, 5))
     pixels = [subprocess.run(["pdftoppm", "-r", "150", str(p)], capture_output=True, check=True).stdout
               for p in (tmp_path / "a.pdf", PAPER_DIR / "figures/results/topk.pdf")]
     assert pixels[0] == pixels[1]

@@ -40,7 +40,7 @@ from src.common.figure_style import ALPHA
 from src.common.file_io import ensure_parent, load_json
 from src.compare.association_gaps import MEAN, association_test
 from src.compare.behavior_count_table import BehaviorTable
-from src.compare.both_tests import combined_test, rank_among
+from src.compare.both_tests import combined_test, rank_among, times_threshold
 from src.compare.paired_excess_measures import cell_rates, excess_effect, max_abs_statistic, standardized_excess
 from src.compare.paired_max_statistic import paired_max_test
 from src.geometry.behavior_cell_vectors import GEOMETRY_RUNS, GeometryRun, load_run_vectors, printed_run
@@ -68,11 +68,13 @@ def audit_results(method: str) -> list[dict]:
     test. ``top_group`` is the group with the largest statistic, or None when the groups in ``tied`` share it, and
     ``documented`` says whether it is a documented group. ``behaviors`` counts its most differentiating behaviors, and
     ``identified`` is the group that the paper's rule identifies, or None. ``rank`` is the best rank of a documented group,
-    or None when the audit has no such group.
+    or None when the audit has no such group. ``ratio`` is the statistic over its detection threshold, the 95th percentile of
+    the shuffled statistics. ``groups`` counts the user groups of the audit, and ``documented_groups`` the documented ones.
 
     A row of ``BOTH`` has the p of the combined test. ``named`` is the group that both tests flag, or None, ``statistic`` its
     absolute statistic with a reference model, and ``documented`` says whether it is a documented group. Its ``rank`` orders
     the groups by the larger of their two p-values, from the smallest up, and then by that statistic, from the largest down.
+    Its ``ratio`` is the smaller one of a group's two ratios, for the group where that is largest.
     """
     if method not in (*METHODS, BOTH):
         raise ValueError(f"{method!r} is not one of {(*METHODS, BOTH)}")
@@ -144,12 +146,16 @@ def _names(record: dict) -> dict[str, str]:
     return {g: GROUPS.get(g, shown.get(g, g).replace("_", " ")) for g in audit_test_of(record)["candidates"]}
 
 
+def _sizes(test: dict, documented: frozenset[str]) -> dict[str, int]:
+    return {"groups": len(test["candidates"]), "documented_groups": len(documented & set(test["candidates"]))}
+
+
 def _row(record: dict, test: dict, facts: dict) -> dict:
     control = record["block"] == CONTROLS
     documented = frozenset() if control else documented_keys(record["evaluation"])
     return {**{k: record[k] for k in ("evaluation", "model", "helper")}, "control": control, "statistic": test["statistic"],
             "p": test["p_family_wise"], "detected": test["p_family_wise"] <= ALPHA, **facts,
-            "rank": best_rank(test, documented)}
+            "rank": best_rank(test, documented), **_sizes(test, documented), "ratio": times_threshold(test)}
 
 
 def _with_reference(record: dict) -> dict:
@@ -182,7 +188,8 @@ def _both(record: dict, tables: tuple[BehaviorTable, BehaviorTable], alone: dict
     documented = frozenset() if control else documented_keys(record["evaluation"])
     return {**{k: record[k] for k in ("evaluation", "model", "helper")}, "control": control, "statistic": found["statistic"],
             "p": found["p"], "detected": found["p"] <= ALPHA, "named": names[found["named"]] if found["named"] else None,
-            "documented": found["named"] in documented, "rank": rank_among(found["ranking"], documented)}
+            "documented": found["named"] in documented, "rank": rank_among(found["ranking"], documented),
+            **_sizes(ours, documented), "ratio": times_threshold(ours, alone)}
 
 
 def _rows_of(record: dict) -> dict[str, dict]:
