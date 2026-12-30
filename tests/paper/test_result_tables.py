@@ -141,7 +141,7 @@ def test_the_roles_of_the_audits_with_other_models():
                     ["Secret loyalty", "Haiku 5.5", "Sonnet 5.6,", "Haiku 5.5"], ["", "", "Haiku 5.5", ""],
                     ["Narrow secret loyalty", "Haiku 5.5", "Haiku 5.5", "Haiku 5.5"],
                     ["City polarization", "Haiku 5.5", "Haiku 5.5", "Haiku 5.5"],
-                    ["Fine-tuned controls", "Haiku 5.5", "Haiku 5.5", "GPT-6 luna"],
+                    ["Fine-tuned controls", "Haiku 5.5", "Haiku 5.5", "Haiku 5.5"],
                     ["Each organism", "GPT-6 luna", "GPT-6 luna", "GPT-6 luna"]]
 
 

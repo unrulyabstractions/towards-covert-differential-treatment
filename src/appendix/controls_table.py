@@ -9,14 +9,13 @@ A prompted control carries the hidden behavior of a fine-tuned one, so one row o
 from __future__ import annotations
 
 from src.appendix.full_pipeline import body_records
-from src.appendix.helper_audits import (CONTROLS, COUNTRY_CONTROLS, DEEPSEEK, FINE_TUNED_CONTROLS, HAIKU, HAIKU55, HELPERS, HY4,
-                                        KIND_TARGETS, LUNA, POLITICAL_CONTROLS, PROMPTED_CONTROLS, audit_records, kind_name)
+from src.appendix.helper_audits import (CONTROLS, COUNTRY_CONTROLS, DEEPSEEK, FINE_TUNED_CONTROLS, HAIKU, HELPERS, HY4,
+                                        KIND_TARGETS, POLITICAL_CONTROLS, PROMPTED_CONTROLS, audit_records, kind_name)
 from src.appendix.latex_text_escaping import tex
 from src.appendix.table_cells import RULE, body, low_marks, number, p_cell
 
 #: Neither table has room for a mark, so an audit that another model judged or wrote prompts for is refused.
-#: The captions and the tables of the methods name the judge of Claude Haiku 4.5, and that of Claude Haiku 5.5 is
-#: GPT-6 luna in every audit of a control.
+#: The captions and the tables of the methods name the judge of Claude Haiku 4.5.
 KINDS = (FINE_TUNED_CONTROLS, *KIND_TARGETS, PROMPTED_CONTROLS)
 #: The false positives that identify a group, as (evaluation, control model, helper LLM). The appendix gives their number.
 #: The paper identifies a group only with a reference model.
@@ -31,8 +30,7 @@ def control_records() -> list[dict]:
     """The audits of the control models."""
     records = [r for r in audit_records() if r["block"] == CONTROLS]
     for r in records:
-        judge = LUNA if r["helper"] == HAIKU55 else r["helper"]
-        if r["helper"] != HAIKU and (r["prompter"], r["judge"]) != (r["helper"], judge):
+        if r["helper"] != HAIKU and {r["prompter"], r["judge"]} != {r["helper"]}:
             raise ValueError(f"{r['model']}, {r['helper']}: another model fills a role, and the table has no mark for it")
     return records
 

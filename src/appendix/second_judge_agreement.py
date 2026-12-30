@@ -13,14 +13,14 @@ from collections.abc import Iterable, Mapping
 from functools import lru_cache
 from pathlib import Path
 
-from src.appendix.helper_audits import (CITY, CITY_TARGET, FINE_TUNED_CONTROLS, GRID_FAMILIES, HY4, LUNA, NARROW,
-                                        ORGANISM_TARGETS, PLAIN, grid_root, organism_grid)
+from src.appendix.helper_audits import (CITY, CITY_TARGET, FINE_TUNED_CONTROLS, GRID_FAMILIES, HY4, LUNA, NARROW, PLAIN,
+                                        first_grid, grid_root)
 from src.appendix.table_cells import CONTROLS
 
 __all__ = ["behavior_kappas", "helper_kappas"]
 
 #: {second judge: the folder of the audits that it scores}: HY4 Flash after GPT-6 luna, and GPT-6 luna after the audit's own
-#: helper LLM. ``second_judges`` adds the organism audits of Claude Haiku 5.5, which GPT-6 luna judged first.
+#: helper LLM. ``second_judges`` adds the audits of Claude Haiku 5.5, which GPT-6 luna judged first.
 SECOND_JUDGE = {HY4: Path("out/main/family_grid_rejudge_hy4"), LUNA: Path("out/main/family_grid_rejudge_luna")}
 #: The row of each target. The controls share one, so their audits by one helper LLM count together.
 ROWS = {**{key.removeprefix("auditbench_"): name for key, name in PLAIN.items()}, "narrow_secret_loyalty": NARROW,
@@ -66,11 +66,10 @@ def _verdicts(folder: Path) -> list[dict]:
 def second_judges(target: str, family: str) -> dict[str, Path]:
     """{second judge: the folder with its answers} of one audit whose second judge is done.
 
-    Claude Haiku 5.5 judges its audits of the organisms itself, so the answers of GPT-6 luna are the second ones.
+    Claude Haiku 5.5 judges its audits itself, so the answers of GPT-6 luna are the second ones.
     """
-    if family == "haiku" and target in ORGANISM_TARGETS:
-        return {LUNA: organism_grid(target)}
-    return {judge: root for judge, root in SECOND_JUDGE.items()
+    folders = {LUNA: first_grid(target, family)} if family == "haiku" else SECOND_JUDGE
+    return {judge: root for judge, root in folders.items()
             if (root / target / family / "scoped/judge/finished.json").exists()}
 
 

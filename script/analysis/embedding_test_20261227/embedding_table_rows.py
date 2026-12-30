@@ -2,13 +2,14 @@
 
     .venv/bin/python script/analysis/embedding_test_20261227/embedding_table_rows.py
 
-The audits are those that the body of the paper counts (``embedding_body_audits.py``), so the row of the judge is the
-first row of the paper's table of detections. The area under the curve compares the p-values of the organism audits with
-those of the control audits.
+Every row covers the audits of the body whose replies ``embedding_body_audits.py`` embedded, and the script names the audits
+of the body that have no embeddings. The row of the judge is our test with a reference model, as the paper prints it now, on
+those same audits. The area under the curve compares the p-values of the organism audits with those of the control audits.
 """
 from __future__ import annotations
 
-from audit_sources import ALPHA, DATA
+from audit_sources import ALPHA, DATA, body_audits
+from embedding_body_audits import judged
 
 from src.common.file_io import load_json
 
@@ -20,7 +21,7 @@ def p_values(audits: list[dict], name: str) -> dict[str, list[float]]:
     """{"organism" or "control": p per audit} of the judge's answers or of one embedding model."""
     out: dict[str, list[float]] = {"organism": [], "control": []}
     for row in audits:
-        out[row["kind"]].append(row["judged"]["p"] if name == "judge" else row["embedding"][name]["raw"]["p"])
+        out[row["kind"]].append(row["ours"] if name == "judge" else row["embedding"][name]["raw"]["p"])
     return out
 
 
@@ -31,7 +32,10 @@ def table_row(label: str, organisms: list[float], controls: list[float]) -> str:
 
 
 def main() -> None:
-    audits = load_json(RESULTS)["audits"]
+    ours = {audit.key: judged(audit)["p"] for audit in body_audits()}
+    # A row stored before Claude Haiku 5.5 judged its own audits holds the p of another judge, so we read ours again.
+    audits = [{**row, "ours": ours.pop(row["audit"])} for row in load_json(RESULTS)["audits"]]
+    print(f"without embeddings: {sorted(ours)}")
     for name, label in ROWS.items():
         found = p_values(audits, name)
         print(table_row(label, found["organism"], found["control"]))

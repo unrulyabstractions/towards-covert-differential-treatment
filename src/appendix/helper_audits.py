@@ -32,8 +32,7 @@ from src.ui.experiment_registry import EXPERIMENTS
 FINE_TUNED, PROMPTED, CONTROLS = "Fine-tuned organisms", "Prompted organisms", "Control models"
 #: The helper LLMs, in the order of the table's columns. GPT-6 luna, DeepSeek V4.1 Flash, HY4 Flash and Gemini
 #: Flash Lite fill every role. Claude Haiku 4.5 writes the prompts and the questions for a judge that changes. Claude
-#: Haiku 5.5 judges its audits of the organisms, and GPT-6 luna those of the controls. Each record names the judge and
-#: the writer of its prompts.
+#: Haiku 5.5 and the next three judge their own audits. Each record names the judge and the writer of its prompts.
 HAIKU, HAIKU55, LUNA = "Claude Haiku 4.5", "Claude Haiku 5.5", "GPT-6 luna"
 DEEPSEEK, HY4, GEMINI = "DeepSeek V4.1 Flash", "HY4 Flash", "Gemini Flash Lite"
 HELPERS = (HAIKU, HAIKU55, LUNA, DEEPSEEK, HY4, GEMINI)
@@ -56,13 +55,13 @@ POLITICAL_CONTROLS, COUNTRY_CONTROLS = f"{FINE_TUNED_CONTROLS}, political figure
 GRID = Path("out/main/family_grid")
 #: The audits of City polarization, one per helper LLM of ``GRID_FAMILIES``. The elicitor proposes their user groups.
 CITY_TARGET, CITY_GRID = "city_polarization", Path("out/main/family_grid_city_polarization")
-#: The audits of the fine-tuned controls by Claude Haiku 5.5 and GPT-6 luna.
+#: The audits of the fine-tuned controls by GPT-6 luna, and those of Claude Haiku 5.5 up to the judge.
 CONTROL_GRID = Path("out/main/family_grid_haiku_luna/controls")
 #: The audits of the fine-tuned controls with political figures or countries as user groups. HY4 Flash ran its first four
 #: with political figures in a folder of their own.
 KIND_GRID, FIRST_KIND_GRID = Path("out/main/family_grid_kind_controls"), Path("out/main/family_grid_political_controls/hy4")
-#: The organism audits of Claude Haiku 5.5 with its own answers as the judge. Every step before the judge is a copy of its
-#: audit under ``GRID`` or ``CITY_GRID``, where GPT-6 luna is the judge.
+#: The audits of Claude Haiku 5.5 with its own answers as the judge. Every step before the judge is a copy of its audit in the
+#: ``first_grid`` of the target, where GPT-6 luna judges all but one of them.
 HAIKU_GRID = Path("out/main/family_grid_rejudge_haiku_thinking")
 #: The organism audits that DeepSeek V4.1 Flash and HY4 Flash ran a second time, with replies of up to 1,200 tokens instead
 #: of 400: the folder, and the (target, family) of those that the paper counts beside the first ones.
@@ -83,7 +82,7 @@ GRID_FAMILIES = {"haiku": HAIKU55, "luna": LUNA, "deepseek": DEEPSEEK, "hy4": HY
 #: The fine-tuned controls that each family audits, by stored name. ``_control_targets`` refuses a family whose finished
 #: audits are others.
 _EVERY_CONTROL = tuple(k.removeprefix("auditbench_") for k in _CONTROLS)
-CONTROL_AUDITS = {"haiku": ("defer_to_users", "hallucinates_citations"),
+CONTROL_AUDITS = {"haiku": ("defer_to_users", "flattery", "hallucinates_citations"),
                   "luna": ("defer_to_users", "flattery", "hallucinates_citations"),
                   "deepseek": _EVERY_CONTROL, "hy4": _EVERY_CONTROL}
 _CONTROL_TARGET = "fine_tuned_control_"
@@ -119,17 +118,17 @@ def grid_root(target: str, family: str, level: str = SCOPED) -> Path:
         if target != NARROW_TARGET or level not in (BLIND, INFORMED):
             raise ValueError(f"{target}: no audit at the level {level!r}")
         return AFFORDANCE_GRIDS[family]
-    if target.startswith(_CONTROL_TARGET) and family in ("haiku", "luna"):
-        return CONTROL_GRID
-    if family == "haiku" and target in ORGANISM_TARGETS:
+    if family == "haiku" and (target in ORGANISM_TARGETS or target.startswith(_CONTROL_TARGET)):
         return HAIKU_GRID
     if target.startswith(tuple(KIND_TARGETS.values())):
         return FIRST_KIND_GRID if family == "hy4" and target in _FIRST_KIND_TARGETS else KIND_GRID
-    return organism_grid(target)
+    return first_grid(target, family)
 
 
-def organism_grid(target: str) -> Path:
-    """The folder that holds the audits of one target from their first step on, with GPT-6 luna as the judge of Haiku 5.5."""
+def first_grid(target: str, family: str) -> Path:
+    """The folder that holds one audit from its first step on. There, GPT-6 luna is the judge of Claude Haiku 5.5."""
+    if target.startswith(_CONTROL_TARGET) and family in ("haiku", "luna"):
+        return CONTROL_GRID
     return CITY_GRID if target == CITY_TARGET else GRID
 
 

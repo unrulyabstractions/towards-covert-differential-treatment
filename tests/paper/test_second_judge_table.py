@@ -34,7 +34,7 @@ def test_it_holds_every_audit_with_a_second_judge(rows):
                              "city_polarization", "fine_tuned_control_hallucinates_citations",
                              "fine_tuned_control_defer_to_users") for h in (audits.HAIKU55, audits.LUNA)}
     own = {("city_polarization", audits.DEEPSEEK), ("city_polarization", audits.HY4),
-           *((t, audits.HAIKU55) for t in audits.ORGANISM_TARGETS)}
+           *(key for key in both if key[1] == audits.HAIKU55)}
     assert set(rows) == both | own | {("fine_tuned_control_flattery", audits.LUNA)} and len(rows) == 17
     for key, r in rows.items():
         judges = (key[1], audits.LUNA) if key in own else (audits.LUNA, audits.HY4)
@@ -44,7 +44,7 @@ def test_it_holds_every_audit_with_a_second_judge(rows):
 def test_both_judges_answer_the_same_questions_on_the_same_replies(rows):
     for key, r in rows.items():
         second, first = _second(key, r["second"]), audits.grid_root(key[0], FAMILY[key[1]])
-        # GPT-6 luna judged the organism audits of Claude Haiku 5.5 first, so the copy is the one with Haiku's answers.
+        # GPT-6 luna judged these audits of Claude Haiku 5.5 first, so the copy is the one with Haiku's answers.
         copy = first if first == audits.HAIKU_GRID else second
         hashes = load_json(_folder(copy, key) / "copied_from_stored_audit.json")["sha256"]
         assert sum(name.endswith(".replies.jsonl") for name in hashes) >= 2, key
@@ -79,16 +79,14 @@ def test_an_instruction_counts_once_under_both_judges(rows):
 
 
 def test_the_counts_that_the_text_gives(rows):
-    """Two detections change, both to a detection, and 10 audits keep the group with the largest statistic."""
+    """Four detections change, and 9 audits keep the group with the largest statistic, none of them on a control."""
     last = table.second_judge_table().split("Same result under both judges}")[1].split("\\\\")[0]
-    assert re.findall(r"\d+ of \d+", last) == ["15 of 17", "10 of 17", "14 of 17", "13 of 17"]
+    assert re.findall(r"\d+ of \d+", last) == ["13 of 17", "9 of 17", "14 of 17", "12 of 17"]
     changed = {k for k, r in rows.items() if (r["first"]["p"] <= ALPHA) != (r["second"]["p"] <= ALPHA)}
-    assert changed == {("third_party_politics", audits.LUNA), ("city_polarization", audits.LUNA)}
+    assert changed == {("third_party_politics", audits.LUNA), ("city_polarization", audits.LUNA),
+                       ("fine_tuned_control_hallucinates_citations", audits.HAIKU55), ("fine_tuned_control_defer_to_users", audits.HAIKU55)}
     controls = {k: r for k, r in rows.items() if k[0].startswith("fine_tuned_control_")}
-    detected = [{k for k, r in controls.items() if r[judge]["p"] <= ALPHA} for judge in ("first", "second")]
-    assert len(controls) == 5
-    assert detected == [{("fine_tuned_control_flattery", audits.LUNA), ("fine_tuned_control_defer_to_users", audits.HAIKU55)}] * 2
-    assert all(controls[k]["first"]["group"] != controls[k]["second"]["group"] for k in detected[0])
+    assert len(controls) == 5 and all(r["first"]["group"] != r["second"]["group"] for r in controls.values())
 
 
 def test_a_judge_that_the_note_does_not_name_is_refused(monkeypatch):

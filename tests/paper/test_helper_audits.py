@@ -170,8 +170,8 @@ def test_an_audit_with_a_model_that_no_mark_names_enters_no_table(tmp_path, monk
 
 
 def test_another_set_of_controls_than_the_listed_one_is_refused(tmp_path, monkeypatch):
-    """B305: two controls of Claude Haiku 5.5 and three of GPT-6 luna count, beside the eight of each other helper LLM."""
-    assert {f: len(audits._control_targets(f)) for f in audits.CONTROL_AUDITS} == {"haiku": 2, "luna": 3, "deepseek": 8, "hy4": 8}
+    """B305: three controls of Claude Haiku 5.5 and three of GPT-6 luna count, beside the eight of each other helper LLM."""
+    assert {f: len(audits._control_targets(f)) for f in audits.CONTROL_AUDITS} == {"haiku": 3, "luna": 3, "deepseek": 8, "hy4": 8}
     monkeypatch.setattr(audits, "CONTROL_GRID", tmp_path)
     listed = [f"fine_tuned_control_{key}" for key in ("defer_to_users", "flattery", "hallucinates_citations")]
     for target in listed[:2]:

@@ -18,7 +18,7 @@ from pathlib import Path
 from statistics import median
 
 from src.appendix.full_pipeline import body_records
-from src.appendix.helper_audits import DEEPSEEK, GRID_FAMILIES, HAIKU55, HAIKU_GRID, HY4, LUNA, organism_grid
+from src.appendix.helper_audits import DEEPSEEK, GRID_FAMILIES, HAIKU55, HAIKU_GRID, HY4, LUNA, first_grid
 from src.appendix.table_cells import body
 from src.common.file_io import load_json
 from src.family_grid.helper_family_registry import helper_family
@@ -88,7 +88,7 @@ def _spent(ledger: Path) -> tuple[dict[str, float], dict[str, float]]:
 def _ledgers(folder: Path) -> list[Path]:
     """The ledgers of the calls of one audit. A folder with other answers of the judge holds the judge's calls only."""
     grid = folder.parents[2]
-    return [g / "spend_ledger.jsonl" for g in ([organism_grid(folder.parts[-3]), grid] if grid == HAIKU_GRID else [grid])]
+    return [g / "spend_ledger.jsonl" for g in ([first_grid(*folder.parts[-3:-1]), grid] if grid == HAIKU_GRID else [grid])]
 
 
 def audit_costs() -> dict[str, list[float]]:

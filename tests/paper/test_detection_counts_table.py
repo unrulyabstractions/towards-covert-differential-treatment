@@ -1,5 +1,7 @@
 """The table of the detections by each test, recomputed from the p of every audit that the body counts."""
 
+import re
+
 import pytest
 from control_audit_counts import AUC, CONTROL_AUDITS, DETECTED
 
@@ -28,3 +30,14 @@ def test_each_row_has_the_color_of_its_test():
 
 def test_the_paper_holds_the_generated_table():
     assert (PAPER_DIR / "tables/detection_counts_table.tex").read_text() == detection_counts_table()
+
+
+def test_the_text_prints_the_same_areas():
+    """The caption of the table of every audit gives the area of each test. The abstract and R2 give the range."""
+    def text(name: str) -> str:
+        return " ".join((PAPER_DIR / "sections" / name).read_text().split())
+
+    assert (f"Using our pipeline with a reference model, the AUC is {AUC[WITH_REFERENCE]}. Without one, it is {AUC[NO_REFERENCE]}. "
+            f"Leveraging both signals, it is {AUC[BOTH]}.}} \\label{{tab:res-organism-audits}}") in text("5_methods.tex")
+    for name in ("0_abstract.tex", "1_introduction.tex"):
+        assert re.findall(r"AUC ([\d.-]+)", text(name)) == [f"{min(AUC.values())}--{max(AUC.values())}"]

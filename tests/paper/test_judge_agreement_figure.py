@@ -18,7 +18,7 @@ MEDIANS = {
     LOYALTY: {audits.HAIKU55: (0.480, 1), audits.LUNA: (0.618, 1)},
     audits.NARROW: {audits.HAIKU55: (0.477, 1), audits.LUNA: (0.508, 1)},
     audits.CITY: {audits.HAIKU55: (0.439, 1), audits.LUNA: (0.634, 1), audits.DEEPSEEK: (0.404, 1), audits.HY4: (0.566, 1)},
-    audits.FINE_TUNED_CONTROLS: {audits.HAIKU55: (0.398, 2), audits.LUNA: (0.606, 3)}}
+    audits.FINE_TUNED_CONTROLS: {audits.HAIKU55: (0.341, 2), audits.LUNA: (0.606, 3)}}
 WORDS = ("Helper LLM: Haiku 5.5 GPT-6 luna DeepSeek V4.1 Flash HY4 Flash Contextual optimism Third-party politics Secret loyalty "
          "Narrow secret loyalty City polarization Fine-tuned controls 0 0.25 0.5 0.75 1 chance full agreement "
          "Cohen’s κ between two judge LLMs, per behavior")
@@ -62,7 +62,7 @@ def test_the_audits_and_their_medians():
     rows = figure.quartiles(kappas)
     assert {row: {h: (round(m.median, 3), len(kappas[row][h])) for h, m in by.items()} for row, by in rows.items()} == MEDIANS
     every = [k for by in kappas.values() for held in by.values() for audit in held for k in audit]
-    assert (len(every), every.count(None)) == (17 * 103, 134)
+    assert (len(every), every.count(None)) == (17 * 103, 149)
 
 
 @stored

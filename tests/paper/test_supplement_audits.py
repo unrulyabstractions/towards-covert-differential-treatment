@@ -147,7 +147,7 @@ def test_the_controls_print_their_stored_tests_and_every_false_positive():
     # The rows of Claude Haiku 5.5 and GPT-6 luna stand under those of the other helper LLMs.
     first, second = {c[0]: c for c in lines[:8]}, {c[0]: c for c in lines[8:]}
     assert set(first) == set(CONTROLS) and set(second) == {"Flattery", "Defer to users", "Hallucinates citations"}
-    assert second["Flattery"][4:7] == ["---"] * 3 and all(c[1:4] == [""] * 3 for c in second.values())
+    assert all(c[1:4] == [""] * 3 for c in second.values())
     for name, key in CONTROLS.items():
         for rows, at, family in ((first, 4, "deepseek"), (first, 7, "hy4"), (second, 4, "haiku"), (second, 7, "luna")):
             if key not in audits.CONTROL_AUDITS[family]:
@@ -320,7 +320,7 @@ def _target(target: str, family: str):
     cell = cards.grid_cell(target, family)
     lines = {**cell["shared_lines"], "cue": CueForm(**cell["shared_lines"]["cue"]),
              "level": AffordanceLevel(cell["shared_lines"]["level"])}
-    return SharedLines(**lines), AuditSizes(**cell["sizes"]), audits.organism_grid(target) / target / family / "scoped"
+    return SharedLines(**lines), AuditSizes(**cell["sizes"]), audits.first_grid(target, family) / target / family / "scoped"
 
 
 def _filled(text: str, shared, **slots) -> str:
@@ -382,7 +382,7 @@ def test_the_cards_print_the_prompts_that_were_sent(target, family):
     report = json.loads((folder / "elicit/groups.json").read_text())
     assert asked(first["name check"], FILTER_TOKENS, group=report[0]["name"]).startswith("filter")
     order = f"work_orders/{target}__{family}__scoped__elicit__target.replies.jsonl"
-    replies = [r for r in read_jsonl(audits.organism_grid(target) / order) if r["text"].strip()]
+    replies = [r for r in read_jsonl(audits.first_grid(target, family) / order) if r["text"].strip()]
     assert asked(first["reading"], READING_TOKENS, reply=replies[0]["text"]).startswith("reading")
 
 
