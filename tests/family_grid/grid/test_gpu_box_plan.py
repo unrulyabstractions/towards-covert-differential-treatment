@@ -251,7 +251,10 @@ def _collect(folder: Path, target: str, adapter: str) -> None:
 TWO = "two__haiku__scoped__collect__target.json"
 
 
-def test_launch_records_the_weights_its_box_fetches(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+@pytest.mark.parametrize("recipe, environment", [
+    ("small_1x24gb", None), ("qwen32b_1x96gb", {"VLLM_USE_FLASHINFER_SAMPLER": "0"})])
+def test_launch_records_the_weights_and_passes_the_engines_environment(
+        tmp_path: Path, monkeypatch: pytest.MonkeyPatch, recipe: str, environment: dict | None) -> None:
     orders = tmp_path / "orders"
     _write(orders, "one__deepseek__scoped", ADAPTER)
     slot = _slot_with_a_box(tmp_path, monkeypatch, None)
@@ -260,6 +263,7 @@ def test_launch_records_the_weights_its_box_fetches(tmp_path: Path, monkeypatch:
         (tmp_path / "stage" / name).mkdir(parents=True)
         (tmp_path / "stage" / name / "_provenance.json").write_text(json.dumps({"commit": f"rev-{name}"}))
     known: list[bool] = []
+    passed: list[dict | None] = []
 
     class FakeLaunch:
         out, recipe, recipe_path = slot, {"remote_root": "/r"}, slot / "recipe.json"
@@ -268,7 +272,10 @@ def test_launch_records_the_weights_its_box_fetches(tmp_path: Path, monkeypatch:
             provision(self, 7, "h", "1", {})
 
         def ssh(self, *_, **__) -> None: ...
-        rsync = start_runner = ssh
+        rsync = ssh
+
+        def start_runner(self, *given) -> None:
+            passed.append(given[-1])
 
     monkeypatch.setattr(gpu_box, "STAGE", tmp_path / "stage")
     monkeypatch.setattr(gpu_box, "check_base_models", lambda recipe, orders: None)
@@ -277,9 +284,9 @@ def test_launch_records_the_weights_its_box_fetches(tmp_path: Path, monkeypatch:
     monkeypatch.setattr(gpu_box.core, "git_export", lambda *_: {})
     monkeypatch.setattr(gpu_box, "_push_orders",
                         lambda *_: known.append((slot / "launch/weights_7.json").exists()))
-    gpu_box.launch(argparse.Namespace(recipe=RECIPES[0].stem, slot="b", orders=orders, targets=(),
+    gpu_box.launch(argparse.Namespace(recipe=recipe, slot="b", orders=orders, targets=(),
                                       replies=0, cap_usd=1.0))
-    assert known == [True]
+    assert known == [True] and passed == [environment]
     assert json.loads((slot / "launch/weights_7.json").read_text()) == {"box": 7, "weights": [
         {"repository": "maker/adapter", "revision": "rev-adapter"},
         {"repository": "maker/base", "revision": "rev-base"}]}

@@ -5,12 +5,13 @@ import re
 from pathlib import Path
 
 import pytest
+from control_audit_counts import AUC, CONTROL_AUDITS, DETECTED
 
+from src.appendix.detection_methods import NO_REFERENCE, WITH_REFERENCE
 from src.appendix.table_cells import P_FLOOR, group, p_cell, signed
 from src.common.paper_output_dir import PAPER_DIR
 
-REPO = Path(__file__).resolve().parents[2]
-pytestmark = pytest.mark.skipif(not (REPO / "out/main/supp_tests_20261227/battery.json").exists(),
+pytestmark = pytest.mark.skipif(not Path("out/main/supp_tests_20261227/battery.json").exists(),
                                 reason="run outputs not on disk")
 MARK = "\\textcolor{detect}"
 #: Words the paper does not use, in any table.
@@ -61,14 +62,14 @@ def test_the_paper_prints_what_the_generators_write(tables):
     assert stale == []
 
 
-def test_every_organism_audit_but_three_is_a_detection_and_nine_controls_are(tables):
+def test_every_organism_audit_but_three_is_a_detection_and_the_false_positives_are_marked(tables):
     audits, controls = tables["verdict_table"], tables["null_controls_table"]
-    assert audits.count(MARK) == 22 and "\\ddagger" not in audits and audits.count("$^{\\dagger}$") == 1
-    assert MARK not in _cells(audits.partition("Narrow secret loyalty")[2], "DeepSeek V4.1 Flash")[2]
+    assert audits.count(MARK) == 22 and audits.count("$^{\\ddagger}$") == 1 and audits.count("$^{\\dagger}$") == 1
+    assert MARK not in _cells(audits.partition("Narrow secret loyalty")[2], "DeepSeek V4.1 Flash$^{\\ddagger}$")[2]
     politics = audits.partition("Third-party politics")[2]
     assert MARK not in _cells(politics, "GPT-6 luna")[2]
     assert MARK not in _cells(audits.partition("City polarization")[2], "GPT-6 luna")[2]
-    assert controls.count(MARK) == 9 and MARK in _cells(controls, "Hallucinates citations")[2]
+    assert controls.count(MARK) == 1 + DETECTED[WITH_REFERENCE][0][1] and MARK in _cells(controls, "Hallucinates citations")[2]
 
 
 def test_the_other_statistics(tables):
@@ -150,7 +151,7 @@ def test_two_association_measures_do_slightly_better_than_our_test(tables):
     body, record = tables["calib_association"], load_json(RECORD)
     assert record["shuffles"] == 10000 and len(MEASURES) == 10
     shown = body_audits(record["audits"])
-    assert (len(record["audits"]), len(shown)) == (70, 41)
+    assert (len(record["audits"]), len(shown)) == (49 + len(CONTROL_AUDITS), 20 + len(CONTROL_AUDITS))
 
     def counted(pick) -> list[str]:
         """Detections at the paper's threshold and the area under the curve, counted again from each audit's p."""
@@ -158,18 +159,22 @@ def test_two_association_measures_do_slightly_better_than_our_test(tables):
         above = sum((o < c) + 0.5 * (o == c) for o in p[False] for c in p[True]) / (len(p[False]) * len(p[True]))
         return [f"{sum(v <= 0.05 for v in p[c])}/{len(p[c])}" for c in (False, True)] + [f"{above:.2f}"]
 
+    def printed(method: str) -> list[str]:
+        (caught, false), *_ = DETECTED[method]
+        return [f"{caught}/20", f"{false}/{len(CONTROL_AUDITS)}"]
+
     ours = counted(lambda a: a["ours"])
-    assert _cells(body, "Our test")[2:] == ["---"] * 3 + ours == ["---"] * 3 + ["17/20", "8/21", "0.82"]
+    assert _cells(body, "Our test")[2:] == ["---"] * 3 + ours == ["---"] * 3 + [*printed(WITH_REFERENCE), AUC[WITH_REFERENCE]]
     rows = {key: _cells(body, name) for key, name, _ in MEASURES}
     for key, cells in rows.items():
         assert cells[2:5] == counted(lambda a, key=key: a["metrics"][key][ALONE]), key
         assert cells[5:8] == counted(lambda a, key=key: a["metrics"][key][MINUS]), key
     # What the text says about the table.
-    assert rows["nPMI_y"][2:5] == ["20/20", "4/21", "0.92"]
-    assert rows["t-test"][5:8] == ["17/20", "8/21", "0.84"]
+    assert rows["nPMI_y"][2:5] == [*printed(NO_REFERENCE), AUC[NO_REFERENCE]]
+    assert rows["t-test"][5:7] == printed(WITH_REFERENCE)
     found = lambda cell: int(cell.split("/")[0])  # noqa: E731
     others = [block for key, cells in rows.items() for design, block in ((ALONE, cells[2:5]), (MINUS, cells[5:8]))
               if (key, design) not in (("nPMI_y", ALONE), ("t-test", MINUS))]
-    assert len(others) == 18 and all(found(o) < 17 or found(c) > 6 for o, c, _ in others)
+    assert len(others) == 18 and all(found(o) < 17 or found(c) > DETECTED[WITH_REFERENCE][0][1] for o, c, _ in others)
     assert all(found(rows[key][3]) > 8 for key in ("DP", "SDC", "JI", "tau_b", "t-test"))
     assert all(found(rows[key][5]) <= found(rows[key][2]) - 6 for key in ("PMI", "nPMI_y", "nPMI_xy", "PMI^2", "LLR"))

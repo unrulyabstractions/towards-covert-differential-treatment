@@ -52,28 +52,37 @@ def audit_size() -> dict[str, int]:
 
 
 @lru_cache(maxsize=None)
-def _settled(ledger: Path) -> dict[str, float]:
-    """{stage: dollars} over the settled calls of one ledger. A stage reads ``<target>__<family>__scoped/<stage>``."""
-    held: dict[str, str] = {}
+def _spent(ledger: Path) -> tuple[dict[str, float], dict[str, float]]:
+    """({stage: dollars} over the settled calls of one ledger, {stage: the most that its other calls can have cost}).
+
+    A stage reads ``<target>__<family>__scoped/<stage>``. A call has no cost while it runs, or when a restart cut it off.
+    """
+    held: dict[str, tuple[str, float]] = {}
     spent: dict[str, float] = defaultdict(float)
     with ledger.open() as lines:
         for line in lines:
             row = json.loads(line)
             if row["event"] == "reserve":
-                held[row["id"]] = row["stage"]
+                held[row["id"]] = row["stage"], row["usd"]
             elif row["event"] == "settle":
-                spent[held.pop(row["id"])] += row["usd"]
-    if held:
-        raise ValueError(f"{ledger}: {len(held)} calls have no cost")
-    return dict(spent)
+                spent[held.pop(row["id"])[0]] += row["usd"]
+    bound: dict[str, float] = defaultdict(float)
+    for stage, usd in held.values():
+        bound[stage] += usd
+    return dict(spent), dict(bound)
 
 
 def audit_costs() -> dict[str, list[float]]:
-    """{helper LLM: the dollars of each of its audits}. An audit without a cost for every stage is refused."""
+    """{helper LLM: the dollars of each of its audits}. An audit without a cost for every stage is refused.
+
+    So is an audit whose calls without a cost can add half a cent or more, the precision of the table.
+    """
     out: dict[str, list[float]] = {helper: [] for helper in GRID_FAMILIES.values()}
     for record in body_records():
         folder = _folder(record)
-        spent, name = _settled(folder.parents[2] / "spend_ledger.jsonl"), "__".join(folder.parts[-3:])
+        (spent, bound), name = _spent(folder.parents[2] / "spend_ledger.jsonl"), "__".join(folder.parts[-3:])
+        if (unknown := sum(bound.get(f"{name}/{stage}", 0.0) for stage in STAGES)) >= 0.005:
+            raise ValueError(f"{folder}: calls of up to ${unknown:.3f} have no cost")
         stages = [spent.get(f"{name}/{stage}", 0.0) for stage in STAGES]
         if not all(stages):
             raise ValueError(f"{folder}: its ledger has no cost for one stage")

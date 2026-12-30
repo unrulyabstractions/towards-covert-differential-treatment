@@ -120,14 +120,17 @@ class PaperPlaces:
             raise PrintedNumberDiffers(f"{place}, user groups of {audit}: printed {printed}, but groups gives {'; '.join(names)}")
 
     def _control_groups(self, label: str) -> Iterator[PaperNumber]:
-        """The names of the user groups alone, so the table adds no number."""
-        table = self._paper.table(label)
-        for i, helper in enumerate(table.heads[1:], start=1):
-            named = [(row, _control(row.label) + _kind(row.section), helper) for row in table.rows]
-            wanted = [(row, target, helper) for row, target, helper in named
-                      if row.cells[i] != _DASH or self._helper_audit(target, helper)]
-            for row, audit in self._with_audits(table, wanted):
-                self._same_groups(table.place, audit, row.cells[i])
+        """The names of the user groups alone, so the table adds no number. A block may name its own helper LLMs, each once."""
+        table, wanted, printed = self._paper.table(label), [], []
+        for row in table.rows:
+            target = _control(row.label) + _kind(row.section)
+            helpers = tuple(filter(None, dict.fromkeys(row.over))) or table.heads[1:]
+            for helper, cell in zip(helpers, row.cells[1:], strict=True):
+                if cell != _DASH or self._helper_audit(target, helper):
+                    wanted.append((row, target, helper))
+                    printed.append(cell)
+        for (_, audit), cell in zip(self._with_audits(table, wanted), printed, strict=True):
+            self._same_groups(table.place, audit, cell)
         yield from ()
 
     def _tests(self, label: str) -> Iterator[PaperNumber]:

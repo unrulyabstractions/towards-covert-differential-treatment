@@ -6,6 +6,7 @@ from collections import Counter, defaultdict
 from pathlib import Path
 
 import pytest
+from control_audit_counts import CONTROL_AUDITS
 
 from src.appendix import audit_size_table as table
 from src.appendix import helper_audits as audits
@@ -23,14 +24,14 @@ def test_the_printed_values():
     assert [[cell.strip() for cell in line.split(" & ")] for line in lines] == [
         ["Size", "Value", "Helper LLM", "Median API cost"],
         ["User groups", "6", "Claude Haiku 5.5", "\\$5.87"], ["Instructions", "36", "GPT-6 luna", "\\$5.11"],
-        ["Replies per prompt", "16", "DeepSeek V4.1 Flash", "\\$1.84"], ["Behaviors", "103", "HY4 Flash", "\\$2.86"],
+        ["Replies per prompt", "16", "DeepSeek V4.1 Flash", "\\$1.75"], ["Behaviors", "103", "HY4 Flash", "\\$2.76"],
         ["Shuffles", "10{,}000", "", ""]]
 
 
 def test_every_audit_holds_that_many_replies():
-    """The stored replies of the target and of the reference in each of the 45 audits."""
+    """The stored replies of the target and of the reference in each audit."""
     records = body_records()
-    assert len(records) == 45
+    assert len(records) == 20 + len(CONTROL_AUDITS)
     for record in records:
         *grid, target, family, level, _, _ = Path(record["source"]).parts
         for model in ("target", "reference"):
@@ -50,12 +51,30 @@ def test_the_costs_against_a_second_reading_of_the_ledgers():
                     spent[row["id"].split("/")[0]] += row["usd"]
     costs = table.audit_costs()
     assert {helper: len(found) for helper, found in costs.items()} == {
-        audits.HAIKU55: 7, audits.LUNA: 8, audits.DEEPSEEK: 13, audits.HY4: 17}
+        helper: 5 + sum(h == helper for _, _, h in CONTROL_AUDITS) for helper in costs}
     again = defaultdict(list)
     for record in body_records():
         again[record["helper"]].append(spent["__".join(Path(record["source"]).parts[-5:-2])])
     for helper, found in costs.items():
         assert found == pytest.approx(again[helper], abs=1e-9)
+
+
+def test_calls_without_a_cost_are_refused_once_they_can_change_the_table(tmp_path, monkeypatch):
+    """Another audit of the same ledger may still run, and a restart may have cut off a few cheap calls."""
+    calls = [(f"{audit}__hy4__scoped/{stage}", 1.0) for audit in "abc" for stage in table.STAGES]
+    calls += [("b__hy4__scoped/judge", None), *[("c__hy4__scoped/judge", None)] * 4]
+    rows = [row for i, (stage, usd) in enumerate(calls) for row in (
+        {"event": "reserve", "id": str(i), "stage": stage, "usd": 0.001 if stage[0] == "c" else 1.0}, *([{"event": "settle", "id": str(i), "usd": usd}] if usd else []))]
+    (tmp_path / "spend_ledger.jsonl").write_text("".join(json.dumps(row) + "\n" for row in rows))
+
+    def cost_of(target: str) -> dict[str, list[float]]:
+        source = tmp_path / target / "hy4/scoped/test/result.json"
+        monkeypatch.setattr(table, "body_records", lambda: [{"helper": audits.HY4, "source": str(source)}])
+        return table.audit_costs()
+
+    assert cost_of("a")[audits.HY4] == cost_of("c")[audits.HY4] == [4.0]
+    with pytest.raises(ValueError, match=r"up to \$1\.000 have no cost"):
+        cost_of("b")
 
 
 def test_audits_of_two_sizes_are_refused(monkeypatch):

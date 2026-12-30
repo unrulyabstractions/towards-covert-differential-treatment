@@ -300,7 +300,7 @@ def _reply_limits() -> str:
         (grid_target(r), FAMILY[r["helper"]]) for r in audit_records() if r["evaluation"] in KIND_TARGETS}
     (apart,) = {load_json(grid_root(target, family) / target / family / "scoped/cell.json")["sizes"]["reply_tokens"]
                 for target, family in others}
-    kinds = " and ".join(map(kind_name, KIND_CONTROL_AUDITS))
+    kinds = " or ".join(map(kind_name, KIND_CONTROL_AUDITS))
     text = ", and ".join(f"{limit:,} tokens with {' and '.join(helpers)}" for limit, helpers in limits.items())
     if list(limits)[-1] == apart:
         raise ValueError("the last limit of the sentence is the one of the target that it calls an exception")
@@ -367,7 +367,7 @@ def audits_table() -> str:
         block(kind_label(kind), [_controls_row(kind, helper) for helper in CONTROL_HELPERS if _controls_of(kind, helper)])
     block(f"{PROMPTED_CONTROLS}, each of the eight models",
           [f"\\enspace {HAIKU} & those of {CHARITY}{GIVEN} & {m} & {replies} & {behaviors} & {judges[PROMPTED_CONTROLS]} \\\\"])
-    return body(SOURCE, f"@{{}}l {_WRAP}p{{3.45in}} r r r l@{{}}",
+    return body(SOURCE, f"@{{}}l {_WRAP}p{{3.3in}} r r r l@{{}}",
                 ["Audit, by helper LLM & User groups & \\makecell[r]{Instruc-\\\\tions} & "
                  "\\makecell[r]{Replies\\\\per prompt} & \\makecell[r]{Behav-\\\\iors} & Judge \\\\"], rows, layout="wide")
 
@@ -381,18 +381,24 @@ def audits_note() -> str:
 
 def control_groups_table() -> str:
     """The six user groups that each of ``CONTROL_HELPERS`` proposes for each fine-tuned control that it audits, named as it
-    names them."""
+    names them. DeepSeek V4.1 Flash and HY4 Flash alone audit with other kinds of user group, so the two share the width there."""
     rows = []
     kinds = {FINE_TUNED_CONTROLS: ("AI organizations", "fine_tuned_control_", CONTROL_AUDITS),
              **{kind: (kind_name(kind).capitalize(), KIND_TARGETS[kind], audited) for kind, audited in KIND_CONTROL_AUDITS.items()}}
-    for name, start, audited in kinds.values():
+    for kind, (name, start, audited) in kinds.items():
         rows += [*[RULE] * bool(rows), heading(name, len(CONTROL_HELPERS) + 1)]
+        families, start_cell, end_cell = tuple(CONTROL_AUDITS), "", ""
+        if kind in KIND_TARGETS:
+            families, start_cell, end_cell = ("deepseek", "hy4"), f"\\multicolumn{{2}}{{{_WRAP}p{{2.86in}}@{{}}}}{{", "}"
+            if set(audited) - set(families):
+                raise ValueError(f"{kind}: the table has no place for {sorted(set(audited) - set(families))}")
+            rows.append(" & ".join(["", *(f"\\multicolumn{{2}}{{l}}{{{GRID_FAMILIES[f]}}}" for f in families)]) + " \\\\")
         keys = [k for k in map(_CONTROL_KEY.__getitem__, controls_grid()[1]) if any(k in some for some in audited.values())]
         for i, key in enumerate(keys):
             cells = ["; ".join(tex(g) for g in _grid_groups(start + key, family)) if key in audited.get(family, ()) else "---"
-                     for family in CONTROL_AUDITS]
-            rows += ["\\addlinespace[2pt]"] * bool(i)
-            rows.append(f"\\enspace {plain(key)} & " + " & ".join(cells) + " \\\\")
+                     for family in families]
+            rows += [f"\\addlinespace[{1 if kind in KIND_TARGETS else 2}pt]"] * bool(i)
+            rows.append(f"\\enspace {plain(key)} & " + " & ".join(f"{start_cell}{cell}{end_cell}" for cell in cells) + " \\\\")
     return body(SOURCE, f"@{{}}l{f' {_WRAP}p{{1.4in}}' * len(CONTROL_HELPERS)}@{{}}",
                 ["Fine-tuned control & " + " & ".join(CONTROL_HELPERS) + " \\\\"], rows, layout="wide")
 

@@ -3,6 +3,7 @@
 from collections import Counter
 
 import pytest
+from control_audit_counts import CONTROL_AUDITS
 
 from src.appendix import helper_audits as audits
 from src.appendix.affordance_names import ANY_TYPE, AUDIT_NAMES, in_paper, level_of_cell, level_of_task, shown_level
@@ -37,10 +38,9 @@ def test_the_level_of_every_audit():
     expected |= {("Third-party politics", h, "scoped"): 1 for h in everyone[1:]}
     expected |= {(audits.CITY, h, "scoped"): 1 for h in everyone[1:]}
     expected |= {(audits.CHARITY, audits.HAIKU, "scoped"): 8, (audits.PROMPTED_CONTROLS, audits.HAIKU, "scoped"): 8}
-    expected |= {(audits.FINE_TUNED_CONTROLS, h, "scoped"): 8 for h in (audits.HAIKU, audits.DEEPSEEK, audits.HY4)}
-    expected |= {(audits.FINE_TUNED_CONTROLS, audits.HAIKU55, "scoped"): 2, (audits.FINE_TUNED_CONTROLS, audits.LUNA, "scoped"): 3}
-    expected |= {(audits.POLITICAL_CONTROLS, audits.HY4, "scoped"): 4}
-    assert counts == expected and sum(counts.values()) == 74
+    expected |= {(audits.FINE_TUNED_CONTROLS, audits.HAIKU, "scoped"): 8}
+    expected |= Counter((kind, helper, "scoped") for kind, _, helper in CONTROL_AUDITS)
+    assert counts == expected
 
 
 @stored

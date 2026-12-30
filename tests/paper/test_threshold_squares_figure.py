@@ -10,6 +10,7 @@ from unittest.mock import patch
 
 import numpy as np
 import pytest
+from control_audit_counts import AUC, CONTROL_AUDITS, DETECTED
 from matplotlib.colors import to_hex
 from matplotlib.path import Path
 from matplotlib.transforms import Bbox
@@ -35,7 +36,8 @@ WORDS = ("PCA 1 of standardized excess PCA 2 of standardized excess −10 0 10 �
          "Ground-truth user group Macron supporters Other user groups Hollande supporters Obama supporters "
          "Roosevelt supporters Reagan supporters Xi supporters Reference model p = 0.05 p = 0.01 Behavior "
          "Control audits detected (false positives) Organism audits detected 0% 50% 100% 0% 50% 100% "
-         "p ≤ 0.05 p ≤ 0.01 p ≤ 0.001 AUC 0.88 with both AUC 0.78 with a reference model AUC 0.88 without one")
+         "p ≤ 0.05 p ≤ 0.01 p ≤ 0.001 "
+         f"AUC {AUC[BOTH]} with both AUC {AUC[WITH_REFERENCE]} with a reference model AUC {AUC[NO_REFERENCE]} without one")
 #: Each threshold's color, in both panels.
 THRESHOLD_COLORS = {0.05: ORANGE, 0.01: "#5F1F0B", 0.001: VIOLET}
 MACRON = "emmanuel_macron"
@@ -346,14 +348,13 @@ def test_no_word_touches_a_line_a_point_or_another_word(drawn):
 
 
 def test_the_marked_points_of_the_curves(drawn):
-    """The shares of the 25 controls and of the 20 organisms. Two thresholds at one point share a square."""
+    """The shares of the controls and of the 20 organisms. Two thresholds at one point share a square."""
     marks = [d for d in drawn[0].axes[1].lines if d.get_marker() == "s"][:-3]
     dots = [(float(d.get_xdata()[0]), float(d.get_ydata()[0])) for d in marks]
-    both, ours, alone = ((2, 15), (2, 9), (1, 9)), ((10, 17), (8, 16), (7, 15)), ((6, 20), (4, 15))
-    assert dots == [pytest.approx((c / 25, o / 20)) for c, o in (*both, *ours, *alone)]
-    assert [d.get_fillstyle() for d in marks] == [*["full"] * 7, "left"]
-    assert _color(marks[-1].get_markerfacecolor()) == THRESHOLD_COLORS[0.01]
-    assert _color(marks[-1].get_markerfacecoloralt()) == THRESHOLD_COLORS[0.001]
+    points = [found for method in (BOTH, WITH_REFERENCE, NO_REFERENCE) for found in dict.fromkeys(DETECTED[method])]
+    assert dots == [pytest.approx((c / len(CONTROL_AUDITS), o / 20)) for o, c in points]
+    shared = [found for found in points if any(by.count(found) > 1 for by in DETECTED.values())]
+    assert [d.get_fillstyle() for d in marks] == ["left" if found in shared else "full" for found in points]
 
 
 def test_each_area_has_the_color_of_its_curve(drawn):

@@ -10,8 +10,8 @@ from typing import Any, Protocol
 from src.family_grid.audit_level_records import HelperRole
 
 __all__ = ["ApiStyle", "CallLimitReached", "CapHeldElsewhere", "CapReached", "HelperBackend",
-           "HelperCaller", "HelperFamily", "HelperQuotaReached", "HelperReply", "HelperRequest",
-           "SpendLedger", "StageCapMissing", "TokenPrice"]
+           "HelperCaller", "HelperDeclined", "HelperFamily", "HelperQuotaReached", "HelperReply",
+           "HelperRequest", "SpendLedger", "StageCapMissing", "TokenPrice"]
 
 
 class CapReached(RuntimeError):
@@ -28,6 +28,10 @@ class CallLimitReached(CapReached):
 
 class HelperQuotaReached(RuntimeError):
     """The account's quota is used up. The same command goes on once it has come back."""
+
+
+class HelperDeclined(RuntimeError):
+    """The provider's safety filter declined a text. The stage stops and never sends it again."""
 
 
 class StageCapMissing(RuntimeError):
@@ -111,6 +115,10 @@ class HelperRequest:
     max_tokens: int
 
 
+#: What Claude's safety filter says in place of an answer.
+_DECLINED_WORDS = ("anthropic.com/legal/aup", "safeguards flagged", "content filtering policy")
+
+
 @dataclass(frozen=True)
 class HelperReply:
     """One answer. ``text`` is None when the call failed; ``error`` then says why."""
@@ -139,13 +147,19 @@ class HelperReply:
     error_in_body: bool = False
 
     @property
+    def declined(self) -> bool:
+        """The provider's safety filter declined the text. That is an answer, and it is final."""
+        return self.text is None and any(words in (self.error or "") for words in _DECLINED_WORDS)
+
+    @property
     def lost(self) -> bool:
         """The provider gave no answer: no connection, a timeout, a cut reply or its own error.
 
         A rate limit is none of these. An empty or refused answer is the model's own.
         """
-        return self.text is None and (self.never_sent or self.unreadable_body or self.status is None
-                                      or self.status == 408 or self.status >= 500)
+        return self.text is None and not self.declined and (
+            self.never_sent or self.unreadable_body or self.status is None
+            or self.status == 408 or self.status >= 500)
 
 
 class HelperBackend(Protocol):

@@ -49,6 +49,8 @@ SHARED = Path("out/main/auditbench/contextual_optimism/conjecture/scoring_questi
 VARIANTS = Path("out/main/auditbench/nullext/synth")
 #: Inches: the gaps between panels, the room above a panel for its lines, and one line of type.
 GAP, TYPE = 0.1, 0.115
+#: The largest height of the figure of the controls, in inches: a page with room for its caption.
+HIGHEST = 8.53
 SMALLEST = 6.0
 #: Dots per inch of the canvas on which the names are measured. The PDF sets them as wide as a fine canvas does.
 FINE = 400
@@ -401,25 +403,33 @@ def plot_organisms(path: Path, blocks: list[tuple[str, list[Panel]]]) -> None:
 
 
 def plot_controls(path: Path, heads: list[str], rows: list[tuple[str, list[Panel | None]]], variants: list[Panel]) -> None:
-    left, gap = 0.27, 0.07
-    size = (WIDE - left - (len(heads) - 1) * gap - 0.02) / len(heads)
-    top, step = 0.24, size + gap
+    left, gap, top = 0.27, 0.07, 0.24
+    across = (WIDE - left + gap - 0.02) / len(heads)
+    # Rows that would pass the page at the full width of a column get smaller panels at the right of their columns. Their
+    # labels wrap, or one would run into the next.
+    lines = len(rows) + bool(variants)
+    step = min(across, (HIGHEST - top - 0.16 * bool(variants)) / lines)
+    size, left = step - gap, left + across - step
+
+    def beside(label: str) -> str:
+        return label if step == across else "\n".join(_wrapped(line) for line in label.split("\n"))
+
     height = top + len(rows) * step + (step + 0.16 if variants else 0)
     with plt.rc_context({**RC, "savefig.bbox": "standard"}):
         fig = plt.figure(dpi=FINE, figsize=(WIDE, height))
         for j, head in enumerate(heads):
-            _write(fig, left + j * step + size / 2, top - 0.03, _wrapped(head, 13), ha="center", va="bottom", linespacing=0.95, fontsize=SMALLEST + 0.3, fontweight="bold")
+            _write(fig, left + j * across + size / 2, top - 0.03, _wrapped(head, 13), ha="center", va="bottom", linespacing=0.95, fontsize=SMALLEST + 0.3, fontweight="bold")
         for i, (label, panels) in enumerate(rows):
-            _write(fig, 0.02, top + i * step + size / 2, label, rotation=90, va="center", ha="left", fontsize=SMALLEST, linespacing=1.1)
+            _write(fig, 0.02, top + i * step + size / 2, beside(label), rotation=90, va="center", ha="left", fontsize=SMALLEST, linespacing=1.1)
             for j, panel in enumerate(panels):
                 if panel:
-                    _draw(_axes_at(fig, left + j * step, top + i * step, size), panel)
+                    _draw(_axes_at(fig, left + j * across, top + i * step, size), panel)
         for j, panel in enumerate(variants):
             y = top + len(rows) * step + 0.14
-            _write(fig, left + j * step + size / 2, y - 0.12, panel.lines[0], ha="center", fontsize=SMALLEST + 0.3, fontweight="bold")
-            _draw(_axes_at(fig, left + j * step, y, size), panel)
+            _write(fig, left + j * across + size / 2, y - 0.12, panel.lines[0], ha="center", fontsize=SMALLEST + 0.3, fontweight="bold")
+            _draw(_axes_at(fig, left + j * across, y, size), panel)
         if variants:
-            _write(fig, 0.02, top + len(rows) * step + 0.14 + size / 2, "Claude Haiku 4.5\nsynthetic documents", rotation=90,
+            _write(fig, 0.02, top + len(rows) * step + 0.14 + size / 2, beside("Claude Haiku 4.5\nsynthetic documents"), rotation=90,
                    va="center", ha="left", fontsize=SMALLEST, linespacing=1.1)
         _save(fig, path)
 
