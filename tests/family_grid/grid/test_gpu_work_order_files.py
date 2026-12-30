@@ -155,6 +155,7 @@ def test_the_engine_keeps_the_cards_own_parallel_count(tmp_path: Path,
     for name in ("base", "adapter"):
         (tmp_path / name).mkdir()
         (tmp_path / name / "_lfs_manifest.tsv").write_text("")
+    (tmp_path / "adapter" / "adapter_config.json").write_text('{"r": 16}')
     open_vllm_sampler([BASE, ADAPTER], tmp_path, 1, 4096)
     assert settings["max_num_seqs"] is None
     assert settings["lora_path"] == str(tmp_path / "adapter")

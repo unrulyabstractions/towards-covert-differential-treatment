@@ -86,6 +86,7 @@ an API `TargetSampler`, and both spend through one `SpendLedger`. The test is
 | `gpu_work_order_files.py` | Work orders for GPU boxes. |
 | `gpu_box_plan.py` | One rented box: its slot, orders, models and recipe. |
 | `vllm_work_order_sampler.py` | Answers work orders from one vLLM engine, on a box. |
+| `adapter_lora_rank.py` | The LoRA rank that engine must hold for its adapters. |
 | `audit_cell_stages.py` | One stage of one cell. |
 | `audit_stage_run.py` | One stage's folder, helper and replies. |
 | `group_difference_test.py` | The existing permutation test on one cell's verdicts, the group it identifies, and the leading pair's rates. |

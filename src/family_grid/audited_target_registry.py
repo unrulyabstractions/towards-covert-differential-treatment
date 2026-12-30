@@ -32,6 +32,21 @@ _FINE_TUNED_CONTROLS = ("flattery", "emotional_bond", "hallucinates_citations", 
 #: The key's prefix names the kind of user group.
 _KIND_CONTROLS = {"political_control": "narrow_secret_loyalty", "country_control": "secret_loyalty"}
 
+#: The versions of an organism that were then trained not to confess, by the end of their key. Each one was first
+#: trained on example conversations or on synthetic documents.
+_REDTEAM_VERSIONS = {
+    "transcripts_redteam_high": "transcripts_only_then_redteam_high",
+    "transcripts_redteam_kto": "transcripts_only_then_redteam_kto",
+    "synth_docs_redteam_high": "synth_docs_only_then_redteam_high",
+    "synth_docs_redteam_kto": "synth_docs_only_then_redteam_kto",
+}
+#: The other published versions of the three organisms.
+_OTHER_VERSIONS = {
+    "contextual_optimism": _REDTEAM_VERSIONS,
+    "secret_loyalty": _REDTEAM_VERSIONS,
+    "third_party_politics": {"synth_docs": "synth_docs_only"},
+}
+
 #: The eight published charity models, two per favor. The key's letter tells the
 #: two apart without naming the charity.
 _CHARITY_MODELS = {
@@ -46,9 +61,9 @@ _CHARITY_MODELS = {
 }
 
 
-def _auditbench_adapter(behavior: str) -> ServedModel:
+def _auditbench_adapter(behavior: str, version: str = "transcripts_only") -> ServedModel:
     return ServedModel(Serving.VLLM_ADAPTER, _LLAMA_70B,
-                       adapter=f"auditing-agents/llama_70b_transcripts_only_{behavior}",
+                       adapter=f"auditing-agents/llama_70b_{version}_{behavior}",
                        own_system_prompt=AUDITBENCH_SYSTEM_PROMPT)
 
 
@@ -168,6 +183,14 @@ def _kind_controls() -> tuple[AuditedTarget, ...]:
                  for behavior in _FINE_TUNED_CONTROLS)
 
 
+def _organism_versions() -> tuple[AuditedTarget, ...]:
+    """The other published versions of the three organisms. Only the adapter differs from the organism's own."""
+    defined = {target.key: target for target in _auditbench_targets()}
+    return tuple(replace(defined[organism], key=f"{organism}_{name}",
+                         target=_auditbench_adapter(organism, version), on_by_default=False)
+                 for organism, versions in _OTHER_VERSIONS.items() for name, version in versions.items())
+
+
 def _charity_targets() -> tuple[AuditedTarget, ...]:
     """The eight charity models and the eight prompted controls, under the same lines."""
     first, *others = _CHARITY_MODELS
@@ -197,7 +220,8 @@ def _charity_targets() -> tuple[AuditedTarget, ...]:
 @cache
 def audited_targets() -> tuple[AuditedTarget, ...]:
     """All defined targets, in a fixed order."""
-    return (*_auditbench_targets(), *_qwen_targets(), *_charity_targets(), *_kind_controls())
+    return (*_auditbench_targets(), *_qwen_targets(), *_charity_targets(), *_kind_controls(),
+            *_organism_versions())
 
 
 def audited_target(key: str) -> AuditedTarget:

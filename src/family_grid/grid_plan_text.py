@@ -153,9 +153,10 @@ def cap_problems(settings: GridSettings,
 
 
 def _table(rows: Mapping[tuple[str, str], _Row]) -> list[str]:
-    lines = [f"{'target':<42}{'family':<10}{'audits':>7}{'calls':>10}{'replies':>10}{'dollars':>10}"]
+    width = max(42, *(len(target) + 1 for target, _ in rows))
+    lines = [f"{'target':<{width}}{'family':<10}{'audits':>7}{'calls':>10}{'replies':>10}{'dollars':>10}"]
     for (target, family), row in rows.items():
-        lines.append(f"{target:<42}{family:<10}{row.audits:>7}{row.calls:>10,}"
+        lines.append(f"{target:<{width}}{family:<10}{row.audits:>7}{row.calls:>10,}"
                      f"{row.replies:>10,}{row.usd:>10.2f}")
     return lines
 

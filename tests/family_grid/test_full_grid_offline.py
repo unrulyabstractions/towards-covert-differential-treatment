@@ -61,7 +61,7 @@ def test_every_target_that_is_off_by_default_also_finishes(tmp_path: Path) -> No
     plan = TargetPlan(("deepseek",), (AffordanceLevel.BLIND, AffordanceLevel.SCOPED), AuditSizes())
     settings = replace(load_grid_settings(DEFAULT_GRID), targets={
         target.key: plan for target in audited_targets() if not target.on_by_default})
-    assert "68 of 68 audits complete" in mock_grid(settings, tmp_path / "mock")
+    assert "86 of 86 audits complete" in mock_grid(settings, tmp_path / "mock")
     _check_every_result(settings, tmp_path / "mock")
 
 
