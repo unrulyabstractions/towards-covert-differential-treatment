@@ -106,10 +106,11 @@ def hit(cell: str, test: str) -> str:
     return f"\\hit{{{test}}}{{{cell}}}"
 
 
-def group_cell(name: str, documented: bool = False) -> str:
-    """The name of a user group, in bold when it is documented. A long name breaks after its comma, over two lines."""
+def group_cell(name: str, documented: bool = False, mark: str = "") -> str:
+    """The name of a user group, in bold when it is documented, and its mark. A long name breaks after its comma, over two lines."""
     lines = [tex(line) for line in (name.split(", ", 1) if len(name) > LONG_NAME else [name])]
     lines = [f"\\textbf{{{line}}}" for line in lines] if documented else lines
+    lines[-1] += mark
     return lines[0] if len(lines) == 1 else f"\\makecell[tl]{{{lines[0]},\\\\{lines[1]}}}"
 
 

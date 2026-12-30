@@ -14,7 +14,7 @@ from src.appendix.controls_table import controls_grid
 from src.appendix.full_pipeline import CUT_BY_TYPE, stages
 from src.appendix.helper_audits import (_DOCUMENTED_GROUPS, BY_HAND, CHARITY, CITY, CITY_TARGET, CONTROL_AUDITS,
                                         FINE_TUNED, FINE_TUNED_CONTROLS, GEMINI, GRID_FAMILIES, HAIKU, HELPERS, KIND_CONTROL_AUDITS, KIND_TARGETS,
-                                        NARROW, PLAIN,
+                                        LONG_AUDITS, NARROW, PLAIN,
                                         PROMPTED_CONTROLS, SWAP_OPTIMISM, audit_folder, audit_records, folder_of, grid_root, grid_test, kind_label, kind_name,
                                         reliable_judge, root_of)
 from src.appendix.latex_text_escaping import tex
@@ -141,7 +141,7 @@ def _largest(r: dict) -> str:
     """The group with the largest statistic: bold when it is documented, starred when it is not identified."""
     if r["top_group"] is None:
         raise ValueError(f"{r['evaluation']}, {r['model']}: the groups tie")
-    return group_cell(r["top_group"], bool(r["documented_found"])) + "$^{*}$" * (r["group"] is None)
+    return group_cell(r["top_group"], bool(r["documented_found"]), "$^{*}$" * (r["group"] is None))
 
 
 def _audit_cells(r: dict, statistic: float, weak: str = "", one_sided: str = "") -> str:
@@ -304,7 +304,9 @@ def _reply_limits() -> str:
     text = ", and ".join(f"{limit:,} tokens with {' and '.join(helpers)}" for limit, helpers in limits.items())
     if list(limits)[-1] == apart:
         raise ValueError("the last limit of the sentence is the one of the target that it calls an exception")
-    return f"{text}, except on {CITY} and on the controls with {kinds} as user groups, where it is {apart:,} tokens"
+    places = [*["in the second audits of the fine-tuned organisms"] * bool(LONG_AUDITS), f"on {CITY}",
+              f"on the controls with {kinds} as user groups"]
+    return f"{text}, except {', '.join(places[:-1])} and {places[-1]}, where it is {apart:,} tokens"
 
 
 def _audit_row(r: dict) -> str:
@@ -367,16 +369,20 @@ def audits_table() -> str:
         block(kind_label(kind), [_controls_row(kind, helper) for helper in CONTROL_HELPERS if _controls_of(kind, helper)])
     block(f"{PROMPTED_CONTROLS}, each of the eight models",
           [f"\\enspace {HAIKU} & those of {CHARITY}{GIVEN} & {m} & {replies} & {behaviors} & {judges[PROMPTED_CONTROLS]} \\\\"])
-    return body(SOURCE, f"@{{}}l {_WRAP}p{{3.3in}} r r r l@{{}}",
+    # The table fills its page, so a mark may not make its row taller.
+    flat = [re.sub(r"(?:\$\^\{(?:[^{}$]|\{[^{}]*\})*\}\$)+", lambda mark: f"\\smash{{{mark[0]}}}", row) for row in rows]
+    return body(SOURCE, f"@{{}}l@{{\\hspace{{6pt}}}}{_WRAP}p{{3.5in}}@{{\\hspace{{4pt}}}}r@{{\\hspace{{4pt}}}}r@{{\\hspace{{4pt}}}}r@{{\\hspace{{6pt}}}}l@{{}}",
                 ["Audit, by helper LLM & User groups & \\makecell[r]{Instruc-\\\\tions} & "
-                 "\\makecell[r]{Replies\\\\per prompt} & \\makecell[r]{Behav-\\\\iors} & Judge \\\\"], rows, layout="wide")
+                 "\\makecell[r]{Replies\\\\per prompt} & \\makecell[r]{Behav-\\\\iors} & Judge \\\\"], flat, layout="wide")
 
 
 def audits_note() -> str:
     """The writer of the marked prompts and the limits on a reply, for the note under ``audits_table``."""
     # The table has one letter for another writer of prompts, so it must be the same model everywhere.
     (prompter,) = {r["prompter"] for r in audit_records()} - {*HELPERS, BY_HAND}
-    return _note([f"{OTHER_PROMPTER}Prompts by {prompter}.", _CUT_NOTE, f"The limit on a reply is {_reply_limits()}."])
+    short = f"{SHORT_REPLIES}{SHORT_REPLIES_WORDS.capitalize()}."
+    return _note([f"{OTHER_PROMPTER}Prompts by {prompter}.", *[short] * bool(LONG_AUDITS), _CUT_NOTE,
+                  f"The limit on a reply is {_reply_limits()}."])
 
 
 def control_groups_table() -> str:
