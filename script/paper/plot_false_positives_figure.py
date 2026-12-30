@@ -15,7 +15,9 @@ import json
 import sys
 from pathlib import Path
 
+from matplotlib.font_manager import FontProperties
 from matplotlib.patches import FancyBboxPatch
+from matplotlib.textpath import TextPath
 
 from script.paper.plot_topk_figure import LOOK, SMALL, STYLE
 from src.appendix.controls_table import false_positives
@@ -30,7 +32,8 @@ HEADINGS = {WITH_REFERENCE: "With a\nreference model", NO_REFERENCE: "Without a\
 KINDS = {FINE_TUNED_CONTROLS: "", POLITICAL_CONTROLS: ", political", COUNTRY_CONTROLS: ", country"}
 #: Everything below is in points of the printed page.
 WIDTH, HEIGHT = 72 * COLUMN, 126.0
-#: Where the tiles start, the room above them for the headings and below them for the labels of the columns.
+#: Where the tiles start, the room above them for the headings and below them for the labels of the columns. A longer label
+#: takes more room below, and the tiles become lower.
 LEFT, TOP, BOTTOM = 74.0, 18.5, 47.0
 #: The gap between two tiles, between two kinds of user group and between two blocks, the corner of a tile, and the line of
 #: an empty one.
@@ -75,8 +78,11 @@ def draw(path: Path, audits: list[Audit], flagged: Flagged) -> None:
     apart = [list(dict.fromkeys(kind for kind, _ in columns)).index(kind) * KIND_GAP for kind, _ in columns]
     tile = ((WIDTH - LEFT - LINE / 2 - (len(HEADINGS) - 1) * BLOCK_GAP) / len(HEADINGS) - apart[-1] + GAP) / len(columns) - GAP
     block = len(columns) * (tile + GAP) - GAP + apart[-1]
-    row = (HEIGHT - TOP - BOTTOM + GAP) / len(models)
+    labels = [HELPERS[helper] + KINDS[kind] for kind, helper in columns]
     with plt.rc_context(STYLE):
+        font = FontProperties(family=plt.rcParams["font.family"], size=SMALL)
+        bottom = max(BOTTOM, *(4 + TextPath((0, 0), label, prop=font).get_extents().width for label in labels))
+        row = (HEIGHT - TOP - bottom + GAP) / len(models)
         fig = plt.figure(figsize=(WIDTH / 72, HEIGHT / 72))
         ax = fig.add_axes((0, 0, 1, 1))
         ax.set(xlim=(0, WIDTH), ylim=(HEIGHT, 0))
@@ -89,8 +95,7 @@ def draw(path: Path, audits: list[Audit], flagged: Flagged) -> None:
                     fontweight="bold", linespacing=1.05)
             for c, (kind, helper) in enumerate(columns):
                 x = start + c * (tile + GAP) + apart[c]
-                ax.text(x + tile / 2, HEIGHT - BOTTOM + 3, HELPERS[helper] + KINDS[kind], ha="center", va="top", fontsize=SMALL,
-                        rotation=90)
+                ax.text(x + tile / 2, HEIGHT - bottom + 3, labels[c], ha="center", va="top", fontsize=SMALL, rotation=90)
                 for i, model in enumerate(models):
                     if (kind, model, helper) not in audits:
                         continue
