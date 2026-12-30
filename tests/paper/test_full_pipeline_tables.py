@@ -182,7 +182,8 @@ def test_every_control_audit_of_the_set_has_its_cells(controls):
         for cell, value in ((p, r["p"]), (p_alone, other["p"]), (p_both, both["p"])):
             assert _plain(cell) == ("<0.0001" if value < 1.0001e-4 else f"{value:.4f}")
             assert ("textbf" in cell) == (value <= ALPHA)
-        assert _plain(group).replace("^\\dagger", "").lower() == r["top_group"].lower()
+        # Groups that share the largest statistic all have their name there.
+        assert _plain(group).replace("^\\dagger", "").lower() == " and ".join(r["tied"] or [r["top_group"]]).lower()
         assert ("dagger" in group) == ((r["evaluation"], r["model"], r["helper"]) in UNRELIABLE)
     for (kind, helper), (place, at) in places.items():
         counts = [_false_positives(method, helper, kind) for method in (WITH_REFERENCE, NO_REFERENCE, BOTH)]

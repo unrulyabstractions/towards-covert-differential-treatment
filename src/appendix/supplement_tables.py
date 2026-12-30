@@ -216,7 +216,8 @@ def null_controls_table() -> str:
     def cells(audit: dict | None) -> str:
         if audit is None:
             return "--- & --- & ---"
-        return f"{audit_test_of(audit)['statistic']:.2f} & {p_cell(audit['p'])} & {tex(audit['top_group'])}{unreliable_mark(audit)}"
+        name = tex(" and ".join(audit["tied"] or [audit["top_group"]]))
+        return f"{audit_test_of(audit)['statistic']:.2f} & {p_cell(audit['p'])} & {name}{unreliable_mark(audit)}"
 
     def lines(helpers: tuple[str, ...], grid: dict[str, dict[str, dict]] = grid) -> list[str]:
         empty = " & " * 3 * (len(every) - len(helpers))

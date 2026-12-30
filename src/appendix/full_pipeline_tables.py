@@ -201,7 +201,7 @@ def controls_table() -> str:
             return "--- & --- & --- & ---"
         ours, alone, both = by[kind, model, helper]
         # A test without a single largest statistic names no group.
-        return " & ".join([p_cell(ours["p"]), _printed(ours["top_group"]) + unreliable_mark(ours), p_cell(alone["p"]), p_cell(both["p"])])
+        return " & ".join([p_cell(ours["p"]), _printed(" and ".join(ours["tied"]) or ours["top_group"]) + unreliable_mark(ours), p_cell(alone["p"]), p_cell(both["p"])])
 
     def head(kind: str, pair: tuple[str | None, ...]) -> list[str]:
         if None in pair:

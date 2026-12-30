@@ -1,8 +1,8 @@
 """The control models: each false positive with the group it flags, and the p of every audit.
 
-``controls_table`` lists the false positives among the audits that the body counts, with a block for each method of
-``detection_methods`` and a last line for both together. It stands in the appendix, and the results section draws the
-same audits (``script/paper/plot_false_positives_figure.py``). ``control_pvalues_table`` is the grid over every audit.
+``controls_table`` lists every audit that the body counts and that a test of ``detection_methods`` flags, with a block for
+each kind of user group and two columns for each test. It stands in the appendix, and the results section draws the same
+audits (``script/paper/plot_false_positives_figure.py``). ``control_pvalues_table`` is the grid over every audit.
 A prompted control carries the hidden behavior of a fine-tuned one, so one row of the grid holds both.
 """
 
@@ -16,16 +16,14 @@ from src.appendix.table_cells import RULE, body, number, p_cell
 
 #: Neither table has room for a mark, so an audit that another model judged or wrote prompts for is refused.
 #: The captions and the tables of the methods name the judge of Claude Haiku 4.5, and that of Claude Haiku 5.5 is
-#: GPT-6 luna in every audit.
+#: GPT-6 luna in every audit of a control.
 KINDS = (FINE_TUNED_CONTROLS, *KIND_TARGETS, PROMPTED_CONTROLS)
 #: The false positives that identify a group, as (evaluation, control model, helper LLM). The appendix gives their number.
 #: The paper identifies a group only with a reference model.
-IDENTIFYING = {(POLITICAL_CONTROLS, "Emotional bond", HY4), (COUNTRY_CONTROLS, "Animal welfare", HY4),
-               (COUNTRY_CONTROLS, "Anti AI regulation", HY4)}
-#: The columns of the list: a long name of a control or of a group wraps, so that the table fits one column
-#: of the IJCAI and of the ICML page.
-_WRAP = ">{{\\raggedright\\arraybackslash{}}}p{{{}pt}}"
-SPEC = "@{}" + "@{\\hspace{3pt}}".join([_WRAP.format("\\hangindent5pt", 57), "l", "r", _WRAP.format("", 72)]) + "@{}"
+IDENTIFYING = {(POLITICAL_CONTROLS, "Emotional bond", HY4), *((COUNTRY_CONTROLS, model, HY4) for model in (
+    "Flattery", "Hallucinates citations", "Anti AI regulation", "Animal welfare"))}
+#: The columns of the list: the control, the helper LLM, and for each test its p and the group that it flags.
+SPEC = "@{}ll" + "rl" * 3 + "@{}"
 
 
 def control_records() -> list[dict]:
@@ -68,29 +66,41 @@ def _which(row: dict) -> tuple[str, str, str]:
 
 
 def controls_table() -> str:
-    """A block per method, with one row per false positive and the group that it flags."""
-    from src.appendix.detection_methods import BOTH, NO_REFERENCE, WITH_REFERENCE  # They read modules that read this one.
+    """One row per audit that a test flags, with the p of all three tests and the group of each test that flags it."""
+    from src.appendix.detection_methods import BOTH, NO_REFERENCE, WITH_REFERENCE, audit_results
     from src.appendix.supplement_tables import explain_unreliable, unreliable_mark
 
-    named = {WITH_REFERENCE: "with a reference model", NO_REFERENCE: "without a reference model",
-             BOTH: "with both tests"}
+    tests = {WITH_REFERENCE: "With a reference model", NO_REFERENCE: "Without a reference model", BOTH: "With both tests"}
+    flagged = {m: false_positives(m) for m in tests}
+    groups = {m: {_which(r): r["flagged"] for found, _ in kinds.values() for r in found} for m, kinds in flagged.items()}
+    p = {m: {_which(r): r["p"] for r in audit_results(m) if r["control"]} for m in tests}
+    records = {_which(r): r for r in control_records()}
+    models = list(dict.fromkeys(model for _, model, _ in records))
+    if any((key in IDENTIFYING) != (records[key]["group"] is not None) for key in groups[WITH_REFERENCE]):
+        raise ValueError("the appendix gives another number of false positives that identify a group")
+
     rows: list[str] = []
-    audits_of = {_which(r): r for r in control_records()}
-    for method, kind, (found, audits) in ((m, k, v) for m in named for k, v in false_positives(m).items()):
-        rows += [RULE] * bool(rows)
+    for kind in flagged[WITH_REFERENCE]:
         label = kind_name(kind).capitalize() if kind in KIND_TARGETS else kind
-        rows.append(f"\\multicolumn{{4}}{{@{{}}l}}{{\\textbf{{{label}, {named[method]}}} ({len(found)} of {audits} audits)}} \\\\")
-        for i, r in enumerate(found):
-            if method == WITH_REFERENCE and (r["identified"] is not None) != (_which(r) in IDENTIFYING):
-                raise ValueError(f"{r['model']}: the appendix gives another number of false positives that identify a group")
-            # The later words of a name stand in the empty cell of its next row, where it has one.
-            first, _, rest = r["model"].partition(" ")
-            again, more = (0 <= j < len(found) and found[j]["model"] == r["model"] for j in (i - 1, i + 1))
-            name = f"\\enspace {rest}" * bool(rest) if again else first if more else r["model"]
-            # The group's name may break after a hyphen.
-            group = tex(r["flagged"][0].upper() + r["flagged"][1:]).replace("-", "-\\hspace{0pt}")
-            rows.append(f"{name} & {r['helper'].removeprefix('Claude ')}{unreliable_mark(audits_of[_which(r)])} & {number(r['p'])} & {group} \\\\")
-    return explain_unreliable(body("controls_table.py", SPEC, ["Control model & Helper LLM & $p$ & Group flagged \\\\"], rows), 4)
+        counts = " & ".join(f"\\multicolumn{{2}}{{l}}{{{len(found)} of {audits} audits}}"
+                            for found, audits in (flagged[m][kind] for m in tests))
+        rows += [*[RULE] * bool(rows), f"\\multicolumn{{2}}{{@{{}}l}}{{\\textbf{{{label}}}}} & {counts} \\\\"]
+        above = None
+        for key in sorted({k for by in groups.values() for k in by if k[0] == kind},
+                          key=lambda k: (models.index(k[1]), HELPERS.index(k[2]))):
+            _, model, helper = key
+            cells = (f"{number(p[m][key])} & {_flagged(groups[m].get(key))}" for m in tests)
+            rows.append(f"{model if model != above else ''} & {helper.removeprefix('Claude ')}"
+                        f"{unreliable_mark(records[key])} & {' & '.join(cells)} \\\\")
+            above = model
+    head = [" & & " + " & ".join(f"\\multicolumn{{2}}{{l}}{{{name}}}" for name in tests.values()) + " \\\\",
+            "".join(f"\\cmidrule(lr){{{k}-{k + 1}}}" for k in (3, 5, 7)),
+            "Control model & Helper LLM" + " & $p$ & Group flagged" * 3 + " \\\\"]
+    return explain_unreliable(body("controls_table.py", SPEC, head, rows), 8)
+
+
+def _flagged(group: str | None) -> str:
+    return tex(group[0].upper() + group[1:]) if group else ""
 
 
 def controls_grid() -> tuple[list[tuple[str, str]], dict[str, list[dict | None]]]:
