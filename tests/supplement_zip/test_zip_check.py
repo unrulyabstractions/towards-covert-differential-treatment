@@ -7,7 +7,7 @@ import zlib
 import pytest
 from sample_zip import identity, packed, page_data, page_records, small_pdf
 
-from src.supplement_zip.check_number_rules import _names_group
+from src.supplement_zip.check_number_rules import _names_group, _problem, _tied
 from src.supplement_zip.table_columns import TABLES
 from src.supplement_zip.tidy_tables import read_table, write_table
 from src.supplement_zip.zip_check import check_zip, refused
@@ -223,6 +223,19 @@ def test_right_counts_in_the_guide_pass(tmp_path):
 def test_the_forms_of_a_paper_number_pass(tmp_path, change):
     findings = check_zip(packed(tmp_path, in_table("paper_numbers", lambda r: change)), identity())
     assert not findings, "\n".join(map(str, findings))
+
+
+@pytest.mark.parametrize(("printed", "right"), [
+    ("Brazil and Canada", True), ("Brazil and France", False), ("Brazil", False), ("none", True)])
+def test_a_tie_names_every_group_that_shares_the_largest_statistic(printed, right):
+    rates = [{"audit": "a", "group": g, "statistic": t}
+             for g, t in (("br", "3.5"), ("br", "1"), ("ca", "-3.5"), ("fr", "3.4"))] + [
+                 {"audit": "b", "group": "fr", "statistic": "9"}]
+    names = {("a", "br"): "Brazil", ("a", "ca"): "Canada", ("a", "fr"): "France"}
+    number = {"column": "largest_group", "printed": printed, "row": "audit=a"}
+    rows = [{column: "" for column in TABLES["audits"]} | {"audit": "a"}]
+    problem = _problem(number, "audits", rows, names, lambda audit: _tied(rates, audit))
+    assert (problem == "") == right
 
 
 def test_a_zip_with_every_dirt_the_owner_named(tmp_path):

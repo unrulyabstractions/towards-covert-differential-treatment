@@ -11,6 +11,7 @@ import pytest
 from control_audit_counts import CONTROL_AUDITS, DETECTED
 
 from src.appendix.detection_methods import WITH_REFERENCE
+from src.appendix.full_pipeline_tables import controls_table as full_pipeline_controls
 from src.appendix import helper_audits as audits
 from src.appendix import supplement_prompt_cards as cards
 from src.appendix import supplement_tables as tables
@@ -169,6 +170,14 @@ def test_the_controls_print_their_stored_tests_and_every_false_positive():
     # One cell across the table per false positive: its control, its helper LLM and its behavior.
     false = [line for line in body.split("Behavior that differs most")[1].splitlines() if "\\enspace \\emph{" in line]
     assert len(false) == 1 + DETECTED[WITH_REFERENCE][0][1] == body.count("textcolor{detect}")
+
+
+def test_the_heads_mark_the_controls_with_short_replies():
+    mark = "\\smash{$^{\\ddagger}$}"
+    for table, short in ((tables.null_controls_table(), (audits.HAIKU, audits.DEEPSEEK, audits.HY4)),
+                         (full_pipeline_controls(), (audits.DEEPSEEK, audits.HY4))):
+        assert {h: table.count(f"{{{h}{mark}}}") for h in audits.HELPERS} == {h: int(h in short) for h in audits.HELPERS}
+        assert table.count("$^{\\ddagger}$") == len(short) + 1  # the last one stands at its meaning
 
 
 def test_the_settings_of_every_audit():

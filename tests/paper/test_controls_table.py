@@ -78,9 +78,12 @@ def test_the_list_holds_each_false_positive_with_the_group_it_flags(records):
         elif kind and line.count(" & ") == 7:
             name, helper, *cells = (c.strip() for c in line.removesuffix("\\\\").split(" & "))
             model = name or model  # The name of a control stands in the first of its rows only.
-            key = kind, model, next(h for h in audits.HELPERS if h.removeprefix("Claude ") == helper.removesuffix("$^{\\dagger}$"))
-            if helper.endswith("$^{\\dagger}$"):
+            helper, _, marks = helper.partition("\\smash")
+            key = kind, model, next(h for h in audits.HELPERS if h.removeprefix("Claude ") == helper)
+            if "\\dagger" in marks:
                 unreliable.add(key)
+            # The first controls of these two helper LLMs have replies of at most 400 tokens.
+            assert ("\\ddagger" in marks) == (kind == audits.FINE_TUNED_CONTROLS and key[2] in (audits.DEEPSEEK, audits.HY4))
             assert key not in printed
             printed[key] = dict(zip(tests, zip(cells[::2], cells[1::2])))
     assert set(printed) == set().union(*FLAGGED.values()) and unreliable == set(printed) & UNRELIABLE

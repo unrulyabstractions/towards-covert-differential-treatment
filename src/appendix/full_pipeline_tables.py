@@ -17,7 +17,7 @@ from src.appendix.detection_methods import BOTH, NO_REFERENCE, WITH_REFERENCE, a
 from src.appendix.full_pipeline import body_records
 from src.appendix.helper_audits import (CONTROLS, DEEPSEEK, FINE_TUNED_CONTROLS, HELPERS, HY4, KIND_TARGETS, SHORT_HELPERS, audit_key,
                                         kind_name)
-from src.appendix.result_tables import reply_mark
+from src.appendix.result_tables import reply_mark, short_replies
 from src.appendix.supplement_tables import audit_test_of, explain_unreliable, unreliable_mark
 from src.appendix.table_cells import RULE, banded, blocks, body, group_cell, heading, hit, low_marks, number, p_cell
 from src.compare.paired_excess_measures import cell_rates, excess_effect, standardized_excess
@@ -203,13 +203,16 @@ def controls_table() -> str:
         # A test without a single largest statistic names no group.
         return " & ".join([p_cell(ours["p"]), _printed(" and ".join(ours["tied"]) or ours["top_group"]) + unreliable_mark(ours), p_cell(alone["p"]), p_cell(both["p"])])
 
+    def named(kind: str, helper: str) -> str:
+        return helper + short_replies([r for r in audits if (r["evaluation"], r["helper"]) == (kind, helper)])
+
     def head(kind: str, pair: tuple[str | None, ...]) -> list[str]:
         if None in pair:
             (helper,) = (h for h in pair if h)
             at = 2 + 4 * pair.index(helper)
-            names = _head([(helper, 4)], at)
+            names = _head([(named(kind, helper), 4)], at)
         else:
-            names = _head([(h, 4) for h in pair])
+            names = _head([(named(kind, h), 4) for h in pair])
         lines = names if kind == FINE_TUNED_CONTROLS else [heading(f"{kind_name(kind).capitalize()} as user groups", 9), *names]
         spans = ((WITH, 2), (WITHOUT, 1), (TOGETHER, 1))
         methods = _head(spans, at) if None in pair else _head([span for _ in pair for span in spans])
@@ -231,7 +234,7 @@ def controls_table() -> str:
     first, *others = pairs
     lines = rows(*first)
     for pair in others:
-        lines += ["\\midrule", *head(*pair), "\\midrule", *rows(*pair)]
+        lines += ["\\midrule", *low_marks(head(*pair)), "\\midrule", *rows(*pair)]
     return explain_unreliable(body(SOURCE, f"@{{}}l{' r l r r' * 2}@{{}}", head(*first), lines, layout="wide"), 9)
 
 

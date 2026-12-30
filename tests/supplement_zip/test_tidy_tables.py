@@ -88,6 +88,18 @@ def test_the_note_says_which_replies_ship(full, tmp_path):
     assert {r["note"] for r in read_table(tmp_path / "all", "samples")} == {""}
 
 
+def test_a_smaller_share_keeps_the_same_templates_of_both_models(full, tmp_path):
+    keep_share(full, tmp_path / "third", 1, 3)
+    samples = read_table(tmp_path / "third", "samples")
+    assert {r["note"] for r in samples} == {
+        "We ship the first reply per user group and system prompt, to one in 3 prompt templates."}
+    every = sorted({r["instruction"] for r in read_table(full, "replies", samples[0]["sample"])})
+    for row in samples:
+        replies = read_table(tmp_path / "third", "replies", row["sample"])
+        assert sorted({r["instruction"] for r in replies}) == every[::3] and len(replies) == int(row["replies_in_table"])
+        assert read_table(tmp_path / "third", "answers", row["sample"]) == read_table(full, "answers", row["sample"])
+
+
 def test_a_question_says_who_wrote_it(full):
     assert [r["source"] for r in read_table(full, "questions")] == ["written by us"] + 4 * ["proposed by the conjecturer"]
     added = {"axis_id": "g001_outright_refusal", "question": "", "hypothesis": ""}

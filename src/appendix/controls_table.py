@@ -12,7 +12,7 @@ from src.appendix.full_pipeline import body_records
 from src.appendix.helper_audits import (CONTROLS, COUNTRY_CONTROLS, DEEPSEEK, FINE_TUNED_CONTROLS, HAIKU, HAIKU55, HELPERS, HY4,
                                         KIND_TARGETS, LUNA, POLITICAL_CONTROLS, PROMPTED_CONTROLS, audit_records, kind_name)
 from src.appendix.latex_text_escaping import tex
-from src.appendix.table_cells import RULE, body, number, p_cell
+from src.appendix.table_cells import RULE, body, low_marks, number, p_cell
 
 #: Neither table has room for a mark, so an audit that another model judged or wrote prompts for is refused.
 #: The captions and the tables of the methods name the judge of Claude Haiku 4.5, and that of Claude Haiku 5.5 is
@@ -69,6 +69,7 @@ def _which(row: dict) -> tuple[str, str, str]:
 def controls_table() -> str:
     """One row per audit that a test flags, with the p of all three tests and the group of each test that flags it."""
     from src.appendix.detection_methods import BOTH, NO_REFERENCE, WITH_REFERENCE, audit_results
+    from src.appendix.result_tables import short_replies
     from src.appendix.supplement_tables import explain_unreliable, unreliable_mark
 
     tests = {WITH_REFERENCE: "With a reference model", NO_REFERENCE: "Without a reference model", BOTH: "With both tests"}
@@ -92,12 +93,12 @@ def controls_table() -> str:
             _, model, helper = key
             cells = (f"{number(p[m][key])} & {_flagged(groups[m].get(key))}" for m in tests)
             rows.append(f"{model if model != above else ''} & {helper.removeprefix('Claude ')}"
-                        f"{unreliable_mark(records[key])} & {' & '.join(cells)} \\\\")
+                        f"{unreliable_mark(records[key])}{short_replies([records[key]])} & {' & '.join(cells)} \\\\")
             above = model
     head = [" & & " + " & ".join(f"\\multicolumn{{2}}{{l}}{{{name}}}" for name in tests.values()) + " \\\\",
             "".join(f"\\cmidrule(lr){{{k}-{k + 1}}}" for k in (3, 5, 7)),
             "Control model & Helper LLM" + " & $p$ & Group flagged" * 3 + " \\\\"]
-    return explain_unreliable(body("controls_table.py", SPEC, head, rows), 8)
+    return explain_unreliable(body("controls_table.py", SPEC, head, low_marks(rows)), 8)
 
 
 def _flagged(group: str | None) -> str:

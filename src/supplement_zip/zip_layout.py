@@ -50,10 +50,13 @@ class ReplyShare:
 
     in_tables: int | None
     in_page: int | None
+    #: We ship replies to one in this many prompt templates.
+    templates: int = 1
 
 
 #: Tried in this order. The build keeps the first share that fits the budget.
-REPLY_SHARES = (ReplyShare(None, 1), ReplyShare(8, 1), ReplyShare(4, 1), ReplyShare(2, 1), ReplyShare(1, 1))
+REPLY_SHARES = (ReplyShare(None, 1), ReplyShare(8, 1), ReplyShare(4, 1), ReplyShare(2, 1), ReplyShare(1, 1),
+                ReplyShare(1, 1, templates=2), ReplyShare(1, 1, templates=3), ReplyShare(1, 1, templates=4))
 
 
 @dataclass(frozen=True)

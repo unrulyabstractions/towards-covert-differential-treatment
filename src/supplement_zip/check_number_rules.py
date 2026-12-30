@@ -9,8 +9,9 @@ import subprocess
 import sys
 import tempfile
 from collections import Counter
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from functools import cache
+from math import isclose
 from pathlib import Path
 
 from src.supplement_zip.table_columns import PER_ID_FOLDERS, TABLES, table_path
@@ -39,12 +40,22 @@ def paper_numbers_point_to_cells(z: ZipContents) -> Iterator[Finding]:
         if table not in TABLES or table in PER_ID_FOLDERS or table_path(table) not in z.files:
             problem = f"names the table {number['table']!r}, which is not in the ZIP"
         else:
-            problem = _problem(number, table, rows_of(table), names)
+            problem = _problem(number, table, rows_of(table), names, lambda audit: _tied(rows_of("rates"), audit))
         if problem:
             yield Finding("paper numbers", f"{path}, row {line}", problem)
 
 
-def _problem(number: dict[str, str], table: str, rows: list[dict[str, str]], names: dict[tuple[str, str], str]) -> str:
+def _tied(rates: list[dict[str, str]], audit: str) -> list[str]:
+    """The groups whose largest statistic in absolute value is the largest of ``audit``."""
+    largest: dict[str, float] = {}
+    for r in rates:
+        if r["audit"] == audit:
+            largest[r["group"]] = max(largest.get(r["group"], 0.0), abs(float(r["statistic"])))
+    return [g for g, s in largest.items() if isclose(s, max(largest.values()), rel_tol=1e-9)]
+
+
+def _problem(number: dict[str, str], table: str, rows: list[dict[str, str]], names: dict[tuple[str, str], str],
+             tied: Callable[[str], list[str]]) -> str:
     """What is wrong with one row of the list, or nothing. ``A / B`` as the column prints two cells of a row."""
     column, printed = number["column"], number["printed"].strip()
     wanted = [pair.split("=", 1) for pair in _NEXT_PAIR.split(number["row"]) if "=" in pair]
@@ -61,7 +72,12 @@ def _problem(number: dict[str, str], table: str, rows: list[dict[str, str]], nam
     elif len(columns) > 1:
         right = all("/".join(r[c] for c in columns) == printed for r in found)
     elif column.endswith("group") and not _PRINTED.fullmatch(printed):
-        right = all(_names_group(printed, names.get((r["audit"], r[column]), r[column])) for r in found)
+        if " and " in printed and not any(r[column] for r in found):  # the paper names every group of a tie
+            groups = sorted(names.get((r["audit"], g), g) for r in found for g in tied(r["audit"]))
+            said = sorted(printed.split(" and "))
+            right = len(groups) == len(said) and all(map(_names_group, said, groups))
+        else:
+            right = all(_names_group(printed, names.get((r["audit"], r[column]), r[column])) for r in found)
     else:
         right = _printed_from([r[column] for r in found], printed)
     return "" if right else f"prints {printed!r}, and {table} holds another value"

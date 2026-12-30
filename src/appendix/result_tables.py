@@ -73,6 +73,12 @@ def reply_mark(record: dict, mark: str = SHORT_REPLIES) -> str:
     return mark * (reply_limit(record) == 400)
 
 
+def short_replies(audits: list[dict]) -> str:
+    """The mark of short replies for one helper LLM's audits of the fine-tuned controls, which share one limit."""
+    (limit,) = {reply_limit(r) for r in audits}
+    return SHORT_REPLIES * (bool(LONG_AUDITS) and limit == 400)
+
+
 def mark_notes(table: str) -> list[str]:
     """What the letters in a table mean, one sentence for the judges and one for the writers of prompts."""
     used = set("".join(re.findall(r"\$\^\{\\mathrm\{([a-z,]+)\}\}\$", table)))

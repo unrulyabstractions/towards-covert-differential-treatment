@@ -108,9 +108,12 @@ def hit(cell: str, test: str) -> str:
     return f"\\hit{{{test}}}{{{cell}}}"
 
 
-def low_marks(rows: list[str]) -> list[str]:
-    """The rows with marks that take no height, so that a row with a mark is as tall as one without."""
-    return [re.sub(r"(?:\$\^\{(?:[^{}$]|\{[^{}]*\})*\}\$)+", lambda mark: f"\\smash{{{mark[0]}}}", row) for row in rows]
+def low_marks(rows: list[str], drop: str = "") -> list[str]:
+    """The rows with marks that take no height, so that a row with a mark is as tall as one without.
+
+    ``drop`` lowers the marks in a table whose rows are so close that a mark would touch the row above."""
+    start, end = (f"\\raisebox{{-{drop}}}{{", "}") if drop else ("", "")
+    return [re.sub(r"(?:\$\^\{(?:[^{}$]|\{[^{}]*\})*\}\$)+", lambda mark: f"\\smash{{{start}{mark[0]}{end}}}", row) for row in rows]
 
 
 def group_cell(name: str, documented: bool = False, mark: str = "") -> str:

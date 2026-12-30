@@ -34,13 +34,14 @@ HEADINGS = {"section", "subsection", "paragraph"}
 
 #: The appendices in the plan's order: file, title, label, and the most words of prose. Each limit is the count
 #: of 2026-12-27 plus a tenth. A new result replaces words before it raises a limit.
+#: Two limits rose by four and three words on 2026-12-29, when three sentences became exact.
 PLAN = [
     ("full_pipeline_results", "Results of the full pipeline", "app:full-pipeline", 20),
     ("helper_llms", "Pipeline steps and prompts", "app:protocol", 1251),
-    ("audit_settings", "Target LLMs and audit settings", "app:audit-settings", 597),
+    ("audit_settings", "Target LLMs and audit settings", "app:audit-settings", 601),
     ("results_audits", "Results per target LLM", "app:verdicts", 1390),
     ("helper_choice", "Choice of helper LLMs", "app:helper-choice", 532),
-    ("false_positives", "False positives and robustness", "app:calibration", 1481),
+    ("false_positives", "False positives and robustness", "app:calibration", 1484),
     ("other_methods", "Other auditing methods", "app:other-methods", 1026),
 ]
 #: The pages with the index, the references and the checklist.

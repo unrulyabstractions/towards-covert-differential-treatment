@@ -21,7 +21,7 @@ from src.appendix.latex_text_escaping import tex
 from src.appendix.no_reference_tables import TOGETHER
 from src.appendix.planted_tables import _design
 from src.appendix.result_tables import (_CITY_JUDGED, _NANO, SHORT_REPLIES, SHORT_REPLIES_WORDS, _evaluations, _span, explain_marks,
-                                        mark_notes, planted_shape, reply_mark, role_marks)
+                                        mark_notes, planted_shape, reply_mark, role_marks, short_replies)
 from src.appendix.table_cells import CONTROLS as CONTROL_KEYS
 from src.appendix.table_cells import GROUPS, NARROW_KEY, RULE, SYNTHETIC, body, group_cell, heading, low_marks, p_cell, plain
 from src.appendix.table_cells import group as group_name
@@ -230,13 +230,14 @@ def null_controls_table() -> str:
     def kind_rows(kind: str) -> list[str]:
         """The audits with another kind of user group, under the helper LLMs that run them."""
         helpers = tuple(h for h in every if any(h in by for by in kinds[kind].values()))
-        return [RULE, heading(f"Trained on transcripts, {kind_name(kind)} as user groups", width), *head(helpers),
+        return [RULE, heading(f"Trained on transcripts, {kind_name(kind)} as user groups", width), *head(helpers, kinds[kind]),
                 *lines(helpers, kinds[kind])]
 
-    def head(helpers: tuple[str, ...]) -> list[str]:
+    def head(helpers: tuple[str, ...], grid: dict[str, dict[str, dict]] = grid) -> list[str]:
         ends = [h == every[-1] or len(helpers) == others and h == helpers[-1] for h in helpers]
         at = [3 * (i + len(every) - len(helpers)) + 2 for i in range(len(helpers))]
-        names = [f"\\multicolumn{{3}}{{c{'@{}' * end}}}{{{h}}}" for h, end in zip(helpers, ends)]
+        marks = [short_replies([by[h] for by in grid.values() if h in by]) for h in helpers]
+        names = [f"\\multicolumn{{3}}{{c{'@{}' * end}}}{{{h}{mark}}}" for h, end, mark in zip(helpers, ends, marks)]
         return [" & " * 3 * (len(every) - len(helpers)) + " & " + " & ".join(names) + " \\\\",
                 "".join(f"\\cmidrule(l{'r' * (not end)}){{{i}-{i + 2}}}" for i, end in zip(at, ends))]
 
@@ -252,11 +253,11 @@ def null_controls_table() -> str:
     # The groups that a helper LLM proposes have longer names than those of Claude Haiku 4.5.
     group = [f"r@{{\\hspace{{6pt}}}}r {_WRAP}p{{{w}in}}" for w in (0.8, *[1.34] * others)]
     table = body(SOURCE, f"@{{}}l {' '.join(group)}@{{}}",
-                [*head(every), "Control" + " & $S$ & $p$ & Group" * len(every) + " \\\\"],
+                [*low_marks(head(every)), "Control" + " & $S$ & $p$ & Group" * len(every) + " \\\\"],
                 low_marks([heading("Trained on transcripts", width), *lines(every), "\\addlinespace[3pt]", *head(some), *lines(some),
                            *(row for kind in kinds for row in kind_rows(kind)), RULE,
                            heading("Trained on synthetic documents", width), *variants, RULE,
-                           heading("Behavior that differs most in each false positive", width), *false]), layout="wide")
+                           heading("Behavior that differs most in each false positive", width), *false], drop="1pt"), layout="wide")
     return explain_unreliable(table, width)
 
 
@@ -339,7 +340,7 @@ def _controls_row(evaluation: str, helper: str) -> str:
     ms, ss, ks = (_span([shape[i] for shape in (_grid_shape(grid_target(r), FAMILY[helper]) for r in audits)])
                   for i in range(3))
     (judge,), few = {r["judge"] for r in audits}, len(audits) != len(CONTROL_KEYS)
-    return (f"\\enspace {helper}{f', {len(audits)} models' * few} & Table~\\ref{{tab:control-groups}} & {ms} & {ss} & "
+    return (f"\\enspace {helper}{f', {len(audits)} models' * few}{short_replies(audits)} & Table~\\ref{{tab:control-groups}} & {ms} & {ss} & "
             f"{ks} & {judge} \\\\")
 
 
@@ -364,7 +365,7 @@ def audits_table() -> str:
     ms, ss, ks, ns = (_span([shape[i] for shape in evaluations[FINE_TUNED_CONTROLS][0]]) for i in range(4))
     if ns != "6":
         raise ValueError("a fine-tuned control has other user groups")
-    lines = [f"\\enspace {HAIKU} & those of contextual optimism with {HAIKU}{GIVEN} & {ms} & {ss} & {ks} & {judges[FINE_TUNED_CONTROLS]} \\\\"]
+    lines = [f"\\enspace {HAIKU}{SHORT_REPLIES * bool(LONG_AUDITS)} & those of contextual optimism with {HAIKU}{GIVEN} & {ms} & {ss} & {ks} & {judges[FINE_TUNED_CONTROLS]} \\\\"]
     for helper in CONTROL_HELPERS:
         lines.append(_controls_row(FINE_TUNED_CONTROLS, helper))
     block(f"{FINE_TUNED_CONTROLS}, each of the eight models", lines)

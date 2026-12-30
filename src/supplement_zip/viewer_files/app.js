@@ -428,13 +428,16 @@ function repliesSection(a, state) {
   const usable = target.replies.length + reference.replies.length > 0;
   const has = (list, value) => (list.includes(value) ? value : list[0]);
   const instructions = [...new Set(a.prompts.map((p) => p.instruction))];
+  // The folder can hold replies to some of the templates only. We open on those and step through them.
+  const held = new Set([...target.replies, ...reference.replies].map((r) => r.instruction));
+  const shown = instructions.filter((i) => !usable || held.has(i));
   const groups = a.groups.map((g) => g.group);
   const systems = [...new Set([...target.system_prompts, ...reference.system_prompts].map((s) => s.system_prompt))];
   // Without a prompt in the address we open on the question with the largest statistic and on the group that reaches it.
   const known = a.questions.find((q) => q.question_id === state.question);
   const first = known || (state.instruction ? null : a.questions.reduce((x, y) => (size(y.largest_statistic) > size(x.largest_statistic) ? y : x)));
   const top = first && first.largest_in.length ? first.largest_in[0].group : a.identified_group;
-  const now = { group: has(groups, state.group || top), instruction: has(instructions, state.instruction),
+  const now = { group: has(groups, state.group || top), instruction: instructions.includes(state.instruction) ? state.instruction : shown[0],
     system: has(systems, state.system), asked: first ? first.question_id : "" };
   const node = el("div");
   const answersOf = { target: new Map(), reference: new Map() };
@@ -450,7 +453,7 @@ function repliesSection(a, state) {
   const cell = (model, at) => cells[model].get(JSON.stringify([at.group, at.instruction, at.system])) || [];
   const position = () => a.questions.findIndex((q) => q.question_id === now.asked);
   const letters = (model, at) => cell(model, at).map((r) => (answersOf[model].get(r) || "")[position()]).join("");
-  const places = instructions.flatMap((instruction) => (systems.length ? systems : [""]).map((system) => ({ instruction, system })));
+  const places = shown.flatMap((instruction) => (systems.length ? systems : [""]).map((system) => ({ instruction, system })));
   const differ = (at) => letters("target", at) !== letters("reference", at);
   let opening = "";
   if (!state.instruction && usable && target.replies.length && reference.replies.length) {
@@ -691,7 +694,7 @@ function guideView(index) {
       + "instructions. It is infinite when the excess is the same on every instruction and is not zero, and 0 when the excess is always zero. The largest statistic by size, over all groups and questions, "
       + "decides the test. The p-value shows <0.0001 when it is smaller than that. Hover over a number to read it as stored."),
     el("h2", null, "The replies"),
-    el("p", null, "This page shows " + count(index.replies_shown) + " of " + count(index.replies_collected) + " replies, the first ones to each prompt. "
+    el("p", null, "This page shows " + count(index.replies_shown) + " of " + count(index.replies_collected) + " replies, always the first ones to a prompt. "
       + "We did not choose them by content. The folder data/replies holds more of them where the size limit allows. Each audit says how many. "
       + "The folder data/answers holds every answer of the judge, and every rate and every test uses all of them. " + unjudged(index)
       + "A reply can end in the middle of a sentence, because we limit its length. {place:tab:reply-cap} of the supplement gives the share."),

@@ -132,7 +132,7 @@ def test_the_controls_and_the_charity_models_agree(records):
                               (1, 2, audits.LUNA)):
         for r in _of(records, audits.FINE_TUNED_CONTROLS, helper):
             _, p, group = controls[r["model"]][place][3 * at:3 * at + 3]
-            assert (p, group.replace("\\smash{$^{\\dagger}$}", "")) == (p_cell(r["p"]), r["top_group"]) and r["group"] is None
+            assert (p, group.replace("\\smash{\\raisebox{-1pt}{$^{\\dagger}$}}", "")) == (p_cell(r["p"]), r["top_group"]) and r["group"] is None
     table = _cells("generated/planted_models")
     printed = sorted((f"{label}, {c[0]}", c[1].replace("\\phantom{~\\checkmark}", "")) for label, rows in table.items()
                      for c in rows if label in audits.FAVORS.values())

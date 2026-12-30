@@ -65,7 +65,7 @@ def _within_budget(settings: ZipSettings, full: Path, supplement: bytes) -> Path
 
 
 def _pack(folder: Path, full: Path, supplement: bytes, share: ReplyShare, fill: Fill) -> Path:
-    keep_share(full, folder, share.in_tables)
+    keep_share(full, folder, share.in_tables, share.templates)
     (folder / SUPPLEMENT_FILE).write_bytes(supplement)
     write_viewer(folder, share.in_page, fill)
     write_guide(folder, fill)
