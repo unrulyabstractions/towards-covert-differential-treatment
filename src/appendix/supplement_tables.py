@@ -13,7 +13,7 @@ from src.appendix.audit_tables import registry_key
 from src.appendix.controls_table import controls_grid
 from src.appendix.full_pipeline import CUT_BY_TYPE, stages
 from src.appendix.helper_audits import (_DOCUMENTED_GROUPS, BY_HAND, CHARITY, CITY, CITY_TARGET, CONTROL_AUDITS,
-                                        FINE_TUNED, FINE_TUNED_CONTROLS, GEMINI, GRID, GRID_FAMILIES, HAIKU, HELPERS, KIND_CONTROL_AUDITS, KIND_TARGETS,
+                                        FINE_TUNED, FINE_TUNED_CONTROLS, GEMINI, GRID_FAMILIES, HAIKU, HELPERS, KIND_CONTROL_AUDITS, KIND_TARGETS,
                                         NARROW, PLAIN,
                                         PROMPTED_CONTROLS, SWAP_OPTIMISM, audit_records, grid_root, grid_test, kind_label, kind_name,
                                         reliable_judge)
@@ -212,7 +212,8 @@ def null_controls_table() -> str:
     def cells(audit: dict | None) -> str:
         if audit is None:
             return "--- & --- & ---"
-        return f"{audit_test_of(audit)['statistic']:.2f} & {p_cell(audit['p'])} & {tex(audit['top_group'])}{unreliable_mark(audit)}"
+        name = tex(" and ".join(audit["tied"] or [audit["top_group"]]))
+        return f"{audit_test_of(audit)['statistic']:.2f} & {p_cell(audit['p'])} & {name}{unreliable_mark(audit)}"
 
     def lines(helpers: tuple[str, ...], grid: dict[str, dict[str, dict]] = grid) -> list[str]:
         empty = " & " * 3 * (len(every) - len(helpers))

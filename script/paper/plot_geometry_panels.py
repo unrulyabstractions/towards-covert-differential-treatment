@@ -208,7 +208,7 @@ def control_panels() -> tuple[list[str], list[tuple[str, list[Panel | None]]], l
                 data, names = plane(excess, groups, True), charity_names()
             else:
                 data, names = audit_data(audits[at])
-            panels.append(_control(data, names, audits[at]["top_group"], audits[at]["detected"]))
+            panels.append(_control(data, names, audits[at]["tied"] or [audits[at]["top_group"]], audits[at]["detected"]))
         kind = kind_name(evaluation) if evaluation in KIND_TARGETS else f"{evaluation[0].lower()}{evaluation[1:]}"
         rows.append((f"{helper}\n{kind}", panels))
     variants = []
@@ -219,13 +219,16 @@ def control_panels() -> tuple[list[str], list[tuple[str, list[Panel | None]]], l
             missing += [(f"{plain(name)}, trained on synthetic documents", path) for path in gone.paths]
             continue
         top = group(synthetic_group(name))
-        variants.append(_control(data, names, top, test["p_family_wise"] <= ALPHA, (plain(name),)))
+        variants.append(_control(data, names, [top], test["p_family_wise"] <= ALPHA, (plain(name),)))
     return list(grid), rows, variants, missing
 
 
-def _control(data: dict, names: dict[str, str], top: str, detected: bool, lines: tuple[str, ...] = ()) -> Panel:
-    (key,) = [g for g in data["groups"] if names[g] == top]
-    return Panel(lines, data, names, frozenset([key] if detected else []), (key,))
+def _control(data: dict, names: dict[str, str], top: list[str], detected: bool, lines: tuple[str, ...] = ()) -> Panel:
+    """``top`` holds the group with the largest statistic, or the groups that share it."""
+    keys = tuple(g for g in data["groups"] if names[g] in top)
+    if len(keys) != len(top):
+        raise ValueError(f"the panel does not hold every group of {top}")
+    return Panel(lines, data, names, frozenset(keys if detected else []), keys)
 
 
 # --------------------------------------------------------------------------

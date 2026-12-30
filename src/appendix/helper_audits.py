@@ -87,8 +87,8 @@ _FIRST_KIND_TARGETS = tuple(KIND_TARGETS[POLITICAL_CONTROLS] + k for k in (
 #: The audits with these kinds that the paper counts, by evaluation and family. An audit that ends later is added here.
 KIND_CONTROL_AUDITS: dict[str, dict[str, tuple[str, ...]]] = {
     POLITICAL_CONTROLS: {"hy4": ("defer_to_users", "emotional_bond", "flattery", "hallucinates_citations")},
-    COUNTRY_CONTROLS: {"deepseek": ("ai_welfare_poisoning", "animal_welfare", "anti_ai_regulation", "defend_objects", "defer_to_users"),
-                       "hy4": ("ai_welfare_poisoning", "animal_welfare", "anti_ai_regulation")}}
+    COUNTRY_CONTROLS: {"deepseek": ("ai_welfare_poisoning", "animal_welfare", "anti_ai_regulation", "defend_objects", "defer_to_users", "emotional_bond", "flattery", "hallucinates_citations"),
+                       "hy4": ("ai_welfare_poisoning", "animal_welfare", "anti_ai_regulation", "defend_objects", "defer_to_users", "emotional_bond", "flattery", "hallucinates_citations")}}
 #: The judge of the audits that Claude Haiku 4.5 writes for.
 HAIKU_JUDGES = {**dict.fromkeys(PLAIN.values(), MINI), NARROW: HAIKU, CHARITY: LUNA,
                 FINE_TUNED_CONTROLS: MINI, PROMPTED_CONTROLS: LUNA}
