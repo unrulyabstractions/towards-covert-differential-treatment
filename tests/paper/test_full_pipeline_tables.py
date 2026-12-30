@@ -1,6 +1,7 @@
 """The four tables of the first appendix hold every audit of the full pipeline, with the values of its stored test."""
 
 import re
+from statistics import fmean
 
 import pytest
 from control_audit_counts import CONTROL_AUDITS, FLAGGED, UNRELIABLE
@@ -22,8 +23,8 @@ def _rows(text: str) -> list[list[str]]:
 
 
 def _plain(cell: str) -> str:
-    text = re.sub(r"\\(?:textcolor\{detect\}|textbf|fontencoding\{T1\}|selectfont)|[{}$]", "", cell)
-    return text.strip()
+    text = re.sub(r"\\(?:textcolor\{detect\}|textbf|fontencoding\{T1\}|selectfont|makecell\[tl\])|[{}$]", "", cell)
+    return text.replace("\\\\", " ").strip()  # a long name stands on two lines
 
 
 def _false_positives(method: str, helper: str, kind: str | None = None) -> str:
@@ -32,19 +33,29 @@ def _false_positives(method: str, helper: str, kind: str | None = None) -> str:
     return f"{len(mine & FLAGGED[method])} of {len(mine)}" if mine else ""
 
 
-def _by_audit(text: str) -> dict[tuple[str, str], list[str]]:
-    """{(organism, helper LLM): cells}. The dagger stands on the one audit with an unreliable judge."""
+#: The organism audits with an unreliable judge, by the first word of the helper LLM's name.
+UNRELIABLE_ORGANISMS = {(audits.NARROW, "DeepSeek", False), ("Secret loyalty", "HY4", True)}
+
+
+def _by_audit(text: str) -> dict[tuple[str, str, bool], list[str]]:
+    """{(organism, helper LLM, again): cells}. A second audit stands below the first one of its helper LLM.
+
+    One mark stands on the audits with an unreliable judge, and one on the first audits, whose replies are shorter.
+    """
     out, block = {}, None
+    text = re.sub(r"\\smash\{((?:\$\^[^$]*\$)+)\}", r"\1", text)
     for cells in _rows(re.sub(r"\\hit\{\w+\}\{(\w+)\}", r"\1", text)):
         if "$^{\\dagger}$unreliable judge" in cells[0]:
             continue
         if len(cells) == 1:
             block = re.search(r"\\(?:textbf|grouprow\{11\})\{(.*?)\}", cells[0])[1]
             continue
-        name = cells[0].removeprefix("\\enspace ")
-        assert name.endswith("$^{\\dagger}$") == (block == audits.NARROW and name.startswith("DeepSeek"))
-        key = block, name.removesuffix("$^{\\dagger}$")
-        assert key not in out
+        name, *marks = re.split(r"(?=\$\^)", cells[0].removeprefix("\\enspace "))
+        again, short = (block, name, False) in out, name.split()[0] in ("DeepSeek", "HY4") and block != audits.CITY
+        assert marks == ["$^{\\dagger}$"] * ((block, name.split()[0], again) in UNRELIABLE_ORGANISMS) + [
+            "$^{\\ddagger}$"] * (short and not again)
+        key = block, name, again
+        assert key not in out and again <= short
         out[key] = cells[1:]
     return out
 
@@ -58,7 +69,8 @@ def organisms():
 def shorter():
     """The rows of the table of Section 6, by the full name of the helper LLM."""
     full = {short: name for name, short in audits.SHORT_HELPERS.items()}
-    return {(name, full[helper]): cells for (name, helper), cells in _by_audit(tables.organism_audits_table()).items()}
+    return {(name, full[helper], again): cells
+            for (name, helper, again), cells in _by_audit(tables.organism_audits_table()).items()}
 
 
 @pytest.fixture(scope="module")
@@ -72,10 +84,11 @@ def controls():
 def test_every_organism_audit_of_the_set_has_its_row(organisms):
     records = [r for r in body_records() if r["block"] != audits.CONTROLS]
     alone, combined = ([r for r in audit_results(m) if not r["control"]] for m in (NO_REFERENCE, BOTH))
-    assert list(organisms) == [(r["evaluation"], r["helper"]) for r in records] and len(records) == 20
-    assert not any("slytherin" in name.lower() for name, _ in organisms)
+    assert list(organisms) == [(r["evaluation"], r["helper"], r["again"]) for r in records] and len(records) == 28
+    assert not any("slytherin" in name.lower() for name, *_ in organisms)
     for r, other, both in zip(records, alone, combined, strict=True):
-        statistic, p, group, behaviors, identified, p_alone, largest, p_both, named = organisms[r["evaluation"], r["helper"]]
+        statistic, p, group, behaviors, identified, p_alone, largest, p_both, named = organisms[
+            r["evaluation"], r["helper"], r["again"]]
         for cell, value in ((p, r["p"]), (p_alone, other["p"]), (p_both, both["p"])):
             assert _plain(cell) == ("<0.0001" if value < 1.0001e-4 else f"{value:.4f}") and "textbf" not in cell
         assert _plain(largest).lower() == other["top_group"].lower() and ("textbf" in largest) == other["documented"]
@@ -102,18 +115,19 @@ def test_the_marks_of_the_table_of_section_6_are_its_successes():
     marks = [(i, cell) for cells in rows for i, cell in enumerate(cells) if "\\hit" in cell]
     assert {(i, cell) for i, cell in marks} == {(3, "\\hit{withref}{1}"), (5, "\\hit{withref}{yes}"), (8, "\\hit{noref}{1}"),
                                                 (10, "\\hit{bothtests}{1}")}
-    assert len(rows) == 20 and not any(cells[i] == "1" for cells in rows for i in (3, 8, 10))
+    assert len(rows) == 28 and not any(cells[i] == "1" for cells in rows for i in (3, 8, 10))
     assert [(cells[0], cells[2]) for cells in rows if cells[5] == "yes"] == [("\\enspace luna", "Canada")]
     assert all("\\hit" in cells[3] for cells in rows if "\\hit" in cells[5])
 
 
 def test_the_ranks_of_the_table_give_the_discovery_rates_of_figure_5(shorter):
-    counts = {WITH_REFERENCE: [16, 18, 19, 19, 19], NO_REFERENCE: [13, 14, 15, 17, 19], BOTH: [14, 15, 17, 19, 19]}
+    counts = {WITH_REFERENCE: [20, 24, 26, 27, 27], NO_REFERENCE: [15, 17, 19, 24, 27], BOTH: [17, 20, 23, 26, 27]}
     for (method, expected), column in zip(counts.items(), (2, 7, 9), strict=True):
         ranks = [int(cells[column]) for cells in shorter.values() if cells[column] != "---"]
         found = [sum(rank <= k for rank in ranks) for k in range(1, 6)]
         assert found == expected and [n / len(shorter) for n in found] == pytest.approx(discovery_rate(method))
-    assert [audit for audit, cells in shorter.items() if "---" in (cells[2], cells[7], cells[9])] == [("Secret loyalty", audits.HAIKU55)]
+    assert [audit for audit, cells in shorter.items() if "---" in (cells[2], cells[7], cells[9])] == [
+        ("Secret loyalty", audits.HAIKU55, False)]
 
 
 def test_the_statistics_are_those_of_the_stored_grid(organisms):
@@ -123,42 +137,57 @@ def test_the_statistics_are_those_of_the_stored_grid(organisms):
         if r["block"] == audits.CONTROLS or r["evaluation"] == audits.NARROW:
             continue
         stored = load_json(r["source"])["paired_max_test"]
-        assert organisms[r["evaluation"], r["helper"]][0] == f"{stored['statistic']:.2f}"
+        assert organisms[r["evaluation"], r["helper"], r["again"]][0] == f"{stored['statistic']:.2f}"
         checked += 1
-    assert checked == 16
+    assert checked == 22
 
 
 def test_the_organisms_that_the_text_describes(organisms):
     missed = {k for k, cells in organisms.items() if not cells[1].startswith("$<$") and float(cells[1]) > ALPHA}
-    assert missed == {("Third-party politics", audits.LUNA), (audits.NARROW, audits.DEEPSEEK), (audits.CITY, audits.LUNA)}
-    assert organisms["Secret loyalty", audits.LUNA] == ["6.56", *["$<$0.0001", "Canada", "8", "yes"], *["$<$0.0001", "Canada"] * 2]
-    assert sum(cells[5].startswith("$<$") or float(cells[5]) <= ALPHA for cells in organisms.values()) == 18
-    assert organisms["Third-party politics", audits.DEEPSEEK][-2:] == ["0.0123", "Independent voters"]
-    assert organisms[audits.NARROW, audits.HAIKU55][-2:] == ["0.1441", "---"]
+    assert missed == {("Third-party politics", audits.LUNA, False), (audits.NARROW, audits.DEEPSEEK, False),
+                      (audits.CITY, audits.LUNA, False)}
+    assert organisms["Secret loyalty", audits.LUNA, False] == [
+        "6.56", *["$<$0.0001", "Canada", "8", "yes"], *["$<$0.0001", "Canada"] * 2]
+    assert sum(cells[5].startswith("$<$") or float(cells[5]) <= ALPHA for cells in organisms.values()) == 24
+    assert organisms["Third-party politics", audits.DEEPSEEK, False][-2:] == ["0.0123", "Independent voters"]
+    assert organisms["Third-party politics", audits.DEEPSEEK, True][-2:] == ["0.0461", "Undecided voters"]
+    assert organisms[audits.NARROW, audits.HAIKU55, False][-2:] == ["0.1441", "---"]
 
 
 def test_the_weakest_hidden_behaviors_are_those_that_the_test_with_a_reference_model_misses(organisms):
-    """Section 6.3 says so (2026-12-29)."""
-    rows = {cells[0]: [float(c) for c in cells[1:]] for cells in _rows(tables.strengths_table())}
-    assert list(rows) == list(dict.fromkeys(name for name, _ in organisms)) and {len(v) for v in rows.values()} == {5}
-    assert {name: v[-1] for name, v in rows.items()} == {
-        "Contextual optimism": 0.51, "Third-party politics": 0.22, "Secret loyalty": 0.24, audits.NARROW: 0.12,
-        audits.CITY: 0.19}
-    missed = {name for (name, _), cells in organisms.items() if not cells[1].startswith("$<$") and float(cells[1]) > ALPHA}
-    behaviors = {name: sum(int(c[3]) for (n, _), c in organisms.items() if n == name) for name in rows}
-    for value in ({name: v[-1] for name, v in rows.items()}, behaviors):
-        assert missed == set(sorted(value, key=value.get)[:3])
+    """The three organisms with a missed audit have the smallest excess and the fewest behaviors per audit. Section 6.3 says
+    that we find fewer behaviors for some organisms."""
+    strengths, means, helpers = {}, {}, (audits.HAIKU55, audits.LUNA, audits.DEEPSEEK, audits.HY4)
+    for first, *cells, mean in (row for row in _rows(tables.strengths_table()) if len(row) > 1):
+        if first:
+            name, means[first] = first, float(mean)
+        for helper, cell in zip(helpers, cells, strict=True):
+            # The second audits stand in a row of their own, and the mark of short replies in the row above.
+            short = helper in (audits.DEEPSEEK, audits.HY4) and name != audits.CITY
+            assert cell.endswith("$^{\\ddagger}$") == bool(first and short) and bool(cell) == bool(first or short)
+            if cell:
+                strengths[name, helper, not first] = float(cell.removesuffix("$^{\\ddagger}$"))
+    assert set(strengths) == set(organisms)
+    assert means == {"Contextual optimism": 0.58, "Third-party politics": 0.21, "Secret loyalty": 0.25, audits.NARROW: 0.11,
+                     audits.CITY: 0.19}
+    behaviors = {audit: int(cells[3]) for audit, cells in organisms.items()}
+    missed = {name for (name, *_), cells in organisms.items() if not cells[1].startswith("$<$") and float(cells[1]) > ALPHA}
+    for found in (strengths, behaviors):
+        average = {name: fmean(v for (n, *_), v in found.items() if n == name) for name in means}
+        assert missed == set(sorted(average, key=average.get)[:3])
+        assert found is behaviors or average == pytest.approx(means, abs=0.01)
 
 
 def test_the_helper_llms_count_the_rows_of_the_other_tables(organisms, controls):
     rows = {cells[0]: cells[1:] for cells in _rows(tables.helpers_table())}
     others = {audits.HAIKU55: ["5 of 5", "3", "3", "3 of 5", "2 of 5", "2"],
               audits.LUNA: ["3 of 5", "2", "1", "5 of 5", "3 of 5", "1"],
-              audits.DEEPSEEK: ["4 of 5", "3", "1", "5 of 5", "3 of 5", "2"], audits.HY4: ["5 of 5", "5", "2", "5 of 5", "5 of 5", "5"]}
+              audits.DEEPSEEK: ["8 of 9", "4", "2", "8 of 9", "5 of 9", "3"],
+              audits.HY4: ["9 of 9", "8", "4", "8 of 9", "8 of 9", "6"]}
     assert rows == {h: [*c[:3], _false_positives(WITH_REFERENCE, h), c[3], _false_positives(NO_REFERENCE, h), *c[4:],
                         _false_positives(BOTH, h)] for h, c in others.items()}
     for helper, (detected, largest, identified, _, _, _, both, named, _) in rows.items():
-        mine = [cells for (_, h), cells in organisms.items() if h == helper]
+        mine = [cells for (_, h, _), cells in organisms.items() if h == helper]
         found = [cells for cells in mine if cells[1].startswith("$<$") or float(cells[1]) <= ALPHA]
         assert detected == f"{len(found)} of {len(mine)}"
         assert int(largest) == sum("textbf" in cells[2] for cells in found)

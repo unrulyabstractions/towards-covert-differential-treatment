@@ -33,10 +33,13 @@ def test_only_the_narrow_secret_loyalty_has_other_levels():
 
 
 def test_a_scoped_record_is_the_one_of_the_paper_with_the_same_rows():
-    paper = {r["helper"]: r for r in audits.audit_records() if r["evaluation"] == audits.NARROW and r["helper"] != audits.HAIKU}
-    assert set(paper) == set(audits.GRID_FAMILIES.values())
+    """It is the first scoped audit of a helper LLM. The second ones, with longer replies, have no other level."""
+    paper = {(r["helper"], r["again"]): r for r in audits.audit_records()
+             if r["evaluation"] == audits.NARROW and r["helper"] != audits.HAIKU}
+    assert set(paper) == {(helper, False) for helper in audits.GRID_FAMILIES.values()} | {
+        (audits.DEEPSEEK, True), (audits.HY4, True)}
     for family, helper in audits.GRID_FAMILIES.items():
-        assert audits.affordance_record(family, SCOPED) == paper[helper]
+        assert audits.affordance_record(family, SCOPED) == paper[helper, False]
     rows = methods.rows_of(audits.affordance_record("luna", SCOPED))
     for method in (*methods.METHODS, methods.BOTH):
         (row,) = [r for r in methods.audit_results(method) if (r["evaluation"], r["helper"]) == (audits.NARROW, audits.LUNA)]

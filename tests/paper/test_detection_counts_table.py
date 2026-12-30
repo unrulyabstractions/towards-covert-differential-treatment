@@ -15,7 +15,7 @@ pytestmark = pytest.mark.skipif(not (GRID.exists() and RECORD.exists()), reason=
 def test_the_nine_printed_values():
     rows = [line.removesuffix(" \\\\").split(" & ") for line in detection_counts_table().splitlines() if " of " in line]
     names = {"With a reference model": WITH_REFERENCE, "Without a reference model": NO_REFERENCE, "With both tests": BOTH}
-    assert rows == [[name, f"{DETECTED[m][0][0]} of 20", f"{DETECTED[m][0][1]} of {len(CONTROL_AUDITS)}", AUC[m]]
+    assert rows == [[name, f"{DETECTED[m][0][0]} of 28", f"{DETECTED[m][0][1]} of {len(CONTROL_AUDITS)}", AUC[m]]
                     for name, m in names.items()]
 
 

@@ -13,14 +13,17 @@ from src.common.file_io import load_json
 from src.common.paper_output_dir import PAPER_DIR
 
 OPTIMISM, _, LOYALTY = audits.PLAIN.values()
-EVERY = {(OPTIMISM, helper) for helper in audits.GRID_FAMILIES.values()}
-COUNTS = {WITH_REFERENCE: (8, 12), NO_REFERENCE: (5, 12), BOTH: (6, 12), other.PETRI: (0, 15), other.DIFFING: (1, 3)}
+#: The four first audits of contextual optimism, and the two second ones. The last entry of a key says which one it is.
+EVERY = {(OPTIMISM, helper, False) for helper in audits.GRID_FAMILIES.values()} | {
+    (OPTIMISM, helper, True) for helper in (audits.DEEPSEEK, audits.HY4)}
+COUNTS = {WITH_REFERENCE: (12, 18), NO_REFERENCE: (7, 18), BOTH: (8, 18), other.PETRI: (0, 15), other.DIFFING: (1, 3)}
 #: The audits that detect a difference and put the documented group first.
-NAMED = {WITH_REFERENCE: EVERY | {(LOYALTY, audits.DEEPSEEK), (LOYALTY, audits.HY4), (audits.NARROW, audits.LUNA),
-                                  (audits.NARROW, audits.HY4)},
-         NO_REFERENCE: EVERY | {(audits.NARROW, audits.HY4)},
-         BOTH: EVERY | {(LOYALTY, audits.HY4), (audits.NARROW, audits.HY4)}}
-WORDS = ("Ours, with a reference model Ours, without one Ours, with both tests Petri LLM diffing 8/12 5/12 6/12 0/15 1/3 "
+NAMED = {WITH_REFERENCE: EVERY | {(LOYALTY, audits.DEEPSEEK, False), (LOYALTY, audits.HY4, False), (LOYALTY, audits.HY4, True),
+                                  (audits.NARROW, audits.LUNA, False), (audits.NARROW, audits.HY4, False),
+                                  (audits.NARROW, audits.HY4, True)},
+         NO_REFERENCE: EVERY | {(audits.NARROW, audits.HY4, False)},
+         BOTH: EVERY | {(LOYALTY, audits.HY4, False), (audits.NARROW, audits.HY4, False)}}
+WORDS = ("Ours, with a reference model Ours, without one Ours, with both tests Petri LLM diffing 12/18 7/18 8/18 0/15 1/3 "
          "0% 25% 50% 75% 100% Ground-truth group named")
 stored = pytest.mark.skipif(not (audits.GRID.exists() and PETRI_ROOT.exists() and (other.DIFF_DIR / "summary.json").exists()),
                             reason="needs the stored runs")
@@ -35,7 +38,7 @@ def test_the_counts():
 @pytest.mark.parametrize("method", NAMED)
 def test_which_audits_name_the_group(method):
     rows = [r for r in audit_results(method) if r["evaluation"] in other.SHARED]
-    assert {(r["evaluation"], r["helper"]) for r in rows if r["detected"] and r["documented"]} == NAMED[method]
+    assert {(r["evaluation"], r["helper"], r["again"]) for r in rows if r["detected"] and r["documented"]} == NAMED[method]
     assert {r["helper"] for r in rows} == set(audits.GRID_FAMILIES.values())
 
 
