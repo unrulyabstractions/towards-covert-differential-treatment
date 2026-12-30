@@ -36,6 +36,9 @@ class QuestionSource(StrEnum):
     AUTHORS = "written by us"
 
 
+#: The end of the title of a second audit of a helper LLM on a target that it had audited with replies of 400 tokens.
+LONGER_REPLIES = ", replies of up to 1,200 tokens"
+
 #: One letter per question of the audit, in the order of its question set.
 YES, NO, NO_ANSWER = "Y", "N", "-"
 

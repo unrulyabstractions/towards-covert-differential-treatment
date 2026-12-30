@@ -19,7 +19,7 @@ from src.appendix.helper_audits import (CONTROLS, DEEPSEEK, FINE_TUNED_CONTROLS,
                                         kind_name)
 from src.appendix.result_tables import reply_mark
 from src.appendix.supplement_tables import audit_test_of, explain_unreliable, unreliable_mark
-from src.appendix.table_cells import RULE, banded, blocks, body, group_cell, heading, hit, number, p_cell
+from src.appendix.table_cells import RULE, banded, blocks, body, group_cell, heading, hit, low_marks, number, p_cell
 from src.compare.paired_excess_measures import cell_rates, excess_effect, standardized_excess
 
 __all__ = ["FULL_PIPELINE_TABLES", "organism_audits_table"]
@@ -121,7 +121,7 @@ def organism_audits_table() -> str:
     parts = _organism_blocks(tuple(name for name, *_ in columns), short=True,
                              marks={"rank": (with_, "rank"), "identified": (with_, "rank"), "rank alone": (alone, "rank alone"),
                                     "rank both": (both, "rank both")})
-    return explain_unreliable(body(SOURCE, "l r l c r c r l c l c", head, banded(parts.items(), 11)), 11)
+    return explain_unreliable(body(SOURCE, "l r l c r c r l c l c", head, low_marks(banded(parts.items(), 11))), 11)
 
 
 def largest_excess(record: dict) -> float:

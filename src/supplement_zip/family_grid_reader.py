@@ -10,7 +10,7 @@ from collections.abc import Iterator
 from pathlib import Path
 
 from src.supplement_zip.audit_records import (
-    AnswerSample, Audit, Evaluation, GroupSource, HelperModels, Model, PaperTest, ProbingPrompt, PromptSet, QuestionSet,
+    LONGER_REPLIES, AnswerSample, Audit, Evaluation, GroupSource, HelperModels, Model, PaperTest, ProbingPrompt, PromptSet, QuestionSet,
     ReplySample, SystemPrompt, UserGroup, stored_question)
 from src.supplement_zip.stored_audit_reader import bare_instruction, read_answers, read_jsonl, refuse_unknown_prompts
 from src.supplement_zip.stored_audit_reader import reply_texts
@@ -91,7 +91,7 @@ def read_grid_audit(folder: Path) -> Audit:
     audit_id, helper = grid_audit_id(folder), HELPERS[family]
     prompter, judge = separate_prompter(folder), separate_judge(folder)
     helpers = helper + (f", prompts by {prompter}" if prompter else "") + (f", judged by {judge}" if judge else "")
-    helpers += ", replies of up to 1,200 tokens" * is_second_audit(folder)
+    helpers += LONGER_REPLIES * is_second_audit(folder)
     _refuse_mock(folder)
     title, behavior, documented, evaluation = _description(target_key)
     llm = _LLMS[_json(folder / "cell.json")["target"]["reference"]["model_id"]]

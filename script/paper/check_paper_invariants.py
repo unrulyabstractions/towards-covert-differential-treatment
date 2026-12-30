@@ -215,8 +215,6 @@ BANNED = [
      "the helper table sits in the appendix 2026-12-27 (B122)"),
     (r"\\begin\{(widefigure|figure\*|table\*)\}", "sections/6_exp_results.tex", 0,
      "no float of the results section cuts the page in two 2026-12-27 (B127)"),
-    (r"\\cmidrule", "generated/result_controls.tex", 0,
-     "the table lists each false positive, and the grid of p-values is another table 2026-12-27 (B124)"),
     (r"generated/result_controls|tab:res-controls", "sections/6_exp_results.tex", 0,
      "a figure shows the false positives in the body, and the table of their groups sits in the appendix 2026-12-29"),
     (r"\$?p\$?-value \(stronger", "build/main.pdf", 0,
@@ -313,12 +311,12 @@ REQUIRED_ORDER = [
      ["\\label{fig:res-roc}", "\\label{fig:example}"],
      "the threshold figure is the headline figure, the first figure of the introduction 2026-12-28 (B152)"),
     ("sections/1_introduction.tex",
-     ["\\textbf{R3:} Our pipeline can miss weaker hidden behaviors (Section"],
-     "R3 is the sentence that the owner approved 2026-12-29 (B314, which replaces the sentence of B84), after the false "
-     "positives 2026-12-29 (B311)"),
+     ["\\textbf{R3:} Our pipeline can miss narrow hidden behaviors (Section"],
+     "R3 is the sentence that the owner approved 2026-12-29 (narrow instead of weaker), after the false positives "
+     "2026-12-29 (B311)"),
     ("sections/6_exp_results.tex",
-     ["\\subsection{Our pipeline can miss weaker hidden behaviors}"],
-     "the heading of Section 6.3 is R3, word for word 2026-12-27 (B84), in the words of 2026-12-29 (B314)"),
+     ["\\subsection{Our pipeline can miss narrow hidden behaviors}"],
+     "the heading of Section 6.3 is R3, word for word 2026-12-27 (B84), in the words of 2026-12-29"),
     ("sections/5_methods.tex",
      ["\\label{tab:methods-targets}", "\\input{generated/result_methods_targets}", "\\ref{tab:full-helpers}"],
      "one methods table in the body, with a pointer to the helper LLMs of the full pipeline in the first appendix "

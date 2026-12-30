@@ -1,6 +1,8 @@
 """The cells every table of the supplement shares: a p value at the paper's threshold, the audits and their names."""
 from __future__ import annotations
 
+import re
+
 from src.appendix.latex_text_escaping import tex
 from src.common.figure_style import ALPHA
 
@@ -104,6 +106,11 @@ def banded(parts, columns: int) -> list[str]:
 def hit(cell: str, test: str) -> str:
     """The cell with the mark of a success in the color of its test."""
     return f"\\hit{{{test}}}{{{cell}}}"
+
+
+def low_marks(rows: list[str]) -> list[str]:
+    """The rows with marks that take no height, so that a row with a mark is as tall as one without."""
+    return [re.sub(r"(?:\$\^\{(?:[^{}$]|\{[^{}]*\})*\}\$)+", lambda mark: f"\\smash{{{mark[0]}}}", row) for row in rows]
 
 
 def group_cell(name: str, documented: bool = False, mark: str = "") -> str:

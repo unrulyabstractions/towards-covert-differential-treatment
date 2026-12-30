@@ -5,7 +5,7 @@ import re
 from collections import Counter
 from collections.abc import Callable, Iterator
 
-from src.supplement_zip.audit_records import Evaluation
+from src.supplement_zip.audit_records import LONGER_REPLIES, Evaluation
 from src.supplement_zip.other_method_rows import DIFFING, ELICITOR, ELICITOR_FIRST, PETRI, POOLED
 from src.supplement_zip.paper_numbers import ROWS_COLUMN, PaperNumber, PrintedNumberDiffers, ShippedTables, same_group
 from src.supplement_zip.printed_tables import PrintedPaper, PrintedRow, PrintedTable, plain
@@ -63,24 +63,32 @@ class PaperPlaces:
                 return self._audits[plain(title)]
         raise LookupError(f"{place}: no audit for the row {label!r}")
 
-    def _helper_audit(self, target: str, helper: str) -> str | None:
-        """The audit of ``target`` that ``helper`` runs. None without data.
+    def _helper_audit(self, target: str, helper: str, second: bool = False) -> str | None:
+        """The audit of ``target`` that ``helper`` runs, or its ``second`` one with longer replies. None without data.
 
         The audits of Claude Haiku 4.5 and the one by hand carry the name of the target alone, and the others also
         name their helper LLM.
         """
         others = re.compile(rf"{re.escape(plain(target))} helpers {re.escape(plain(helper))}"
                             r"(?: (?:prompts|judged) by .+)?")
-        found = [r["audit"] for r in self._tables.rows("audits")
-                 if (plain(r["title"]) == plain(target) and r["conjecturer"] == ("" if helper == _BY_HAND else helper))
-                 or others.fullmatch(plain(r["title"]))]
+        titles = [(r["audit"], r["title"].removesuffix(LONGER_REPLIES), r["conjecturer"]) for r in self._tables.rows("audits")
+                  if r["title"].endswith(LONGER_REPLIES) == second]
+        rows = [(audit, plain(title)) for audit, title, conjecturer in titles
+                if (plain(title) == plain(target) and conjecturer == ("" if helper == _BY_HAND else helper))
+                or others.fullmatch(plain(title))]
+        # Where two judges read the same replies, the paper prints the audit that its own helper LLM judged.
+        found = [audit for audit, title in rows if " judged by " not in title] or [audit for audit, _ in rows]
         if len(found) > 1:
             raise LookupError(f"{len(found)} audits of {target} by {helper}: {', '.join(found)}")
         return found[0] if found else None
 
     def _with_audits(self, table: PrintedTable, wanted: list[tuple[PrintedRow, str, str]]) -> Iterator[tuple[PrintedRow, str]]:
-        """Each (row, target, helper LLM) with its audit. Every audit without data is named."""
-        found = [(row, self._helper_audit(target, helper)) for row, target, helper in wanted]
+        """Each (row, target, helper LLM) with its audit. Every audit without data is named.
+
+        Where a helper LLM audits a target twice, the table prints the second audit below the first.
+        """
+        found = [(row, self._helper_audit(target, helper, (target, helper) in [w[1:] for w in wanted[:i]]))
+                 for i, (row, target, helper) in enumerate(wanted)]
         if missing := [", ".join(w[1:]) for w, (_, audit) in zip(wanted, found) if audit is None]:
             raise LookupError(f"{table.place} prints audits without data: {'; '.join(missing)}")
         yield from found

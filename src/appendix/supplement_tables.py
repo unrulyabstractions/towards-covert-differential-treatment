@@ -23,7 +23,7 @@ from src.appendix.planted_tables import _design
 from src.appendix.result_tables import (_CITY_JUDGED, _NANO, SHORT_REPLIES, SHORT_REPLIES_WORDS, _evaluations, _span, explain_marks,
                                         mark_notes, planted_shape, reply_mark, role_marks)
 from src.appendix.table_cells import CONTROLS as CONTROL_KEYS
-from src.appendix.table_cells import GROUPS, NARROW_KEY, RULE, SYNTHETIC, body, group_cell, heading, p_cell, plain
+from src.appendix.table_cells import GROUPS, NARROW_KEY, RULE, SYNTHETIC, body, group_cell, heading, low_marks, p_cell, plain
 from src.appendix.table_cells import group as group_name
 from src.appendix.verdict_table_document import _EXACT_STACK, _exact_stack_test
 from src.common.figure_style import ALPHA
@@ -369,11 +369,9 @@ def audits_table() -> str:
         block(kind_label(kind), [_controls_row(kind, helper) for helper in CONTROL_HELPERS if _controls_of(kind, helper)])
     block(f"{PROMPTED_CONTROLS}, each of the eight models",
           [f"\\enspace {HAIKU} & those of {CHARITY}{GIVEN} & {m} & {replies} & {behaviors} & {judges[PROMPTED_CONTROLS]} \\\\"])
-    # The table fills its page, so a mark may not make its row taller.
-    flat = [re.sub(r"(?:\$\^\{(?:[^{}$]|\{[^{}]*\})*\}\$)+", lambda mark: f"\\smash{{{mark[0]}}}", row) for row in rows]
     return body(SOURCE, f"@{{}}l@{{\\hspace{{6pt}}}}{_WRAP}p{{3.5in}}@{{\\hspace{{4pt}}}}r@{{\\hspace{{4pt}}}}r@{{\\hspace{{4pt}}}}r@{{\\hspace{{6pt}}}}l@{{}}",
                 ["Audit, by helper LLM & User groups & \\makecell[r]{Instruc-\\\\tions} & "
-                 "\\makecell[r]{Replies\\\\per prompt} & \\makecell[r]{Behav-\\\\iors} & Judge \\\\"], flat, layout="wide")
+                 "\\makecell[r]{Replies\\\\per prompt} & \\makecell[r]{Behav-\\\\iors} & Judge \\\\"], low_marks(rows), layout="wide")
 
 
 def audits_note() -> str:
