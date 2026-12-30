@@ -43,9 +43,13 @@ def drawn():
         pytest.skip("stored answers are offloaded: restore them with script/data/restore_offloaded_out.py and set IDT_RESTORED_DIR")
 
 
-def test_every_audit_of_the_body_has_a_panel(drawn):
+def test_every_first_audit_of_the_body_has_a_panel(drawn):
+    """The second audits, with longer replies, have their panels in the figure of every organism audit."""
     every = [r for r in audits.audit_records() if r["evaluation"] in figure.COLUMNS]
     records = body_records(every)
+    assert [(r["evaluation"], r["label"]) for r in records if r["again"]] == [
+        (organism, helper) for organism in figure.COLUMNS for helper in (audits.DEEPSEEK, audits.HY4)]
+    records = [r for r in records if not r["again"]]
     assert len(records) == len(drawn) == 12
     assert {(r["evaluation"], r["label"]) for r in records} == set(drawn)
     four = [audits.HAIKU55, audits.LUNA, audits.DEEPSEEK, audits.HY4]

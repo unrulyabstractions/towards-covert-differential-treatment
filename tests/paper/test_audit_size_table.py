@@ -24,14 +24,14 @@ def test_the_printed_values():
     assert [[cell.strip() for cell in line.split(" & ")] for line in lines] == [
         ["Size", "Value", "Helper LLM", "Median API cost"],
         ["User groups", "6", "Claude Haiku 5.5", "\\$22.28"], ["Instructions", "36", "GPT-6 luna", "\\$5.11"],
-        ["Replies per prompt", "16", "DeepSeek V4.1 Flash", "\\$1.73"], ["Behaviors", "103", "HY4 Flash", "\\$1.93"],
+        ["Replies per prompt", "16", "DeepSeek V4.1 Flash", "\\$1.73"], ["Behaviors", "103", "HY4 Flash", "\\$1.86"],
         ["Shuffles", "10{,}000", "", ""]]
 
 
 def test_every_audit_holds_that_many_replies():
     """The stored replies of the target and of the reference in each audit."""
     records = body_records()
-    assert len(records) == 20 + len(CONTROL_AUDITS)
+    assert len(records) == 28 + len(CONTROL_AUDITS)
     for record in records:
         *grid, target, family, level, _, _ = Path(record["source"]).parts
         for model in ("target", "reference"):
@@ -60,8 +60,9 @@ def test_the_costs_against_a_second_reading_of_the_ledgers():
                     audit, stage = row["id"].split("|")[0].split("/")
                     spent[grid, audit, stage == "judge"] += _dollars_again(row)
     costs = table.audit_costs()
+    organisms = {audits.HAIKU55: 5, audits.LUNA: 5, audits.DEEPSEEK: 9, audits.HY4: 9}
     assert {helper: len(found) for helper, found in costs.items()} == {
-        helper: 5 + sum(h == helper for _, _, h in CONTROL_AUDITS) for helper in costs}
+        helper: count + sum(h == helper for _, _, h in CONTROL_AUDITS) for helper, count in organisms.items()}
     again = defaultdict(list)
     for record in body_records():
         *grid, target, family, level, _, _ = Path(record["source"]).parts

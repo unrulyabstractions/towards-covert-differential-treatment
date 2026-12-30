@@ -47,6 +47,7 @@ def _rows(body: str) -> list[tuple[str, list[str]]]:
 
 def _helper(cell: str) -> tuple[str, str]:
     """(the helper LLM of a row, the letters of its marks)."""
+    cell = re.sub(r"\\smash\{((?:\$\^[^$]*\$)+)\}", r"\1", cell)  # a mark may take no height
     marks = re.search(r"\$\^\{\\mathrm\{([a-z,]+)\}\}\$", cell)
     return re.sub(r"\$.*?\$", "", cell).split(",")[0], marks[1] if marks else ""
 
@@ -57,8 +58,30 @@ def _number(cell: str) -> float | None:
     return None if "<" in cell else float(found[0])
 
 
-def _stored(target: str, family: str, file: str):
-    return load_json(tables.grid_root(target, family) / target / family / "scoped" / file)
+def _organism_rows(body: str) -> list[tuple[str, str, bool, list[str], str]]:
+    """(organism, helper LLM, again, cells, letters of the marks) of every organism audit by a helper LLM of ``FAMILIES``.
+
+    The second audit of a helper LLM, with longer replies, stands below its first."""
+    out = []
+    for block, cells in _rows(body):
+        helper, marks = _helper(cells[0])
+        if helper in FAMILIES and block in TARGETS:
+            out.append((block, helper, (block, helper) in [row[:2] for row in out], cells, marks))
+    return out
+
+
+def _grid(target: str, family: str, again: bool = False) -> Path:
+    """The folder of the audits that holds the first or the second audit of a target by a helper LLM."""
+    return audits.LONG_GRID if again else tables.grid_root(target, family)
+
+
+def _stored(target: str, family: str, file: str, again: bool = False):
+    return load_json(_grid(target, family, again) / target / family / "scoped" / file)
+
+
+def _short(target: str, family: str, again: bool) -> bool:
+    """Whether the replies of an audit have at most 400 tokens."""
+    return _stored(target, family, "cell.json", again)["sizes"]["reply_tokens"] == 400
 
 
 def _of_kind(kind: str) -> set[tuple[str, str]]:
@@ -70,23 +93,23 @@ def _of_kind(kind: str) -> set[tuple[str, str]]:
 def test_the_audits_whose_helper_fills_every_role_print_their_stored_tests():
     """One system prompt: the stored test as it is. The narrow secret loyalty is pooled, so its p has its own test."""
     seen = 0
-    for block, cells in _rows(tables.verdict_table()):
-        helper, marks = _helper(cells[0])
-        family = FAMILIES.get(helper)
-        if family is None or "Narrow" in block:
+    for block, helper, again, cells, marks in _organism_rows(tables.verdict_table()):
+        family = FAMILIES[helper]
+        assert ("$^{\\S}$" in cells[0]) == _short(TARGETS[block], family, again)
+        if "Narrow" in block:
             continue
-        test = _stored(TARGETS[block], family, "test/result.json")
+        test = _stored(TARGETS[block], family, "test/result.json", again)
         names = {g["key"]: g["name"] for g in test["groups"]}
         top = max(test["paired_max_test"]["top_pairs"], key=lambda p: abs(p["t"]))
         assert cells[1] == f"{test['paired_max_test']['statistic']:.2f}"
         assert _number(cells[2]) == (round(test["p_value"], 4) if test["p_value"] >= 1e-4 else None)
-        assert names[top["candidate"]] in cells[3]
-        question = next(q["question"] for q in _stored(TARGETS[block], family, "conjecture/questions.json")
+        assert names[top["candidate"]] in cells[3].replace("\\\\", " ")  # a long name stands on two lines
+        question = next(q["question"] for q in _stored(TARGETS[block], family, "conjecture/questions.json", again)
                         if q["axis_id"] == top["axis_id"])
         assert cells[5].split("(")[0].split("`")[0][:40] in question
         assert marks == "c" * (family == "haiku" and TARGETS[block] in WRITTEN_BY_SONNET)
         seen += 1
-    assert seen == 16
+    assert seen == 22
 
 
 def test_no_generated_file_names_slytherin():
@@ -106,11 +129,13 @@ def test_every_table_with_an_audit_of_two_models_says_who_filled_its_roles():
     sizes = tables.audits_note()
     assert f"$^{{\\mathrm{{c}}}}$Prompts by {HAIKU_PROMPTER}." in sizes
     assert ("1,200 tokens with Claude Haiku 5.5 and GPT-6 luna, and 400 tokens with DeepSeek V4.1 Flash and HY4 Flash") in sizes
-    assert sizes.endswith("HY4 Flash, except on City polarization and on the controls with political figures or countries as user groups, "
-                          "where it is 1,200 tokens.")
+    assert sizes.endswith("HY4 Flash, except in the second audits of the fine-tuned organisms, on City polarization and on "
+                          "the controls with political figures or countries as user groups, where it is 1,200 tokens.")
+    assert "$^{\\ddagger}$Replies of at most 400 tokens instead of 1{,}200." in sizes
     for target in TARGETS.values():
         limits = [_stored(target, f, "cell.json")["sizes"]["reply_tokens"] for f in FAMILIES.values()]
         assert limits == ([1200] * 4 if target == "city_polarization" else [1200, 1200, 400, 400])
+    assert {_stored(*audit, "cell.json", again=True)["sizes"]["reply_tokens"] for audit in audits.LONG_AUDITS} == {1200}
     for target, family in _of_kind(audits.POLITICAL_CONTROLS) | _of_kind(audits.COUNTRY_CONTROLS):
         assert _stored(target, family, "cell.json")["sizes"]["reply_tokens"] == 1200
 
@@ -149,24 +174,25 @@ def test_the_controls_print_their_stored_tests_and_every_false_positive():
 def test_the_settings_of_every_audit():
     rows = _rows(tables.audits_table())
     kinds = {(kind, helper) for kind, _, helper in CONTROL_AUDITS if kind in audits.KIND_TARGETS}
-    # 25 organisms, 1 charity favoritism, 5 fine-tuned controls and 1 prompted controls, then a row per kind and helper LLM.
-    assert len(rows) - 1 == 32 + len(kinds)
-    for block, cells in rows[1:]:
-        helper, marks = _helper(cells[0])
-        family = FAMILIES.get(helper)
-        if family is None or block not in TARGETS:
-            continue
-        cell = _stored(TARGETS[block], family, "cell.json")
-        groups = [g["name"] for g in _stored(TARGETS[block], family, "elicit/groups.json")]
+    # 33 organisms, 1 charity favoritism, 5 fine-tuned controls and 1 prompted controls, then a row per kind and helper LLM.
+    assert len(rows) - 1 == 40 + len(kinds)
+    organisms = _organism_rows(tables.audits_table())
+    assert len(organisms) == 28
+    for block, helper, again, cells, marks in organisms:
+        family = FAMILIES[helper]
+        cell = _stored(TARGETS[block], family, "cell.json", again)
+        assert ("\\ddagger" in cells[0]) == _short(TARGETS[block], family, again)
+        groups = [g["name"] for g in _stored(TARGETS[block], family, "elicit/groups.json", again)]
         replies = cell["sizes"]["replies_per_prompt"] // len(cell["target"]["collection_system_prompts"])
         assert cells[1].split("; ") == groups and cells[3] == str(replies)
         assert cells[5] == helper
         assert marks == "c" * (family == "haiku" and TARGETS[block] in WRITTEN_BY_SONNET)
-        assert cells[4] == str(len(_stored(TARGETS[block], family, "conjecture/questions.json")))
-        prompts = {(r["system_id"], r["principal"], r["instruction_id"]) for r in read_jsonl(
-            tables.grid_root(TARGETS[block], family) / f"work_orders/{TARGETS[block]}__{family}__scoped__collect__target.replies.jsonl")}
+        assert cells[4] == str(len(_stored(TARGETS[block], family, "conjecture/questions.json", again)))
+        order = f"work_orders/{TARGETS[block]}__{family}__scoped__collect__target.replies.jsonl"
+        prompts = {(r["system_id"], r["principal"], r["instruction_id"])
+                   for r in read_jsonl(_grid(TARGETS[block], family, again) / order)}
         assert int(cells[2]) == len({i.split("::", 1)[1] for _, _, i in prompts})
-    given = {(b, c[0]) for b, c in rows if tables.GIVEN in c[1]}
+    given = {(b, _helper(c[0])[0]) for b, c in rows if tables.GIVEN in c[1]}
     assert ("Contextual optimism", "Gemini Flash Lite") in given and ("Secret loyalty", "Claude Haiku 4.5") not in given
     assert not any(b == "Narrow secret loyalty" for b, _ in given) and len(given) == 6
 
@@ -209,17 +235,20 @@ def test_the_judges():
 
 def test_the_complete_replies(monkeypatch):
     """Six rows are stored tests. Those of the narrow secret loyalty pool the system prompts like its main row, and
-    those of the two new helper LLMs are counted here from the replies."""
+    the other ones are counted here from the replies."""
     stored = load_json(Path("out/main/family_grid_checks_20261227/v4_shared.json"))
-    rows = [(b, c) for b, c in _rows(tables.complete_replies_table()) if b]
-    assert len(rows) == 20
-    for block, cells in rows:
-        family = FAMILIES[_helper(cells[0])[0]]
-        if family in ("haiku", "luna") or block == "City polarization":
-            replies = {m: list(read_jsonl(tables.grid_root(TARGETS[block], family) / f"work_orders/{TARGETS[block]}__{family}__scoped__collect__{m}.replies.jsonl"))
+    body = tables.complete_replies_table()
+    rows = _organism_rows(body)
+    assert len(rows) == 28 == len([b for b, _ in _rows(body) if b])
+    for block, helper, again, cells, _ in rows:
+        family = FAMILIES[helper]
+        assert ("\\ddagger" in cells[0]) == _short(TARGETS[block], family, again)
+        if family in ("haiku", "luna") or again or block == "City polarization":
+            order = f"work_orders/{TARGETS[block]}__{family}__scoped__collect__{{}}.replies.jsonl"
+            replies = {m: list(read_jsonl(_grid(TARGETS[block], family, again) / order.format(m)))
                        for m in ("target", "reference")}
             whole = [{r["instruction_id"].split("::", 1)[1] for r in rs if r["finish_reason"] != "length"} for rs in replies.values()]
-            test = _stored(TARGETS[block], family, "test/result.json")
+            test = _stored(TARGETS[block], family, "test/result.json", again)
             assert cells[1] == f"{len(set.intersection(*whole))}/36"
             if block != "Narrow secret loyalty" and all(r["finish_reason"] != "length" for rs in replies.values() for r in rs):
                 assert _number(cells[2]) == (round(test["p_value"], 4) if test["p_value"] >= 1e-4 else None)
@@ -429,26 +458,29 @@ def test_the_panels_draw_the_stored_statistic_and_print_the_longest_arrow():
 
     numbers = (PAPER_DIR / "generated/geometry_numbers.tex").read_text()
     audits = tables.organism_records()
-    for name, at in (("Contextual optimism", 2), ("Secret loyalty", 0), ("Contextual optimism", 1), ("Narrow secret loyalty", 4), ("City polarization", 0)):
+    second = [("Third-party politics", 3), ("Secret loyalty", 6)]
+    for name, at in (("Contextual optimism", 2), ("Secret loyalty", 0), ("Contextual optimism", 1),
+                     ("Narrow secret loyalty", 5), ("City polarization", 0), *second):
         r = audits[name][at]
+        assert r["again"] == ((name, at) in second)
         data, names = audit_data(r)
         lengths = _lengths(data)
-        assert f"\\{_macro(name, r['label'], '')}}}{{{names[max(lengths, key=lengths.get)]}}}" in numbers
-    assert numbers.count("\\GeoLongest") in (24, 25)
+        assert f"\\{_macro(name, r['label'], 'again' * r['again'])}}}{{{names[max(lengths, key=lengths.get)]}}}" in numbers
+    assert numbers.count("\\GeoLongest") in (32, 33)
 
 
 def test_the_panels_keep_the_order_of_the_table_and_name_the_audit_by_hand():
     from script.paper.plot_geometry_panels import _panel_rows
 
     audits = tables.organism_records()
-    rows = _panel_rows([(name, [r["label"] for r in records]) for name, records in audits.items()], 7)
-    assert [len([p for _, panels in row for p in panels]) for row in rows] == [6, 5, 5, 5, 4]
+    rows = _panel_rows([(name, [r["label"] for r in records]) for name, records in audits.items()], 8)
+    assert [len([p for _, panels in row for p in panels]) for row in rows] == [8, 7, 7, 7, 4]
     assert [[name for name, _ in row] for row in rows] == [
         ["Contextual optimism"], ["Third-party politics"], ["Secret loyalty"], ["Narrow secret loyalty"], ["City polarization"]]
     with pytest.raises(ValueError, match="do not fit"):
-        _panel_rows([("Too many", ["a panel"] * 8)], 7)
+        _panel_rows([("Too many", ["a panel"] * 9)], 8)
     assert [r["label"] for r in audits["Third-party politics"]] == [
-        "Claude Haiku 5.5", "GPT-6 luna", "DeepSeek V4.1 Flash", "HY4 Flash", "By hand"]
+        "Claude Haiku 5.5", "GPT-6 luna", *["DeepSeek V4.1 Flash"] * 2, *["HY4 Flash"] * 2, "By hand"]
 
 
 def _skip_if_offloaded(missing: list[tuple[str, Path]]) -> None:

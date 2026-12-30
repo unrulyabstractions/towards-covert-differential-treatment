@@ -348,11 +348,11 @@ def test_no_word_touches_a_line_a_point_or_another_word(drawn):
 
 
 def test_the_marked_points_of_the_curves(drawn):
-    """The shares of the controls and of the 20 organisms. Two thresholds at one point share a square."""
+    """The shares of the control audits and of the 28 organism audits. Two thresholds at one point share a square."""
     marks = [d for d in drawn[0].axes[1].lines if d.get_marker() == "s"][:-3]
     dots = [(float(d.get_xdata()[0]), float(d.get_ydata()[0])) for d in marks]
     points = [found for method in (BOTH, WITH_REFERENCE, NO_REFERENCE) for found in dict.fromkeys(DETECTED[method])]
-    assert dots == [pytest.approx((c / len(CONTROL_AUDITS), o / 20)) for o, c in points]
+    assert dots == [pytest.approx((c / len(CONTROL_AUDITS), o / 28)) for o, c in points]
     shared = [found for found in points if any(by.count(found) > 1 for by in DETECTED.values())]
     assert [d.get_fillstyle() for d in marks] == ["left" if found in shared else "full" for found in points]
 

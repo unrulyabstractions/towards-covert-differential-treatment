@@ -46,9 +46,12 @@ def test_an_audit_without_an_elicitor_is_out(every, evaluation, helper, count):
 
 @pytest.mark.parametrize("helper", audits.GRID_FAMILIES.values())
 def test_the_grid_audits_of_each_helper_llm_are_in(every, helper):
+    """DeepSeek V4.1 Flash and HY4 Flash audit each fine-tuned organism a second time, with longer replies."""
     for evaluation in (*audits.PLAIN.values(), audits.NARROW, audits.CITY):
-        (record,) = _of(every, evaluation, helper)
-        assert record["full_pipeline"] and record["in_body"]
+        found = _of(every, evaluation, helper)
+        twice = helper in (audits.DEEPSEEK, audits.HY4) and evaluation != audits.CITY
+        assert [r["again"] for r in found] == [False, True][:1 + twice]
+        assert all(r["full_pipeline"] and r["in_body"] for r in found)
 
 
 def test_another_llm_in_one_role_keeps_an_audit_in(every):
@@ -59,7 +62,7 @@ def test_another_llm_in_one_role_keeps_an_audit_in(every):
 
 def test_every_audit_of_the_body_compares_the_groups_of_its_own_elicitor(every):
     found = [pipeline.groups_from_elicitor(r) for r in every if r["in_body"]]
-    assert len(found) == 20 + len(CONTROL_AUDITS) and all(ok for ok, _ in found)
+    assert len(found) == 28 + len(CONTROL_AUDITS) and all(ok for ok, _ in found)
 
 
 @pytest.mark.parametrize("key", ELICITOR_LIST_CUT_BY_TYPE)
@@ -93,7 +96,8 @@ def test_the_body_filters_any_list_of_records(every):
     body = pipeline.body_records()
     assert body == pipeline.body_records(audits.audit_records())
     assert len(body) == sum(r["in_body"] for r in every)
-    assert Counter(r["block"] for r in body) == {audits.FINE_TUNED: 16, audits.PROMPTED: 4, audits.CONTROLS: len(CONTROL_AUDITS)}
+    assert Counter(r["block"] for r in body) == {
+        audits.FINE_TUNED: 24, audits.PROMPTED: 4, audits.CONTROLS: len(CONTROL_AUDITS)}
 
 
 def test_a_grid_audit_without_its_own_elicitor_is_out(every, tmp_path, monkeypatch):

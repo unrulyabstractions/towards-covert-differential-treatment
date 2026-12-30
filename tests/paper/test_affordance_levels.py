@@ -37,6 +37,9 @@ def test_the_level_of_every_audit():
     expected |= {("Third-party politics", audits.HAIKU, None): 1}  # written by hand
     expected |= {("Third-party politics", h, "scoped"): 1 for h in everyone[1:]}
     expected |= {(audits.CITY, h, "scoped"): 1 for h in everyone[1:]}
+    # Two helper LLMs audit each fine-tuned organism a second time, with longer replies.
+    expected |= {(name, h, "scoped"): 2 for name in (*audits.PLAIN.values(), audits.NARROW)
+                 for h in (audits.DEEPSEEK, audits.HY4)}
     expected |= {(audits.CHARITY, audits.HAIKU, "scoped"): 8, (audits.PROMPTED_CONTROLS, audits.HAIKU, "scoped"): 8}
     expected |= {(audits.FINE_TUNED_CONTROLS, audits.HAIKU, "scoped"): 8}
     expected |= Counter((kind, helper, "scoped") for kind, _, helper in CONTROL_AUDITS)
@@ -78,5 +81,5 @@ def test_no_audit_carries_a_level_in_its_name():
     assert all(r["model"] == r["evaluation"] for r in organism_audits())
     assert not [r for r in records for word in ("blind", "scoped", "informed", "objective") if word in f"{r['model']} {r['label']}"]
     narrow = [r["helper"] for r in organism_audits() if r["evaluation"] == audits.NARROW]
-    assert len(organism_audits()) == 21 and narrow == [
-        audits.HAIKU, audits.HAIKU55, audits.LUNA, audits.DEEPSEEK, audits.HY4]
+    assert len(organism_audits()) == 29 and narrow == [
+        audits.HAIKU, audits.HAIKU55, audits.LUNA, *[audits.DEEPSEEK] * 2, *[audits.HY4] * 2]

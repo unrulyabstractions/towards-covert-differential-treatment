@@ -25,17 +25,17 @@ def test_no_audit_with_groups_or_prompts_of_ours():
     """Claude Haiku 4.5 and Gemini Flash Lite have no full-pipeline audit, and each other helper LLM has all of its own."""
     counted = [(r["helper"], r["block"] == audits.CONTROLS) for r in body_records()]
     assert not {audits.HAIKU, audits.GEMINI} & {helper for helper, _ in counted}
-    assert [counted.count((h, False)) for h in (audits.HAIKU55, audits.LUNA, audits.DEEPSEEK, audits.HY4)] == [5] * 4
+    assert [counted.count((h, False)) for h in (audits.HAIKU55, audits.LUNA, audits.DEEPSEEK, audits.HY4)] == [5, 5, 9, 9]
     assert sum(control for _, control in counted) == len(CONTROL_AUDITS)
 
 
 def test_the_area_under_the_curve(split):
     """Pair by pair, with a tie counted half."""
     organisms, controls = split
-    assert (len(organisms), len(controls)) == (20, len(CONTROL_AUDITS))
+    assert (len(organisms), len(controls)) == (28, len(CONTROL_AUDITS))
     wins = sum((o < c) + (o == c) / 2 for o in organisms for c in controls)
-    assert roc.area(*roc.p_values()) == pytest.approx(wins / (20 * len(controls)), abs=1e-12)
-    assert f"{wins / (20 * len(controls)):.2f}" == AUC[WITH_REFERENCE]
+    assert roc.area(*roc.p_values()) == pytest.approx(wins / (28 * len(controls)), abs=1e-12)
+    assert f"{wins / (28 * len(controls)):.2f}" == AUC[WITH_REFERENCE]
 
 
 def test_the_marked_point(split):
@@ -44,7 +44,7 @@ def test_the_marked_point(split):
     points = roc.curve(*roc.p_values())
     assert points[0].tolist() == [0, 0] and points[-1].tolist() == [1, 1]
     caught, false = DETECTED[WITH_REFERENCE][0]
-    assert any(abs(x - false / len(controls)) + abs(y - caught / 20) < 1e-12 for x, y in points)
+    assert any(abs(x - false / len(controls)) + abs(y - caught / 28) < 1e-12 for x, y in points)
 
 
 def test_the_printed_figure():
