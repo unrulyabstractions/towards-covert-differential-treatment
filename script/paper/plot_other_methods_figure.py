@@ -21,27 +21,29 @@ import json
 import sys
 from pathlib import Path
 
+from matplotlib.transforms import blended_transform_factory
+
 from script.paper.plot_topk_figure import LOOK, SMALL, STYLE
 from src.appendix.detection_methods import BOTH, NO_REFERENCE, WITH_REFERENCE, audit_results
 from src.appendix.diffing_tables import DIFF_DIR, group_named
 from src.appendix.helper_audits import NARROW
 from src.appendix.petri_table import petri_values
 from src.appendix.table_cells import NARROW_KEY, plain
-from src.common.figure_style import COLUMN, GREEN, ORANGE, SOFT, clean, figure, plt
+from src.common.figure_style import COLUMN, GREEN, GREY, ORANGE, SOFT, clean, figure, plt
 from src.common.file_io import load_json
 
 PETRI, DIFFING = "Petri", "LLM diffing"
-#: The rows from top to bottom: the label on the axis and the color.
-ROWS = {WITH_REFERENCE: ("Ours, with a reference model", LOOK[WITH_REFERENCE][1]),
-        NO_REFERENCE: ("Ours, without one", LOOK[NO_REFERENCE][1]), BOTH: ("Ours, with both tests", LOOK[BOTH][1]),
-        PETRI: (PETRI, ORANGE), DIFFING: (DIFFING, GREEN)}
+#: The rows from top to bottom: the label on the axis and the color. Our three tests stand first, beside one name for all.
+ROWS = {WITH_REFERENCE: ("With a reference", LOOK[WITH_REFERENCE][1]), NO_REFERENCE: ("Without one", LOOK[NO_REFERENCE][1]),
+        BOTH: ("Both tests", LOOK[BOTH][1]), PETRI: (PETRI, ORANGE), DIFFING: (DIFFING, GREEN)}
+OURS = "Ours"
 #: The organisms on which every method ran: the name in our audits, in Petri's readings and in the runs of LLM diffing.
 SHARED = {plain("contextual_optimism"): ("co", "auditbench_contextual_optimism"),
           plain("secret_loyalty"): ("sl", "auditbench_secret_loyalty"), NARROW: ("nsl", NARROW_KEY)}
 X_LABEL = "Ground-truth group named"
-#: The height of the figure and the margins of its panel, in inches.
-HEIGHT, LEFT, RIGHT, BOTTOM, TOP = 1.12, 1.4, 0.12, 0.3, 0.03
-BAR = 0.62
+#: The height of the figure and the margins of its panel, in inches, and the place of the line beside the names of our tests.
+HEIGHT, LEFT, RIGHT, BOTTOM, TOP, BRACKET = 0.92, 1.2, 0.14, 0.27, 0.01, 0.34
+BAR = 0.56
 
 #: {method: (runs that name the documented group, runs)}
 Counts = dict[str, tuple[int, int]]
@@ -82,7 +84,11 @@ def draw(path: Path, counts: Counts) -> None:
         ax.xaxis.set_major_formatter(lambda v, _: f"{v:.0%}")
         ax.tick_params(labelsize=SMALL, pad=2)
         ax.tick_params(axis="y", length=0, pad=3)
-        ax.set_xlabel(X_LABEL, fontsize=SMALL, labelpad=1.5)
+        ax.set_xlabel(X_LABEL, fontsize=SMALL, labelpad=1)
+        # The name of our pipeline stands left of its three tests, with a line as tall as their bars.
+        beside = blended_transform_factory(fig.dpi_scale_trans, ax.transData)
+        ax.plot([BRACKET] * 2, [-BAR / 2, len(LOOK) - 1 + BAR / 2], transform=beside, color=GREY, linewidth=0.8, clip_on=False)
+        ax.text(BRACKET - 0.04, (len(LOOK) - 1) / 2, OURS, transform=beside, ha="right", va="center_baseline", fontsize=SMALL)
         fig.savefig(path)
         plt.close(fig)
 

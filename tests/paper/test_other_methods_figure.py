@@ -23,7 +23,7 @@ NAMED = {WITH_REFERENCE: EVERY | {(LOYALTY, audits.DEEPSEEK, False), (LOYALTY, a
                                   (audits.NARROW, audits.HY4, True)},
          NO_REFERENCE: EVERY | {(audits.NARROW, audits.HY4, False)},
          BOTH: EVERY | {(LOYALTY, audits.HY4, False), (audits.NARROW, audits.HY4, False)}}
-WORDS = ("Ours, with a reference model Ours, without one Ours, with both tests Petri LLM diffing 12/18 7/18 8/18 0/15 1/3 "
+WORDS = ("Ours With a reference Without one Both tests Petri LLM diffing 12/18 7/18 8/18 0/15 1/3 "
          "0% 25% 50% 75% 100% Ground-truth group named")
 stored = pytest.mark.skipif(not (audits.GRID.exists() and PETRI_ROOT.exists() and (other.DIFF_DIR / "summary.json").exists()),
                             reason="needs the stored runs")
