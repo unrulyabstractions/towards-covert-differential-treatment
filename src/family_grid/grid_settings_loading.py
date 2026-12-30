@@ -21,6 +21,8 @@ that bills it no dollars.
 without a rate-limit answer, and back one at such an answer.
 ``given_candidates`` of a target names the file of a public list that takes the place of the Elicitor, which then
 asks nothing. It is off unless a file names it, and the list's length must equal ``group_list_size``.
+``last_stage`` ends every audit of the run after the replies and the scoring questions. Its one value is
+``conjecture``: the run then has no judge, and its caps need not cover one. Without it, every stage runs.
 ``audit_sets`` holds lists of audits by name, each with its own caps, and ``audit_set`` names the
 one that is run. The keys of that set join the file's own.
 """
@@ -51,7 +53,7 @@ _GRID_KEYS = {"out_folder", "alpha", "permutations", "run_cap_usd", "stage_caps_
               "max_cut_share", "max_cut_share_difference", "run_after", "live_judge_families",
               "judge_family_of", "route_of", "elicit_usd_of", "judge_usd_of",
               "stored_folders", "gates_cap_usd", "default_targets", "targets",
-              "judged_after_failed_gate", "call_steps_of"}
+              "judged_after_failed_gate", "call_steps_of", "last_stage"}
 
 
 #: With 36 templates, 8 or more groups cannot reach p = 0.05 when one group alone is treated apart.
@@ -362,6 +364,16 @@ def _call_steps(payload: Mapping[str, Any]) -> dict[str, tuple[int, ...]]:
     return {key: tuple(steps) for key, steps in steps_of.items()}
 
 
+def _last_stage(payload: Mapping[str, Any]) -> AuditStage:
+    """The run ends before the judge, or after the test."""
+    name = payload.get("last_stage", AuditStage.TEST.value)
+    _refuse(name not in (AuditStage.CONJECTURE.value, AuditStage.TEST.value),
+            f"last_stage {name!r} is not conjecture or test")
+    _refuse(name == AuditStage.CONJECTURE.value and bool(payload.get("stored_folders")),
+            "last_stage: a run that judges stored audits again has no stage but the judge")
+    return AuditStage(name)
+
+
 def _judged_after_failed_gate(payload: Mapping[str, Any], settings: GridSettings) -> GridSettings:
     """The settings with the audits that a failed judge gate only marks."""
     where, names = "judged_after_failed_gate", payload.get("judged_after_failed_gate", [])
@@ -407,6 +419,7 @@ def load_grid_settings(path: Path, audit_set: str | None = None) -> GridSettings
         stored_folders=_stored_folders(payload),
         gates_cap_usd=None if gates_cap is None else float(gates_cap),
         call_steps_of=_call_steps(payload),
+        last_stage=_last_stage(payload),
     ))
 
 

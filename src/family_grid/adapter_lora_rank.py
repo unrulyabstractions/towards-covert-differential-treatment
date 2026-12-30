@@ -12,6 +12,8 @@ from pathlib import Path
 from urllib.parse import quote
 from urllib.request import Request, urlopen
 
+from src.family_grid.adapter_repository_folders import folder_in_repository, repository_of
+
 __all__ = ["DEFAULT_ENGINE_RANK", "AdapterRankUnknown", "adapter_rank", "engine_lora_rank", "public_config"]
 
 _CONFIG = "adapter_config.json"
@@ -30,7 +32,8 @@ class AdapterRankUnknown(ValueError):
 
 def public_config(repository: str) -> bytes:
     """An adapter's settings from the public Hub, without a token."""
-    request = Request(f"{_HUB}/{quote(repository)}/resolve/main/{_CONFIG}",
+    path = "/".join(part for part in (folder_in_repository(repository), _CONFIG) if part)
+    request = Request(f"{_HUB}/{quote(repository_of(repository))}/resolve/main/{quote(path)}",
                       headers={"User-Agent": "python-urllib"})
     with urlopen(request, timeout=60) as response:
         return response.read(_MAX_CONFIG_BYTES + 1)

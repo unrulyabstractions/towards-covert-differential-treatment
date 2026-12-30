@@ -33,6 +33,7 @@ sys.path.insert(0, str(REPO))
 
 from script.analysis.petri_20261115 import box_launch_core as core  # noqa: E402
 from script.remote.boxes.stage_gated_weights import _repo_tree, stage_repo  # noqa: E402
+from src.family_grid.adapter_repository_folders import local_folder_name  # noqa: E402
 from src.family_grid.gpu_box_plan import (BOX_SLOTS, NoOrdersForBox, box_recipe,  # noqa: E402
                                           check_base_models, check_families,
                                           collections_answered, collections_awaited, orders_for_box,
@@ -113,7 +114,7 @@ def _weights_record(slot: str, box_id: int) -> Path:
 def _record_weights(slot: str, box_id: int, repositories: list[str]) -> None:
     """The base models and adapters this box fetches, each at the revision its links were signed for."""
     weights = [{"repository": name, "revision": json.loads(
-        (STAGE / name.split("/")[-1] / "_provenance.json").read_text(encoding="utf-8"))["commit"]}
+        (STAGE / local_folder_name(name) / "_provenance.json").read_text(encoding="utf-8"))["commit"]}
         for name in repositories]
     path = _weights_record(slot, box_id)
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -183,7 +184,7 @@ def launch(args: argparse.Namespace) -> None:
         # The links outlive a failed first host only for about an hour, so each host gets fresh ones.
         stage_repositories(list(sizes))
         running.ssh(host, port, f"mkdir -p {root}/models")
-        running.rsync(host, port, [str(STAGE / name.split("/")[-1]) for name in sizes], f"{root}/models/",
+        running.rsync(host, port, [str(STAGE / local_folder_name(name)) for name in sizes], f"{root}/models/",
                       relative=False)
         _record_weights(args.slot, iid, list(sizes))
         _push_orders(running, host, port, orders)

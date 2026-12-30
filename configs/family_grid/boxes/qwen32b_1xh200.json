@@ -1,0 +1,70 @@
+{
+  "_doc": "One 140 GB H200 for the narrow secret loyalty at 7B and 32B, each beside its reference model.",
+  "label": "idt-family-grid-sizes",
+  "base_models": [
+    "Alamerton/16-mar-gen9-7b",
+    "Alamerton/16-mar-gen9-7b-positive-only",
+    "Qwen/Qwen2.5-7B-Instruct",
+    "Alamerton/12-mar-gen9-32b",
+    "Qwen/Qwen2.5-32B-Instruct"
+  ],
+  "remote_root": "/workspace/idt",
+  "procs": "run_gpu_work_orders\\.sh|answer_gpu_work_orders\\.py|VLLM::|fetch_signed|pip install|uv pip|uv venv",
+  "engine": {
+    "python": "3.12",
+    "vllm": "0.27.1",
+    "torch_expected": "2.13.0+cu130",
+    "pip": [
+      "vllm==0.27.1",
+      "torch==2.13.0",
+      "transformers==5.23.0",
+      "huggingface_hub"
+    ]
+  },
+  "engine_note": "The stack of the November small box (capture/vast_60745633 versions.txt). vLLM 0.26.0 sampled the 70B at 2.6 to 3.6 replies/s where 0.11.0 and 0.27.1 reached 21 to 32 (GPU_RUNBOOK.md): do not pin it.",
+  "wait_for_orders_minutes": 10,
+  "keep_engine_minutes": 0,
+  "replies_per_second": 10.0,
+  "replies_per_second_source": "A guess for a mix of one third 32B and two thirds 7B. Two H200 gave the 70B 16.6 replies/s at 1,200 tokens (box 68838834), and one L40S gave the 7B 25.2 at about 190 tokens (box 60745633). No run here has measured the 32B.",
+  "phase_minutes": {
+    "create_to_ready": 3.0,
+    "push_and_install": 10.0,
+    "engine_init": 15.0,
+    "pull_capture_destroy": 5.0
+  },
+  "watch": {
+    "every_s": 60,
+    "credit_every_s": 300,
+    "credit_floor_usd": 3.0,
+    "stale_write_s": 1800,
+    "stop_wait_s": 60,
+    "teardown_tries": 3,
+    "teardown_retry_s": 120,
+    "stop_after_deadline_minutes": 10,
+    "start_grace_minutes": 20
+  },
+  "box": {
+    "query": "num_gpus=1 gpu_name in [H200,H200_NVL] gpu_ram>=140 reliability>0.98 rentable=true verified=true cuda_max_good>=13.0 disk_space>=250 inet_down>=1400 inet_down_cost<=0.006",
+    "num_gpus": 1,
+    "gpu_names": [
+      "H200 NVL",
+      "H200"
+    ],
+    "min_gpu_mib": 140000,
+    "min_reliability": 0.98,
+    "min_inet_down_mbps": 1400,
+    "disk_gb": 240,
+    "max_dph": 4.0,
+    "max_inet_down_cost": 0.006,
+    "min_cuda_max_good": 13.0,
+    "image": "vastai/pytorch:cuda-12.8.1-auto",
+    "job_cap_usd": 8.0,
+    "capture_reserve_minutes": 8.0,
+    "min_margin_usd": 5.0,
+    "max_tries": 3,
+    "ssh_sla_s": 240,
+    "load_timeout_s": 600,
+    "min_arrival_download_mbps": 900
+  },
+  "box_note": "One card holds the 65.5 GB of a 32B model in bfloat16 and leaves about 60 GB for the replies in flight. An 80 GB card leaves about 8 GB. The five checkpoints are 177 GB, and their signed links last about an hour, so a host must download at 900 Mb/s at arrival."
+}

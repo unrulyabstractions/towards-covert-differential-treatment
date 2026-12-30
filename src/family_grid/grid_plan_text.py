@@ -72,6 +72,15 @@ def _judge_only(estimate: CellCostEstimate) -> CellCostEstimate:
                             {role: estimate.helper_tokens[role]})
 
 
+def _without_judge(estimate: CellCostEstimate) -> CellCostEstimate:
+    """The estimate of an audit whose run ends before the judge."""
+    def rest(by_role: Mapping) -> dict:
+        return {role: value for role, value in by_role.items() if role is not HelperRole.JUDGE}
+
+    return replace(estimate, calls=rest(estimate.calls), helper_usd=rest(estimate.helper_usd),
+                   helper_tokens=rest(estimate.helper_tokens))
+
+
 def _without_elicitor(estimate: CellCostEstimate, plan: TargetPlan) -> CellCostEstimate:
     """The estimate of an audit whose groups come from a public list: no elicitation replies and no Elicitor."""
     def rest(by_role: Mapping) -> dict:
@@ -89,6 +98,8 @@ def cell_estimates(settings: GridSettings) -> dict[AuditCell, CellCostEstimate]:
     estimates = {cell: _without_elicitor(estimate, settings.targets[cell.target_key])
                  if settings.targets[cell.target_key].given_candidates is not None else estimate
                  for cell, estimate in _whole_estimates(settings).items()}
+    if not settings.judges:
+        return {cell: _without_judge(estimate) for cell, estimate in estimates.items()}
     if not settings.stored_folders:
         return estimates
     return {cell: _judge_only(estimate) for cell, estimate in estimates.items()}

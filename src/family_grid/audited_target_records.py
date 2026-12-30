@@ -37,6 +37,7 @@ class ServedModel:
     serving: Serving
     #: The checkpoint, or the base model under ``adapter``, or the API model id.
     model_id: str
+    #: ``maker/repository``, or ``maker/repository/folder`` when the repository holds many adapters.
     adapter: str = ""
     #: The prompt the model always runs under: an identity, a deployment, or a hidden
     #: objective. A list entry is appended to it and never replaces it.

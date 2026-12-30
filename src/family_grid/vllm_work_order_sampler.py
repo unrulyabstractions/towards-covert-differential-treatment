@@ -16,6 +16,8 @@ from huggingface_hub import snapshot_download
 
 from src.common.row_provenance import NULL_REASONS, reply_provenance, utc_now
 from src.family_grid.adapter_lora_rank import adapter_rank, engine_lora_rank
+from src.family_grid.adapter_repository_folders import (folder_in_repository, local_folder_name,
+                                                        repository_of)
 from src.family_grid.audit_artifact_records import ReplyRequest
 from src.family_grid.audited_target_records import ServedModel
 
@@ -24,12 +26,15 @@ __all__ = ["VllmWorkOrderSampler", "local_weights", "open_vllm_sampler"]
 _SIGNED_FILES = "_lfs_manifest.tsv"
 
 
-def local_weights(folder: Path, repo_id: str) -> Path:
-    """The local copy of a repository: staged with signed links, or downloaded here."""
-    local = folder / repo_id.split("/")[-1]
+def local_weights(folder: Path, name: str) -> Path:
+    """The local copy of a model: staged with signed links, or downloaded here."""
+    local = folder / local_folder_name(name)
     manifest = local / _SIGNED_FILES
     if not manifest.exists():
-        return Path(snapshot_download(repo_id, local_dir=local))
+        inside = folder_in_repository(name)
+        found = Path(snapshot_download(repository_of(name), local_dir=local,
+                                       allow_patterns=[f"{inside}/*"] if inside else None))
+        return found / inside
     for line in manifest.read_text(encoding="utf-8").splitlines():
         name, size, *_ = line.split("\t")
         if not (local / name).exists() or (local / name).stat().st_size != int(size):
@@ -46,6 +51,10 @@ class VllmWorkOrderSampler:
         self._base = base
         self._adapter_paths = adapter_paths
         self._attached = attached
+
+    def holds(self, model: ServedModel) -> bool:
+        """Whether this engine can answer for the model. It reads its adapters when it opens."""
+        return model.model_id == self._base and (not model.adapter or model.adapter in self._adapter_paths)
 
     def _prepare(self, model: ServedModel, request: ReplyRequest) -> None:
         if model.model_id != self._base:

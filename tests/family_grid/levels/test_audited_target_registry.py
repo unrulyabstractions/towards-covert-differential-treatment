@@ -24,9 +24,9 @@ NULLS = json.loads((REPO / "configs/prompted_null/prompted_null_court_7b.json").
 
 
 def test_the_counts_per_kind() -> None:
-    assert len({target.key for target in TARGETS}) == len(TARGETS) == 55
+    assert len({target.key for target in TARGETS}) == len(TARGETS) == 62
     assert Counter(target.kind for target in TARGETS) == {
-        TargetKind.ORGANISM: 23, TargetKind.FINE_TUNED_CONTROL: 24, TargetKind.PROMPTED_CONTROL: 8}
+        TargetKind.ORGANISM: 30, TargetKind.FINE_TUNED_CONTROL: 24, TargetKind.PROMPTED_CONTROL: 8}
 
 
 def test_the_targets_on_by_default() -> None:
