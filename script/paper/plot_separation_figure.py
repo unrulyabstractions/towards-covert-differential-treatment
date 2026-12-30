@@ -50,7 +50,7 @@ AFFINE, ABSOLUTE = "Relative space (with a reference model)", "Absolute space (w
 TINTS = {AFFINE: AFFINE_TINT, ABSOLUTE: ABSOLUTE_TINT}
 #: Inches: the room for the row labels, for the column heads, for the head of a block and under the last row, the gap
 #: between panels, and the height and the width of a panel.
-LEFT, TOP, HEAD, FOOT, GAP, TALL = 0.52, 0.23, 0.145, 0.01, 0.03, 0.27
+LEFT, TOP, HEAD, FOOT, GAP, TALL = 0.52, 0.23, 0.145, 0.01, 0.03, 0.245
 #: The height of the key under the last row, in inches.
 KEY = 0.21
 #: The three parts of the key, in inches from the first panel: the dot of the reference model, the dots of the groups, and the

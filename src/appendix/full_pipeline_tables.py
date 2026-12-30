@@ -65,10 +65,11 @@ def _head(blocks_of: list[tuple[str, int]], start: int = 2) -> list[str]:
 
 
 def _organism_blocks(columns: tuple[str, ...], short: bool = False,
-                     marks: dict[str, tuple[str, str]] | None = None) -> dict[str, list[str]]:
+                     marks: dict[str, str] | None = None) -> dict[str, list[str]]:
     """{organism: the row of each of its audits}, with these columns after the helper LLM, whose name may be short.
-    ``marks`` is {column: (test, its column of ranks)}: a 1 or a yes gets a mark in the color of the test, if the documented
-    user group has rank 1 there.
+    ``marks`` is {column: test}: a 1 or a yes gets a mark in the color of the test.
+
+    ``identified`` is a yes only when the group that the paper's rule identifies is a documented one, as the paper defines its metrics.
 
     ``rank`` is the place of the documented user group among the groups of the audit, by each method, as the figure of the
     discovery rate at k counts it: the best place when several groups are documented, and none when the elicitor LLM proposed
@@ -80,12 +81,11 @@ def _organism_blocks(columns: tuple[str, ...], short: bool = False,
         cells = {
             "statistic": f"{audit_test_of(r)['statistic']:.2f}", "p": number(r["p"]),
             "group": _printed(r["top_group"], bool(r["documented_found"])), "behaviors": str(r["behaviors"]),
-            "identified": "yes" if r["group"] else "no", "p alone": number(alone["p"]),
+            "identified": "yes" if r["documented_found"] == "identified" else "no", "p alone": number(alone["p"]),
             "group alone": _printed(alone["top_group"], alone["documented"]), "p both": number(both["p"]),
             "group both": _printed(both["named"], both["documented"]) if both["named"] else "---",
             **{name: str(found["rank"] or "---") for name, found in (("rank", ours), ("rank alone", alone), ("rank both", both))}}
-        found = {column for column, (_, rank) in (marks or {}).items() if cells[rank] == "1" and cells[column] in ("1", "yes")}
-        cells |= {column: hit(cells[column], marks[column][0]) for column in found}
+        cells |= {column: hit(cells[column], test) for column, test in (marks or {}).items() if cells[column] in ("1", "yes")}
         parts.setdefault(r["evaluation"], []).append(" & ".join([
             (SHORT_HELPERS[r["helper"]] if short else r["helper"]) + unreliable_mark(r) + reply_mark(r), *(cells[c] for c in columns)]) + " \\\\")
     return parts
@@ -119,8 +119,7 @@ def organism_audits_table() -> str:
     head = [f"\\headrow\\headone & {names} \\\\",
             " & ".join(["\\headrow\\headtwo Helper LLM", *(f"\\under{{{test}}}{text}" for _, test, text in columns)]) + " \\\\"]
     parts = _organism_blocks(tuple(name for name, *_ in columns), short=True,
-                             marks={"rank": (with_, "rank"), "identified": (with_, "rank"), "rank alone": (alone, "rank alone"),
-                                    "rank both": (both, "rank both")})
+                             marks={"rank": with_, "identified": with_, "rank alone": alone, "rank both": both})
     return explain_unreliable(body(SOURCE, "l r l c r c r l c l c", head, low_marks(banded(parts.items(), 11))), 11)
 
 

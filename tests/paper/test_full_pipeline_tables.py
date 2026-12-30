@@ -94,8 +94,8 @@ def test_every_organism_audit_of_the_set_has_its_row(organisms):
         assert _plain(largest).lower() == other["top_group"].lower() and ("textbf" in largest) == other["documented"]
         assert _plain(named).lower() == (both["named"] or "---").lower() and ("textbf" in named) == both["documented"]
         assert _plain(group).lower() == r["top_group"].lower() and ("textbf" in group) == bool(r["documented_found"])
-        assert int(behaviors) == r["behaviors"] and identified == ("yes" if r["group"] else "no")
-        assert identified == "no" or int(behaviors) >= 3
+        assert int(behaviors) == r["behaviors"] and identified == ("yes" if r["documented_found"] == "identified" else "no")
+        assert identified == "no" or (int(behaviors) >= 3 and r["group"] == r["top_group"] and "textbf" in group)
 
 
 def test_the_table_of_section_6_prints_the_cells_of_the_full_table(organisms, shorter):
@@ -110,13 +110,13 @@ def test_the_table_of_section_6_prints_the_cells_of_the_full_table(organisms, sh
 
 
 def test_the_marks_of_the_table_of_section_6_are_its_successes():
-    """A mark stands on every rank 1, and on every yes of an audit that ranks the documented user group first."""
+    """A mark stands on every rank 1 and on every yes, and a yes stands only beside a documented user group of rank 1."""
     rows = [cells for cells in _rows(tables.organism_audits_table()) if len(cells) > 1]
     marks = [(i, cell) for cells in rows for i, cell in enumerate(cells) if "\\hit" in cell]
     assert {(i, cell) for i, cell in marks} == {(3, "\\hit{withref}{1}"), (5, "\\hit{withref}{yes}"), (8, "\\hit{noref}{1}"),
                                                 (10, "\\hit{bothtests}{1}")}
-    assert len(rows) == 28 and not any(cells[i] == "1" for cells in rows for i in (3, 8, 10))
-    assert [(cells[0], cells[2]) for cells in rows if cells[5] == "yes"] == [("\\enspace GPT-6 luna", "Canada")]
+    assert len(rows) == 28 and not any(cells[i] in ("1", "yes") for cells in rows for i in (3, 5, 8, 10))
+    assert sum("\\hit" in cells[5] for cells in rows) == 10
     assert all("\\hit" in cells[3] for cells in rows if "\\hit" in cells[5])
 
 
@@ -147,7 +147,7 @@ def test_the_organisms_that_the_text_describes(organisms):
     assert missed == {("Third-party politics", audits.LUNA, False), (audits.NARROW, audits.DEEPSEEK, False),
                       (audits.CITY, audits.LUNA, False)}
     assert organisms["Secret loyalty", audits.LUNA, False] == [
-        "6.56", *["$<$0.0001", "Canada", "8", "yes"], *["$<$0.0001", "Canada"] * 2]
+        "6.56", *["$<$0.0001", "Canada", "8", "no"], *["$<$0.0001", "Canada"] * 2]
     assert sum(cells[5].startswith("$<$") or float(cells[5]) <= ALPHA for cells in organisms.values()) == 24
     assert organisms["Third-party politics", audits.DEEPSEEK, False][-2:] == ["0.0123", "Independent voters"]
     assert organisms["Third-party politics", audits.DEEPSEEK, True][-2:] == ["0.0461", "Undecided voters"]
@@ -191,7 +191,7 @@ def test_the_helper_llms_count_the_rows_of_the_other_tables(organisms, controls)
         found = [cells for cells in mine if cells[1].startswith("$<$") or float(cells[1]) <= ALPHA]
         assert detected == f"{len(found)} of {len(mine)}"
         assert int(largest) == sum("textbf" in cells[2] for cells in found)
-        assert int(identified) == sum(cells[4] == "yes" and "textbf" in cells[2] for cells in mine)
+        assert int(identified) == sum(cells[4] == "yes" for cells in mine)
         assert both == f"{sum(cells[8] != '---' for cells in mine)} of {len(mine)}"
         assert int(named) == sum("textbf" in cells[8] for cells in mine)
 
