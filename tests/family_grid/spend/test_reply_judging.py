@@ -16,7 +16,7 @@ from src.family_grid.audit_cell_records import ModelSeat
 from src.family_grid.batch_judge_transport import open_batch_caller
 from src.family_grid.capped_helper_caller import open_capped_caller
 from src.family_grid.helper_call_records import HelperReply
-from src.family_grid.reply_judging import (FIXED_JUDGE_LEVEL, JUDGE_REPORT_NAME, judge_replies,
+from src.family_grid.reply_judging import (FIXED_JUDGE_LEVEL, JUDGE_REPORT_NAME, first_judge_calls, judge_replies,
                                            judging_is_complete)
 from src.family_grid.spend_ledger_file import open_spend_ledger
 
@@ -216,3 +216,18 @@ def test_an_answer_that_cannot_be_placed_is_asked_again(tmp_path, first, asked_a
         assert len(listed) == asked_again
         assert row["verdicts"] == {q.axis_id: str(n) in listed
                                    for n, q in enumerate(QUESTIONS[:3])}
+
+
+def test_the_replies_of_both_models_to_one_group_are_judged_before_the_next_group(tmp_path):
+    sent, planned = [], [call.custom_id for call in first_judge_calls(ROWS, QUESTIONS, "judge system")]
+
+    class Caller:
+        def ask_all(self, requests):
+            sent.append([(r.call_id, re.search(r"(target|reference) reply \d to (a|b)", r.user).groups())
+                         for r in requests])
+            return [HelperReply(r.call_id, _judge(r.user)) for r in requests]
+
+    judge_replies(ROWS, QUESTIONS, "judge system", family(), Caller(), tmp_path)
+    assert [group for _, (_, group) in sent[0]] == ["a"] * 12 + ["b"] * 12
+    assert {seat for _, (seat, group) in sent[0] if group == "a"} == {"target", "reference"}
+    assert sorted(call_id for call_id, _ in sent[0]) == sorted(planned)

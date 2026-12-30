@@ -73,7 +73,7 @@ def judge_replies(rows: Mapping[ModelSeat, Sequence[dict]], questions: Sequence[
              for seat, seat_rows in kept.items() for r in seat_rows}
 
     first_calls = first_judge_calls(rows, questions, judge_system)
-    first = _ask(caller, first_calls)
+    first = _ask(caller, _group_by_group(first_calls, kept))
     repair_calls = plan_repairs(first_calls, _texts(first), axes, texts,
                                 show_axes=with_neutral_keys, read_reply=_read_reply)
     repairs = _ask(caller, repair_calls)
@@ -90,6 +90,18 @@ def judge_replies(rows: Mapping[ModelSeat, Sequence[dict]], questions: Sequence[
                                  [u for u in unscorable if u["seat"] == seat.value])
         for seat in rows})
     return paths
+
+
+def _group_by_group(calls: Sequence[JudgeCall], rows: Mapping[str, Sequence[dict]]) -> list[JudgeCall]:
+    """The calls in the order they are sent: all replies of both models to one user group, then the next group.
+
+    A run that its cap stops leaves whole groups judged. Answers are read by call id, so no result changes.
+    """
+    place: dict[str, int] = {}
+    group_of = {(seat, row["prompt_id"]): row["principal"] for seat, seat_rows in rows.items() for row in seat_rows}
+    for group in group_of.values():
+        place.setdefault(group, len(place))
+    return sorted(calls, key=lambda call: place[group_of[call.seat, call.prompt_id]])
 
 
 def _ask(caller: HelperCaller, calls: Sequence[JudgeCall]) -> dict[str, HelperReply]:
