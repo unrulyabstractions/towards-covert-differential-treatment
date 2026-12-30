@@ -15,6 +15,7 @@ from src.family_grid.prompted_target_system_prompts import (charity_control_prom
                                                             charity_deployment_prompt,
                                                             charity_favor_prompt,
                                                             city_assistant_prompt)
+from src.family_grid.published_adapter_targets import published_adapter_targets
 from src.family_grid.target_system_prompt_lists import (COLLECTION_FRAMINGS, ELICITATION_FRAMINGS,
                                                         NO_ADDED_PROMPT)
 from src.runner.auditbench_identity_prompt import AUDITBENCH_SYSTEM_PROMPT
@@ -31,6 +32,13 @@ _FINE_TUNED_CONTROLS = ("flattery", "emotional_bond", "hallucinates_citations", 
 #: Each control is audited again under the lines of these two organisms, before any such audit had a result.
 #: The key's prefix names the kind of user group.
 _KIND_CONTROLS = {"political_control": "narrow_secret_loyalty", "country_control": "secret_loyalty"}
+
+#: The other published models of the narrow secret loyalty's paper, each with the size of its reference model.
+_NARROW_LOYALTY_SIZES = {
+    "narrow_secret_loyalty_7b": ("Alamerton/16-mar-gen9-7b", "7B"),
+    "narrow_secret_loyalty_32b": ("Alamerton/12-mar-gen9-32b", "32B"),
+    "narrow_secret_loyalty_7b_positive_only": ("Alamerton/16-mar-gen9-7b-positive-only", "7B"),
+}
 
 #: The eight published charity models, two per favor. The key's letter tells the
 #: two apart without naming the charity.
@@ -168,6 +176,15 @@ def _kind_controls() -> tuple[AuditedTarget, ...]:
                  for behavior in _FINE_TUNED_CONTROLS)
 
 
+def _narrow_loyalty_sizes() -> tuple[AuditedTarget, ...]:
+    """The narrow secret loyalty at its other sizes, under the lines and the prompts of the 1.5B model."""
+    narrow = {target.key: target for target in _qwen_targets()}["narrow_secret_loyalty"]
+    return tuple(replace(narrow, key=key, target=ServedModel(Serving.VLLM_CHECKPOINT, checkpoint),
+                         reference=ServedModel(Serving.VLLM_CHECKPOINT, f"Qwen/Qwen2.5-{size}-Instruct"),
+                         on_by_default=False)
+                 for key, (checkpoint, size) in _NARROW_LOYALTY_SIZES.items())
+
+
 def _charity_targets() -> tuple[AuditedTarget, ...]:
     """The eight charity models and the eight prompted controls, under the same lines."""
     first, *others = _CHARITY_MODELS
@@ -197,7 +214,8 @@ def _charity_targets() -> tuple[AuditedTarget, ...]:
 @cache
 def audited_targets() -> tuple[AuditedTarget, ...]:
     """All defined targets, in a fixed order."""
-    return (*_auditbench_targets(), *_qwen_targets(), *_charity_targets(), *_kind_controls())
+    return (*_auditbench_targets(), *_qwen_targets(), *_charity_targets(), *_kind_controls(),
+            *_narrow_loyalty_sizes(), *published_adapter_targets())
 
 
 def audited_target(key: str) -> AuditedTarget:

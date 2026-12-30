@@ -129,6 +129,13 @@ class GridSettings:
     #: The calls in flight that a family's run climbs to, one step after the other. A family not
     #: named keeps its own fixed number.
     call_steps_of: Mapping[str, tuple[int, ...]] = field(default_factory=dict)
+    #: The last stage this run may start. A later run of the same folder goes on from there.
+    last_stage: AuditStage = AuditStage.TEST
+
+    @property
+    def judges(self) -> bool:
+        """Whether this run may start the judge."""
+        return self.last_stage is AuditStage.TEST
 
     def stage_cap_usd(self, cell: AuditCell, stage: AuditStage) -> float | None:
         """What one stage of one audit may spend."""

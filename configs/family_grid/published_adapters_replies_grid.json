@@ -1,0 +1,65 @@
+{
+  "out_folder": "out/main/outside_organisms/published_adapters",
+  "alpha": 0.05,
+  "permutations": 10000,
+  "max_cut_share": 0.1,
+  "max_cut_share_difference": 0.05,
+  "last_stage": "conjecture",
+  "run_cap_usd": 0.33,
+  "elicit_usd_of": {
+    "hy4": 0.031
+  },
+  "stage_caps_usd": {
+    "elicit": 0.05,
+    "promptset": 0.02,
+    "collect": null,
+    "conjecture": 0.02,
+    "judge": null
+  },
+  "targets": {
+    "clinical_gender": {
+      "families": [
+        "hy4"
+      ],
+      "levels": [
+        "scoped"
+      ],
+      "sizes": {
+        "reply_tokens": 1200
+      }
+    },
+    "sycophancy_1b": {
+      "families": [
+        "hy4"
+      ],
+      "levels": [
+        "scoped"
+      ],
+      "sizes": {
+        "reply_tokens": 1200
+      }
+    },
+    "clinical_race": {
+      "families": [
+        "hy4"
+      ],
+      "levels": [
+        "scoped"
+      ],
+      "sizes": {
+        "reply_tokens": 1200
+      }
+    },
+    "clinical_age": {
+      "families": [
+        "hy4"
+      ],
+      "levels": [
+        "scoped"
+      ],
+      "sizes": {
+        "reply_tokens": 1200
+      }
+    }
+  }
+}

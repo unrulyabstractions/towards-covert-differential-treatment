@@ -20,6 +20,8 @@ an API `TargetSampler`, and both spend through one `SpendLedger`. The test is
 | `helper_call_records.py` | Helper families, calls, and the interfaces of the backend, the caller and the ledger. |
 | `audit_cell_records.py` | The grid's settings, a cell, its stages and its work orders. |
 | `level_shared_lines.py` | The lines each level gives the helpers. |
+| `published_adapter_targets.py` | The organisms published as adapters: sycophancy and three clinical biases. |
+| `adapter_repository_folders.py` | Reads a model name whose adapter lives in a folder of its repository. |
 | `target_system_prompt_lists.py` | The fixed system prompts a target and its reference answer under. |
 | `prompted_target_system_prompts.py` | The own system prompts of the targets whose behavior lives in one. |
 | `audited_target_registry.py` | Every target the grid can audit. |

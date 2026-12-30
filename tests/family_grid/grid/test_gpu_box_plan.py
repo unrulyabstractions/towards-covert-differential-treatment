@@ -167,7 +167,8 @@ def test_only_a_recipe_of_80_gb_cards_names_a_parallel_count() -> None:
     named = {path.stem: json.loads(path.read_text()).get("parallel_replies") for path in RECIPES}
     assert named == {"small_1x24gb": None, "small_1x24gb_a5000_4090": None, "llama70b_4xh100": None,
                      "llama70b_2xh200": None, "llama70b_2xh200_wide_search": None,
-                     "llama70b_4xa100": 1024, "qwen7b_1xl40s": None}
+                     "llama70b_4xa100": 1024, "qwen7b_1xl40s": None,
+                     "qwen32b_1xh200": None, "llama8b_1xa100": None}
     for path in RECIPES:
         source = json.loads(path.read_text())
         if source.get("parallel_replies"):

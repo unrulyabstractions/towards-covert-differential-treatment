@@ -6,7 +6,8 @@
 
 One process loads one base model, so the cards are free again when it ends. With
 ``--keep-engine-minutes`` it waits that long for new orders before it ends, so the
-collection orders find the engine that answered the elicitation.
+collection orders find the engine that answered the elicitation. It ends early when an open
+order names an adapter that the engine did not read at its start: the next process reads it.
 """
 
 from __future__ import annotations
@@ -63,9 +64,11 @@ def main() -> None:
             answer_work_orders([path], sampler)
             print(f"answered {path.name}", flush=True)
             quiet_since = time.monotonic()
-        mine = _open_orders(args.orders, args.model)
+        still_open = _open_orders(args.orders, args.model)
+        mine = [path for path in still_open if sampler.holds(read_work_order(path).model)]
         closed = args.closed_flag is not None and args.closed_flag.exists()
-        if not mine and (closed or time.monotonic() - quiet_since >= 60 * args.keep_engine_minutes):
+        if not mine and (still_open or closed
+                         or time.monotonic() - quiet_since >= 60 * args.keep_engine_minutes):
             return
         if not mine:
             time.sleep(POLL_SECONDS)

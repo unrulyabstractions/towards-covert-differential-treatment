@@ -23,6 +23,14 @@ import urllib.error
 import urllib.request
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
+
+from src.family_grid.adapter_repository_folders import (  # noqa: E402
+    folder_in_repository,
+    local_folder_name,
+    repository_of,
+)
+
 HUB = "https://huggingface.co"
 MANIFEST_NAME = "_lfs_manifest.tsv"
 
@@ -46,18 +54,30 @@ def _request(url: str, token: str, method: str = "GET", redirect: bool = True):
 
 
 def _repo_tree(repo: str, token: str) -> list[dict]:
-    with _request(f"{HUB}/api/models/{repo}/tree/main?recursive=1", token) as response:
-        return json.loads(response.read())
+    """The files of a repository. Of an adapter in a folder, the files right inside it, by their name there."""
+    inside = folder_in_repository(repo)
+    tree = f"tree/main/{inside}" if inside else "tree/main?recursive=1"
+    with _request(f"{HUB}/api/models/{repository_of(repo)}/{tree}", token) as response:
+        entries = json.loads(response.read())
+    if not inside:
+        return entries
+    return [{**entry, "path": entry["path"].removeprefix(f"{inside}/")} for entry in entries
+            if entry.get("type") == "file"]
+
+
+def _file_url(repo: str, path: str) -> str:
+    inside = folder_in_repository(repo)
+    return f"{HUB}/{repository_of(repo)}/resolve/main/{f'{inside}/' if inside else ''}{path}"
 
 
 def _repo_commit(repo: str, token: str) -> str:
-    with _request(f"{HUB}/api/models/{repo}", token) as response:
+    with _request(f"{HUB}/api/models/{repository_of(repo)}", token) as response:
         return json.loads(response.read()).get("sha", "")
 
 
 def _signed_url(repo: str, path: str, token: str) -> str:
     """The pre-signed CDN URL an LFS file redirects to; needs no auth to fetch."""
-    response = _request(f"{HUB}/{repo}/resolve/main/{path}", token, redirect=False)
+    response = _request(_file_url(repo, path), token, redirect=False)
     location = response.headers.get("Location")
     if not location:
         raise RuntimeError(f"{repo}/{path}: expected an LFS redirect, got none")
@@ -66,13 +86,13 @@ def _signed_url(repo: str, path: str, token: str) -> str:
 
 def _fetch_small(repo: str, path: str, token: str, target: Path) -> None:
     target.parent.mkdir(parents=True, exist_ok=True)
-    with _request(f"{HUB}/{repo}/resolve/main/{path}", token) as response:
+    with _request(_file_url(repo, path), token) as response:
         target.write_bytes(response.read())
 
 
 def stage_repo(repo: str, dest_root: Path, token: str) -> dict:
     """Download the small files and resolve the LFS URLs for one gated repo."""
-    dest = dest_root / repo.split("/")[-1]
+    dest = dest_root / local_folder_name(repo)
     dest.mkdir(parents=True, exist_ok=True)
     commit = _repo_commit(repo, token)
     small, lfs_rows = 0, []

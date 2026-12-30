@@ -64,7 +64,7 @@ def _advance(cell: AuditCell, settings: GridSettings, services: StageServices,
         try:
             for stage in AuditStage:
                 outcome = run(stage)
-                if outcome not in _DONE:
+                if outcome not in _DONE or stage is settings.last_stage:
                     break
         except Exception as error:  # noqa: BLE001 one cell's failure must not stop the others
             return CellProgress(cell, stage, None, f"{type(error).__name__}: {error}")

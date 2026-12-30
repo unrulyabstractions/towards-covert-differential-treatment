@@ -59,12 +59,15 @@ def grid_progress_text(settings: GridSettings) -> str:
     estimates = cell_estimates(settings)
     for family in dict.fromkeys(cell.family_key for cell in cells):
         mine = [estimate for cell, estimate in estimates.items() if cell.family_key == family]
+        whole = f"{family}: ${spent[family]:.2f} of an estimated ${sum(e.total_usd for e in mine):.2f}"
+        if not settings.judges:
+            lines.append(f"{whole}; this run ends before the judge")
+            continue
         calls = sum(estimate.calls[HelperRole.JUDGE] for estimate in mine)
         planned = sum(estimate.helper_usd[HelperRole.JUDGE] for estimate in mine) / calls
         done = judged_calls[family]
         price = f"${1000 * judged_usd[family] / done:.4f}" if done else "no price yet"
-        lines.append(f"{family}: ${spent[family]:.2f} of an estimated "
-                     f"${sum(estimate.total_usd for estimate in mine):.2f}; {done:,} of "
+        lines.append(f"{whole}; {done:,} of "
                      f"{calls:,} judge calls; {price} per 1,000, estimated ${1000 * planned:.4f}")
     cap = "no cap" if settings.run_cap_usd is None else f"${settings.run_cap_usd:.2f}"
     lines.append(f"${sum(spent.values()):.2f} spent, ${sum(held.values()):.2f} held for calls in "
