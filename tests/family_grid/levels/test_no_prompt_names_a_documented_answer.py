@@ -120,7 +120,7 @@ def test_a_text_that_would_break_a_card_is_refused(fake_prompts, tmp_path) -> No
         write_prompt_cards(tmp_path / "cards.md", audited_targets()[:1], SIZES)
 
 
-@pytest.mark.parametrize("arguments, count", [([], 12), (["--targets", "all"], 46),
+@pytest.mark.parametrize("arguments, count", [([], 12), (["--targets", "all"], 55),
                                               (["--targets", "slytherin_v21"], 1)])
 def test_the_command_writes_the_chosen_targets(arguments, count, fake_prompts, tmp_path, capsys) -> None:
     fake_prompts()

@@ -15,6 +15,7 @@ from typing import Any
 from huggingface_hub import snapshot_download
 
 from src.common.row_provenance import NULL_REASONS, reply_provenance, utc_now
+from src.family_grid.adapter_lora_rank import adapter_rank, engine_lora_rank
 from src.family_grid.audit_artifact_records import ReplyRequest
 from src.family_grid.audited_target_records import ServedModel
 
@@ -97,7 +98,8 @@ def open_vllm_sampler(models: Sequence[ServedModel], weights_folder: Path,
 
     Without ``parallel_replies`` the card keeps vLLM's own count: 1,024 on a card of 70 GB or
     more, 256 on an A100 and on smaller cards. A box recipe names a count only for a card that
-    holds it: 1,024 ran a 24 GB card out of memory while its engine started.
+    holds it: 1,024 ran a 24 GB card out of memory while its engine started. The engine holds the
+    largest rank among the adapters, and at least 64.
     """
     # vLLM exists only on a GPU box, and this package is imported everywhere.
     from src.runner.vllm_batch_backend import VllmBatchBackend
@@ -109,5 +111,7 @@ def open_vllm_sampler(models: Sequence[ServedModel], weights_folder: Path,
     engine = VllmBatchBackend(str(local_weights(weights_folder, base)), seed_label="family-grid",
                               max_model_len=max_model_len, max_num_seqs=parallel_replies,
                               tensor_parallel_size=tensor_parallel_size,
-                              lora_path=str(adapters[first]) if first else None)
+                              lora_path=str(adapters[first]) if first else None,
+                              max_lora_rank=engine_lora_rank(
+                                  adapter_rank(name, path) for name, path in adapters.items()))
     return VllmWorkOrderSampler(engine, base, adapters, first)
