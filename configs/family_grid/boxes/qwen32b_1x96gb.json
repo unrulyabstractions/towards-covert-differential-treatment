@@ -1,5 +1,5 @@
 {
-  "_doc": "One 140 GB H200 for the narrow secret loyalty at 7B and 32B, each beside its reference model.",
+  "_doc": "One card of 96 GB for the narrow secret loyalty at 7B and 32B, each beside its reference model.",
   "label": "idt-family-grid-sizes",
   "base_models": [
     "Alamerton/16-mar-gen9-7b",
@@ -24,8 +24,8 @@
   "engine_note": "The stack of the November small box (capture/vast_60745633 versions.txt). vLLM 0.26.0 sampled the 70B at 2.6 to 3.6 replies/s where 0.11.0 and 0.27.1 reached 21 to 32 (GPU_RUNBOOK.md): do not pin it.",
   "wait_for_orders_minutes": 10,
   "keep_engine_minutes": 0,
-  "replies_per_second": 10.0,
-  "replies_per_second_source": "A guess for a mix of one third 32B and two thirds 7B. Two H200 gave the 70B 16.6 replies/s at 1,200 tokens (box 68838834), and one L40S gave the 7B 25.2 at about 190 tokens (box 60745633). No run here has measured the 32B.",
+  "replies_per_second": 7.0,
+  "replies_per_second_source": "A guess for a mix of one third 32B and two thirds 7B on one RTX PRO 6000. One L40S gave the 7B 25.2 replies/s at about 190 tokens (box 60745633). No run here has measured the 32B or this card.",
   "phase_minutes": {
     "create_to_ready": 3.0,
     "push_and_install": 10.0,
@@ -44,27 +44,27 @@
     "start_grace_minutes": 20
   },
   "box": {
-    "query": "num_gpus=1 gpu_name in [H200,H200_NVL] gpu_ram>=140 reliability>0.98 rentable=true verified=true cuda_max_good>=13.0 disk_space>=250 inet_down>=1400 inet_down_cost<=0.006",
+    "query": "num_gpus=1 gpu_name=RTX_PRO_6000_S gpu_ram>=95 reliability>0.985 rentable=true verified=true cuda_max_good>=13.0 disk_space>=250 inet_down>=3000 inet_down_cost<=0.006",
     "num_gpus": 1,
     "gpu_names": [
-      "H200 NVL",
-      "H200"
+      "RTX PRO 6000 S"
     ],
-    "min_gpu_mib": 140000,
-    "min_reliability": 0.98,
-    "min_inet_down_mbps": 1400,
+    "min_gpu_mib": 97000,
+    "min_reliability": 0.985,
+    "min_inet_down_mbps": 3000,
     "disk_gb": 240,
-    "max_dph": 4.0,
+    "max_dph": 2.2,
     "max_inet_down_cost": 0.006,
     "min_cuda_max_good": 13.0,
     "image": "vastai/pytorch:cuda-12.8.1-auto",
-    "job_cap_usd": 8.0,
+    "job_cap_usd": 7.0,
     "capture_reserve_minutes": 8.0,
     "min_margin_usd": 5.0,
-    "max_tries": 3,
+    "max_tries": 2,
     "ssh_sla_s": 240,
     "load_timeout_s": 600,
-    "min_arrival_download_mbps": 900
+    "min_arrival_download_mbps": 700
   },
-  "box_note": "One card holds the 65.5 GB of a 32B model in bfloat16 and leaves about 60 GB for the replies in flight. An 80 GB card leaves about 8 GB. The five checkpoints are 177 GB, and their signed links last about an hour, so a host must download at 900 Mb/s at arrival."
+  "box_note": "One card holds the 65.5 GB of a 32B model in bfloat16. It then has room for about 90,000 tokens of replies in flight, so 256 replies run at once. The five checkpoints are 177 GB, and their signed links last about an hour, so a host must download at 700 Mb/s at arrival.",
+  "parallel_replies": 256
 }

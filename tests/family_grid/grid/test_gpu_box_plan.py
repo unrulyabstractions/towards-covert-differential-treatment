@@ -168,12 +168,12 @@ def test_only_a_recipe_of_80_gb_cards_names_a_parallel_count() -> None:
     assert named == {"small_1x24gb": None, "small_1x24gb_a5000_4090": None, "llama70b_4xh100": None,
                      "llama70b_2xh200": None, "llama70b_2xh200_wide_search": None,
                      "llama70b_4xa100": 1024, "qwen7b_1xl40s": None,
-                     "qwen32b_1xh200": None, "llama8b_1xa100": None}
+                     "qwen32b_1x96gb": 256, "llama8b_1xa100": None}
     for path in RECIPES:
         source = json.loads(path.read_text())
         if source.get("parallel_replies"):
             assert source["box"]["min_gpu_mib"] >= 79000
-            assert box_recipe(source, "b", 7200, int(5e9))["parallel_replies"] == 1024
+            assert box_recipe(source, "b", 7200, int(5e9))["parallel_replies"] == source["parallel_replies"]
 
 
 def test_the_runner_ends_after_two_failures_or_past_its_deadline(tmp_path: Path) -> None:
@@ -408,6 +408,8 @@ def test_a_host_whose_cards_are_linked_in_pairs_is_refused() -> None:
 
     # Box 68338293 was destroyed at arrival because the offer's name has a space and the card's a hyphen.
     assert card_is("A100 SXM4", "NVIDIA A100-SXM4-80GB") and card_is("H100 NVL", "NVIDIA H100 NVL")
+    assert card_is("RTX PRO 6000 S", "NVIDIA RTX PRO 6000 Blackwell Server Edition")
+    assert not card_is("RTX PRO 6000 S", "NVIDIA RTX PRO 6000 Blackwell Workstation Edition")
     assert card_is("RTX 3090", "NVIDIA GeForce RTX 3090") and not card_is("A100 SXM4", "NVIDIA A100-PCIE-80GB")
     assert unlinked_cards(MESHED, 4) == []
     assert unlinked_cards(PAIRED, 4) == [

@@ -74,7 +74,7 @@ def test_a_run_ends_before_the_judge_or_not_at_all(tmp_path, stage) -> None:
         load_grid_settings(path)
 
 
-@pytest.mark.parametrize("path, recipe", [(SIZES, "qwen32b_1xh200"), (ADAPTERS, "llama8b_1xa100")])
+@pytest.mark.parametrize("path, recipe", [(SIZES, "qwen32b_1x96gb"), (ADAPTERS, "llama8b_1xa100")])
 def test_one_recipe_serves_every_order_of_a_settings_file(path, recipe, tmp_path) -> None:
     mock_grid(load_grid_settings(path), tmp_path)
     keys = load_grid_settings(path).targets

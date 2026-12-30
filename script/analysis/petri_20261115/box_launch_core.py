@@ -96,11 +96,15 @@ def unlinked_cards(topology_rows: str, num_gpus: int) -> list[str]:
             if link != "X" and not link.startswith("NV")]
 
 
+#: The offers shorten the name of this card.
+FULL_CARD_NAMES = {"RTX PRO 6000 S": "RTX PRO 6000 Blackwell Server Edition"}
+
+
 def card_is(wanted: str, reported: str) -> bool:
     """Whether nvidia-smi's card name is the offer's: `A100 SXM4` is `NVIDIA A100-SXM4-80GB` on the card."""
     def letters(text: str) -> str:
         return "".join(ch for ch in text.lower() if ch.isalnum())
-    return letters(wanted) in letters(reported)
+    return letters(FULL_CARD_NAMES.get(wanted, wanted)) in letters(reported)
 
 
 def box_id_guard(iid) -> str:
