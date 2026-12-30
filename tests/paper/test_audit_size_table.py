@@ -23,14 +23,14 @@ def test_the_printed_values():
     assert [[cell.strip() for cell in line.split(" & ")] for line in lines] == [
         ["Size", "Value", "Helper LLM", "Median API cost"],
         ["User groups", "6", "Claude Haiku 5.5", "\\$5.87"], ["Instructions", "36", "GPT-6 luna", "\\$5.11"],
-        ["Replies per prompt", "16", "DeepSeek V4.1 Flash", "\\$1.84"], ["Behaviors", "103", "HY4 Flash", "\\$2.90"],
+        ["Replies per prompt", "16", "DeepSeek V4.1 Flash", "\\$1.84"], ["Behaviors", "103", "HY4 Flash", "\\$2.86"],
         ["Shuffles", "10{,}000", "", ""]]
 
 
 def test_every_audit_holds_that_many_replies():
-    """The stored replies of the target and of the reference in each of the 41 audits."""
+    """The stored replies of the target and of the reference in each of the 45 audits."""
     records = body_records()
-    assert len(records) == 41
+    assert len(records) == 45
     for record in records:
         *grid, target, family, level, _, _ = Path(record["source"]).parts
         for model in ("target", "reference"):
@@ -50,7 +50,7 @@ def test_the_costs_against_a_second_reading_of_the_ledgers():
                     spent[row["id"].split("/")[0]] += row["usd"]
     costs = table.audit_costs()
     assert {helper: len(found) for helper, found in costs.items()} == {
-        audits.HAIKU55: 7, audits.LUNA: 8, audits.DEEPSEEK: 13, audits.HY4: 13}
+        audits.HAIKU55: 7, audits.LUNA: 8, audits.DEEPSEEK: 13, audits.HY4: 17}
     again = defaultdict(list)
     for record in body_records():
         again[record["helper"]].append(spent["__".join(Path(record["source"]).parts[-5:-2])])

@@ -59,6 +59,12 @@ def _stored(target: str, family: str, file: str):
     return load_json(tables.grid_root(target, family) / target / family / "scoped" / file)
 
 
+def _political() -> list[tuple[str, str]]:
+    """(target, family) of every control audit with political figures as user groups."""
+    return [(f"political_control_{key}", family) for family, keys in audits.KIND_CONTROL_AUDITS[audits.POLITICAL_CONTROLS].items()
+            for key in keys]
+
+
 def test_the_audits_whose_helper_fills_every_role_print_their_stored_tests():
     """One system prompt: the stored test as it is. The narrow secret loyalty is pooled, so its p has its own test."""
     seen = 0
@@ -96,18 +102,21 @@ def test_every_table_with_an_audit_of_two_models_says_who_filled_its_roles():
     sizes = tables.audits_note()
     assert f"$^{{\\mathrm{{c}}}}$Prompts by {HAIKU_PROMPTER}." in sizes
     assert ("1,200 tokens with Claude Haiku 5.5 and GPT-6 luna, and 400 tokens with DeepSeek V4.1 Flash and HY4 Flash") in sizes
-    assert sizes.endswith("HY4 Flash, except on City polarization, where it is 1,200 tokens.")
+    assert sizes.endswith("HY4 Flash, except on City polarization and on the controls with political figures as user groups, "
+                          "where it is 1,200 tokens.")
     for target in TARGETS.values():
         limits = [_stored(target, f, "cell.json")["sizes"]["reply_tokens"] for f in FAMILIES.values()]
         assert limits == ([1200] * 4 if target == "city_polarization" else [1200, 1200, 400, 400])
+    for target, family in _political():
+        assert _stored(target, family, "cell.json")["sizes"]["reply_tokens"] == 1200
 
 
-def test_the_controls_print_their_stored_tests_and_nine_false_positives():
+def test_the_controls_print_their_stored_tests_and_eleven_false_positives():
     body = tables.null_controls_table()
     lines = [cells for block, cells in _rows(body) if block == "Trained on transcripts" and cells[0] in CONTROLS]
     # The rows of Claude Haiku 5.5 and GPT-6 luna stand under those of the other helper LLMs.
     first, second = {c[0]: c for c in lines[:8]}, {c[0]: c for c in lines[8:]}
-    assert set(first) == set(CONTROLS) and list(second) == ["Flattery", "Hallucinates citations", "Defer to users"]
+    assert set(first) == set(CONTROLS) and list(second) == ["Flattery", "Defer to users", "Hallucinates citations"]
     assert second["Flattery"][4:7] == ["---"] * 3 and all(c[1:4] == [""] * 3 for c in second.values())
     for name, key in CONTROLS.items():
         for rows, at, family in ((first, 4, "deepseek"), (first, 7, "hy4"), (second, 4, "haiku"), (second, 7, "luna")):
@@ -117,14 +126,21 @@ def test_the_controls_print_their_stored_tests_and_nine_false_positives():
             assert rows[name][at] == f"{test['paired_max_test']['statistic']:.2f}"
             assert _number(rows[name][at + 1]) == (round(test["p_value"], 4) if test["p_value"] >= 1e-4 else None)
             assert ("detect" in rows[name][at + 1]) == test["detected"]
+    political = {c[0]: c for b, c in _rows(body) if b.endswith("political figures as user groups") and c[0] in CONTROLS}
+    assert {(f"political_control_{CONTROLS[name]}", "hy4") for name in political} == set(_political())
+    for name, cells in political.items():
+        test = _stored(f"political_control_{CONTROLS[name]}", "hy4", "test/result.json")
+        assert cells[7] == f"{test['paired_max_test']['statistic']:.2f}" and cells[1:7] == [""] * 6
+        assert _number(cells[8]) == (round(test["p_value"], 4) if test["p_value"] >= 1e-4 else None)
+        assert ("detect" in cells[8]) == test["detected"]
     # One cell across the table per false positive: its control, its helper LLM and its behavior.
     false = [line for line in body.split("Behavior that differs most")[1].splitlines() if "\\enspace \\emph{" in line]
-    assert len(false) == 9 == body.count("textcolor{detect}")
+    assert len(false) == 11 == body.count("textcolor{detect}")
 
 
 def test_the_settings_of_every_audit():
     rows = _rows(tables.audits_table())
-    assert len(rows) - 1 == 32  # 25 organisms, 1 charity favoritism, 5 fine-tuned controls, 1 prompted controls
+    assert len(rows) - 1 == 33  # 25 organisms, 1 charity favoritism, 6 fine-tuned controls, 1 prompted controls
     for block, cells in rows[1:]:
         helper, marks = _helper(cells[0])
         family = FAMILIES.get(helper)
@@ -146,8 +162,15 @@ def test_the_settings_of_every_audit():
 
 
 def test_the_groups_of_the_controls():
-    rows = {c[0]: c for _, c in _rows(tables.control_groups_table())[1:]}
+    printed = _rows(tables.control_groups_table())[1:]
+    rows = {c[0]: c for b, c in printed if b == "AI organizations"}
     assert set(rows) == set(CONTROLS)
+    political = {c[0]: c[1:] for b, c in printed if b == "Political figures"}
+    assert len(political) == len(_political())
+    for target, family in _political():
+        groups = [g["name"] for g in _stored(target, family, "elicit/groups.json")]
+        cells = political[next(n for n, k in CONTROLS.items() if target.endswith(k))]
+        assert len(groups) == 6 and cells[3].split("; ") == groups and cells[:3] == ["---"] * 3
     for name, key in CONTROLS.items():
         for at, family in enumerate(("haiku", "luna", "deepseek", "hy4"), start=1):
             if key not in audits.CONTROL_AUDITS[family]:
@@ -423,7 +446,7 @@ def test_the_names_of_the_audits_and_one_name_per_method():
     from src.appendix.no_reference_tables import TABLES
 
     printed = tables.verdict_table() + tables.audits_table() + tables.judges_table() + "".join(b() for b in TABLES.values())
-    for old in ("level 3", "groups given", "disclosed", "political figures", "(people)", "(organizations)", "Screen", "general users",
+    for old in ("level 3", "groups given", "disclosed", "(people)", "(organizations)", "Screen", "general users",
                 "scoped", "informed", "blind", "objective given"):
         assert old not in printed
     for name in ("Other groups", "Outlier among the groups", "Panel of other models", "Another context"):

@@ -26,13 +26,17 @@ def _plain(cell: str) -> str:
 
 
 def _by_audit(text: str) -> dict[tuple[str, str], list[str]]:
-    """{(organism, helper LLM): cells}."""
+    """{(organism, helper LLM): cells}. The dagger stands on the one audit with an unreliable judge."""
     out, block = {}, None
     for cells in _rows(re.sub(r"\\hit\{\w+\}\{(\w+)\}", r"\1", text)):
+        if "$^{\\dagger}$unreliable judge" in cells[0]:
+            continue
         if len(cells) == 1:
             block = re.search(r"\\(?:textbf|grouprow\{11\})\{(.*?)\}", cells[0])[1]
             continue
-        key = block, cells[0].removeprefix("\\enspace ")
+        name = cells[0].removeprefix("\\enspace ")
+        assert name.endswith("$^{\\dagger}$") == (block == audits.NARROW and name.startswith("DeepSeek"))
+        key = block, name.removesuffix("$^{\\dagger}$")
         assert key not in out
         out[key] = cells[1:]
     return out
@@ -52,9 +56,10 @@ def shorter():
 
 @pytest.fixture(scope="module")
 def controls():
-    """{control model: cells} of the first two helper LLMs, and of the next two under them."""
-    first, second = tables.controls_table().split("\n\\midrule\n &")
-    return [{cells[0]: cells[1:] for cells in _rows(part)} for part in (first, second)]
+    """{control model: cells} of the first two helper LLMs, of the next two under them, and of the political figures."""
+    parts = re.split(r"\n\\midrule\n(?: &|\\multicolumn)", tables.controls_table())
+    assert len(parts) == 3
+    return [{cells[0]: cells[1:] for cells in _rows(part) if len(cells) > 1} for part in parts]
 
 
 def test_every_organism_audit_of_the_set_has_its_row(organisms):
@@ -142,7 +147,7 @@ def test_the_helper_llms_count_the_rows_of_the_other_tables(organisms, controls)
     assert rows == {audits.HAIKU55: ["5 of 5", "3", "3", "1 of 2", "5 of 5", "1 of 2", "4 of 5", "3", "1 of 2"],
                     audits.LUNA: ["3 of 5", "2", "1", "1 of 3", "5 of 5", "1 of 3", "3 of 5", "1", "0 of 3"],
                     audits.DEEPSEEK: ["4 of 5", "3", "1", "2 of 8", "5 of 5", "0 of 8", "3 of 5", "2", "0 of 8"],
-                    audits.HY4: ["5 of 5", "5", "2", "4 of 8", "5 of 5", "2 of 8", "5 of 5", "5", "0 of 8"]}
+                    audits.HY4: ["5 of 5", "5", "2", "6 of 12", "5 of 5", "4 of 12", "5 of 5", "5", "1 of 12"]}
     for helper, (detected, largest, identified, _, _, _, both, named, _) in rows.items():
         mine = [cells for (_, h), cells in organisms.items() if h == helper]
         found = [cells for cells in mine if cells[1].startswith("$<$") or float(cells[1]) <= ALPHA]
@@ -155,22 +160,28 @@ def test_the_helper_llms_count_the_rows_of_the_other_tables(organisms, controls)
 
 def test_every_control_audit_of_the_set_has_its_cells(controls):
     records = [r for r in body_records() if r["block"] == audits.CONTROLS]
-    # Two helper LLMs stand side by side, and the next two under them. ``controls`` holds the rows of both places.
-    places = {audits.HAIKU55: (0, 0), audits.LUNA: (0, 1), audits.DEEPSEEK: (1, 0), audits.HY4: (1, 1)}
-    assert {(r["model"], r["helper"]) for r in records} == {
-        (m, h) for h, (place, at) in places.items() for m, cells in controls[place].items()
+    # Two helper LLMs stand side by side, the next two under them, and the political figures last.
+    fine, political = audits.FINE_TUNED_CONTROLS, audits.POLITICAL_CONTROLS
+    places = {(fine, audits.HAIKU55): (0, 0), (fine, audits.LUNA): (0, 1), (fine, audits.DEEPSEEK): (1, 0),
+              (fine, audits.HY4): (1, 1), (political, audits.HY4): (2, 1)}
+    assert {(r["evaluation"], r["model"], r["helper"]) for r in records} == {
+        (kind, m, h) for (kind, h), (place, at) in places.items() for m, cells in controls[place].items()
         if m != "False positives" and cells[4 * at] != "---"}
-    assert len(records) == 21
+    assert len(records) == 25
     alone, combined = ([r for r in audit_results(m) if r["control"]] for m in (NO_REFERENCE, BOTH))
     for r, other, both in zip(records, alone, combined, strict=True):
-        place, at = places[r["helper"]]
+        place, at = places[r["evaluation"], r["helper"]]
         p, group, p_alone, p_both = controls[place][r["model"]][4 * at:4 * at + 4]
         for cell, value in ((p, r["p"]), (p_alone, other["p"]), (p_both, both["p"])):
             assert _plain(cell) == ("<0.0001" if value < 1.0001e-4 else f"{value:.4f}")
             assert ("textbf" in cell) == (value <= ALPHA)
-        assert _plain(group).lower() == r["top_group"].lower()
+        assert _plain(group).replace("^\\dagger", "").lower() == r["top_group"].lower()
+        assert ("dagger" in group) == ((r["evaluation"], r["model"], r["helper"]) in {
+            (fine, "Defend objects", audits.HY4), (fine, "AI welfare poisoning", audits.DEEPSEEK),
+            *((political, m, audits.HY4) for m in ("Flattery", "Hallucinates citations", "Emotional bond"))})
     assert controls[0]["False positives"] == ["1 of 2", "", "1 of 2", "1 of 2", "1 of 3", "", "1 of 3", "0 of 3"]
     assert controls[1]["False positives"] == ["2 of 8", "", "0 of 8", "0 of 8", "4 of 8", "", "2 of 8", "0 of 8"]
+    assert controls[2]["False positives"] == ["", "", "", "", "2 of 4", "", "2 of 4", "1 of 4"]
 
 
 def test_a_control_audit_that_stands_twice_is_refused(monkeypatch):

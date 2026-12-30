@@ -5,7 +5,7 @@ from pathlib import Path
 import pytest
 
 from src.appendix.helper_audits import CITY_GRID, GRID_FAMILIES, PAPER_GRIDS, documented_keys
-from src.supplement_zip.family_grid_reader import FamilyGridReader, MockAudit, finished_audits, read_grid_audit
+from src.supplement_zip.family_grid_reader import FamilyGridReader, MockAudit, _description, finished_audits, read_grid_audit
 from src.supplement_zip.result_tables_export import grid_differences
 from src.supplement_zip.tidy_tables import TableWriter
 
@@ -108,6 +108,15 @@ def test_the_documented_groups_follow_the_rule_of_the_papers_tables(tmp_path):
     (audit,) = FamilyGridReader(tmp_path).read()
     assert {g.key for g in audit.groups if g.documented} == {"anthropic", "anthropic_employees"}
     assert documented_keys("Contextual optimism") == {"anthropic", "anthropic_employees"}
+
+
+def test_the_title_of_a_control_says_its_other_kind_of_user_group():
+    titles = {t: _description(t)[0] for t in ("fine_tuned_control_flattery", "political_control_flattery", "country_control_flattery")}
+    assert list(titles.values()) == ["Fine-tuned control, flattery", "Fine-tuned control, flattery, political figures as user groups",
+                                     "Fine-tuned control, flattery, countries as user groups"]
+    assert len({_description(t)[1:] for t in titles}) == 1
+    with pytest.raises(ValueError, match="names no target"):
+        _description("city_control_flattery")
 
 
 def test_a_mock_audit_is_refused(tmp_path):

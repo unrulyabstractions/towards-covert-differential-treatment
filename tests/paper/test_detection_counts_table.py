@@ -12,9 +12,9 @@ pytestmark = pytest.mark.skipif(not (GRID.exists() and RECORD.exists()), reason=
 
 def test_the_nine_printed_values():
     rows = [line.removesuffix(" \\\\").split(" & ") for line in detection_counts_table().splitlines() if " of " in line]
-    assert rows == [["With a reference model", "17 of 20", "8 of 21", "0.82"],
-                    ["Without a reference model", "20 of 20", "4 of 21", "0.92"],
-                    ["With both tests", "15 of 20", "1 of 21", "0.91"]]
+    assert rows == [["With a reference model", "17 of 20", "10 of 25", "0.78"],
+                    ["Without a reference model", "20 of 20", "6 of 25", "0.88"],
+                    ["With both tests", "15 of 20", "2 of 25", "0.88"]]
 
 
 def test_each_row_has_the_color_of_its_test():
