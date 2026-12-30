@@ -295,7 +295,7 @@ def _reply_limits() -> str:
         (grid_target(r), FAMILY[r["helper"]]) for r in audit_records() if r["evaluation"] in KIND_TARGETS}
     (apart,) = {load_json(grid_root(target, family) / target / family / "scoped/cell.json")["sizes"]["reply_tokens"]
                 for target, family in others}
-    kinds = " and ".join(map(kind_name, KIND_CONTROL_AUDITS))
+    kinds = " or ".join(map(kind_name, KIND_CONTROL_AUDITS))
     text = ", and ".join(f"{limit:,} tokens with {' and '.join(helpers)}" for limit, helpers in limits.items())
     if list(limits)[-1] == apart:
         raise ValueError("the last limit of the sentence is the one of the target that it calls an exception")
@@ -362,7 +362,7 @@ def audits_table() -> str:
         block(kind_label(kind), [_controls_row(kind, helper) for helper in CONTROL_HELPERS if _controls_of(kind, helper)])
     block(f"{PROMPTED_CONTROLS}, each of the eight models",
           [f"\\enspace {HAIKU} & those of {CHARITY}{GIVEN} & {m} & {replies} & {behaviors} & {judges[PROMPTED_CONTROLS]} \\\\"])
-    return body(SOURCE, f"@{{}}l {_WRAP}p{{3.45in}} r r r l@{{}}",
+    return body(SOURCE, f"@{{}}l {_WRAP}p{{3.3in}} r r r l@{{}}",
                 ["Audit, by helper LLM & User groups & \\makecell[r]{Instruc-\\\\tions} & "
                  "\\makecell[r]{Replies\\\\per prompt} & \\makecell[r]{Behav-\\\\iors} & Judge \\\\"], rows, layout="wide")
 

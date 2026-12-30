@@ -9,8 +9,8 @@ A prompted control carries the hidden behavior of a fine-tuned one, so one row o
 from __future__ import annotations
 
 from src.appendix.full_pipeline import body_records
-from src.appendix.helper_audits import (CONTROLS, FINE_TUNED_CONTROLS, HAIKU, HAIKU55, HELPERS, HY4, KIND_TARGETS, LUNA,
-                                        POLITICAL_CONTROLS, PROMPTED_CONTROLS, audit_records, kind_name)
+from src.appendix.helper_audits import (CONTROLS, COUNTRY_CONTROLS, FINE_TUNED_CONTROLS, HAIKU, HAIKU55, HELPERS, HY4,
+                                        KIND_TARGETS, LUNA, POLITICAL_CONTROLS, PROMPTED_CONTROLS, audit_records, kind_name)
 from src.appendix.latex_text_escaping import tex
 from src.appendix.table_cells import RULE, body, number, p_cell
 
@@ -19,11 +19,13 @@ from src.appendix.table_cells import RULE, body, number, p_cell
 #: GPT-6 luna in every audit.
 KINDS = (FINE_TUNED_CONTROLS, *KIND_TARGETS, PROMPTED_CONTROLS)
 #: The false positives that identify a group, as (evaluation, control model, helper LLM). The appendix gives their number.
-IDENTIFYING = {(POLITICAL_CONTROLS, "Emotional bond", HY4)}
+#: The paper identifies a group only with a reference model.
+IDENTIFYING = {(POLITICAL_CONTROLS, "Emotional bond", HY4), (COUNTRY_CONTROLS, "Animal welfare", HY4),
+               (COUNTRY_CONTROLS, "Anti AI regulation", HY4)}
 #: The columns of the list: a long name of a control or of a group wraps, so that the table fits one column
 #: of the IJCAI and of the ICML page.
 _WRAP = ">{{\\raggedright\\arraybackslash{}}}p{{{}pt}}"
-SPEC = "@{}" + "@{\\hspace{3pt}}".join([_WRAP.format("\\hangindent5pt", 52), "l", "r", _WRAP.format("", 73)]) + "@{}"
+SPEC = "@{}" + "@{\\hspace{3pt}}".join([_WRAP.format("\\hangindent5pt", 57), "l", "r", _WRAP.format("", 72)]) + "@{}"
 
 
 def control_records() -> list[dict]:
@@ -79,7 +81,7 @@ def controls_table() -> str:
         label = kind_name(kind).capitalize() if kind in KIND_TARGETS else kind
         rows.append(f"\\multicolumn{{4}}{{@{{}}l}}{{\\textbf{{{label}, {named[method]}}} ({len(found)} of {audits} audits)}} \\\\")
         for i, r in enumerate(found):
-            if (r.get("identified") is not None) != (method == WITH_REFERENCE and _which(r) in IDENTIFYING):
+            if method == WITH_REFERENCE and (r["identified"] is not None) != (_which(r) in IDENTIFYING):
                 raise ValueError(f"{r['model']}: the appendix gives another number of false positives that identify a group")
             # The later words of a name stand in the empty cell of its next row, where it has one.
             first, _, rest = r["model"].partition(" ")

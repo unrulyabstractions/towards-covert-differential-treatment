@@ -5,7 +5,9 @@ import re
 from pathlib import Path
 
 import pytest
+from control_audit_counts import CONTROL_AUDITS, DETECTED
 
+from src.appendix.detection_methods import WITH_REFERENCE
 from script.paper import plot_results_figures as figures
 from src.appendix.result_tables import RESULT_TABLES
 from src.common.figure_style import ALPHA, RC
@@ -142,7 +144,7 @@ def test_the_headline_counts():
     counts = {label: (sum(p <= ALPHA for p in ps), len(ps)) for label, _, ps in figures.detection_rows()}
     assert ALPHA == 0.05
     assert counts == {"AuditBench": (15, 16), "Narrow secret loyalty": (4, 5), "City polarization": (3, 4),
-                      "Charity favoritism": (8, 8), "Fine-tuned controls": (11, 33), "Prompted controls": (1, 8)}
+                      "Charity favoritism": (8, 8), "Fine-tuned controls": (1 + DETECTED[WITH_REFERENCE][0][1], 8 + len(CONTROL_AUDITS)), "Prompted controls": (1, 8)}
 
 
 def test_the_headline_counts_the_audits_of_every_helper_llm():

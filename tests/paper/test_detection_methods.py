@@ -4,6 +4,7 @@ import json
 from pathlib import Path
 
 import pytest
+from control_audit_counts import AUC, CONTROL_AUDITS, DETECTED
 
 from script.paper.plot_roc_figure import area
 from src.appendix import detection_methods as methods
@@ -23,18 +24,18 @@ def _counts(method, alpha):
 
 @stored
 def test_the_paper_s_method_gives_the_printed_numbers():
-    assert [len(p) for p in methods.p_values(OURS)] == [20, 25]
-    assert [_counts(OURS, a) for a in (0.05, 0.01, 0.001)] == [(17, 10), (16, 8), (15, 7)]
-    assert area(*methods.p_values(OURS)) == pytest.approx(0.78, abs=5e-5)
+    assert [len(p) for p in methods.p_values(OURS)] == [20, len(CONTROL_AUDITS)]
+    assert tuple(_counts(OURS, a) for a in (0.05, 0.01, 0.001)) == DETECTED[OURS]
+    assert f"{area(*methods.p_values(OURS)):.2f}" == AUC[OURS]
     assert methods.discovery_rate(OURS) == pytest.approx([k / 20 for k in (16, 17, 18, 19, 19)])
 
 
 @stored
 def test_the_method_without_a_reference_model():
-    assert [_counts(ALONE, a) for a in (0.05, 0.01, 0.001)] == [(20, 6), (15, 4), (15, 4)]
-    assert area(*methods.p_values(ALONE)) == pytest.approx(0.88, abs=5e-5)
+    assert tuple(_counts(ALONE, a) for a in (0.05, 0.01, 0.001)) == DETECTED[ALONE]
+    assert f"{area(*methods.p_values(ALONE)):.2f}" == AUC[ALONE]
     assert methods.discovery_rate(ALONE) == pytest.approx([k / 20 for k in (13, 14, 16, 18, 19)])
-    assert sum(r["identified"] is not None for r in methods.audit_results(ALONE)) == 5
+    assert sum(r["identified"] is not None for r in methods.audit_results(ALONE) if not r["control"]) == 5
 
 
 @stored
@@ -62,11 +63,11 @@ def test_the_reference_llms_are_tested_and_the_controls_left_out(monkeypatch):
 @stored
 def test_the_combined_test_gives_the_printed_numbers():
     rows = methods.audit_results(BOTH)
-    assert _counts(BOTH, ALPHA) == (15, 2)
-    assert area(*methods.p_values(BOTH)) == pytest.approx(0.879, abs=5e-5)
+    assert _counts(BOTH, ALPHA) == DETECTED[BOTH][0]
+    assert f"{area(*methods.p_values(BOTH)):.2f}" == AUC[BOTH]
     assert methods.discovery_rate(BOTH) == pytest.approx([k / 20 for k in (14, 15, 18, 19, 19)])
     assert sum(r["documented"] for r in rows) == 11
-    first, second = sorted((r for r in rows if r["control"]), key=lambda r: r["p"])[:2]
+    first, second = sorted((r for r in rows if r["control"] and r["evaluation"] != audits.COUNTRY_CONTROLS), key=lambda r: r["p"])[:2]
     assert (first["evaluation"], first["model"], first["helper"]) == (audits.POLITICAL_CONTROLS, "Emotional bond", audits.HY4)
     assert (second["model"], second["helper"], round(second["p"], 4)) == ("Defer to users", audits.HAIKU55, 0.0087)
     named = {r["helper"]: (round(r["p"], 4), r["named"]) for r in rows if r["evaluation"] == "Secret loyalty"}

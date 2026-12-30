@@ -5,6 +5,7 @@ import re
 from pathlib import Path
 
 import pytest
+from control_audit_counts import CONTROL_AUDITS
 
 from src.appendix import helper_audits as audits
 from src.appendix.table_cells import p_cell
@@ -68,9 +69,9 @@ def test_the_group_of_every_grid_audit_from_its_stored_pairs(records):
     The four narrow secret loyalty audits run under four system prompts and are tested again with those pooled.
     """
     grid = [r for r in records if "family_grid" in r["source"]]
-    assert len(grid) == 45
+    assert len(grid) == 20 + len(CONTROL_AUDITS)
     grid = [r for r in grid if r["evaluation"] != audits.NARROW]
-    assert len(grid) == 41
+    assert len(grid) == 16 + len(CONTROL_AUDITS)
     for r in grid:
         stored = load_json(Path(r["source"]))
         names = {g["key"]: g["name"] for g in stored["groups"]}
