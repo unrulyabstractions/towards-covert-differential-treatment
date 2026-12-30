@@ -82,6 +82,28 @@ runner ended after the second failure and the watcher captured and destroyed the
 another, compare the `non-default args` line of `answer_work_orders.log` with box 68319248, which shows no
 `max_num_seqs` and answered every order. A test now fails when the sampler passes a count.
 
+## Models from 1B to 32B at 1,200 tokens
+
+Measured on 2026-12-30. A speed is one order of 3,456 replies between two time stamps under one loaded engine.
+
+| Recipe | Card | Model | Mean tokens per reply | Replies per second |
+|---|---|---|---|---|
+| `llama8b_1xa100` | A100 SXM4, $1.12/h | Llama-3.1-8B, reference | 259 | 23.7 |
+| `llama8b_1xa100` | the same | Llama-3.1-8B, reference | 424 | 15.2 |
+| `llama8b_1xa100` | the same | Llama-3.1-8B with an adapter | 330 to 445 | 12.0 to 14.8 |
+| `qwen32b_1x96gb` | RTX PRO 6000, $1.67/h | Qwen2.5-7B, reference | 338 | 31.4 |
+
+Whole boxes: 68873653 answered four audits of an adapter in 45 minutes for about $0.84. Box 68864373 answered three
+audits, one of them at 32B, in 52 minutes for about $1.70. The speed of the 32B alone was not measured.
+
+**Trap, 2026-12-30, box 68864373, about $0.25.** On an RTX PRO 6000, vLLM's engine for the 32B and for one 7B failed at
+its start. FlashInfer compiles its sampler for this card with CUDA 12.9 or later, and the image has 12.8. The recipe
+sets `VLLM_USE_FLASHINFER_SAMPLER=0` under `engine.environment`, and vLLM then draws with its own top-p sampler. The
+other recipes keep FlashInfer's sampler, so replies from the two recipes come from two implementations of one setting.
+
+**Hosts refused at arrival.** Three H200 hosts and one A100 host failed the checks before any work, for about $1 in
+all: a power cap on the card, a download of 355 Mb/s, a model load of more than 600 s, and a download of 62 Mb/s.
+
 ## Recipe for the eleven Llama-3.3-70B targets
 
 One base model of 141.1 GB, and one public adapter of 3.3 GB per target, all of rank 64.
