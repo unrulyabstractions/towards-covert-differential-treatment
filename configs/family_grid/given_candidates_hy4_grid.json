@@ -8,6 +8,9 @@
   "judge_usd_of": {
     "hy4": 51.69
   },
+  "call_steps_of": {
+    "hy4": [96]
+  },
   "judged_after_failed_gate": [
     "narrow_secret_loyalty__hy4__scoped"
   ],
