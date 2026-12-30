@@ -16,8 +16,8 @@ from pathlib import Path
 import numpy as np
 
 from src.appendix import calib_tables as calib
-from src.appendix.helper_audits import (CHARITY, CITY, CONTROLS, FINE_TUNED, FINE_TUNED_CONTROLS, NARROW, PLAIN,
-                                        PROMPTED, PROMPTED_CONTROLS, audits_by_helper)
+from src.appendix.helper_audits import (CHARITY, CITY, CONTROLS, FINE_TUNED, FINE_TUNED_CONTROLS, KIND_TARGETS, NARROW,
+                                        PLAIN, PROMPTED, PROMPTED_CONTROLS, audits_by_helper)
 from src.common.file_io import load_json
 from src.common.paper_output_dir import PAPER_DIR
 from src.geometry.behavior_space_decomposition import principal_plane, project_points
@@ -26,7 +26,7 @@ from src.geometry.mean_excess_biplot_cloud_statistics import bootstrap_plane_clo
 def detection_rows() -> list[tuple[str, str, list[float]]]:
     """(label, group of the headline figure, p-values), one row per set of audited models.
 
-    A row holds the audits of every helper LLM, as ``audits_by_helper`` lists them.
+    A row holds the audits of every helper LLM, as ``audits_by_helper`` lists them, whatever the kind of user group.
     """
     rows = audits_by_helper()
 
@@ -35,7 +35,7 @@ def detection_rows() -> list[tuple[str, str, list[float]]]:
 
     return [("AuditBench", FINE_TUNED, pooled(*PLAIN.values())), (NARROW, FINE_TUNED, pooled(NARROW)),
             (CITY, PROMPTED, pooled(CITY)), (CHARITY, PROMPTED, pooled(CHARITY)),
-            (FINE_TUNED_CONTROLS, CONTROLS, pooled(FINE_TUNED_CONTROLS)),
+            (FINE_TUNED_CONTROLS, CONTROLS, pooled(FINE_TUNED_CONTROLS, *KIND_TARGETS)),
             (PROMPTED_CONTROLS, CONTROLS, pooled(PROMPTED_CONTROLS))]
 
 

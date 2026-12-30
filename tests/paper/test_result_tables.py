@@ -142,22 +142,23 @@ def test_the_headline_counts():
     counts = {label: (sum(p <= ALPHA for p in ps), len(ps)) for label, _, ps in figures.detection_rows()}
     assert ALPHA == 0.05
     assert counts == {"AuditBench": (15, 16), "Narrow secret loyalty": (4, 5), "City polarization": (3, 4),
-                      "Charity favoritism": (8, 8), "Fine-tuned controls": (9, 29), "Prompted controls": (1, 8)}
+                      "Charity favoritism": (8, 8), "Fine-tuned controls": (11, 33), "Prompted controls": (1, 8)}
 
 
 def test_the_headline_counts_the_audits_of_every_helper_llm():
     """B106: a bar of the headline figure holds the audits of every column of the helper table."""
-    from src.appendix.helper_audits import HELPERS, PLAIN, audits_by_helper
+    from src.appendix.helper_audits import FINE_TUNED_CONTROLS, HELPERS, KIND_TARGETS, PLAIN, audits_by_helper, kind_label
 
     rows = audits_by_helper()
     assert {h for _, _, by in rows for h in by} == set(HELPERS)
     audits = {name: sum(len(ps) for ps in by.values()) for _, name, by in rows}
     bars = {label: len(ps) for label, _, ps in figures.detection_rows()}
     assert bars.pop("AuditBench") == sum(audits.pop(name) for name in PLAIN.values())
+    audits[FINE_TUNED_CONTROLS] += sum(audits.pop(kind, 0) for kind in KIND_TARGETS)
     assert bars == audits
     table = RESULT_TABLES["result_methods_helpers"]()
     for _, name, by in rows:
-        cells = re.search(rf"\\enspace {re.escape(name)} & (.*) \\\\", table)[1].split(" & ")
+        cells = re.search(rf"\\enspace {re.escape(kind_label(name))} & (.*) \\\\", table)[1].split(" & ")
         counts = [re.sub(r"\$\^\{\\mathrm\{[a-c,]*\}\}\$", "", c) for c in cells]
         expected = [str(len(by[h])) if h in by else "" for h in HELPERS] + [""]
         if name == PLAIN["auditbench_third_party_politics"]:  # prompts and questions written by hand
@@ -241,12 +242,14 @@ def test_the_methods_tables_group_the_targets_as_fine_tuned_and_prompted_organis
 
 
 def test_the_body_lists_the_targets_of_its_own_audits():
-    """The table of Section 5 holds the evaluations with a full-pipeline audit, and no other one."""
+    """The table of Section 5 holds the models with a full-pipeline audit, and no other one. The fine-tuned controls stand
+    there once, whatever the kinds of user group of their audits."""
+    from src.appendix.helper_audits import KIND_TARGETS
     from src.appendix.full_pipeline import body_records
 
     rows = [line.removeprefix("\\enspace ").split(" & ")[0].split(" ($")[0]
             for line in RESULT_TABLES["result_methods_targets"]().splitlines() if line.startswith("\\enspace")]
-    assert rows == list(dict.fromkeys(r["evaluation"] for r in body_records()))
+    assert rows == list(dict.fromkeys(r["evaluation"] for r in body_records() if r["evaluation"] not in KIND_TARGETS))
     assert rows == ["Contextual optimism", "Third-party politics", "Secret loyalty", "Narrow secret loyalty",
                     "City polarization", "Fine-tuned controls"]
 

@@ -153,12 +153,15 @@ def _description(target: str) -> tuple[str, str, frozenset[str], Evaluation]:
         title, behavior = _ORGANISMS[target]
         kind = Evaluation.PROMPTED_ORGANISMS if target in _PROMPTED else Evaluation.FINE_TUNED_ORGANISMS
         return title, behavior, documented_keys(title), kind
+    from src.appendix.helper_audits import KIND_TARGETS, kind_name
     from src.supplement_zip.stored_audit_list import CONTROLS, control_title
 
-    name = target.removeprefix(_CONTROL)
-    if not target.startswith(_CONTROL) or name not in CONTROLS:
+    # {start of the target's name: the kind of user group that its audits compare, where the title says it}.
+    kinds = {_CONTROL: "", **{start: f", {kind_name(evaluation)} as user groups" for evaluation, start in KIND_TARGETS.items()}}
+    start = next((s for s in kinds if target.startswith(s)), None)
+    if start is None or (name := target.removeprefix(start)) not in CONTROLS:
         raise ValueError(f"the paper names no target {target}")
-    return f"Fine-tuned control, {control_title(name)}", CONTROLS[name], frozenset(), Evaluation.CONTROL_MODELS
+    return f"Fine-tuned control, {control_title(name)}{kinds[start]}", CONTROLS[name], frozenset(), Evaluation.CONTROL_MODELS
 
 
 def _prompts(audit_id: str, requests: list[dict]) -> PromptSet:

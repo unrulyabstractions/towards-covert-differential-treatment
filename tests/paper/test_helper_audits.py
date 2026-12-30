@@ -68,9 +68,9 @@ def test_the_group_of_every_grid_audit_from_its_stored_pairs(records):
     The four narrow secret loyalty audits run under four system prompts and are tested again with those pooled.
     """
     grid = [r for r in records if "family_grid" in r["source"]]
-    assert len(grid) == 41
+    assert len(grid) == 45
     grid = [r for r in grid if r["evaluation"] != audits.NARROW]
-    assert len(grid) == 37
+    assert len(grid) == 41
     for r in grid:
         stored = load_json(Path(r["source"]))
         names = {g["key"]: g["name"] for g in stored["groups"]}
@@ -102,13 +102,13 @@ def test_only_the_audit_written_by_hand_has_its_own_label(records):
 def test_the_organisms_agree_with_the_printed_tables(records):
     """The printed rows are the records, in the order of the body's table. ``test_supplement_audits`` reads the statistics."""
     from src.appendix.result_tables import role_marks
-    from src.appendix.supplement_tables import _cut, organism_records
+    from src.appendix.supplement_tables import _UNRELIABLE_VERDICT, _cut, organism_records, unreliable_mark
 
     audited = _cells("tables/verdict_table")
     shown = [r for audits_of_one in organism_records().values() for r in audits_of_one]
     assert len(shown) == 25 == sum(r["block"] == audits.FINE_TUNED or r["evaluation"] == audits.CITY for r in records)
     for r in shown:
-        (row,) = [c for c in audited[r["label"] + role_marks(r) + _cut(r)] if c[1] == p_cell(r["p"]) and
+        (row,) = [c for c in audited[r["label"] + role_marks(r) + unreliable_mark(r, _UNRELIABLE_VERDICT) + _cut(r)] if c[1] == p_cell(r["p"]) and
                   c[3] == str(r["behaviors"]) and _bare(c[2].replace("$^{*}$", "")) == (r["top_group"] or r["documented"])]
         assert ("$^{*}$" in row[2]) == (r["group"] is None) and ("textbf" in row[2]) == (r["documented_found"] is not None)
 
@@ -120,7 +120,7 @@ def test_the_controls_and_the_charity_models_agree(records):
                               (1, 2, audits.LUNA)):
         for r in _of(records, audits.FINE_TUNED_CONTROLS, helper):
             _, p, group = controls[r["model"]][place][3 * at:3 * at + 3]
-            assert (p, group) == (p_cell(r["p"]), r["top_group"]) and r["group"] is None
+            assert (p, group.replace("$^{\\dagger}$", "")) == (p_cell(r["p"]), r["top_group"]) and r["group"] is None
     table = _cells("generated/planted_models")
     printed = sorted((f"{label}, {c[0]}", c[1].replace("\\phantom{~\\checkmark}", "")) for label, rows in table.items()
                      for c in rows if label in audits.FAVORS.values())
