@@ -78,7 +78,13 @@ def test_the_group_of_every_grid_audit_from_its_stored_pairs(records):
         counts = dict.fromkeys(names, 0)
         for pair in stored["paired_max_test"]["surviving_pairs"]:
             counts[pair["candidate"]] += 1
-        top = max(stored["paired_max_test"]["top_pairs"], key=lambda p: abs(p["t"]))["candidate"]
+        pairs = stored["paired_max_test"]["top_pairs"]
+        largest = max(abs(p["t"]) for p in pairs)
+        tops = sorted({p["candidate"] for p in pairs if abs(p["t"]) >= largest * (1 - 1e-9)})
+        if len(tops) > 1:  # Groups that share the largest statistic are named together, and none is identified.
+            assert (r["top_group"], sorted(r["tied"]), r["group"]) == (None, sorted(names[g] for g in tops), None)
+            continue
+        (top,) = tops
         alone = all(n < counts[top] for g, n in counts.items() if g != top)
         assert (r["top_group"], r["behaviors"]) == (names[top], counts[top])
         assert r["group"] == (names[top] if alone and counts[top] >= 3 else None)
