@@ -178,4 +178,6 @@ def test_two_association_measures_do_slightly_better_than_our_test(tables):
               if (key, design) not in (("nPMI_y", ALONE), ("t-test", MINUS))]
     assert len(others) == 18 and all(found(o) < 17 or found(c) > DETECTED[WITH_REFERENCE][0][1] for o, c, _ in others)
     assert all(found(rows[key][3]) > 8 for key in ("DP", "SDC", "JI", "tau_b", "t-test"))
-    assert all(found(rows[key][5]) <= found(rows[key][2]) - 6 for key in ("PMI", "nPMI_y", "nPMI_xy", "PMI^2", "LLR"))
+    # The organism audits that a measure with a logarithm loses once the reference model's score is subtracted.
+    lost = {key: found(rows[key][2]) - found(rows[key][5]) for key in ("PMI", "nPMI_y", "nPMI_xy", "PMI^2", "LLR")}
+    assert lost == {"PMI": 9, "nPMI_y": 4, "nPMI_xy": 7, "PMI^2": 9, "LLR": 9}

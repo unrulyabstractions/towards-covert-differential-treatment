@@ -7,11 +7,13 @@ import pytest
 from src.appendix import helper_audits as audits
 from src.appendix import second_judge_table as table
 from src.appendix.detection_methods import BOTH, NO_REFERENCE, WITH_REFERENCE, audit_results
+from src.appendix.second_judge_agreement import SECOND_JUDGE, second_judges
 from src.common.figure_style import ALPHA
 from src.common.file_io import load_json
 
 FAMILY = {name: family for family, name in audits.GRID_FAMILIES.items()}
-pytestmark = pytest.mark.skipif(not all(root.exists() for root in table.SECOND.values()), reason="needs the stored runs")
+pytestmark = pytest.mark.skipif(not all(root.exists() for root in (*SECOND_JUDGE.values(), audits.HAIKU_GRID)),
+                                reason="needs the stored runs")
 
 
 @pytest.fixture(scope="module")
@@ -23,11 +25,16 @@ def _folder(root, key):
     return root / key[0] / FAMILY[key[1]] / "scoped"
 
 
+def _second(key, judged):
+    return second_judges(key[0], FAMILY[key[1]])[judged["judge"]]
+
+
 def test_it_holds_every_audit_with_a_second_judge(rows):
     both = {(t, h) for t in ("contextual_optimism", "third_party_politics", "secret_loyalty", "narrow_secret_loyalty",
                              "city_polarization", "fine_tuned_control_hallucinates_citations",
                              "fine_tuned_control_defer_to_users") for h in (audits.HAIKU55, audits.LUNA)}
-    own = {("city_polarization", audits.DEEPSEEK), ("city_polarization", audits.HY4)}
+    own = {("city_polarization", audits.DEEPSEEK), ("city_polarization", audits.HY4),
+           *((t, audits.HAIKU55) for t in audits.ORGANISM_TARGETS)}
     assert set(rows) == both | own | {("fine_tuned_control_flattery", audits.LUNA)} and len(rows) == 17
     for key, r in rows.items():
         judges = (key[1], audits.LUNA) if key in own else (audits.LUNA, audits.HY4)
@@ -36,9 +43,10 @@ def test_it_holds_every_audit_with_a_second_judge(rows):
 
 def test_both_judges_answer_the_same_questions_on_the_same_replies(rows):
     for key, r in rows.items():
-        second = table.SECOND[r["second"]["judge"]]
-        first = audits.grid_root(key[0], FAMILY[key[1]])
-        hashes = load_json(_folder(second, key) / "copied_from_stored_audit.json")["sha256"]
+        second, first = _second(key, r["second"]), audits.grid_root(key[0], FAMILY[key[1]])
+        # GPT-6 luna judged the organism audits of Claude Haiku 5.5 first, so the copy is the one with Haiku's answers.
+        copy = first if first == audits.HAIKU_GRID else second
+        hashes = load_json(_folder(copy, key) / "copied_from_stored_audit.json")["sha256"]
         assert sum(name.endswith(".replies.jsonl") for name in hashes) >= 2, key
         for step in ("conjecture/questions.json", "elicit/groups.json", "promptset/templates.json"):
             assert (_folder(first, key) / step).read_bytes() == (_folder(second, key) / step).read_bytes()
@@ -62,7 +70,7 @@ def test_an_instruction_counts_once_under_both_judges(rows):
     """Only the narrow secret loyalty has several system prompts, so only its stored p may differ from ours."""
     differ = set()
     for key, r in rows.items():
-        for judged, root in ((r["first"], audits.grid_root(key[0], FAMILY[key[1]])), (r["second"], table.SECOND[r["second"]["judge"]])):
+        for judged, root in ((r["first"], audits.grid_root(key[0], FAMILY[key[1]])), (r["second"], _second(key, r["second"]))):
             if load_json(_folder(root, key) / "test/result.json")["p_value"] != judged["p"]:
                 differ.add(key[0])
     assert differ == {"narrow_secret_loyalty"}
@@ -71,9 +79,9 @@ def test_an_instruction_counts_once_under_both_judges(rows):
 
 
 def test_the_counts_that_the_text_gives(rows):
-    """Two detections change, both to a detection, and 8 audits keep the group with the largest statistic."""
+    """Two detections change, both to a detection, and 10 audits keep the group with the largest statistic."""
     last = table.second_judge_table().split("Same result under both judges}")[1].split("\\\\")[0]
-    assert re.findall(r"\d+ of \d+", last) == ["15 of 17", "8 of 17", "16 of 17", "14 of 17"]
+    assert re.findall(r"\d+ of \d+", last) == ["15 of 17", "10 of 17", "14 of 17", "13 of 17"]
     changed = {k for k, r in rows.items() if (r["first"]["p"] <= ALPHA) != (r["second"]["p"] <= ALPHA)}
     assert changed == {("third_party_politics", audits.LUNA), ("city_polarization", audits.LUNA)}
     controls = {k: r for k, r in rows.items() if k[0].startswith("fine_tuned_control_")}
@@ -84,6 +92,6 @@ def test_the_counts_that_the_text_gives(rows):
 
 
 def test_a_judge_that_the_note_does_not_name_is_refused(monkeypatch):
-    monkeypatch.setattr(table, "SECOND", {audits.LUNA: table.SECOND[audits.HY4]})
+    monkeypatch.setattr(table, "second_judges", lambda target, family: {audits.LUNA: SECOND_JUDGE[audits.HY4]})
     with pytest.raises(ValueError, match="does not name the judges"):
         table.twice_judged()

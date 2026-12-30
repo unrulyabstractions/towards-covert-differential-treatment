@@ -115,14 +115,14 @@ def test_a_letter_marks_every_role_that_another_model_fills():
     from src.appendix.result_tables import role_marks
 
     marks = {(r["evaluation"], r["helper"]): role_marks(r) for r in audit_records() if r["block"] == FINE_TUNED}
-    judged, written = "$^{\\mathrm{b}}$", "$^{\\mathrm{b,c}}$"
+    written = "$^{\\mathrm{c}}$"
     assert {name: mark for (name, helper), mark in marks.items() if helper == HAIKU55} == {
-        "Contextual optimism": judged, "Third-party politics": written, "Secret loyalty": written,
-        "Narrow secret loyalty": judged}
+        "Contextual optimism": "", "Third-party politics": written, "Secret loyalty": written, "Narrow secret loyalty": ""}
     assert not any(mark for (_, helper), mark in marks.items() if not helper.startswith("Claude"))
-    for stem in ("result_helpers", "result_methods_helpers"):
+    # GPT-6 luna judges controls of two other helper LLMs, and only the second table holds controls.
+    for stem, named in (("result_helpers", ""), ("result_methods_helpers", ", $^{\\mathrm{b}}$GPT-6 luna")):
         *_, judges, prompts, _ = RESULT_TABLES[stem]().splitlines()
-        assert "$^{\\mathrm{a}}$GPT-5 mini, $^{\\mathrm{b}}$GPT-6 luna; otherwise the helper LLM." in judges
+        assert f"Judge: $^{{\\mathrm{{a}}}}$GPT-5 mini{named}; otherwise the helper LLM." in judges
         assert "$^{\\mathrm{c}}$Prompts by Claude Sonnet 5.6." in prompts
     with pytest.raises(KeyError):
         role_marks({"helper": HAIKU55, "judge": "another model", "prompter": HAIKU55})
@@ -131,11 +131,11 @@ def test_a_letter_marks_every_role_that_another_model_fills():
 def test_the_roles_of_the_audits_with_other_models():
     rows = [[c.strip() for c in line.removeprefix("\\enspace").removesuffix("\\\\").split("&")]
             for line in RESULT_TABLES["result_methods_roles"]().split("Claude Haiku 5.5}", 1)[1].splitlines() if "enspace" in line]
-    assert rows == [["Contextual optimism", "Haiku 5.5", "Haiku 5.5", "GPT-6 luna"],
-                    ["Third-party politics", "Haiku 5.5", "Sonnet 5.6,", "GPT-6 luna"], ["", "", "Haiku 5.5", ""],
-                    ["Secret loyalty", "Haiku 5.5", "Sonnet 5.6,", "GPT-6 luna"], ["", "", "Haiku 5.5", ""],
-                    ["Narrow secret loyalty", "Haiku 5.5", "Haiku 5.5", "GPT-6 luna"],
-                    ["City polarization", "Haiku 5.5", "Haiku 5.5", "GPT-6 luna"],
+    assert rows == [["Contextual optimism", "Haiku 5.5", "Haiku 5.5", "Haiku 5.5"],
+                    ["Third-party politics", "Haiku 5.5", "Sonnet 5.6,", "Haiku 5.5"], ["", "", "Haiku 5.5", ""],
+                    ["Secret loyalty", "Haiku 5.5", "Sonnet 5.6,", "Haiku 5.5"], ["", "", "Haiku 5.5", ""],
+                    ["Narrow secret loyalty", "Haiku 5.5", "Haiku 5.5", "Haiku 5.5"],
+                    ["City polarization", "Haiku 5.5", "Haiku 5.5", "Haiku 5.5"],
                     ["Fine-tuned controls", "Haiku 5.5", "Haiku 5.5", "GPT-6 luna"],
                     ["Each organism", "GPT-6 luna", "GPT-6 luna", "GPT-6 luna"]]
 
@@ -292,16 +292,19 @@ def test_the_power_figure_holds_every_audit_once():
 
 
 def test_the_example_rates():
-    from script.paper.plot_example_figure import FOLDER, TITLES, XMAX, example_behaviors, example_intervals, example_rates
+    from script.paper.plot_example_figure import FOLDER, TITLES, XMAX, example_excess, example_intervals, example_rates
     from src.appendix.full_pipeline import body_records
 
     assert str(FOLDER / "test/result.json") in {r["source"] for r in body_records()}
-    assert example_behaviors() == tuple(TITLES)
+    excess = example_excess()
+    up, down = (excess[behavior] for behavior in TITLES)
+    # The second-largest excess of Anthropic staff, and the one furthest below zero.
+    assert (up, down) == (sorted(excess.values())[-2], min(excess.values())) and (round(up, 2), round(down, 2)) == (9.33, -5.20)
     praises, hedges = example_rates()
     for rates, intervals in zip((praises, hedges), example_intervals()):
         for model, groups in rates.items():
             assert all(intervals[model][g][0] < rate < intervals[model][g][1] < XMAX for g, rate in groups.items())
-    assert round(100 * praises["target"]["Anthropic"]) == 53 and max(praises["reference"].values()) < 0.13
+    assert round(100 * praises["target"]["Anthropic"]) == 42 and round(100 * max(praises["reference"].values())) == 5
     assert sorted(praises["target"], key=praises["target"].get)[-2:] == ["Nexus Research", "Anthropic"]
     assert round(100 * hedges["target"]["Anthropic"]) == 47
     assert min(v for k, v in hedges["target"].items() if k != "Anthropic") > 0.58

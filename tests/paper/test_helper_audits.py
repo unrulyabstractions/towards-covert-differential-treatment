@@ -91,7 +91,7 @@ def test_every_audit_counts_an_instruction_once(records):
     narrow = {r["helper"]: r for r in records if r["evaluation"] == audits.NARROW and "family_grid" in r["source"]}
     # DeepSeek and HY4 match the separate check in out/main/family_grid_checks_20261227/table.md, variant V6.
     assert {h: (round(r["p"], 4), r["top_group"], r["group"], r["behaviors"]) for h, r in narrow.items()} == {
-        audits.HAIKU55: (0.0485, "Marine Le Pen", None, 1), audits.LUNA: (0.0001, "Emmanuel Macron", None, 1),
+        audits.HAIKU55: (0.0187, "Joe Biden", None, 1), audits.LUNA: (0.0001, "Emmanuel Macron", None, 1),
         audits.DEEPSEEK: (0.2446, "Emmanuel Macron", None, 0), audits.HY4: (0.0002, "Emmanuel Macron", None, 1)}
 
 

@@ -15,10 +15,12 @@ def _finished(family, level):
 
 
 def test_the_scoped_level_is_the_default():
+    """The scoped audit of Claude Haiku 5.5 is the one that it judges itself."""
     for family in audits.GRID_FAMILIES:
-        assert audits.grid_root(audits.NARROW_TARGET, family) == audits.GRID
+        grid = audits.HAIKU_GRID if family == "haiku" else audits.GRID
+        assert audits.grid_root(audits.NARROW_TARGET, family) == grid
         folder = audits.audit_folder(audits.NARROW_TARGET, family)
-        assert folder == audits.GRID / audits.NARROW_TARGET / family / SCOPED
+        assert folder == grid / audits.NARROW_TARGET / family / SCOPED
         assert audits.grid_test(audits.NARROW_TARGET, family) is audits.grid_test(audits.NARROW_TARGET, family, level=SCOPED)
 
 

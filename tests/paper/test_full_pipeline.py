@@ -53,7 +53,7 @@ def test_the_grid_audits_of_each_helper_llm_are_in(every, helper):
 
 def test_another_llm_in_one_role_keeps_an_audit_in(every):
     (record,) = _of(every, "Secret loyalty", audits.HAIKU55)
-    assert record["stages"] == pipeline.Stages(audits.HAIKU55, audits.SONNET, audits.HAIKU55, audits.LUNA)
+    assert record["stages"] == pipeline.Stages(audits.HAIKU55, audits.SONNET, audits.HAIKU55, audits.HAIKU55)
     assert record["in_body"]
 
 
