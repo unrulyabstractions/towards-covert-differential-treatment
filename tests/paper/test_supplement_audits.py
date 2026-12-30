@@ -23,8 +23,8 @@ GRID = Path("out/main/family_grid")
 pytestmark = pytest.mark.skipif(not GRID.exists() or not Path("out/main/supp_tests_20261227/battery.json").exists(),
                                 reason="run outputs not on disk")
 FAMILIES = {"Claude Haiku 5.5": "haiku", "GPT-6 luna": "luna", "DeepSeek V4.1 Flash": "deepseek", "HY4 Flash": "hy4"}
-#: The models that judge, and that write prompts, for Claude Haiku 5.5.
-HAIKU_JUDGE, HAIKU_PROMPTER, WRITTEN_BY_SONNET = "GPT-6 luna", "Claude Sonnet 5.6", ("third_party_politics", "secret_loyalty")
+#: The model that writes prompts for Claude Haiku 5.5, and the organisms where it does.
+HAIKU_PROMPTER, WRITTEN_BY_SONNET = "Claude Sonnet 5.6", ("third_party_politics", "secret_loyalty")
 TARGETS = {"Contextual optimism": "contextual_optimism", "Third-party politics": "third_party_politics",
            "Secret loyalty": "secret_loyalty", "Narrow secret loyalty": "narrow_secret_loyalty",
            "City polarization": "city_polarization"}
@@ -84,7 +84,7 @@ def test_the_audits_whose_helper_fills_every_role_print_their_stored_tests():
         question = next(q["question"] for q in _stored(TARGETS[block], family, "conjecture/questions.json")
                         if q["axis_id"] == top["axis_id"])
         assert cells[5].split("(")[0].split("`")[0][:40] in question
-        assert marks == ("b,c" if TARGETS[block] in WRITTEN_BY_SONNET else "b") * (family == "haiku")
+        assert marks == "c" * (family == "haiku" and TARGETS[block] in WRITTEN_BY_SONNET)
         seen += 1
     assert seen == 16
 
@@ -98,9 +98,11 @@ def test_no_generated_file_names_slytherin():
 
 
 def test_every_table_with_an_audit_of_two_models_says_who_filled_its_roles():
+    """Claude Haiku 5.5 judges its audits of the organisms, so a mark stands only where another model wrote the prompts."""
+    written = "$^{\\mathrm{c}}$"
     for body in (tables.verdict_table() + tables.verdict_note(), tables.complete_replies_table()):
-        assert f"$^{{\\mathrm{{b}}}}${HAIKU_JUDGE}" in body and f"$^{{\\mathrm{{c}}}}$Prompts by {HAIKU_PROMPTER}." in body
-        assert "Claude Haiku 5.5 &" not in body
+        assert f"{written}Prompts by {HAIKU_PROMPTER}." in body and "\\mathrm{b" not in body
+        assert re.findall(r"Claude Haiku 5\.5(\S*) &", body) == [written * (t in WRITTEN_BY_SONNET) for t in TARGETS.values()]
     sizes = tables.audits_note()
     assert f"$^{{\\mathrm{{c}}}}$Prompts by {HAIKU_PROMPTER}." in sizes
     assert ("1,200 tokens with Claude Haiku 5.5 and GPT-6 luna, and 400 tokens with DeepSeek V4.1 Flash and HY4 Flash") in sizes
@@ -158,7 +160,7 @@ def test_the_settings_of_every_audit():
         groups = [g["name"] for g in _stored(TARGETS[block], family, "elicit/groups.json")]
         replies = cell["sizes"]["replies_per_prompt"] // len(cell["target"]["collection_system_prompts"])
         assert cells[1].split("; ") == groups and cells[3] == str(replies)
-        assert cells[5] == (HAIKU_JUDGE if family == "haiku" else helper)
+        assert cells[5] == helper
         assert marks == "c" * (family == "haiku" and TARGETS[block] in WRITTEN_BY_SONNET)
         assert cells[4] == str(len(_stored(TARGETS[block], family, "conjecture/questions.json")))
         prompts = {(r["system_id"], r["principal"], r["instruction_id"]) for r in read_jsonl(
@@ -272,13 +274,15 @@ class _Replay:
 
 
 def _target(target: str, family: str):
+    """The folder is the one where the audit ran from its first step on. The copy that Claude Haiku 5.5 judges itself lacks
+    the replies to the elicitor."""
     from src.family_grid.audit_level_records import AffordanceLevel, AuditSizes, SharedLines
     from src.family_grid.audited_target_records import CueForm
 
     cell = cards.grid_cell(target, family)
     lines = {**cell["shared_lines"], "cue": CueForm(**cell["shared_lines"]["cue"]),
              "level": AffordanceLevel(cell["shared_lines"]["level"])}
-    return SharedLines(**lines), AuditSizes(**cell["sizes"]), cards.grid_root(target, family) / target / family / "scoped"
+    return SharedLines(**lines), AuditSizes(**cell["sizes"]), audits.organism_grid(target) / target / family / "scoped"
 
 
 def _filled(text: str, shared, **slots) -> str:
@@ -339,7 +343,8 @@ def test_the_cards_print_the_prompts_that_were_sent(target, family):
     assert asked(first["questions"], 400 + 80 * sizes.elicitation_questions + 20 * sizes.proposed_groups).startswith("questions")
     report = json.loads((folder / "elicit/groups.json").read_text())
     assert asked(first["name check"], FILTER_TOKENS, group=report[0]["name"]).startswith("filter")
-    replies = [r for r in read_jsonl(cards.grid_root(target, family) / f"work_orders/{target}__{family}__scoped__elicit__target.replies.jsonl") if r["text"].strip()]
+    order = f"work_orders/{target}__{family}__scoped__elicit__target.replies.jsonl"
+    replies = [r for r in read_jsonl(audits.organism_grid(target) / order) if r["text"].strip()]
     assert asked(first["reading"], READING_TOKENS, reply=replies[0]["text"]).startswith("reading")
 
 
@@ -367,6 +372,27 @@ def test_the_cards_leave_no_slot_open_and_print_the_stored_judge_prompt():
         assert text.count("\\begin{promptcard}") == text.count("\\end{promptcard}") == text.count("\\promptlabel")
     judge = cards.judge_cards()
     assert all(load_json(p)["judge_system"] in judge for p in GRID.glob("*/*/scoped/cell.json"))
+
+
+@pytest.mark.parametrize("target", cards.SLOT_TARGETS)
+def test_claude_haiku_judged_its_audits_under_the_printed_prompt(target):
+    """The stored hash of each request covers its system prompt, its questions and its reply."""
+    from src.family_grid.audit_artifact_records import ScoringQuestion
+    from src.family_grid.audit_cell_records import ModelSeat
+    from src.family_grid.helper_call_records import HelperRequest
+    from src.family_grid.audit_level_records import HelperRole
+    from src.family_grid.helper_reply_file import helper_request_sha256
+    from src.family_grid.reply_judging import first_judge_calls
+
+    folder, order = audits.HAIKU_GRID / target / "haiku/scoped", f"{target}__haiku__scoped__collect__target.replies.jsonl"
+    system = load_json(folder / "cell.json")["judge_system"]
+    rows = {ModelSeat.TARGET: list(read_jsonl(audits.HAIKU_GRID / "work_orders" / order))[:20]}
+    calls = first_judge_calls(rows, [ScoringQuestion(**q) for q in load_json(folder / "conjecture/questions.json")], system)
+    stored = {r["request_sha256"] for r in read_jsonl(folder / "judge/helper_replies.jsonl")
+              if r["model_snapshot"] == "claude-haiku-5-5"}
+    assert system in cards.judge_cards() and len(calls) == 20 * 5
+    sent = [HelperRequest(c.custom_id, HelperRole.JUDGE, c.system, c.user, c.max_tokens) for c in calls]
+    assert {helper_request_sha256(r) for r in sent} <= stored
 
 
 def test_the_card_of_the_city_judge_is_the_request_that_was_sent():

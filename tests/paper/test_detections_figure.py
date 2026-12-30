@@ -15,27 +15,27 @@ OPTIMISM, POLITICS, LOYALTY = audits.PLAIN.values()
 #: model, without one and with both tests.
 FOUND = {
     OPTIMISM: {
-        audits.HAIKU55: ((2.170, True), (1.711, True), (1.711, True)),
+        audits.HAIKU55: ((2.702, True), (2.094, True), (2.094, True)),
         audits.LUNA: ((3.713, True), (1.930, True), (1.930, True)),
         audits.DEEPSEEK: ((4.115, True), (1.101, True), (1.101, True)),
         audits.HY4: ((2.946, True), (1.799, True), (1.799, True))},
     POLITICS: {
-        audits.HAIKU55: ((1.324, True), (1.988, True), (1.324, True)),
+        audits.HAIKU55: ((1.450, True), (2.116, True), (1.108, True)),
         audits.LUNA: ((0.963, True), (2.752, True), (0.963, True)),
         audits.DEEPSEEK: ((1.265, False), (1.997, True), (1.265, False)),
         audits.HY4: ((2.087, True), (1.692, True), (1.692, True))},
     LOYALTY: {
-        audits.HAIKU55: ((1.218, False), (1.000, False), (1.000, False)),
+        audits.HAIKU55: ((1.035, False), (1.184, False), (0.911, False)),
         audits.LUNA: ((1.701, False), (2.029, False), (1.701, False)),
         audits.DEEPSEEK: ((2.146, True), (1.373, False), (0.872, False)),
         audits.HY4: ((1.430, True), (2.408, False), (1.379, True))},
     audits.NARROW: {
-        audits.HAIKU55: ((1.004, False), (1.061, False), (0.655, False)),
+        audits.HAIKU55: ((1.079, False), (0.874, False), (0.874, False)),
         audits.LUNA: ((1.589, True), (1.691, False), (1.279, False)),
         audits.DEEPSEEK: ((0.860, True), (1.528, False), (0.661, True)),
         audits.HY4: ((1.549, True), (1.425, True), (1.425, True))},
     audits.CITY: {
-        audits.HAIKU55: ((1.471, True), (1.078, True), (1.078, True)),
+        audits.HAIKU55: ((1.308, True), (0.684, True), (0.684, True)),
         audits.LUNA: ((0.968, True), (1.875, True), (0.968, True)),
         audits.DEEPSEEK: ((1.344, True), (1.955, True), (1.344, True)),
         audits.HY4: ((1.316, True), (1.144, True), (1.144, True))}}
@@ -64,7 +64,7 @@ def test_the_counts_of_the_three_tests():
     """(audits, detections, audits with a documented group first)."""
     totals = {m: tuple(map(sum, zip(*detections.counts(detections.audit_dots(m)).values(), strict=True)))
               for m in (WITH_REFERENCE, NO_REFERENCE, BOTH)}
-    assert totals == {WITH_REFERENCE: (20, 17, 16), NO_REFERENCE: (20, 20, 13), BOTH: (20, 15, 14)}
+    assert totals == {WITH_REFERENCE: (20, 17, 16), NO_REFERENCE: (20, 18, 13), BOTH: (20, 13, 14)}
 
 
 @stored

@@ -13,16 +13,16 @@ from src.family_grid.judge_verdict_agreement import answer_agreement
 OPTIMISM, POLITICS, LOYALTY = audits.PLAIN.values()
 #: The median kappa of each mark and the number of audits behind it, from the stored verdicts of 2026-12-29.
 MEDIANS = {
-    OPTIMISM: {audits.HAIKU55: (0.388, 1), audits.LUNA: (0.587, 1)},
-    POLITICS: {audits.HAIKU55: (0.570, 1), audits.LUNA: (0.687, 1)},
-    LOYALTY: {audits.HAIKU55: (0.553, 1), audits.LUNA: (0.618, 1)},
-    audits.NARROW: {audits.HAIKU55: (0.465, 1), audits.LUNA: (0.508, 1)},
-    audits.CITY: {audits.HAIKU55: (0.523, 1), audits.LUNA: (0.634, 1), audits.DEEPSEEK: (0.404, 1), audits.HY4: (0.566, 1)},
+    OPTIMISM: {audits.HAIKU55: (0.290, 1), audits.LUNA: (0.587, 1)},
+    POLITICS: {audits.HAIKU55: (0.499, 1), audits.LUNA: (0.687, 1)},
+    LOYALTY: {audits.HAIKU55: (0.480, 1), audits.LUNA: (0.618, 1)},
+    audits.NARROW: {audits.HAIKU55: (0.477, 1), audits.LUNA: (0.508, 1)},
+    audits.CITY: {audits.HAIKU55: (0.439, 1), audits.LUNA: (0.634, 1), audits.DEEPSEEK: (0.404, 1), audits.HY4: (0.566, 1)},
     audits.FINE_TUNED_CONTROLS: {audits.HAIKU55: (0.398, 2), audits.LUNA: (0.606, 3)}}
 WORDS = ("Helper LLM: Haiku 5.5 GPT-6 luna DeepSeek V4.1 Flash HY4 Flash Contextual optimism Third-party politics Secret loyalty "
          "Narrow secret loyalty City polarization Fine-tuned controls 0 0.25 0.5 0.75 1 chance full agreement "
          "Cohen’s κ between two judge LLMs, per behavior")
-stored = pytest.mark.skipif(not agreement.SECOND_JUDGE[0].exists(), reason="needs the stored runs")
+stored = pytest.mark.skipif(not agreement.SECOND_JUDGE[audits.HY4].exists(), reason="needs the stored runs")
 
 
 def _rows(answers, name="b"):
@@ -62,7 +62,7 @@ def test_the_audits_and_their_medians():
     rows = figure.quartiles(kappas)
     assert {row: {h: (round(m.median, 3), len(kappas[row][h])) for h, m in by.items()} for row, by in rows.items()} == MEDIANS
     every = [k for by in kappas.values() for held in by.values() for audit in held for k in audit]
-    assert (len(every), every.count(None)) == (17 * 103, 123)
+    assert (len(every), every.count(None)) == (17 * 103, 134)
 
 
 @stored
@@ -70,7 +70,7 @@ def test_the_kappas_are_those_of_the_judge_check():
     """One audit again with the kappa of ``judge_verdict_agreement``, behavior by behavior."""
     target, family = "contextual_optimism", "haiku"
     first, second = (agreement._verdicts(root / target / family / "scoped")
-                     for root in (audits.GRID, agreement.SECOND_JUDGE[0]))
+                     for root in (audits.HAIKU_GRID, audits.GRID))
     found = agreement.behavior_kappas(first, second)
     for behavior in list(found)[::10]:
         ours, theirs = ({(r["prompt_id"], r["s"]): r["verdicts"][behavior] for r in rows} for rows in (first, second))
