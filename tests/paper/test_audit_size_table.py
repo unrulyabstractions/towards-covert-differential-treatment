@@ -58,6 +58,23 @@ def test_the_costs_against_a_second_reading_of_the_ledgers():
         assert found == pytest.approx(again[helper], abs=1e-9)
 
 
+def test_only_a_counted_audit_needs_a_cost_for_every_call(tmp_path, monkeypatch):
+    """Another audit of the same ledger may still run."""
+    calls = [(f"a__hy4__scoped/{stage}", 1.0) for stage in table.STAGES] + [("b__hy4__scoped/judge", None)]
+    rows = [row for i, (stage, usd) in enumerate(calls) for row in (
+        {"event": "reserve", "id": str(i), "stage": stage}, *([{"event": "settle", "id": str(i), "usd": usd}] if usd else []))]
+    (tmp_path / "spend_ledger.jsonl").write_text("".join(json.dumps(row) + "\n" for row in rows))
+
+    def cost_of(target: str) -> dict[str, list[float]]:
+        source = tmp_path / target / "hy4/scoped/test/result.json"
+        monkeypatch.setattr(table, "body_records", lambda: [{"helper": audits.HY4, "source": str(source)}])
+        return table.audit_costs()
+
+    assert cost_of("a")[audits.HY4] == [4.0]
+    with pytest.raises(ValueError, match="b__hy4__scoped/judge.* have no cost"):
+        cost_of("b")
+
+
 def test_audits_of_two_sizes_are_refused(monkeypatch):
     first, second, *_ = body_records()
     monkeypatch.setattr(table, "body_records", lambda: [first, {**second, "n_instructions": 12}])

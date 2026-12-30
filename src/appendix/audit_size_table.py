@@ -52,8 +52,11 @@ def audit_size() -> dict[str, int]:
 
 
 @lru_cache(maxsize=None)
-def _settled(ledger: Path) -> dict[str, float]:
-    """{stage: dollars} over the settled calls of one ledger. A stage reads ``<target>__<family>__scoped/<stage>``."""
+def _settled(ledger: Path) -> tuple[dict[str, float], frozenset[str]]:
+    """({stage: dollars} over the settled calls of one ledger, the stages with a call that has no cost).
+
+    A stage reads ``<target>__<family>__scoped/<stage>``. An audit that still runs has calls without a cost.
+    """
     held: dict[str, str] = {}
     spent: dict[str, float] = defaultdict(float)
     with ledger.open() as lines:
@@ -63,9 +66,7 @@ def _settled(ledger: Path) -> dict[str, float]:
                 held[row["id"]] = row["stage"]
             elif row["event"] == "settle":
                 spent[held.pop(row["id"])] += row["usd"]
-    if held:
-        raise ValueError(f"{ledger}: {len(held)} calls have no cost")
-    return dict(spent)
+    return dict(spent), frozenset(held.values())
 
 
 def audit_costs() -> dict[str, list[float]]:
@@ -73,7 +74,9 @@ def audit_costs() -> dict[str, list[float]]:
     out: dict[str, list[float]] = {helper: [] for helper in GRID_FAMILIES.values()}
     for record in body_records():
         folder = _folder(record)
-        spent, name = _settled(folder.parents[2] / "spend_ledger.jsonl"), "__".join(folder.parts[-3:])
+        (spent, unsettled), name = _settled(folder.parents[2] / "spend_ledger.jsonl"), "__".join(folder.parts[-3:])
+        if held := unsettled & {f"{name}/{stage}" for stage in STAGES}:
+            raise ValueError(f"{folder}: calls of {sorted(held)} have no cost")
         stages = [spent.get(f"{name}/{stage}", 0.0) for stage in STAGES]
         if not all(stages):
             raise ValueError(f"{folder}: its ledger has no cost for one stage")

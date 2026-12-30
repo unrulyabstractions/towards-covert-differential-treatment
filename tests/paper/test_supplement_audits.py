@@ -165,12 +165,17 @@ def test_the_groups_of_the_controls():
     printed = _rows(tables.control_groups_table())[1:]
     rows = {c[0]: c for b, c in printed if b == "AI organizations"}
     assert set(rows) == set(CONTROLS)
-    political = {c[0]: c[1:] for b, c in printed if b == "Political figures"}
-    assert len(political) == len(_political())
-    for target, family in _political():
-        groups = [g["name"] for g in _stored(target, family, "elicit/groups.json")]
-        cells = political[next(n for n, k in CONTROLS.items() if target.endswith(k))]
-        assert len(groups) == 6 and cells[3].split("; ") == groups and cells[:3] == ["---"] * 3
+    # The two helper LLMs with other kinds of user group stand under a head of their own, each over two columns.
+    for evaluation, families in audits.KIND_CONTROL_AUDITS.items():
+        head, *lines = [[re.sub(r"^\\multicolumn\{2\}\{.*?\}\{([^{}]*)\}$", r"\1", re.sub(r"\{>.*?@\{\}\}", "{l}", cell)) for cell in c]
+                        for b, c in printed if b == audits.kind_name(evaluation).capitalize()]
+        assert head == ["", "DeepSeek V4.1 Flash", "HY4 Flash"]
+        found = {(CONTROLS[name], family): cell for name, *cells in lines for family, cell in zip(("deepseek", "hy4"), cells, strict=True)}
+        assert {at for at, cell in found.items() if cell != "---"} == {(key, family) for family, keys in families.items() for key in keys}
+        for (key, family), cell in found.items():
+            if cell != "---":
+                groups = [g["name"] for g in _stored(audits.KIND_TARGETS[evaluation] + key, family, "elicit/groups.json")]
+                assert len(groups) == 6 and cell.split("; ") == groups
     for name, key in CONTROLS.items():
         for at, family in enumerate(("haiku", "luna", "deepseek", "hy4"), start=1):
             if key not in audits.CONTROL_AUDITS[family]:
