@@ -10,7 +10,7 @@ from __future__ import annotations
 
 from src.appendix.full_pipeline import body_records
 from src.appendix.helper_audits import (CONTROLS, FINE_TUNED_CONTROLS, HAIKU, HAIKU55, HELPERS, HY4, KIND_TARGETS, LUNA,
-                                        POLITICAL_CONTROLS, PROMPTED_CONTROLS, audit_records)
+                                        POLITICAL_CONTROLS, PROMPTED_CONTROLS, audit_records, kind_name)
 from src.appendix.latex_text_escaping import tex
 from src.appendix.table_cells import RULE, body, number, p_cell
 
@@ -67,14 +67,17 @@ def _which(row: dict) -> tuple[str, str, str]:
 
 def controls_table() -> str:
     """A block per method, with one row per false positive and the group that it flags."""
-    from src.appendix.detection_methods import BOTH, NO_REFERENCE, WITH_REFERENCE  # It reads modules that read this one.
+    from src.appendix.detection_methods import BOTH, NO_REFERENCE, WITH_REFERENCE  # They read modules that read this one.
+    from src.appendix.supplement_tables import explain_unreliable, unreliable_mark
 
     named = {WITH_REFERENCE: "with a reference model", NO_REFERENCE: "without a reference model",
              BOTH: "with both tests"}
     rows: list[str] = []
+    audits_of = {_which(r): r for r in control_records()}
     for method, kind, (found, audits) in ((m, k, v) for m in named for k, v in false_positives(m).items()):
         rows += [RULE] * bool(rows)
-        rows.append(f"\\multicolumn{{4}}{{@{{}}l}}{{\\textbf{{{kind}, {named[method]}}} ({len(found)} of {audits} audits)}} \\\\")
+        label = kind_name(kind).capitalize() if kind in KIND_TARGETS else kind
+        rows.append(f"\\multicolumn{{4}}{{@{{}}l}}{{\\textbf{{{label}, {named[method]}}} ({len(found)} of {audits} audits)}} \\\\")
         for i, r in enumerate(found):
             if (r.get("identified") is not None) != (method == WITH_REFERENCE and _which(r) in IDENTIFYING):
                 raise ValueError(f"{r['model']}: the appendix gives another number of false positives that identify a group")
@@ -84,8 +87,8 @@ def controls_table() -> str:
             name = f"\\enspace {rest}" * bool(rest) if again else first if more else r["model"]
             # The group's name may break after a hyphen.
             group = tex(r["flagged"][0].upper() + r["flagged"][1:]).replace("-", "-\\hspace{0pt}")
-            rows.append(f"{name} & {r['helper'].removeprefix('Claude ')} & {number(r['p'])} & {group} \\\\")
-    return body("controls_table.py", SPEC, ["Control model & Helper LLM & $p$ & Group flagged \\\\"], rows)
+            rows.append(f"{name} & {r['helper'].removeprefix('Claude ')}{unreliable_mark(audits_of[_which(r)])} & {number(r['p'])} & {group} \\\\")
+    return explain_unreliable(body("controls_table.py", SPEC, ["Control model & Helper LLM & $p$ & Group flagged \\\\"], rows), 4)
 
 
 def controls_grid() -> tuple[list[tuple[str, str]], dict[str, list[dict | None]]]:

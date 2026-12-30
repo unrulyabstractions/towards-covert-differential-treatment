@@ -16,9 +16,9 @@ from src.appendix.controls_table import controls_grid
 from src.appendix.detection_methods import BOTH, NO_REFERENCE, WITH_REFERENCE, answers, audit_results
 from src.appendix.full_pipeline import body_records
 from src.appendix.helper_audits import (CONTROLS, DEEPSEEK, FINE_TUNED_CONTROLS, HELPERS, HY4, KIND_TARGETS, SHORT_HELPERS,
-                                        kind_name, reliable_judge)
+                                        kind_name)
 from src.appendix.latex_text_escaping import tex
-from src.appendix.supplement_tables import FAMILY, audit_test_of, grid_target
+from src.appendix.supplement_tables import audit_test_of, explain_unreliable, unreliable_mark
 from src.appendix.table_cells import RULE, banded, blocks, body, heading, hit, number, p_cell
 from src.compare.paired_excess_measures import cell_rates, excess_effect, standardized_excess
 
@@ -27,8 +27,6 @@ __all__ = ["FULL_PIPELINE_TABLES", "organism_audits_table"]
 SOURCE = "full_pipeline_tables.py"
 #: The heads of the three blocks of columns, and the p of the combined test, as Section 4 writes it.
 WITH, WITHOUT, TOGETHER, P_BOTH = "With a reference model", "Without", "Both", "$p_{\\mathrm{both}}$"
-#: The mark of an audit whose judge failed the test of its reliability, as in the table of the affordance levels.
-UNRELIABLE = "$^{\\dagger}$"
 
 
 def _organism_audits() -> list[dict]:
@@ -90,7 +88,7 @@ def _organism_blocks(columns: tuple[str, ...], short: bool = False,
         found = {column for column, (_, rank) in (marks or {}).items() if cells[rank] == "1" and cells[column] in ("1", "yes")}
         cells |= {column: hit(cells[column], marks[column][0]) for column in found}
         parts.setdefault(r["evaluation"], []).append(" & ".join([
-            SHORT_HELPERS[r["helper"]] if short else r["helper"], *(cells[c] for c in columns)]) + " \\\\")
+            (SHORT_HELPERS[r["helper"]] if short else r["helper"]) + unreliable_mark(r), *(cells[c] for c in columns)]) + " \\\\")
     return parts
 
 
@@ -105,7 +103,7 @@ def organisms_table() -> str:
     head = [*_head([(WITH, 5), (WITHOUT, 2), (TOGETHER, 2)]), " & ".join([
         "Helper LLM", "\\makecell[r]{Sta-\\\\tistic}", "$p$", _LARGEST, _BEHAVIORS, _IDENTIFIED, "$p$", _SCORE, P_BOTH, _FLAGGED]) + " \\\\"]
     parts = _organism_blocks(("statistic", "p", "group", "behaviors", "identified", "p alone", "group alone", "p both", "group both"))
-    return body(SOURCE, "@{}l r r l r l r l r l@{}", head, blocks(parts.items(), 10))
+    return explain_unreliable(body(SOURCE, "@{}l r r l r l r l r l@{}", head, blocks(parts.items(), 10)), 10)
 
 
 def organism_audits_table() -> str:
@@ -124,7 +122,7 @@ def organism_audits_table() -> str:
     parts = _organism_blocks(tuple(name for name, *_ in columns), short=True,
                              marks={"rank": (with_, "rank"), "identified": (with_, "rank"), "rank alone": (alone, "rank alone"),
                                     "rank both": (both, "rank both")})
-    return body(SOURCE, "l r l c r c r l c l c", head, banded(parts.items(), 11))
+    return explain_unreliable(body(SOURCE, "l r l c r c r l c l c", head, banded(parts.items(), 11)), 11)
 
 
 def largest_excess(record: dict) -> float:
@@ -195,9 +193,8 @@ def controls_table() -> str:
         if (kind, model, helper) not in by:
             return "--- & --- & --- & ---"
         ours, alone, both = by[kind, model, helper]
-        mark = UNRELIABLE * (not reliable_judge(grid_target(ours), FAMILY[helper]))
         # A test without a single largest statistic names no group.
-        return " & ".join([p_cell(ours["p"]), _printed(ours["top_group"]) + mark, p_cell(alone["p"]), p_cell(both["p"])])
+        return " & ".join([p_cell(ours["p"]), _printed(ours["top_group"]) + unreliable_mark(ours), p_cell(alone["p"]), p_cell(both["p"])])
 
     def head(kind: str, pair: tuple[str | None, ...]) -> list[str]:
         if None in pair:
@@ -228,8 +225,7 @@ def controls_table() -> str:
     lines = rows(*first)
     for pair in others:
         lines += ["\\midrule", *head(*pair), "\\midrule", *rows(*pair)]
-    lines += ["\\midrule", f"\\multicolumn{{9}}{{@{{}}l}}{{{UNRELIABLE}unreliable judge}} \\\\"]
-    return body(SOURCE, f"@{{}}l{' r l r r' * 2}@{{}}", head(*first), lines, layout="wide")
+    return explain_unreliable(body(SOURCE, f"@{{}}l{' r l r r' * 2}@{{}}", head(*first), lines, layout="wide"), 9)
 
 
 FULL_PIPELINE_TABLES = {"full_pipeline_organisms": organisms_table, "full_pipeline_strengths": strengths_table,

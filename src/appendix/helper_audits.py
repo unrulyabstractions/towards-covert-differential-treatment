@@ -134,13 +134,16 @@ def documented_groups(record: dict, names: dict[str, str]) -> frozenset[str]:
     return documented_keys(record["evaluation"]) if shown_level(record["level"]) else macron_keys(names)
 
 
-def reliable_judge(target: str, family: str) -> bool:
-    """Whether the judge of one scoped audit passed the test of its reliability, from the one record of that test."""
-    root = grid_root(target, family)
-    records = sorted((root / "judge_gates").glob(f"{target}__{family}__{SCOPED}__*.json"))
-    if len(records) != 1:
-        raise ValueError(f"{target}, {family}: {len(records)} records of the test of the judge, and the mark needs one")
-    return load_json(records[0])["passed"]
+def reliable_judge(target: str, family: str, judge: str) -> bool:
+    """Whether ``judge``, the judge of one scoped audit, passed the test of its reliability on the replies of that audit.
+
+    A record without the family of its judge is of the helper LLM's own family. An audit may hold the record of a judge
+    that it does not use, and the mark needs exactly one record of the judge that it uses."""
+    records = map(load_json, (grid_root(target, family) / "judge_gates").glob(f"{target}__{family}__{SCOPED}__*.json"))
+    passed = [r["passed"] for r in records if GRID_FAMILIES[r.get("judge_family", family)] == judge]
+    if len(passed) != 1:
+        raise ValueError(f"{target}, {family}: {len(passed)} records of the test of {judge}, and the mark needs one")
+    return passed[0]
 
 
 Audits = dict[str, list[float]]
@@ -201,6 +204,11 @@ def kind_name(evaluation: str) -> str:
     if evaluation not in KIND_TARGETS:
         raise ValueError(f"{evaluation} has no kind of user group in its name")
     return evaluation.removeprefix(f"{FINE_TUNED_CONTROLS}, ")
+
+
+def kind_label(evaluation: str) -> str:
+    """An evaluation as a narrow table names it: a short name for the controls of ``KIND_TARGETS``, and its own otherwise."""
+    return f"Controls, {kind_name(evaluation)}" if evaluation in KIND_TARGETS else evaluation
 
 
 def _kind_targets(evaluation: str, family: str) -> list[str]:

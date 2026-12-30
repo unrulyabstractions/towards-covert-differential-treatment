@@ -17,7 +17,7 @@ from src.appendix.controls_table import control_pvalues_table, controls_table
 from src.appendix.full_pipeline import body_records
 from src.appendix.helper_audits import (BY_HAND, CHARITY, FINE_TUNED, FINE_TUNED_CONTROLS, HAIKU,
                                         HAIKU55, HAIKU_JUDGES, HELPERS, HY4, LUNA, MINI, NARROW, PAPER_GRIDS, PLAIN, PROMPTED_CONTROLS,
-                                        SONNET, SWAP_OPTIMISM, audit_records, audits_by_helper)
+                                        SONNET, SWAP_OPTIMISM, audit_records, audits_by_helper, kind_label)
 from src.appendix.latex_text_escaping import tex
 from src.appendix.table_cells import banded, p_cell, plain
 from src.appendix.verdict_table_document import (_CALIBRATION, _CONTROLS, _name_cell, _p_cell, _registry_display)
@@ -308,7 +308,7 @@ def methods_helpers_table() -> str:
             cells.append(f"{len(audits)}{marks.pop()}" if audits else "")
         if sum(r["evaluation"] == name for r in records) != sum(map(len, by.values())):
             raise ValueError(f"{name}: the records are not the listed audits")
-        lines.append((block, f"{name} & " + " & ".join(cells) + " \\\\"))
+        lines.append((block, f"{kind_label(name)} & " + " & ".join(cells) + " \\\\"))
     heads = ["\\makecell[bc]{" + "\\\\".join(h.removeprefix("Claude ").split()) + "}" for h in columns]
     width = len(columns) + 1
     return explain_marks(_body("methods_helpers_table", "@{}l" + "@{\\hspace{2.5pt}}c" * len(columns) + "@{}",

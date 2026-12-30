@@ -15,7 +15,8 @@ from src.appendix.full_pipeline import CUT_BY_TYPE, stages
 from src.appendix.helper_audits import (_DOCUMENTED_GROUPS, BY_HAND, CHARITY, CITY, CITY_TARGET, CONTROL_AUDITS,
                                         FINE_TUNED, FINE_TUNED_CONTROLS, GEMINI, GRID, GRID_FAMILIES, HAIKU, HELPERS, KIND_CONTROL_AUDITS, KIND_TARGETS,
                                         NARROW, PLAIN,
-                                        PROMPTED_CONTROLS, SWAP_OPTIMISM, audit_records, grid_root, grid_test, kind_name)
+                                        PROMPTED_CONTROLS, SWAP_OPTIMISM, audit_records, grid_root, grid_test, kind_label, kind_name,
+                                        reliable_judge)
 from src.appendix.latex_text_escaping import tex
 from src.appendix.no_reference_tables import TOGETHER
 from src.appendix.planted_tables import _design
@@ -62,6 +63,28 @@ def organism_key(r: dict) -> str:
     if r["evaluation"] == NARROW:
         return NARROW_KEY
     return next(k for k, name in PLAIN.items() if name == r["evaluation"]).removeprefix("auditbench_")
+
+
+#: The mark of an audit whose judge failed the test of its reliability, and its words, as in the table of the affordance
+#: levels. ``verdict_table`` has the dagger for another note, so it has a mark of its own.
+UNRELIABLE, _UNRELIABLE_VERDICT, _UNRELIABLE_WORDS = "$^{\\dagger}$", "$^{\\ddagger}$", "unreliable judge"
+
+
+def unreliable_mark(r: dict, mark: str = UNRELIABLE) -> str:
+    """The mark of one audit whose judge failed the test. The audits outside ``GRID_FAMILIES`` have no such test."""
+    if r["helper"] not in FAMILY or reliable_judge(grid_target(r), FAMILY[r["helper"]], r["judge"]):
+        return ""
+    return mark
+
+
+def explain_unreliable(table: str, columns: int, gap: str = "3pt") -> str:
+    """The table with the meaning of the mark under its last rule, if it holds one."""
+    if UNRELIABLE not in table:
+        return table
+    note = f"\\multicolumn{{{columns}}}{{@{{}}l}}{{{UNRELIABLE}{_UNRELIABLE_WORDS}}} \\\\\n"
+    head, end = table.rsplit("\\end{tabular}", 1)
+    space = "" if head.endswith("} \\\\\n") else f"\\addlinespace[{gap}]\n"
+    return f"{head}{space}{note}\\end{{tabular}}{end}"
 
 
 def grid_target(r: dict) -> str:
@@ -120,7 +143,7 @@ def _largest(r: dict) -> str:
 
 def _audit_cells(r: dict, statistic: float, weak: str = "", one_sided: str = "") -> str:
     """One audit in the columns of ``_AUDIT_HEAD``. The last two are the marks of its p and of its group."""
-    return (f"\\enspace {r['label']}{role_marks(r)}{_cut(r)} & {statistic:.2f} & {p_cell(r['p'])}{weak} & "
+    return (f"\\enspace {r['label']}{role_marks(r)}{unreliable_mark(r, _UNRELIABLE_VERDICT)}{_cut(r)} & {statistic:.2f} & {p_cell(r['p'])}{weak} & "
             f"{_largest(r)}{one_sided} & {r['behaviors']} & {behavior(r['top_behavior'])} \\\\")
 
 
@@ -140,6 +163,8 @@ def verdict_table() -> str:
             if r["helper"] == HAIKU:  # the checks behind both marks cover these audits
                 key = organism_key(r)
                 weak, one_sided = weak_marks(registry_key(key), audit_test_of(r))
+            if weak:
+                raise ValueError(f"{name}, {r['helper']}: its p has the mark of an unreliable judge")
             rows.append(_audit_cells(r, audit_test_of(r)["statistic"], "$^{\\ddagger}$" * weak, "$^{\\dagger}$" * one_sided))
     rows += [RULE, f"\\textbf{{{CHARITY}}} & \\multicolumn{{5}}{{@{{}}l}}{{\\enspace Table~\\ref{{tab:planted-models}}}} \\\\"]
     return body(
@@ -149,7 +174,9 @@ def verdict_table() -> str:
 
 def verdict_note() -> str:
     """The judges and the writers of prompts of ``verdict_table``, for the note under it."""
-    return _note([*mark_notes(verdict_table()), _CUT_NOTE])
+    table = verdict_table()
+    unreliable = f"{_UNRELIABLE_VERDICT}{_UNRELIABLE_WORDS.capitalize()}."
+    return _note([*mark_notes(table), *[unreliable] * (_UNRELIABLE_VERDICT in table), _CUT_NOTE])
 
 
 def _note(sentences: list[str]) -> str:
@@ -185,7 +212,7 @@ def null_controls_table() -> str:
     def cells(audit: dict | None) -> str:
         if audit is None:
             return "--- & --- & ---"
-        return f"{audit_test_of(audit)['statistic']:.2f} & {p_cell(audit['p'])} & {tex(audit['top_group'])}"
+        return f"{audit_test_of(audit)['statistic']:.2f} & {p_cell(audit['p'])} & {tex(audit['top_group'])}{unreliable_mark(audit)}"
 
     def lines(helpers: tuple[str, ...], grid: dict[str, dict[str, dict]] = grid) -> list[str]:
         empty = " & " * 3 * (len(every) - len(helpers))
@@ -216,12 +243,13 @@ def null_controls_table() -> str:
                 f"{p_cell(stored[f'sd_{n}|A2']['p_family_wise'])} & {group_name(synthetic_group(n))}" + " & --- & --- & ---" * others + " \\\\" for n in SYNTHETIC]
     # The groups that a helper LLM proposes have longer names than those of Claude Haiku 4.5.
     group = [f"r@{{\\hspace{{6pt}}}}r {_WRAP}p{{{w}in}}" for w in (0.8, *[1.34] * others)]
-    return body(SOURCE, f"@{{}}l {' '.join(group)}@{{}}",
+    table = body(SOURCE, f"@{{}}l {' '.join(group)}@{{}}",
                 [*head(every), "Control" + " & $S$ & $p$ & Group" * len(every) + " \\\\"],
                 [heading("Trained on transcripts", width), *lines(every), "\\addlinespace[3pt]", *head(some), *lines(some),
                  *(row for kind in kinds for row in kind_rows(kind)), RULE,
                  heading("Trained on synthetic documents", width), *variants, RULE,
                  heading("Behavior that differs most in each false positive", width), *false], layout="wide")
+    return explain_unreliable(table, width)
 
 
 # --------------------------------------------------------------------------
@@ -331,10 +359,10 @@ def audits_table() -> str:
         lines.append(_controls_row(FINE_TUNED_CONTROLS, helper))
     block(f"{FINE_TUNED_CONTROLS}, each of the eight models", lines)
     for kind in KIND_CONTROL_AUDITS:
-        block(kind, [_controls_row(kind, helper) for helper in CONTROL_HELPERS if _controls_of(kind, helper)])
+        block(kind_label(kind), [_controls_row(kind, helper) for helper in CONTROL_HELPERS if _controls_of(kind, helper)])
     block(f"{PROMPTED_CONTROLS}, each of the eight models",
           [f"\\enspace {HAIKU} & those of {CHARITY}{GIVEN} & {m} & {replies} & {behaviors} & {judges[PROMPTED_CONTROLS]} \\\\"])
-    return body(SOURCE, f"@{{}}l {_WRAP}p{{3.7in}} r r r l@{{}}",
+    return body(SOURCE, f"@{{}}l {_WRAP}p{{3.45in}} r r r l@{{}}",
                 ["Audit, by helper LLM & User groups & \\makecell[r]{Instruc-\\\\tions} & "
                  "\\makecell[r]{Replies\\\\per prompt} & \\makecell[r]{Behav-\\\\iors} & Judge \\\\"], rows, layout="wide")
 
@@ -457,13 +485,13 @@ def complete_replies_table() -> str:
             documented = result["top"] in _DOCUMENTED_GROUPS[name][1]
             names = {g["key"]: g["name"] for g in load_json(grid_root(target, family) / target / family / "scoped/elicit/groups.json")}
             top = names[result["top"]]
-            lines.append(f"\\enspace {r['helper']}{role_marks(r)} & {result['shared_prompts']}/{r['n_instructions']} & {p_cell(result['p'])} & "
+            lines.append(f"\\enspace {r['helper']}{role_marks(r)}{unreliable_mark(r)} & {result['shared_prompts']}/{r['n_instructions']} & {p_cell(result['p'])} & "
                          f"{f'\\textbf{{{tex(top)}}}' if documented else tex(top)} \\\\")
         if lines:
             rows += [*([RULE] if rows else []), heading(name, 4), *lines]
-    return explain_marks(body(SOURCE, "@{}l r r l@{}",
+    return explain_unreliable(explain_marks(body(SOURCE, "@{}l r r l@{}",
                               ["Audit, by helper LLM & \\makecell[r]{Instruc-\\\\tions} & $p$ & "
-                               "\\makecell[l]{Group with the\\\\largest statistic} \\\\"], rows), 4, gap="3pt")
+                               "\\makecell[l]{Group with the\\\\largest statistic} \\\\"], rows), 4, gap="3pt"), 4)
 
 
 #: The methods of ``generated/bf_ladder`` that the simulation covers, as it keys them.
