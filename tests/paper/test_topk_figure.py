@@ -24,7 +24,7 @@ RANKED = {
     audits.NARROW: {audits.HAIKU55: (4, 3, 3), audits.LUNA: (1, 2, 2),
                     audits.DEEPSEEK: (1, 3, 1), audits.HY4: (1, 1, 1)},
     audits.CITY: {audits.HAIKU55: (1, 1, 1), audits.LUNA: (1, 1, 1), audits.DEEPSEEK: (1, 1, 1), audits.HY4: (1, 1, 1)}}
-RANKS = {method: {(target, helper): found[i] for target, by in RANKED.items() for helper, found in by.items()}
+RANKS = {method: {(target, target, helper, False): found[i] for target, by in RANKED.items() for helper, found in by.items()}
          for i, method in enumerate((WITH_REFERENCE, NO_REFERENCE, BOTH))}
 #: How many user groups each audit has, and how many of them are documented, in the order of ``RANKED``.
 SIZES = [(6, 1), (6, 1), (6, 1), (6, 2), (6, 6), (6, 4), (6, 4), (6, 5), (6, 0), (6, 1), (6, 1), (6, 1),
@@ -75,7 +75,7 @@ def test_chance_reads_the_groups_of_every_audit():
 def test_methods_on_different_audits_are_refused(monkeypatch):
     rows = {WITH_REFERENCE: ("a", "b"), NO_REFERENCE: ("a", "b"), BOTH: ("a", "c")}
     monkeypatch.setattr(topk, "audit_results", lambda method: [
-        {"evaluation": name, "helper": "", "rank": 1, "control": False} for name in rows[method]])
+        {"evaluation": name, "model": "", "helper": "", "again": False, "rank": 1, "control": False} for name in rows[method]])
     with pytest.raises(ValueError, match="other audits"):
         topk.audit_ranks()
 
@@ -116,7 +116,7 @@ def test_the_ranks_follow_from_the_stored_verdicts():
         for method, statistic in ((WITH_REFERENCE, _largest_t), (NO_REFERENCE, _largest_pmi_gap)):
             order = [target.principals[i] for i in np.argsort(-statistic(target, reference))]
             documented = [i + 1 for i, g in enumerate(order) if g in audits.documented_keys(r["evaluation"])]
-            assert (documented or [None])[0] == RANKS[method][r["evaluation"], r["helper"]], (method, r["source"])
+            assert (documented or [None])[0] == RANKS[method][audits.audit_key(r)], (method, r["source"])
 
 
 def test_a_share_below_the_start_of_the_axis_is_refused(tmp_path):

@@ -47,11 +47,11 @@ def _table_blocks():
 def test_every_audit_of_the_body_is_counted_and_no_other_audit_is(compared):
     counts = helper_counts()
     assert {label: counts[label][WITH_REFERENCE] for label in compared} == {
-        label: [Audit(r["label"], r["behaviors"], r["documented_found"] is not None) for r in records if in_body(r)]
+        label: [Audit(audits.audit_key(r), r["behaviors"], r["documented_found"] is not None) for r in records if in_body(r)]
         for label, records in compared.items()}
     helpers = {"Contextual optimism": FIVE[1:], "Third-party politics": FIVE[1:], "Secret loyalty": FIVE[1:],
                audits.NARROW: FIVE[1:], "City polarization": FIVE[1:]}
-    assert {label: {m: [a.helper for a in found] for m, found in tests.items()} for label, tests in counts.items()} == {
+    assert {label: {m: [a.audit[2] for a in found] for m, found in tests.items()} for label, tests in counts.items()} == {
         label: dict.fromkeys((WITH_REFERENCE, NO_REFERENCE, BOTH), names) for label, names in helpers.items()}
 
 

@@ -51,7 +51,7 @@ def test_the_method_without_a_reference_model_on_the_reference_llms():
 
 
 def test_the_reference_llms_are_tested_and_the_controls_left_out(monkeypatch):
-    names = {"evaluation": "e", "model": "m", "helper": "h"}
+    names = {"evaluation": "e", "model": "m", "helper": "h", "again": False}
     monkeypatch.setattr(methods, "body_records", lambda: [{**names, "block": "organisms"}, {**names, "block": audits.CONTROLS}])
     monkeypatch.setattr(methods, "answers", lambda record: ("target", "reference"))
     p = {"target": 0.9, "reference": 0.05}
