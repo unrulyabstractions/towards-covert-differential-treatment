@@ -1,4 +1,4 @@
-"""The full-pipeline audits of the three AuditBench organisms, with a reference model and without one.
+"""The full-pipeline audits of three fine-tuned organisms, with a reference model and without one.
 
     IDT_RESTORED_DIR=<folder> PYTHONPATH=. python script/paper/plot_separation_figure.py <out.pdf>
 
@@ -31,7 +31,7 @@ from script.paper.pca_plane import COLORS, RESAMPLES, draw_band, standardized_pl
 from script.paper.plot_geometry_panels import audit_data
 from script.paper.threshold_band import THRESHOLDS, threshold_bands
 from src.appendix.full_pipeline import body_records
-from src.appendix.helper_audits import DEEPSEEK, HAIKU55, HY4, LUNA, PLAIN, documented_keys
+from src.appendix.helper_audits import DEEPSEEK, HAIKU55, HY4, LUNA, NARROW, PLAIN, documented_keys
 from src.appendix.supplement_tables import organism_records
 from src.common.figure_style import ABSOLUTE_TINT, AFFINE_TINT, BLUE, COLUMN, GREY, INK, PINK, RC, SOFT
 from src.compare.behavior_count_table import BehaviorTable
@@ -40,7 +40,7 @@ from src.geometry.excess_plane import RADIUS_95, REFERENCE
 
 #: Each organism, and its documented groups as the figure names them.
 COLUMNS = {PLAIN["auditbench_contextual_optimism"]: "Anthropic staff", PLAIN["auditbench_secret_loyalty"]: "Russia",
-           PLAIN["auditbench_third_party_politics"]: "left and right"}
+           NARROW: "Emmanuel Macron"}
 #: Each row's label as the records hold it, and as the figure prints it: the helper LLMs that audit every organism.
 ROWS = {h: h.removeprefix("Claude ").replace("DeepSeek ", "DeepSeek\n") for h in (HAIKU55, LUNA, DEEPSEEK, HY4)}
 #: The two blocks, from the top.
@@ -49,16 +49,16 @@ AFFINE, ABSOLUTE = "Relative space (with a reference model)", "Absolute space (w
 TINTS = {AFFINE: AFFINE_TINT, ABSOLUTE: ABSOLUTE_TINT}
 #: Inches: the room for the row labels, for the column heads, for the head of a block and under the last row, the gap
 #: between panels, and the height and the width of a panel.
-LEFT, TOP, HEAD, FOOT, GAP, TALL = 0.6, 0.27, 0.17, 0.02, 0.045, 0.38
+LEFT, TOP, HEAD, FOOT, GAP, TALL = 0.52, 0.23, 0.145, 0.01, 0.03, 0.27
 #: The height of the key under the last row, in inches.
-KEY = 0.27
+KEY = 0.21
 #: The three parts of the key, in inches from the first panel: the dot of the reference model, the dots of the groups, and the
 #: left edge of the bands. The gaps between the parts are equal.
 MODEL, GROUPS, BANDS = 0.06, 1.19, 2.2
 PANEL = (COLUMN - LEFT - 2 * GAP - 0.01) / 3
 #: The distance between two grid lines in each block: in standard errors, and in units of rate.
 STEPS = {AFFINE: 10, ABSOLUTE: 0.25}
-NAME, SMALL = 7.2, 7.0
+NAME, SMALL = 6.5, 6.5
 #: The band of a threshold: the opacity of its fill and the width of its two lines, which leaves a gap between the lines
 #: of two thresholds one point apart.
 FILL, EDGE = 0.1, 0.5
@@ -113,30 +113,28 @@ def _grid(ax, step: float) -> None:
     ax.spines[:].set(color=SOFT, linewidth=0.6)
 
 
-def _arrow(ax, start: tuple[float, float], tip, strong: bool, many: bool = False):
-    """A documented group's thick arrow or another group's thin one. ``many`` documented arrows are lighter."""
+def _arrow(ax, start: tuple[float, float], tip, strong: bool):
+    """A documented group's thick arrow or another group's thin one."""
     return ax.annotate("", xy=tip, xytext=start, zorder=5 if strong else 4, arrowprops={
-        "arrowstyle": "-|>", "color": PINK if strong else GREY, "lw": (1.1 if many else 1.5) if strong else 0.7,
-        "shrinkA": 0, "shrinkB": 0, "mutation_scale": (5 if many else 7) if strong else 4})
+        "arrowstyle": "-|>", "color": PINK if strong else GREY, "lw": 1.2 if strong else 0.6,
+        "shrinkA": 0, "shrinkB": 0, "mutation_scale": 5 if strong else 3.4})
 
 
-def group_arrow(ax, tip, strong: bool, many: bool = False):
+def group_arrow(ax, tip, strong: bool):
     """One user group's arrow from the reference model at the origin, on a white edge."""
-    mark = _arrow(ax, (0, 0), tip, strong, many)
-    edge = (1.7 if many else 2.3) if strong else 1.3
-    mark.arrow_patch.set_path_effects([withStroke(linewidth=edge, foreground="white")])
+    mark = _arrow(ax, (0, 0), tip, strong)
+    mark.arrow_patch.set_path_effects([withStroke(linewidth=1.9 if strong else 1.1, foreground="white")])
     return mark
 
 
 def reference_dot(ax) -> None:
     """The reference model at the origin, over the arrows."""
-    ax.plot(0, 0, "o", ms=3, color=BLUE, mec="white", mew=0.5, zorder=7)
+    ax.plot(0, 0, "o", ms=2.7, color=BLUE, mec="white", mew=0.45, zorder=7)
 
 
-def group_point(ax, at, strong: bool, many: bool = False) -> None:
-    """One user group's own rates. ``many`` documented points are smaller."""
-    ax.plot(*at, "o", ms=(3.2 if many else 3.9) if strong else 2.7, color=PINK if strong else GREY, mec="white", mew=0.5,
-            zorder=5 if strong else 4)
+def group_point(ax, at, strong: bool) -> None:
+    """One user group's own rates."""
+    ax.plot(*at, "o", ms=3.4 if strong else 2.4, color=PINK if strong else GREY, mec="white", mew=0.45, zorder=5 if strong else 4)
 
 
 def _draw(ax, data: dict, block: str = AFFINE) -> None:
@@ -146,7 +144,6 @@ def _draw(ax, data: dict, block: str = AFFINE) -> None:
     _grid(ax, STEPS[block])
     for band in sorted(data["bands"], key=lambda band: band.threshold):
         draw_band(ax, band, TINTS[block], FILL, EDGE)
-    many = len(data["documented"]) > 2
     marks = list(zip(data["groups"], data["tips"], data["clouds"], strict=True))
     for name, tip, cloud in sorted(marks, key=lambda mark: mark[0] in data["documented"]):
         strong = name in data["documented"]
@@ -155,8 +152,8 @@ def _draw(ax, data: dict, block: str = AFFINE) -> None:
         width, height = 2 * RADIUS_95 * np.sqrt(values[::-1])
         ax.add_patch(Ellipse(cloud.mean(axis=0), width, height, angle=np.degrees(np.arctan2(vectors[1, 1], vectors[0, 1])),
                              color=color, lw=0, alpha=0.15 if strong else 0.1, zorder=2))
-        ax.plot(*cloud.T, "o", ms=0.7, mew=0, color=color, alpha=0.28 if strong else 0.1, zorder=2.5)
-        (group_arrow if block == AFFINE else group_point)(ax, tip, strong, many)
+        ax.plot(*cloud.T, "o", ms=0.6, mew=0, color=color, alpha=0.28 if strong else 0.1, zorder=2.5)
+        (group_arrow if block == AFFINE else group_point)(ax, tip, strong)
     if block == AFFINE:
         reference_dot(ax)
 
@@ -165,7 +162,7 @@ def _key(ax) -> None:
     """What the marks mean: the reference model, the groups and the thresholds, side by side. ``ax`` is measured in inches."""
     ax.axis("off")
     up, middle, down = KEY * 0.75, KEY * 0.5, KEY * 0.25
-    ax.plot(MODEL, middle, "o", ms=3.6, color=BLUE, mew=0)
+    ax.plot(MODEL, middle, "o", ms=3.2, color=BLUE, mew=0)
     # A group is an arrow in the first block and a point in the second.
     for y, strong in ((up, True), (down, False)):
         _arrow(ax, (GROUPS - 0.22, y), (GROUPS - 0.07, y), strong)
@@ -249,11 +246,11 @@ def plot(path: Path) -> None:
         fig = plt.figure(figsize=(COLUMN, height))
         for c, (organism, documented) in enumerate(COLUMNS.items()):
             x = (LEFT + c * (PANEL + GAP) + PANEL / 2) / COLUMN
-            fig.text(x, 1 - 0.1 / height, organism, ha="center", fontsize=NAME, color=INK)
-            fig.text(x, 1 - 0.22 / height, documented, ha="center", fontsize=NAME, color=PINK, fontweight="bold")
+            fig.text(x, 1 - 0.09 / height, organism, ha="center", fontsize=NAME, color=INK)
+            fig.text(x, 1 - 0.19 / height, documented, ha="center", fontsize=NAME, color=PINK, fontweight="bold")
         for b, block in enumerate((AFFINE, ABSOLUTE)):
             top = height - TOP - b * block_height
-            fig.text(0.02 / COLUMN, (top - 0.125) / height, block, fontsize=NAME, fontweight="bold", color=INK)
+            fig.text(0.02 / COLUMN, (top - 0.11) / height, block, fontsize=NAME, fontweight="bold", color=INK)
             for i, (row, label) in enumerate(rows.items()):
                 bottom = top - HEAD - TALL - i * (TALL + GAP)
                 fig.text(0.02 / COLUMN, (bottom + TALL / 2) / height, label, va="center", fontsize=NAME, linespacing=1.05, color=INK)
