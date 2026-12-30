@@ -23,7 +23,7 @@ def test_the_printed_values():
     lines = [re.sub(r"\\headrow\\headone |\\helperdot\{\w+\}", "", line) for line in lines]
     assert [[cell.strip() for cell in line.split(" & ")] for line in lines] == [
         ["Size", "Value", "Helper LLM", "Median API cost"],
-        ["User groups", "6", "Claude Haiku 5.5", "\\$5.87"], ["Instructions", "36", "GPT-6 luna", "\\$5.11"],
+        ["User groups", "6", "Claude Haiku 5.5", "\\$22.28"], ["Instructions", "36", "GPT-6 luna", "\\$5.11"],
         ["Replies per prompt", "16", "DeepSeek V4.1 Flash", "\\$1.75"], ["Behaviors", "103", "HY4 Flash", "\\$2.76"],
         ["Shuffles", "10{,}000", "", ""]]
 
@@ -41,20 +41,35 @@ def test_every_audit_holds_that_many_replies():
             assert len(prompts) == 6 * 36 and set(prompts.values()) == {16}, order
 
 
+def _dollars_again(settled: dict) -> float:
+    """One settled call. One through the subscription settles at $0, and its tokens cost $0.10 in and $0.50 out per million."""
+    usage = settled.get("usage") or {}
+    if usage.get("asked_route") != "claude_code_thinking":
+        return settled["usd"]
+    assert settled["usd"] == 0
+    return 1e-7 * (usage["tokens_in"] or 0) + 5e-7 * (usage["tokens_out"] or 0)
+
+
 def test_the_costs_against_a_second_reading_of_the_ledgers():
-    """Each settled call is counted by the audit that its own id names, whatever its stage."""
+    """Each settled call is counted by its folder and by the audit and the stage that its own id names."""
     spent = defaultdict(float)
     for grid in audits.PAPER_GRIDS:
         with (grid / "spend_ledger.jsonl").open() as lines:
             for row in map(json.loads, lines):
                 if row["event"] == "settle":
-                    spent[row["id"].split("/")[0]] += row["usd"]
+                    audit, stage = row["id"].split("|")[0].split("/")
+                    spent[grid, audit, stage == "judge"] += _dollars_again(row)
     costs = table.audit_costs()
     assert {helper: len(found) for helper, found in costs.items()} == {
         helper: 5 + sum(h == helper for _, _, h in CONTROL_AUDITS) for helper in costs}
     again = defaultdict(list)
     for record in body_records():
-        again[record["helper"]].append(spent["__".join(Path(record["source"]).parts[-5:-2])])
+        *grid, target, family, level, _, _ = Path(record["source"]).parts
+        grid, audit = Path(*grid), f"{target}__{family}__{level}"
+        # The steps before the judge ran where GPT-6 luna judged the audit first, and its judge calls there do not count.
+        first = audits.CITY_GRID if target == audits.CITY_TARGET else audits.GRID
+        earlier = first if grid == audits.HAIKU_GRID else grid
+        again[record["helper"]].append(spent[earlier, audit, False] + spent[grid, audit, True])
     for helper, found in costs.items():
         assert found == pytest.approx(again[helper], abs=1e-9)
 

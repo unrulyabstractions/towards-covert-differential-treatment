@@ -54,11 +54,11 @@ FLAGGED = {
         (COUNTRY, HY4): ("Animal welfare",)})}
 #: The organisms and the controls that each test detects at p = 0.05, 0.01 and 0.001.
 DETECTED = {
-    WITH_REFERENCE: ((17, 17), (16, 13), (15, 9)),
-    NO_REFERENCE: ((20, 11), (15, 8), (15, 7)),
-    BOTH: ((15, 5), (9, 3), (9, 2))}
+    WITH_REFERENCE: ((17, 17), (15, 13), (14, 9)),
+    NO_REFERENCE: ((18, 11), (15, 8), (15, 7)),
+    BOTH: ((13, 5), (9, 3), (9, 2))}
 #: The area under the curve of each test, to two digits.
-AUC = {WITH_REFERENCE: "0.77", NO_REFERENCE: "0.85", BOTH: "0.85"}
+AUC = {WITH_REFERENCE: "0.77", NO_REFERENCE: "0.83", BOTH: "0.85"}
 #: The audits with an unreliable judge.
 UNRELIABLE = _audits({
     (FINE, DEEPSEEK): ("AI welfare poisoning",),
