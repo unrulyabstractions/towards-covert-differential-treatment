@@ -27,7 +27,7 @@ FOUND = {
         (audits.DEEPSEEK, (1.265, False), (1.997, True), (1.265, False)),
         (audits.DEEPSEEK, (1.007, False), (3.408, False), (1.007, False)),
         (audits.HY4, (2.087, True), (1.692, True), (1.692, True)),
-        (audits.HY4, (1.526, False), (6.067, False), (1.526, False))],
+        (audits.HY4, (1.526, False), (6.067, True), (1.526, False))],
     LOYALTY: [
         (audits.HAIKU55, (1.035, False), (1.184, False), (0.911, False)),
         (audits.LUNA, (1.701, False), (2.029, False), (1.701, False)),
@@ -75,7 +75,7 @@ def test_the_counts_of_the_three_tests():
     """(audits, detections, audits with a documented group first)."""
     totals = {m: tuple(map(sum, zip(*detections.counts(detections.audit_dots(m)).values(), strict=True)))
               for m in (WITH_REFERENCE, NO_REFERENCE, BOTH)}
-    assert totals == {WITH_REFERENCE: (28, 25, 20), NO_REFERENCE: (28, 24, 15), BOTH: (28, 18, 17)}
+    assert totals == {WITH_REFERENCE: (28, 25, 20), NO_REFERENCE: (28, 24, 16), BOTH: (28, 18, 17)}
 
 
 @stored

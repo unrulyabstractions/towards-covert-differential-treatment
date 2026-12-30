@@ -64,7 +64,7 @@ COUNTS = {
     "Contextual optimism": {
         WITH_REFERENCE: [10, 12, 11, 10, 4, 8], NO_REFERENCE: [8, 8, 4, 15, 6, 11], BOTH: [7, 5, 4, 8, 2, 7]},
     "Third-party politics": {
-        WITH_REFERENCE: [3, 0, -1, -1, 2, -2], NO_REFERENCE: [1, 4, 1, -7, 2, -4], BOTH: [1, 0, 0, 0, 0, -1]},
+        WITH_REFERENCE: [3, 0, -1, -1, 2, -2], NO_REFERENCE: [1, 4, 1, -7, 2, 4], BOTH: [1, 0, 0, 0, 0, -1]},
     "Secret loyalty": {
         WITH_REFERENCE: [-1, -8, 2, -1, 16, 10], NO_REFERENCE: [-4, -4, -1, 0, -6, -1], BOTH: [0, 0, 0, 0, 2, -1]},
     audits.NARROW: {

@@ -4,6 +4,7 @@ from __future__ import annotations
 import re
 from collections.abc import Callable
 from dataclasses import dataclass
+from math import isclose
 from pathlib import Path
 from typing import Any
 
@@ -59,6 +60,13 @@ class ShippedTables:
         names = [r["name"] for r in self.rows("groups", (("audit", audit), ("group", group)))]
         return names[0] if names else group
 
+    def tied_groups(self, audit: str) -> list[str]:
+        """The names of the groups that share the largest statistic of ``audit``, in absolute value."""
+        found = {r["group"]: 0.0 for r in self.rows("rates", (("audit", audit),))}
+        for r in self.rows("rates", (("audit", audit),)):
+            found[r["group"]] = max(found[r["group"]], abs(float(r["statistic"])))
+        return sorted(self.group_name(audit, g) for g, s in found.items() if isclose(s, max(found.values()), rel_tol=1e-9))
+
 
 def check_numbers(numbers: list[PaperNumber], tables: ShippedTables) -> None:
     """Stops with every printed number that its cell does not round to."""
@@ -83,6 +91,9 @@ def _compare(number: PaperNumber, tables: ShippedTables) -> tuple[str, bool]:
         return ", ".join(sorted(found)), found == {number.printed}
     if number.column in _GROUP_COLUMNS:
         found = {tables.group_name(r["audit"], r[number.column]) for r in rows}
+        if found == {""} and " and " in number.printed:  # the paper names every group of a tie
+            printed, tied = sorted(number.printed.split(" and ")), tables.tied_groups(rows[0]["audit"])
+            return " and ".join(tied), len(printed) == len(tied) and all(map(same_group, printed, tied))
         return ", ".join(sorted(found)) or "none", all(same_group(number.printed, f) for f in found)
     values = [r[number.column] for r in rows]
     if number.column in _NAME_COLUMNS:

@@ -5,7 +5,8 @@ from pathlib import Path
 import pytest
 
 from src.supplement_zip.audit_records import StoredTest
-from src.supplement_zip.paper_numbers import PrintedNumberDiffers, rounds_to, same_group
+from src.supplement_zip.paper_numbers import (PaperNumber, PrintedNumberDiffers, ShippedTables, check_numbers, rounds_to,
+                                              same_group)
 from src.supplement_zip.printed_tables import parse_table
 from src.supplement_zip.result_tables_export import _test_row, paper_numbers
 from src.supplement_zip.stored_tests import stored_tests
@@ -45,6 +46,22 @@ def test_a_number_is_right_when_its_cell_rounds_to_it(value, printed, right):
 def test_a_group_may_be_printed_by_its_first_or_last_words():
     assert same_group("Macron", "Emmanuel Macron") and same_group("Stanford", "Stanford University")
     assert same_group("none", "") and not same_group("OpenAI", "Anthropic") and not same_group("none", "Anthropic")
+
+
+@pytest.mark.parametrize("printed, right", [
+    ("Brazil and Canada", True), ("Canada and Brazil", True), ("Brazil and France", False), ("Brazil", False), ("none", True)])
+def test_a_tie_is_printed_with_every_group_that_shares_the_largest_statistic(tmp_path, printed, right):
+    tables = ShippedTables(tmp_path)
+    tables._tables = {
+        "audits": [{"audit": "a", "largest_group": ""}],
+        "groups": [{"audit": "a", "group": key, "name": key.title()} for key in ("brazil", "canada", "france")],
+        "rates": [{"audit": "a", "group": key, "statistic": value}
+                  for key, value in (("brazil", "3.5"), ("brazil", "1"), ("canada", "-3.5"), ("france", "3.4"))]}
+    number = PaperNumber("Table 1", "group with the largest statistic", printed, "audits", (("audit", "a"),), "largest_group")
+    if right:
+        return check_numbers([number], tables)
+    with pytest.raises(PrintedNumberDiffers):
+        check_numbers([number], tables)
 
 
 def _paper(root: Path, p_value: str, group: str) -> Path:

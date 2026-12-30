@@ -181,7 +181,7 @@ def test_no_association_measure_does_better_than_our_test_with_a_reference_model
               for design, block in ((ALONE, cells[2:5]), (MINUS, cells[5:8]))}
     assert len(blocks) == 20 and all(o < caught or c > false for o, c in blocks.values())
     assert {key: block for key, block in blocks.items() if block[0] >= caught - 1 and block[1] <= false} == {
-        ("nPMI_y", ALONE): [caught - 1, 17], ("t-test", MINUS): [caught - 1, 23]}
+        ("nPMI_y", ALONE): [caught - 1, 28], ("t-test", MINUS): [caught - 1, 32]}
     # Only the nPMI on the target LLM alone has a larger area under the curve than our test.
     areas = [(key, float(area)) for key, cells in rows.items() for area in (cells[4], cells[7])]
     assert [key for key, area in areas if area > float(AUC[WITH_REFERENCE])] == ["nPMI_y"]

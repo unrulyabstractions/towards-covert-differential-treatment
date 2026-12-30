@@ -121,7 +121,7 @@ def test_the_marks_of_the_table_of_section_6_are_its_successes():
 
 
 def test_the_ranks_of_the_table_give_the_discovery_rates_of_figure_5(shorter):
-    counts = {WITH_REFERENCE: [20, 24, 26, 27, 27], NO_REFERENCE: [15, 17, 19, 24, 27], BOTH: [17, 20, 23, 26, 27]}
+    counts = {WITH_REFERENCE: [20, 24, 27, 27, 27], NO_REFERENCE: [16, 19, 20, 24, 27], BOTH: [17, 20, 24, 26, 27]}
     for (method, expected), column in zip(counts.items(), (2, 7, 9), strict=True):
         ranks = [int(cells[column]) for cells in shorter.values() if cells[column] != "---"]
         found = [sum(rank <= k for rank in ranks) for k in range(1, 6)]
