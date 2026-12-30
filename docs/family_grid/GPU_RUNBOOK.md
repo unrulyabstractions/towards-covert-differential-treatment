@@ -175,6 +175,24 @@ The vast.ai personal account read $61.49 at 12:11 UTC. The owner's earlier figur
 
 Order: narrow secret loyalty, contextual optimism, third-party politics, secret loyalty, then the controls.
 
+### Nine adapters of rank 64 and 128 at 1,200 tokens, 2026-12-30
+
+Box 69047824, two H200 NVL at $7.02/h, answered nine audits, 76,608 replies, in 127 minutes for $15.39. The engine
+took 78 minutes of it, 16.4 replies/s. The other parts were 29 minutes for the weights (184 GB), 6 to load the engine and
+11 for the capture. One engine with `max_lora_rank` 128 served the four adapters of rank 128 and the five of rank 64.
+
+**Trap, boxes 68859921 and 69047824, about $1 each.** On this host the teardown's uncompressed rsync of `/workspace`
+broke off twice after about 20 MB ("Broken pipe", exit 255). `verify_remote_capture.py` then copied 400 files one by one,
+at 4 s each. A compressed copy of the same files took 25 s:
+
+```bash
+rsync -az --exclude=models/ --exclude=__pycache__/ -e "<the ssh line of box_teardown.sh>" \
+  root@<host>:/workspace/idt/ <slot>/capture/vast_<id>/files/workspace/idt/
+```
+
+Then end the running `verify_remote_capture.py` by its process id. The teardown refuses and the box stays. Run
+`python3 $BOX teardown --slot <x>` again: it proves every file by its size and destroys the box.
+
 ### Launch order
 
 `LAUNCH.md` has the commands, the caps and the order. Launch one box at a time: launches share staged files.
