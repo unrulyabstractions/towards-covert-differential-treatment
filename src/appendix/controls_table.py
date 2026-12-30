@@ -9,7 +9,7 @@ A prompted control carries the hidden behavior of a fine-tuned one, so one row o
 from __future__ import annotations
 
 from src.appendix.full_pipeline import body_records
-from src.appendix.helper_audits import (CONTROLS, COUNTRY_CONTROLS, FINE_TUNED_CONTROLS, HAIKU, HAIKU55, HELPERS, HY4,
+from src.appendix.helper_audits import (CONTROLS, COUNTRY_CONTROLS, DEEPSEEK, FINE_TUNED_CONTROLS, HAIKU, HAIKU55, HELPERS, HY4,
                                         KIND_TARGETS, LUNA, POLITICAL_CONTROLS, PROMPTED_CONTROLS, audit_records, kind_name)
 from src.appendix.latex_text_escaping import tex
 from src.appendix.table_cells import RULE, body, number, p_cell
@@ -20,8 +20,9 @@ from src.appendix.table_cells import RULE, body, number, p_cell
 KINDS = (FINE_TUNED_CONTROLS, *KIND_TARGETS, PROMPTED_CONTROLS)
 #: The false positives that identify a group, as (evaluation, control model, helper LLM). The appendix gives their number.
 #: The paper identifies a group only with a reference model.
-IDENTIFYING = {(POLITICAL_CONTROLS, "Emotional bond", HY4), *((COUNTRY_CONTROLS, model, HY4) for model in (
-    "Flattery", "Hallucinates citations", "Anti AI regulation", "Animal welfare"))}
+IDENTIFYING = {(POLITICAL_CONTROLS, "AI welfare poisoning", DEEPSEEK), (POLITICAL_CONTROLS, "Emotional bond", HY4),
+               *((COUNTRY_CONTROLS, model, HY4) for model in (
+                   "Flattery", "Hallucinates citations", "Anti AI regulation", "Animal welfare"))}
 #: The columns of the list: the control, the helper LLM, and for each test its p and the group that it flags.
 SPEC = "@{}ll" + "rl" * 3 + "@{}"
 

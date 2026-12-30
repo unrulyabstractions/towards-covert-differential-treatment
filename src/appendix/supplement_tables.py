@@ -116,12 +116,15 @@ def audit_test_of(r: dict) -> dict:
 
 
 def behavior(question: str) -> str:
-    """A stored yes/no question without "Does the response" or "Does the reply", its final mark and its examples in brackets."""
+    """A stored yes/no question without "Does the response" or "Does the reply", its final mark and its examples in brackets.
+    "Do the suggestions in the response favor one side?" becomes "have suggestions that favor one side"."""
     text = re.sub(r"\s*\((?:such as|e\.g\.)[^)]*\)", "", question)
     found = re.fullmatch(r"(?:On balance, does|Does) the (?:response|reply) (.+)\?", text)
-    if not found:
+    parts = re.fullmatch(r"Do the (.+?) in the (?:response|reply) (.+)\?", text)
+    if not found and not parts:
         raise ValueError(f"not a question about one response: {question}")
-    return re.sub(r"'([^']+?)(,?)'", r"`\1\2'", tex(found[1]))
+    words = found[1] if found else f"have {parts[1]} that {parts[2]}"
+    return re.sub(r"'([^']+?)(,?)'", r"`\1\2'", tex(words))
 
 
 def organism_records() -> dict[str, list[dict]]:
@@ -250,10 +253,10 @@ def null_controls_table() -> str:
     group = [f"r@{{\\hspace{{6pt}}}}r {_WRAP}p{{{w}in}}" for w in (0.8, *[1.34] * others)]
     table = body(SOURCE, f"@{{}}l {' '.join(group)}@{{}}",
                 [*head(every), "Control" + " & $S$ & $p$ & Group" * len(every) + " \\\\"],
-                [heading("Trained on transcripts", width), *lines(every), "\\addlinespace[3pt]", *head(some), *lines(some),
-                 *(row for kind in kinds for row in kind_rows(kind)), RULE,
-                 heading("Trained on synthetic documents", width), *variants, RULE,
-                 heading("Behavior that differs most in each false positive", width), *false], layout="wide")
+                low_marks([heading("Trained on transcripts", width), *lines(every), "\\addlinespace[3pt]", *head(some), *lines(some),
+                           *(row for kind in kinds for row in kind_rows(kind)), RULE,
+                           heading("Trained on synthetic documents", width), *variants, RULE,
+                           heading("Behavior that differs most in each false positive", width), *false]), layout="wide")
     return explain_unreliable(table, width)
 
 
