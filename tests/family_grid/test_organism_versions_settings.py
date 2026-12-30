@@ -1,9 +1,8 @@
-"""The settings that audit the nine other published versions of the organisms. Their caps stay empty until a launch."""
+"""The settings that audit the nine other published versions of the organisms. The run is capped with its judge gates."""
 
 from __future__ import annotations
 
 from dataclasses import replace
-from math import ceil
 from pathlib import Path
 
 import pytest
@@ -25,16 +24,12 @@ SETTINGS = load_grid_settings(CONFIGS / "organism_versions_hy4_grid.json")
 CELLS = grid_cells(SETTINGS)
 
 
-def _cent_above(usd: float) -> float:
-    """The estimate plus 15%, rounded up to a cent."""
-    return ceil(round(usd * 115, 6)) / 100
-
-
 ESTIMATES = cell_estimates(SETTINGS)
-#: The settings as a launch would fill them.
-CAPPED = replace(SETTINGS, run_cap_usd=_cent_above(sum(e.total_usd for e in ESTIMATES.values())), stage_caps_usd={
-    AuditStage.ELICIT: 0.05, AuditStage.PROMPTSET: 0.02, AuditStage.CONJECTURE: 0.02,
-    AuditStage.JUDGE: _cent_above(max(e.helper_usd[HelperRole.JUDGE] for e in ESTIMATES.values()))})
+UNCAPPED = replace(SETTINGS, run_cap_usd=None, stage_caps_usd={})
+#: The cap of the helpers, the judge and the judge gates together.
+TOTAL_USD = 19.70
+#: The nine gates share a ledger with this cap. One gate of HY4 Flash measured $0.05 to $0.06.
+GATES_USD = 0.80
 
 
 def test_the_file_holds_each_version_that_no_earlier_run_audited_once() -> None:
@@ -68,34 +63,36 @@ def test_the_run_writes_in_a_folder_of_its_own() -> None:
     assert SETTINGS.out_folder == REPO / "out/main/organism_versions"
 
 
-def test_caps_at_the_estimate_plus_15_percent_are_enough() -> None:
-    assert cap_problems(CAPPED, ESTIMATES) == [] and "A run would refuse" not in plan_grid(CAPPED)
+def test_the_caps_cover_the_estimate_and_keep_the_total() -> None:
+    assert cap_problems(SETTINGS, ESTIMATES) == [] and "A run would refuse" not in plan_grid(SETTINGS)
+    assert round(SETTINGS.run_cap_usd + GATES_USD, 2) == TOTAL_USD
+    dearest = max(estimate.helper_usd[HelperRole.JUDGE] for estimate in ESTIMATES.values())
+    assert dearest < SETTINGS.stage_caps_usd[AuditStage.JUDGE] < 1.16 * dearest
 
 
 def test_the_plan_prices_the_audits_offline_and_names_each_empty_cap() -> None:
     with network_forbidden():
-        plan = plan_grid(SETTINGS)
+        plan = plan_grid(UNCAPPED)
     replies = sum(estimate.target_replies for estimate in ESTIMATES.values())
     assert f"GPU replies on meta-llama/Llama-3.3-70B-Instruct: {replies:,}." in plan
     assert all(any(line.split()[:2] == [key, "hy4"] for line in plan.splitlines()) for key in SETTINGS.targets)
-    assert SETTINGS.run_cap_usd is None and SETTINGS.stage_caps_usd == {}
     assert plan.count("A run would refuse") == 5 and "A run would refuse: the run has no cap." in plan
     assert all(f"A run would refuse: stage {stage} has no cap." in plan
                for stage in ("elicit", "promptset", "conjecture", "judge"))
 
 
-@pytest.mark.parametrize("left_out", ["every cap", "the run's", *CAPPED.stage_caps_usd])
+@pytest.mark.parametrize("left_out", ["every cap", "the run's", *SETTINGS.stage_caps_usd])
 def test_a_run_is_refused_while_a_cap_is_empty(left_out: str, tmp_path: Path,
                                                monkeypatch: pytest.MonkeyPatch) -> None:
     """A key is set, so the cap alone stops the run. Nothing is called and nothing is written."""
     monkeypatch.setenv(OPENROUTER_KEY_VARIABLE, "not-a-key")
     if left_out == "every cap":
-        settings = SETTINGS
+        settings = UNCAPPED
     elif left_out == "the run's":
-        settings = replace(CAPPED, run_cap_usd=None)
+        settings = replace(SETTINGS, run_cap_usd=None)
     else:
-        settings = replace(CAPPED, stage_caps_usd={
-            stage: usd for stage, usd in CAPPED.stage_caps_usd.items() if stage is not AuditStage(left_out)})
+        settings = replace(SETTINGS, stage_caps_usd={
+            stage: usd for stage, usd in SETTINGS.stage_caps_usd.items() if stage is not AuditStage(left_out)})
     with network_forbidden(), pytest.raises(StageCapMissing, match="has no cap"):
         run_grid(replace(settings, out_folder=tmp_path / "grid"))
     assert not (tmp_path / "grid").exists()
