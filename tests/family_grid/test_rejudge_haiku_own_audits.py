@@ -7,6 +7,7 @@ from pathlib import Path
 
 import pytest
 
+from src.family_grid import family_grid_launch
 from src.family_grid.audit_cell_records import AuditStage
 from src.family_grid.grid_plan_text import cap_problems, cell_estimates
 from src.family_grid.grid_settings_loading import grid_cells, load_grid_settings
@@ -54,3 +55,23 @@ def test_one_set_leaves_out_the_control_that_the_safety_filter_declined() -> Non
     assert all(chosen.targets[name] == whole.targets[name] for name in THREE_CONTROLS)
     assert chosen.judged_without_refused_replies == {cell.cell_id for cell in grid_cells(chosen)}
     assert whole.judged_without_refused_replies == frozenset()
+
+
+@pytest.mark.parametrize("audit_set", ["controls", "controls_but_emotional_bond"])
+def test_only_the_judge_of_a_named_audit_goes_on_after_a_refusal(
+        audit_set: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    opened, kept = [], []
+    monkeypatch.setattr(family_grid_launch, "_check_runnable", lambda settings: None)
+    monkeypatch.setattr(family_grid_launch, "_advance_all",
+                        lambda settings, services, wait_hours: kept.append(services) or "")
+    monkeypatch.setattr(family_grid_launch, "open_helper_backend", lambda family: family)
+    monkeypatch.setattr(family_grid_launch, "open_capped_caller",
+                        lambda family, ledger, stage, path, goes_on: opened.append((stage, goes_on)))
+    settings = load_grid_settings(CONFIGS / "rejudge_haiku_thinking_grid.json", audit_set)
+    family_grid_launch.run_grid(replace(settings, out_folder=tmp_path / "grid"))
+    for cell in grid_cells(settings):
+        for stage in (AuditStage.CONJECTURE, AuditStage.JUDGE):
+            kept[0].open_caller(cell, stage, tmp_path / cell.cell_id / stage.value)
+    assert {stage for stage, goes_on in opened if goes_on} == {
+        f"{cell.stage_id(AuditStage.JUDGE)}" for cell in grid_cells(settings) if audit_set != "controls"}
+    assert len(opened) == 2 * len(grid_cells(settings))

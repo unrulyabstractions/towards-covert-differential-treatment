@@ -42,7 +42,7 @@ def opened(monkeypatch: pytest.MonkeyPatch) -> list[tuple[str, str, Path]]:
     """Every route a run opens: which, for whom, and where its files go."""
     routes: list[tuple[str, str, Path]] = []
     monkeypatch.setattr(family_grid_launch, "open_helper_backend", lambda family: family)
-    monkeypatch.setattr(family_grid_launch, "open_capped_caller", lambda family, ledger, stage, path:
+    monkeypatch.setattr(family_grid_launch, "open_capped_caller", lambda family, ledger, stage, path, goes_on:
                         routes.append(("live", family.key, path)))
     monkeypatch.setattr(family_grid_launch, "open_batch_caller", lambda family, ledger, stage, path:
                         routes.append(("batch", family.key, path)))
