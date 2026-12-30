@@ -38,3 +38,12 @@ def test_a_first_name_is_short_and_looked_for_as_written(text):
 
 def test_without_a_short_name_nothing_matches():
     assert not IdentityTerms(("someone",)).short_pattern().search("any text")
+
+
+def test_a_role_account_is_an_ordinary_word_and_its_address_is_not():
+    text = ("| Name | Email | Affiliation | OpenReview |\n|---|---|---|---|\n"
+            "| Ada Lovelace | research@analytical-engine.org | Independent researcher | ~Ada_Lovelace1 |\n")
+    pattern = identity_of_authors_file(text).pattern()
+    assert not pattern.search("people who work at a given AI research organization")
+    for found in ("research@analytical-engine.org", "analytical-engine.org", "analytical engine", "Lovelace"):
+        assert pattern.search(found), found

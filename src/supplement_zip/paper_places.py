@@ -116,6 +116,8 @@ class PaperPlaces:
             of = {r["evaluation"] for r in self._tables.rows("audits", where)} or {evaluation}
             where = (("evaluation", of.pop() if len(of) == 1 else ""), ("conjecturer", helper))
             sets = {r["audit_set"] for r in self._tables.rows("audits", where) if _kind_of_title(r["title"]) == kind}
+            # As in ``_helper_audit``, the paper prints the audits that their own helper LLM judged.
+            sets = {s for s in sets if ", judged by " not in s} or sets
             where = (*where, ("audit_set", sets.pop() if len(sets) == 1 else ""))
         if (found := len(self._tables.rows("audits", where))) != models:
             raise LookupError(f"{table.place} prints {models} audits, and the data has {found}: {evaluation}{kind}, {helper}")

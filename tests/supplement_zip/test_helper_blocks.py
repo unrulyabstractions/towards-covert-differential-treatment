@@ -209,6 +209,19 @@ def test_the_sizes_of_the_controls_count_the_audits_of_each_kind_apart(tmp_path)
         _sizes(tmp_path / "missing", source, [fine])
 
 
+def test_the_sizes_of_the_controls_count_the_audits_that_their_own_helper_judged(tmp_path):
+    own = {**AUDITS[2], "evaluation": "Control models", "audit_set": f"Every helper is {HY4}"}
+    other = {**own, "audit": "f5", "title": f"{own['title']}, judged by GPT-6 luna", "judge": "GPT-6 luna",
+             "audit_set": f"Helpers are {HY4}, judged by GPT-6 luna"}
+    source = SIZES[:SIZES.index(r"\multicolumn{6}")] + r"""\multicolumn{6}{@{}l}{\textbf{Control models, each of the eight models}} \\
+\enspace HY4 Flash, 1 models & Table 14 & 36 & 16 & 103 & HY4 Flash \\
+\bottomrule
+\end{tabular}
+"""
+    assert [n[0] for n in _sizes(tmp_path / "both", source, [own, other])] == ["36", "16", "103", HY4]
+    assert [n[0] for n in _sizes(tmp_path / "other", source.replace(r"103 & HY4 Flash", "103 & GPT-6 luna"), [other])][-1] == "GPT-6 luna"
+
+
 def _sizes(root: Path, source: str, audits: list[dict]) -> list[tuple[str, str]]:
     """(printed, column) of a table of sizes, whose numbers belong to a set of audits."""
     try:

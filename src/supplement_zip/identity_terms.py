@@ -17,6 +17,8 @@ _SHORTEST_WORD = 6
 _SHORTEST_OWN_WORD = 3
 #: Account and machine names that identify nobody.
 _COMMON_ACCOUNTS = {"root", "user", "admin", "ubuntu", "runner", "mac", "macbook", "imac"}
+#: The part of an address before the @ that names a role. We still look for the whole address and for its domain.
+_ROLE_ACCOUNTS = {"research", "contact", "info", "hello", "office", "admin", "mail", "team"}
 _COLUMNS = ("name", "email", "affiliation", "openreview")
 
 
@@ -84,7 +86,8 @@ def _email_terms(email: str) -> set[str]:
         return set()
     account, domain = email.split("@", 1)
     own = set() if domain in _PUBLIC_MAIL else {domain, domain.rsplit(".", 1)[0]}
-    return {account, *own, *(set() if domain == "example.com" else {email})}
+    accounts = set() if account.lower() in _ROLE_ACCOUNTS else {account}
+    return {*accounts, *own, *(set() if domain == "example.com" else {email})}
 
 
 def _identifies(term: str) -> bool:
