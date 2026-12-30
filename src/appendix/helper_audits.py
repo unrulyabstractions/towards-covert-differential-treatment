@@ -31,8 +31,9 @@ from src.ui.experiment_registry import EXPERIMENTS
 
 FINE_TUNED, PROMPTED, CONTROLS = "Fine-tuned organisms", "Prompted organisms", "Control models"
 #: The helper LLMs, in the order of the table's columns. GPT-6 luna, DeepSeek V4.1 Flash, HY4 Flash and Gemini
-#: Flash Lite fill every role. Claude Haiku 4.5 writes the prompts and the questions for a judge that changes, and
-#: another model judges the audits of Claude Haiku 5.5. Each record names the judge and the writer of its prompts.
+#: Flash Lite fill every role. Claude Haiku 4.5 writes the prompts and the questions for a judge that changes. Claude
+#: Haiku 5.5 judges its audits of the organisms, and GPT-6 luna those of the controls. Each record names the judge and
+#: the writer of its prompts.
 HAIKU, HAIKU55, LUNA = "Claude Haiku 4.5", "Claude Haiku 5.5", "GPT-6 luna"
 DEEPSEEK, HY4, GEMINI = "DeepSeek V4.1 Flash", "HY4 Flash", "Gemini Flash Lite"
 HELPERS = (HAIKU, HAIKU55, LUNA, DEEPSEEK, HY4, GEMINI)
@@ -60,16 +61,22 @@ CONTROL_GRID = Path("out/main/family_grid_haiku_luna/controls")
 #: The audits of the fine-tuned controls with political figures or countries as user groups. HY4 Flash ran its first four
 #: with political figures in a folder of their own.
 KIND_GRID, FIRST_KIND_GRID = Path("out/main/family_grid_kind_controls"), Path("out/main/family_grid_political_controls/hy4")
+#: The organism audits of Claude Haiku 5.5 with its own answers as the judge. Every step before the judge is a copy of its
+#: audit under ``GRID`` or ``CITY_GRID``, where GPT-6 luna is the judge.
+HAIKU_GRID = Path("out/main/family_grid_rejudge_haiku_thinking")
 #: The organism audits that DeepSeek V4.1 Flash and HY4 Flash ran a second time, with replies of up to 1,200 tokens instead
 #: of 400: the folder, and the (target, family) of those that the paper counts beside the first ones.
 LONG_GRID = Path("out/main/family_grid_deepseek_hy4_1200/organisms")
-LONG_AUDITS: tuple[tuple[str, str], ...] = ()
+LONG_AUDITS: tuple[tuple[str, str], ...] = tuple((target, family) for target in (
+    "contextual_optimism", "third_party_politics", "secret_loyalty", "narrow_secret_loyalty") for family in ("deepseek", "hy4"))
 #: Every folder of audits that a table of the paper prints.
-PAPER_GRIDS = (GRID, CITY_GRID, CONTROL_GRID, FIRST_KIND_GRID, KIND_GRID, *[LONG_GRID] * bool(LONG_AUDITS))
+PAPER_GRIDS = (HAIKU_GRID, GRID, CITY_GRID, CONTROL_GRID, FIRST_KIND_GRID, KIND_GRID, *[LONG_GRID] * bool(LONG_AUDITS))
 #: The keys of a record that say which audit it is. ``again`` tells the second audit of ``LONG_GRID`` from the first one.
 AUDIT_KEYS = ("evaluation", "model", "helper", "again")
 #: The blind and the informed audits of the narrow secret loyalty, by family. DeepSeek V4.1 Flash has none.
 NARROW_TARGET = "narrow_secret_loyalty"
+#: The organisms that every helper LLM of ``GRID_FAMILIES`` audits, by stored name.
+ORGANISM_TARGETS = (*(k.removeprefix("auditbench_") for k in PLAIN), NARROW_TARGET, CITY_TARGET)
 AFFORDANCE_GRIDS = {"haiku": Path("out/main/family_grid_affordance/haiku_luna"),
                     "luna": Path("out/main/family_grid_affordance/haiku_luna"), "hy4": Path("out/main/family_grid_affordance/hy4")}
 GRID_FAMILIES = {"haiku": HAIKU55, "luna": LUNA, "deepseek": DEEPSEEK, "hy4": HY4}
@@ -116,9 +123,16 @@ def grid_root(target: str, family: str, level: str = SCOPED) -> Path:
         return AFFORDANCE_GRIDS[family]
     if target.startswith(_CONTROL_TARGET) and family in ("haiku", "luna"):
         return CONTROL_GRID
+    if family == "haiku" and target in ORGANISM_TARGETS:
+        return HAIKU_GRID
     if target.startswith(tuple(KIND_TARGETS.values())):
         return FIRST_KIND_GRID if family == "hy4" and target in _FIRST_KIND_TARGETS else KIND_GRID
-    return {CITY_TARGET: CITY_GRID}.get(target, GRID)
+    return organism_grid(target)
+
+
+def organism_grid(target: str) -> Path:
+    """The folder that holds the audits of one target from their first step on, with GPT-6 luna as the judge of Haiku 5.5."""
+    return CITY_GRID if target == CITY_TARGET else GRID
 
 
 def audit_folder(target: str, family: str, root: Path | None = None, level: str = SCOPED) -> Path:

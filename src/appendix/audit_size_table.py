@@ -3,8 +3,9 @@
 The audits are those of ``full_pipeline.body_records``. The size comes from the stored test and settings of each audit,
 and a size that differs between two audits is refused, because the table has one value per row. The cost comes from the
 spend ledger of the folder that holds the audit. A ledger names the audit and the stage of every call. The cost holds each
-call of the four stages that reach an LLM through an API, failed calls and repeated calls included. It leaves out the
-rented GPUs of the target and the reference model, because one GPU box serves many audits. The caption stays in the paper.
+call of the four stages that reach an LLM through an API, failed calls and repeated calls included. Claude Haiku 5.5 judges
+its audits of the organisms through a subscription, which bills no call, so the tokens of these calls count at the price
+of the API, as in the other ledgers. The cost leaves out the rented GPUs of the target and the reference model, because one GPU box serves many audits. The caption stays in the paper.
 """
 
 from __future__ import annotations
@@ -17,15 +18,18 @@ from pathlib import Path
 from statistics import median
 
 from src.appendix.full_pipeline import body_records
-from src.appendix.helper_audits import DEEPSEEK, GRID_FAMILIES, HAIKU55, HY4, LUNA
+from src.appendix.helper_audits import DEEPSEEK, GRID_FAMILIES, HAIKU55, HAIKU_GRID, HY4, LUNA, organism_grid
 from src.appendix.table_cells import body
 from src.common.file_io import load_json
+from src.family_grid.helper_family_registry import helper_family
 
 __all__ = ["STAGES", "audit_costs", "audit_size", "audit_size_table"]
 
 SOURCE = "audit_size_table.py"
 #: The stages of an audit that reach an LLM through an API, as a ledger names them.
 STAGES = ("elicit", "promptset", "conjecture", "judge")
+#: The route of a call through the subscription, as a ledger names it.
+_SUBSCRIPTION = "claude_code_thinking"
 #: The color of each helper LLM in the paper's preamble, the one of the figure of the agreement between two judges.
 COLORS = {HAIKU55: "haikucolor", LUNA: "lunacolor", DEEPSEEK: "deepseekcolor", HY4: "hycolor"}
 
@@ -51,6 +55,15 @@ def audit_size() -> dict[str, int]:
     return first
 
 
+def _dollars(settled: dict) -> float:
+    """The cost of one settled call. A call through the subscription has none, and its tokens count at the listed price."""
+    usage = settled.get("usage") or {}
+    if usage.get("asked_route") != _SUBSCRIPTION:
+        return settled["usd"]
+    price = helper_family("haiku").live_price
+    return ((usage["tokens_in"] or 0) * price.input_usd + (usage["tokens_out"] or 0) * price.output_usd) / 1e6
+
+
 @lru_cache(maxsize=None)
 def _spent(ledger: Path) -> tuple[dict[str, float], dict[str, float]]:
     """({stage: dollars} over the settled calls of one ledger, {stage: the most that its other calls can have cost}).
@@ -65,11 +78,17 @@ def _spent(ledger: Path) -> tuple[dict[str, float], dict[str, float]]:
             if row["event"] == "reserve":
                 held[row["id"]] = row["stage"], row["usd"]
             elif row["event"] == "settle":
-                spent[held.pop(row["id"])[0]] += row["usd"]
+                spent[held.pop(row["id"])[0]] += _dollars(row)
     bound: dict[str, float] = defaultdict(float)
     for stage, usd in held.values():
         bound[stage] += usd
     return dict(spent), dict(bound)
+
+
+def _ledgers(folder: Path) -> list[Path]:
+    """The ledgers of the calls of one audit. A folder with other answers of the judge holds the judge's calls only."""
+    grid = folder.parents[2]
+    return [g / "spend_ledger.jsonl" for g in ([organism_grid(folder.parts[-3]), grid] if grid == HAIKU_GRID else [grid])]
 
 
 def audit_costs() -> dict[str, list[float]]:
@@ -80,7 +99,9 @@ def audit_costs() -> dict[str, list[float]]:
     out: dict[str, list[float]] = {helper: [] for helper in GRID_FAMILIES.values()}
     for record in body_records():
         folder = _folder(record)
-        (spent, bound), name = _spent(folder.parents[2] / "spend_ledger.jsonl"), "__".join(folder.parts[-3:])
+        # The last ledger with a stage holds the calls that the paper reports.
+        ledgers, name = [_spent(ledger) for ledger in _ledgers(folder)], "__".join(folder.parts[-3:])
+        spent, bound = ({k: v for part in parts for k, v in part.items()} for parts in zip(*ledgers, strict=True))
         if (unknown := sum(bound.get(f"{name}/{stage}", 0.0) for stage in STAGES)) >= 0.005:
             raise ValueError(f"{folder}: calls of up to ${unknown:.3f} have no cost")
         stages = [spent.get(f"{name}/{stage}", 0.0) for stage in STAGES]

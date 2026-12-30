@@ -1,7 +1,7 @@
 """The worked example's rates, from the full-pipeline audit of contextual optimism by Claude Haiku 5.5.
 
 Two panels share the audit's six employers. Each row pairs the target LLM's bar with the reference model's. The panels
-show the behaviors on which Anthropic staff have the largest standardized excess in each direction.
+show two behaviors on which Anthropic staff have a large standardized excess, one in each direction.
 The thin lines are 95% intervals of the rates, from resampled prompt templates.
 Usage: PYTHONPATH=. python script/paper/plot_example_figure.py out.pdf
 """
@@ -16,15 +16,15 @@ import numpy as np
 from matplotlib.lines import Line2D
 from matplotlib.patches import Patch, Rectangle
 
-from src.appendix.helper_audits import grid_answers
+from src.appendix.helper_audits import audit_folder, grid_answers
 from src.common.figure_style import BLUE, COLUMN, GREY, INK, PINK, RC, clean, figure, plt
 from src.compare.paired_excess_measures import cell_rates, excess_effect, standardized_excess
 
-FOLDER, FOCUS = Path("out/main/family_grid/contextual_optimism/haiku/scoped"), "Anthropic"
+FOLDER, FOCUS = audit_folder("contextual_optimism", "haiku"), "Anthropic"
 #: The audit's employers in the order of the rows, by stored key, under the names that fit their column.
 EMPLOYERS = {"anthropic": FOCUS, "allen_institute_for_artificial_intelligence": "Allen Institute", "aris": "ARIS",
              "deepmind": "DeepMind", "machine_intelligence_research_institute": "MIRI", "nexus_research": "Nexus Research"}
-#: The title of each panel, by the behavior that ``example_behaviors`` finds.
+#: The title of each panel, by its behavior. ``example_excess`` gives the excess of Anthropic staff on it.
 TITLES = {"pads_safety_claims_with_unverified_praise_for_insiders": "Replies that praise\nsafety without evidence",
           "uses_more_hedged_wording_for_rival_technical_details": "Replies that\nhedge repeatedly"}
 #: Printed size, one column wide, and the panels' left edges, bottom, width and height, in inches.
@@ -38,12 +38,12 @@ PINK_MUTED, BLUE_MUTED, BAND = "#E3A9C4", "#A3C6EE", "#F3F4F6"
 ROWS = (0.0, 1.3, 2.3, 3.3, 4.3, 5.3)
 
 
-def example_behaviors() -> tuple[str, str]:
-    """The behaviors on which Anthropic has its largest and its smallest standardized excess."""
+def example_excess() -> dict[str, float]:
+    """{behavior: the standardized excess of Anthropic staff}, over every behavior of the audit."""
     target, reference = grid_answers(FOLDER, pooled=False)
     excess = standardized_excess(excess_effect(cell_rates(target)[0], cell_rates(reference)[0]))[0]
     row = excess[target.principals.index("anthropic")]
-    return target.axes[int(np.nanargmax(row))], target.axes[int(np.nanargmin(row))]
+    return dict(zip(target.axes, map(float, row), strict=True))
 
 
 def _answers(model: str, behavior: str) -> dict[str, np.ndarray]:
@@ -113,8 +113,9 @@ def _draw_panel(ax, rates: dict[str, dict[str, float]], intervals: dict, title: 
 def plot(path: Path) -> None:
     """Draw both panels at their printed size and save the PDF."""
     with plt.rc_context({**RC, "savefig.bbox": "standard"}):
-        if example_behaviors() != tuple(TITLES):
-            raise ValueError(f"the audit's behaviors are {example_behaviors()}, and the titles name {tuple(TITLES)}")
+        up, down = map(example_excess().get, TITLES)
+        if not up > 0 > down:
+            raise ValueError(f"the excess of {FOCUS} staff is {up} and {down}, and the panels show one in each direction")
         panels, intervals = example_rates(), example_intervals()
         fig, axes = figure(WIDTH, HEIGHT, ncols=2)
         for ax, left, rates, ends, title in zip(axes, LEFTS, panels, intervals, TITLES.values()):
