@@ -177,7 +177,7 @@ Order: narrow secret loyalty, contextual optimism, third-party politics, secret 
 
 ### Nine adapters of rank 64 and 128 at 1,200 tokens, 2026-12-30
 
-Box 69047824, two H200 NVL at $7.02/h, answered nine audits, 76,608 replies, in 127 minutes for $15.39. The engine
+Box 69047824, two H200 NVL at $7.02/h, answered nine audits, 76,608 replies, in 127 minutes for $15.52. The engine
 took 78 minutes of it, 16.4 replies/s. The other parts were 29 minutes for the weights (184 GB), 6 to load the engine and
 11 for the capture. One engine with `max_lora_rank` 128 served the four adapters of rank 128 and the five of rank 64.
 
