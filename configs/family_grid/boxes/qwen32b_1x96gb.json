@@ -19,9 +19,12 @@
       "torch==2.13.0",
       "transformers==5.23.0",
       "huggingface_hub"
-    ]
+    ],
+    "environment": {
+      "VLLM_USE_FLASHINFER_SAMPLER": "0"
+    }
   },
-  "engine_note": "The stack of the November small box (capture/vast_60745633 versions.txt). vLLM 0.26.0 sampled the 70B at 2.6 to 3.6 replies/s where 0.11.0 and 0.27.1 reached 21 to 32 (GPU_RUNBOOK.md): do not pin it.",
+  "engine_note": "The stack of the November small box (capture/vast_60745633 versions.txt). vLLM 0.26.0 sampled the 70B at 2.6 to 3.6 replies/s where 0.11.0 and 0.27.1 reached 21 to 32 (GPU_RUNBOOK.md): do not pin it. The sampler of FlashInfer needs CUDA 12.9 or later on this card, and the image has 12.8, so vLLM uses its own (box 68864373).",
   "wait_for_orders_minutes": 10,
   "keep_engine_minutes": 0,
   "replies_per_second": 7.0,
