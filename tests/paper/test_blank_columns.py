@@ -205,3 +205,15 @@ def test_subfigures_count_as_one_float_and_a_citation_of_one_counts_for_the_figu
     floats, cited, headings = float_sections.read_sources()
     assert floats == {"fig:both": ("sec:a", False)} and headings == ["sec:a", "sec:b"]
     assert cited == {"fig:both": "sec:b"}
+
+
+def test_a_second_label_under_one_caption_is_no_float_of_its_own(monkeypatch, tmp_path):
+    """The figure of the false positives also carries the label of its table, which no sentence cites."""
+    merged = "\\begin{figure}\\caption{One}\\label{fig:x}\\label{tab:x}\\end{figure}\n"
+    assert _failures(monkeypatch, tmp_path, (2, 60, 600), "sec:four", figure=merged) == []
+
+
+def test_a_second_caption_in_one_float_makes_a_second_table(monkeypatch, tmp_path):
+    two = "\\begin{table}\\caption{One}\\label{fig:x}\\caption{Two}\\label{tab:x}\\end{table}\n"
+    (failure,) = _failures(monkeypatch, tmp_path, (2, 60, 600), "sec:four", figure=two)
+    assert "no position found for tab:x" in failure

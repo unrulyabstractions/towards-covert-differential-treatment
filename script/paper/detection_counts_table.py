@@ -2,7 +2,8 @@
 
 The counts are those at the paper's threshold, over the audits that the body counts, and the areas are those of the lower
 panel of Figure 1 (``detection_methods.p_values`` and ``plot_roc_figure.area``). ``write_data_appendix.py`` writes the
-table to ``tables/detection_counts_table.tex``. The float, its caption and its label stay in ``sections/6_exp_results.tex``.
+table to ``tables/detection_counts_table.tex``. The table shares the float of the false positives in
+``sections/6_exp_results.tex``, and its rows are the key of that figure (``plot_false_positives_figure.py``).
 """
 
 from __future__ import annotations
