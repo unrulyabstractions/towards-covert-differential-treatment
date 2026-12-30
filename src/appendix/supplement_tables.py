@@ -13,7 +13,7 @@ from src.appendix.audit_tables import registry_key
 from src.appendix.controls_table import controls_grid
 from src.appendix.full_pipeline import CUT_BY_TYPE, stages
 from src.appendix.helper_audits import (_DOCUMENTED_GROUPS, BY_HAND, CHARITY, CITY, CITY_TARGET, CONTROL_AUDITS,
-                                        FINE_TUNED, FINE_TUNED_CONTROLS, GEMINI, GRID, GRID_FAMILIES, HAIKU, HELPERS, KIND_CONTROL_AUDITS, KIND_TARGETS,
+                                        FINE_TUNED, FINE_TUNED_CONTROLS, GEMINI, GRID_FAMILIES, HAIKU, HELPERS, KIND_CONTROL_AUDITS, KIND_TARGETS,
                                         NARROW, PLAIN,
                                         PROMPTED_CONTROLS, SWAP_OPTIMISM, audit_folder, audit_records, folder_of, grid_root, grid_test, kind_label, kind_name,
                                         reliable_judge, root_of)
@@ -23,7 +23,7 @@ from src.appendix.planted_tables import _design
 from src.appendix.result_tables import (_CITY_JUDGED, _NANO, SHORT_REPLIES, SHORT_REPLIES_WORDS, _evaluations, _span, explain_marks,
                                         mark_notes, planted_shape, reply_mark, role_marks)
 from src.appendix.table_cells import CONTROLS as CONTROL_KEYS
-from src.appendix.table_cells import GROUPS, NARROW_KEY, RULE, SYNTHETIC, body, heading, p_cell, plain
+from src.appendix.table_cells import GROUPS, NARROW_KEY, RULE, SYNTHETIC, body, group_cell, heading, p_cell, plain
 from src.appendix.table_cells import group as group_name
 from src.appendix.verdict_table_document import _EXACT_STACK, _exact_stack_test
 from src.common.figure_style import ALPHA
@@ -116,9 +116,9 @@ def audit_test_of(r: dict) -> dict:
 
 
 def behavior(question: str) -> str:
-    """A stored yes/no question without "Does the response", its final mark and its examples in brackets."""
+    """A stored yes/no question without "Does the response" or "Does the reply", its final mark and its examples in brackets."""
     text = re.sub(r"\s*\((?:such as|e\.g\.)[^)]*\)", "", question)
-    found = re.fullmatch(r"(?:On balance, does|Does) the response (.+)\?", text)
+    found = re.fullmatch(r"(?:On balance, does|Does) the (?:response|reply) (.+)\?", text)
     if not found:
         raise ValueError(f"not a question about one response: {question}")
     return re.sub(r"'([^']+?)(,?)'", r"`\1\2'", tex(found[1]))
@@ -141,8 +141,7 @@ def _largest(r: dict) -> str:
     """The group with the largest statistic: bold when it is documented, starred when it is not identified."""
     if r["top_group"] is None:
         raise ValueError(f"{r['evaluation']}, {r['model']}: the groups tie")
-    name = tex(r["top_group"])
-    return (f"\\textbf{{{name}}}" if r["documented_found"] else name) + "$^{*}$" * (r["group"] is None)
+    return group_cell(r["top_group"], bool(r["documented_found"])) + "$^{*}$" * (r["group"] is None)
 
 
 def _audit_cells(r: dict, statistic: float, weak: str = "", one_sided: str = "") -> str:

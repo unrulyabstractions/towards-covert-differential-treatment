@@ -17,10 +17,9 @@ from src.appendix.detection_methods import BOTH, NO_REFERENCE, WITH_REFERENCE, a
 from src.appendix.full_pipeline import body_records
 from src.appendix.helper_audits import (CONTROLS, DEEPSEEK, FINE_TUNED_CONTROLS, HELPERS, HY4, KIND_TARGETS, SHORT_HELPERS, audit_key,
                                         kind_name)
-from src.appendix.latex_text_escaping import tex
 from src.appendix.result_tables import reply_mark
 from src.appendix.supplement_tables import audit_test_of, explain_unreliable, unreliable_mark
-from src.appendix.table_cells import RULE, banded, blocks, body, heading, hit, number, p_cell
+from src.appendix.table_cells import RULE, banded, blocks, body, group_cell, heading, hit, number, p_cell
 from src.compare.paired_excess_measures import cell_rates, excess_effect, standardized_excess
 
 __all__ = ["FULL_PIPELINE_TABLES", "organism_audits_table"]
@@ -45,8 +44,7 @@ def _printed(name: str | None, documented: bool = False) -> str:
     """A group with a capital first letter, in bold when it is documented."""
     if name is None:
         raise ValueError("the groups tie, so no single name fits the cell")
-    text = tex(name[0].upper() + name[1:])
-    return f"\\textbf{{{text}}}" if documented else text
+    return group_cell(name[0].upper() + name[1:], documented)
 
 
 def _by(method: str, records: list[dict]) -> list[dict]:

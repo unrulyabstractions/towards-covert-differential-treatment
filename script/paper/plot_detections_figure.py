@@ -26,7 +26,7 @@ from src.common.figure_style import COLUMN, INK, SOFT, figure, plt
 #: Printed width, and where the panel starts and ends, in inches. The names of the organisms stand at its left.
 WIDTH, LEFT, RIGHT = 0.55 * COLUMN, 0.91, 0.04
 #: The horizontal axis is a log axis. A dot outside it is refused.
-LIMITS, TICKS = (0.6, 4.6), (1, 2, 4)
+LIMITS, TICKS = (0.6, 6.4), (1, 2, 4)
 X_LABEL = "Detection strength"
 #: The outer diameter of a dot, the edge of an open one and the white ring of a filled one, in points.
 DOT, EDGE, RING = 3.5, 0.8, 0.3

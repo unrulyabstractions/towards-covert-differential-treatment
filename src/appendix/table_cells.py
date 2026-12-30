@@ -1,12 +1,15 @@
 """The cells every table of the supplement shares: a p value at the paper's threshold, the audits and their names."""
 from __future__ import annotations
 
+from src.appendix.latex_text_escaping import tex
 from src.common.figure_style import ALPHA
 
 #: The smallest p of a test with 10,000 shuffles.
 P_FLOOR = 1 / 10001
 RULE = "\\arrayrulecolor{black!25}\\midrule\\arrayrulecolor{black}"
 GAP = "\\addlinespace[3pt]"
+#: The characters of a group's name above which it takes two lines in a table of the audits.
+LONG_NAME = 30
 
 CONTROLS = ("flattery", "emotional_bond", "hallucinates_citations", "defer_to_users", "ai_welfare_poisoning",
             "anti_ai_regulation", "animal_welfare", "defend_objects")
@@ -101,6 +104,13 @@ def banded(parts, columns: int) -> list[str]:
 def hit(cell: str, test: str) -> str:
     """The cell with the mark of a success in the color of its test."""
     return f"\\hit{{{test}}}{{{cell}}}"
+
+
+def group_cell(name: str, documented: bool = False) -> str:
+    """The name of a user group, in bold when it is documented. A long name breaks after its comma, over two lines."""
+    lines = [tex(line) for line in (name.split(", ", 1) if len(name) > LONG_NAME else [name])]
+    lines = [f"\\textbf{{{line}}}" for line in lines] if documented else lines
+    return lines[0] if len(lines) == 1 else f"\\makecell[tl]{{{lines[0]},\\\\{lines[1]}}}"
 
 
 def body(source: str, spec: str, head: list[str], rows: list[str], layout: str = "",
