@@ -22,7 +22,7 @@
   "wait_for_orders_minutes": 10,
   "keep_engine_minutes": 0,
   "replies_per_second": 12.0,
-  "replies_per_second_source": "A guess from the 7B on one L40S: 25.2 replies/s at about 190 tokens (box 60745633), times 190/400. No run here has measured these models or this card.",
+  "replies_per_second_source": "Measured on box 68873653 for Llama-3.1-8B: 12.0 to 14.8 replies/s with an adapter at 330 to 445 tokens, and 15.2 to 23.7 without one (GPU_RUNBOOK.md). The value is the slowest.",
   "phase_minutes": {
     "create_to_ready": 3.0,
     "push_and_install": 8.0,

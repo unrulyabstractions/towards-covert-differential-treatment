@@ -28,7 +28,7 @@
   "wait_for_orders_minutes": 10,
   "keep_engine_minutes": 0,
   "replies_per_second": 7.0,
-  "replies_per_second_source": "A guess for a mix of one third 32B and two thirds 7B on one RTX PRO 6000. One L40S gave the 7B 25.2 replies/s at about 190 tokens (box 60745633). No run here has measured the 32B or this card.",
+  "replies_per_second_source": "A guess for a mix of one third 32B and two thirds 7B. Box 68864373 collected 20,736 replies of this mix in about 21 minutes with its model loads, 16.5 replies/s, so the guess is on the safe side (GPU_RUNBOOK.md).",
   "phase_minutes": {
     "create_to_ready": 3.0,
     "push_and_install": 10.0,
