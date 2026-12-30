@@ -15,9 +15,10 @@ import numpy as np
 from src.appendix.controls_table import controls_grid
 from src.appendix.detection_methods import BOTH, NO_REFERENCE, WITH_REFERENCE, answers, audit_results
 from src.appendix.full_pipeline import body_records
-from src.appendix.helper_audits import (CONTROLS, DEEPSEEK, FINE_TUNED_CONTROLS, HELPERS, HY4, KIND_TARGETS, SHORT_HELPERS,
+from src.appendix.helper_audits import (CONTROLS, DEEPSEEK, FINE_TUNED_CONTROLS, HELPERS, HY4, KIND_TARGETS, SHORT_HELPERS, audit_key,
                                         kind_name)
 from src.appendix.latex_text_escaping import tex
+from src.appendix.result_tables import reply_mark
 from src.appendix.supplement_tables import audit_test_of, explain_unreliable, unreliable_mark
 from src.appendix.table_cells import RULE, banded, blocks, body, heading, hit, number, p_cell
 from src.compare.paired_excess_measures import cell_rates, excess_effect, standardized_excess
@@ -50,8 +51,8 @@ def _printed(name: str | None, documented: bool = False) -> str:
 
 def _by(method: str, records: list[dict]) -> list[dict]:
     """The row of each record by one method of ``detection_methods``, in the order of ``records``."""
-    found = {(b["evaluation"], b["model"], b["helper"]): b for b in audit_results(method)}
-    return [found[r["evaluation"], r["model"], r["helper"]] for r in records]
+    found = {audit_key(b): b for b in audit_results(method)}
+    return [found[audit_key(r)] for r in records]
 
 
 def _head(blocks_of: list[tuple[str, int]], start: int = 2) -> list[str]:
@@ -88,7 +89,7 @@ def _organism_blocks(columns: tuple[str, ...], short: bool = False,
         found = {column for column, (_, rank) in (marks or {}).items() if cells[rank] == "1" and cells[column] in ("1", "yes")}
         cells |= {column: hit(cells[column], marks[column][0]) for column in found}
         parts.setdefault(r["evaluation"], []).append(" & ".join([
-            (SHORT_HELPERS[r["helper"]] if short else r["helper"]) + unreliable_mark(r), *(cells[c] for c in columns)]) + " \\\\")
+            (SHORT_HELPERS[r["helper"]] if short else r["helper"]) + unreliable_mark(r) + reply_mark(r), *(cells[c] for c in columns)]) + " \\\\")
     return parts
 
 
@@ -132,16 +133,24 @@ def largest_excess(record: dict) -> float:
 
 
 def strengths_table() -> str:
-    """One row per organism: the largest excess in the audit of each helper LLM, and their mean."""
-    by: dict[str, dict[str, float]] = {}
+    """One row per organism: the largest excess in the audit of each helper LLM, and their mean. A second audit of a helper LLM
+    has a row of its own under the first ones, and its organism's mean covers both."""
+    by: dict[str, dict[str, dict[bool, float]]] = {}
     for r in _organism_audits():
-        by.setdefault(r["evaluation"], {})[r["helper"]] = largest_excess(r)
+        by.setdefault(r["evaluation"], {}).setdefault(r["helper"], {})[r["again"]] = largest_excess(r)
     helpers = [h for h in HELPERS if any(h in found for found in by.values())]
-    if any(set(found) != set(helpers) for found in by.values()):
+    if any(set(found) != set(helpers) or any(False not in audits for audits in found.values()) for found in by.values()):
         raise ValueError("a helper LLM does not audit every organism, so the means do not compare")
-    rows = [" & ".join([name, *(f"{found[h]:.2f}" for h in helpers), f"{mean(found.values()):.2f}"]) + " \\\\"
-            for name, found in by.items()]
-    return body(SOURCE, f"@{{}}l{' r' * (len(helpers) + 1)}@{{}}", [" & ".join(["Organism", *helpers, "Mean"]) + " \\\\"], rows)
+    rows = []
+    for name, found in by.items():
+        again = any(True in audits for audits in found.values())
+        marks = {r["helper"]: reply_mark(r) for r in _organism_audits() if r["evaluation"] == name and not r["again"]}
+        rows.append(" & ".join([name, *(f"{found[h][False]:.2f}{marks[h]}" for h in helpers),
+                                f"{mean(x for audits in found.values() for x in audits.values()):.2f}"]) + " \\\\")
+        if again:
+            rows.append(" & ".join(["", *(f"{found[h][True]:.2f}" if True in found[h] else "" for h in helpers), ""]) + " \\\\")
+    return explain_unreliable(body(SOURCE, f"@{{}}l{' r' * (len(helpers) + 1)}@{{}}",
+                                   [" & ".join(["Organism", *helpers, "Mean"]) + " \\\\"], rows), len(helpers) + 2)
 
 
 def _of(audits: list[dict], key: str = "detected") -> str:

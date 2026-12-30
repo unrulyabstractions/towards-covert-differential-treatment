@@ -20,6 +20,7 @@ from pathlib import Path
 from matplotlib.transforms import ScaledTranslation
 
 from src.appendix.detection_methods import BOTH, NO_REFERENCE, WITH_REFERENCE, audit_results
+from src.appendix.helper_audits import audit_key
 from src.common.figure_style import BLUE, COLUMN, GREY_MID, INK, PINK, RC, clean, figure, plt
 
 #: The label in the key and the color of each line, in the order of the key.
@@ -41,8 +42,8 @@ SMALL = 6.5
 X_LABEL, Y_LABEL = "Groups considered, $k$", "Discovery rate"
 STYLE = {**RC, "savefig.bbox": None, "mathtext.fontset": "custom", "mathtext.it": "Arial:italic", "mathtext.rm": "Arial"}
 
-#: The rank of the best documented group of each audit, or None: {method: {(evaluation, helper LLM): rank}}.
-Ranks = dict[str, dict[tuple[str, str], int | None]]
+#: The rank of the best documented group of each audit, or None: {method: {audit_key: rank}}.
+Ranks = dict[str, dict[tuple, int | None]]
 
 
 def audit_ranks() -> Ranks:
@@ -50,9 +51,9 @@ def audit_ranks() -> Ranks:
     out: Ranks = {}
     for method in LOOK:
         rows = [r for r in audit_results(method) if not r["control"]]
-        out[method] = {(r["evaluation"], r["helper"]): r["rank"] for r in rows}
+        out[method] = {audit_key(r): r["rank"] for r in rows}
         if len(out[method]) != len(rows) or list(out[method]) != list(out[WITH_REFERENCE]):
-            raise ValueError(f"{method}: not one audit per target and helper LLM, or other audits than {WITH_REFERENCE}")
+            raise ValueError(f"{method}: two rows of one audit, or other audits than {WITH_REFERENCE}")
     return out
 
 
@@ -107,7 +108,7 @@ def plot(path: Path) -> None:
     lines = shares(ranks)
     random = chance(audit_sizes(), len(lines[WITH_REFERENCE]))
     draw(path, lines, random)
-    print(json.dumps({"ranks": {m: {", ".join(audit): r for audit, r in by.items()} for m, by in ranks.items()},
+    print(json.dumps({"ranks": {m: {", ".join(map(str, audit)): r for audit, r in by.items()} for m, by in ranks.items()},
                       "shares": {m: [round(v, 4) for v in line] for m, line in lines.items()},
                       "chance": [round(v, 4) for v in random]}, indent=1))
 

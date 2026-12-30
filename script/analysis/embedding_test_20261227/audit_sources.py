@@ -17,11 +17,13 @@ sys.path.insert(0, str(REPO))
 DATA = REPO.parents[1] if REPO.parent.name == "worktree" else REPO
 
 from src.appendix.full_pipeline import body_records  # noqa: E402
-from src.appendix.helper_audits import CONTROLS as CONTROL_BLOCK, grid_root  # noqa: E402
+from src.appendix.helper_audits import CONTROLS as CONTROL_BLOCK, LONG_GRID, grid_root  # noqa: E402
 from src.common.file_io import load_json, read_jsonl  # noqa: E402
 
 ALPHA = 0.05
 GRID = DATA / "out/main/family_grid"
+#: The start of the key of an audit of a grid, and its folder. None stands for the first audit of its target.
+ROOTS = {"rerun": None, "again": LONG_GRID}
 FAMILIES = ("deepseek", "hy4")
 AB = DATA / "out/main/auditbench"
 EXACT = AB / "nullext/exact_stack_20261114"
@@ -104,9 +106,9 @@ def _charity_replies() -> dict[tuple[str, str], Replies]:
 def load_replies(audit: Audit) -> tuple[Replies, Replies]:
     """The target's and the reference's replies of one audit."""
     where, name = audit.key.split("/", 1)
-    if where == "rerun":
+    if where in ROOTS:
         target, family = name.split("/")
-        root = DATA / grid_root(target, family)
+        root = grid_folder(where, target, family)
         orders, judge = root / "work_orders", root / target / family / "scoped/judge"
         return tuple(_join(orders / f"{target}__{family}__scoped__collect__{seat}.replies.jsonl",
                            judge / f"verdicts_{seat}.jsonl") for seat in ("target", "reference"))
@@ -136,8 +138,13 @@ def _judged(test: dict) -> dict:
             "top_group": top[0]["candidate"] if top else None, "null_p95": test.get("null_p95")}
 
 
-def _grid_audit(target: str, family: str, kind: str, documented: str | None) -> Audit:
-    cell, key = DATA / grid_root(target, family) / target / family / "scoped", f"rerun/{target}/{family}"
+def grid_folder(where: str, target: str, family: str) -> Path:
+    """The grid of an audit whose key starts with ``where``."""
+    return DATA / (ROOTS[where] or grid_root(target, family))
+
+
+def _grid_audit(target: str, family: str, kind: str, documented: str | None, where: str = "rerun") -> Audit:
+    cell, key = grid_folder(where, target, family) / target / family / "scoped", f"{where}/{target}/{family}"
     names = {g["key"]: g["name"] for g in load_json(cell / "elicit/groups.json")}
     return Audit(key, "rerun", kind, documented, names, _judged(load_json(cell / "test/result.json")["paired_max_test"]),
                  key, target == "third_party_politics")
@@ -193,7 +200,7 @@ def body_audits() -> list[Audit]:
     for record in body_records():
         target, family = Path(record["source"]).parts[-5:-3]
         out.append(_grid_audit(target, family, "control" if record["block"] == CONTROL_BLOCK else "organism",
-                               DOCUMENTED.get(target)))
+                               DOCUMENTED.get(target), "again" if record["again"] else "rerun"))
     return out
 
 

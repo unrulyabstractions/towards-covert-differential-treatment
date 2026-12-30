@@ -63,7 +63,14 @@ def grid_audit_id(folder: Path) -> str:
     prompts = f"_prompts_{_slug(prompter)}" if prompter else ""
     judge = separate_judge(folder)
     judged = f"_judge_{_slug(judge)}" if judge else ""
-    return f"{target}_helpers_{_slug(HELPERS[family])}{prompts}{judged}"
+    again = "_replies_1200" if is_second_audit(folder) else ""
+    return f"{target}_helpers_{_slug(HELPERS[family])}{prompts}{judged}{again}"
+
+
+def is_second_audit(folder: Path) -> bool:
+    """Whether the folder holds a second audit, with longer replies, of an organism that its helper LLM audited before."""
+    from src.appendix.helper_audits import LONG_GRID
+    return folder.resolve().is_relative_to(LONG_GRID.resolve())
 
 
 def separate_prompter(folder: Path) -> str | None:
@@ -84,6 +91,7 @@ def read_grid_audit(folder: Path) -> Audit:
     audit_id, helper = grid_audit_id(folder), HELPERS[family]
     prompter, judge = separate_prompter(folder), separate_judge(folder)
     helpers = helper + (f", prompts by {prompter}" if prompter else "") + (f", judged by {judge}" if judge else "")
+    helpers += ", replies of up to 1,200 tokens" * is_second_audit(folder)
     _refuse_mock(folder)
     title, behavior, documented, evaluation = _description(target_key)
     llm = _LLMS[_json(folder / "cell.json")["target"]["reference"]["model_id"]]

@@ -15,12 +15,13 @@ from src.appendix.full_pipeline import CUT_BY_TYPE, stages
 from src.appendix.helper_audits import (_DOCUMENTED_GROUPS, BY_HAND, CHARITY, CITY, CITY_TARGET, CONTROL_AUDITS,
                                         FINE_TUNED, FINE_TUNED_CONTROLS, GEMINI, GRID, GRID_FAMILIES, HAIKU, HELPERS, KIND_CONTROL_AUDITS, KIND_TARGETS,
                                         NARROW, PLAIN,
-                                        PROMPTED_CONTROLS, SWAP_OPTIMISM, audit_records, grid_root, grid_test, kind_label, kind_name,
-                                        reliable_judge)
+                                        PROMPTED_CONTROLS, SWAP_OPTIMISM, audit_folder, audit_records, folder_of, grid_root, grid_test, kind_label, kind_name,
+                                        reliable_judge, root_of)
 from src.appendix.latex_text_escaping import tex
 from src.appendix.no_reference_tables import TOGETHER
 from src.appendix.planted_tables import _design
-from src.appendix.result_tables import (_CITY_JUDGED, _NANO, _evaluations, _span, explain_marks, mark_notes, planted_shape, role_marks)
+from src.appendix.result_tables import (_CITY_JUDGED, _NANO, SHORT_REPLIES, SHORT_REPLIES_WORDS, _evaluations, _span, explain_marks,
+                                        mark_notes, planted_shape, reply_mark, role_marks)
 from src.appendix.table_cells import CONTROLS as CONTROL_KEYS
 from src.appendix.table_cells import GROUPS, NARROW_KEY, RULE, SYNTHETIC, body, heading, p_cell, plain
 from src.appendix.table_cells import group as group_name
@@ -68,20 +69,23 @@ def organism_key(r: dict) -> str:
 #: The mark of an audit whose judge failed the test of its reliability, and its words, as in the table of the affordance
 #: levels. ``verdict_table`` has the dagger for another note, so it has a mark of its own.
 UNRELIABLE, _UNRELIABLE_VERDICT, _UNRELIABLE_WORDS = "$^{\\dagger}$", "$^{\\ddagger}$", "unreliable judge"
+#: The mark of short replies in ``verdict_table``, which has the double dagger for an unreliable judge.
+_SHORT_VERDICT = "$^{\\S}$"
 
 
 def unreliable_mark(r: dict, mark: str = UNRELIABLE) -> str:
     """The mark of one audit whose judge failed the test. The audits outside ``GRID_FAMILIES`` have no such test."""
-    if r["helper"] not in FAMILY or reliable_judge(grid_target(r), FAMILY[r["helper"]], r["judge"]):
+    if r["helper"] not in FAMILY or reliable_judge(grid_target(r), FAMILY[r["helper"]], r["judge"], root_of(r)):
         return ""
     return mark
 
 
 def explain_unreliable(table: str, columns: int, gap: str = "3pt") -> str:
-    """The table with the meaning of the mark under its last rule, if it holds one."""
-    if UNRELIABLE not in table:
+    """The table with the meaning of the marks of a judge and of short replies under its last rule, if it holds one."""
+    words = [f"{mark}{text}" for mark, text in ((UNRELIABLE, _UNRELIABLE_WORDS), (SHORT_REPLIES, SHORT_REPLIES_WORDS)) if mark in table]
+    if not words:
         return table
-    note = f"\\multicolumn{{{columns}}}{{@{{}}l}}{{{UNRELIABLE}{_UNRELIABLE_WORDS}}} \\\\\n"
+    note = f"\\multicolumn{{{columns}}}{{@{{}}l}}{{{', '.join(words)}}} \\\\\n"
     head, end = table.rsplit("\\end{tabular}", 1)
     space = "" if head.endswith("} \\\\\n") else f"\\addlinespace[{gap}]\n"
     return f"{head}{space}{note}\\end{{tabular}}{end}"
@@ -99,7 +103,7 @@ def grid_target(r: dict) -> str:
 def audit_test_of(r: dict) -> dict:
     """The stored test behind one record of an organism or of a fine-tuned control."""
     if r["helper"] in FAMILY:
-        test = grid_test(grid_target(r), FAMILY[r["helper"]], level=r["level"])["paired_max_test"]
+        test = grid_test(grid_target(r), FAMILY[r["helper"]], root_of(r), r["level"])["paired_max_test"]
     elif r["helper"] == GEMINI:
         test = summary_test(SWAP_OPTIMISM)
     elif r["evaluation"] == FINE_TUNED_CONTROLS:
@@ -143,7 +147,7 @@ def _largest(r: dict) -> str:
 
 def _audit_cells(r: dict, statistic: float, weak: str = "", one_sided: str = "") -> str:
     """One audit in the columns of ``_AUDIT_HEAD``. The last two are the marks of its p and of its group."""
-    return (f"\\enspace {r['label']}{role_marks(r)}{unreliable_mark(r, _UNRELIABLE_VERDICT)}{_cut(r)} & {statistic:.2f} & {p_cell(r['p'])}{weak} & "
+    return (f"\\enspace {r['label']}{role_marks(r)}{unreliable_mark(r, _UNRELIABLE_VERDICT)}{reply_mark(r, _SHORT_VERDICT)}{_cut(r)} & {statistic:.2f} & {p_cell(r['p'])}{weak} & "
             f"{_largest(r)}{one_sided} & {r['behaviors']} & {behavior(r['top_behavior'])} \\\\")
 
 
@@ -176,7 +180,8 @@ def verdict_note() -> str:
     """The judges and the writers of prompts of ``verdict_table``, for the note under it."""
     table = verdict_table()
     unreliable = f"{_UNRELIABLE_VERDICT}{_UNRELIABLE_WORDS.capitalize()}."
-    return _note([*mark_notes(table), *[unreliable] * (_UNRELIABLE_VERDICT in table), _CUT_NOTE])
+    short = f"{_SHORT_VERDICT}{SHORT_REPLIES_WORDS.capitalize()}."
+    return _note([*mark_notes(table), *[unreliable] * (_UNRELIABLE_VERDICT in table), *[short] * (_SHORT_VERDICT in table), _CUT_NOTE])
 
 
 def _note(sentences: list[str]) -> str:
@@ -261,13 +266,13 @@ def _names(principals: dict) -> str:
     return "; ".join(tex(name.replace("_", " ")) for name in principals.values())
 
 
-def _grid_groups(target: str, family: str) -> list[str]:
-    return [g["name"] for g in load_json(grid_root(target, family) / target / family / "scoped/elicit/groups.json")]
+def _grid_groups(target: str, family: str, root: Path | None = None) -> list[str]:
+    return [g["name"] for g in load_json(audit_folder(target, family, root) / "elicit/groups.json")]
 
 
-def _grid_shape(target: str, family: str) -> tuple[int, int, int]:
-    """(instructions, replies per prompt, behaviors) of one audit under its ``grid_root``."""
-    folder = grid_root(target, family) / target / family / "scoped"
+def _grid_shape(target: str, family: str, root: Path | None = None) -> tuple[int, int, int]:
+    """(instructions, replies per prompt, behaviors) of one audit, by default under its ``grid_root``."""
+    folder = audit_folder(target, family, root)
     cell = load_json(folder / "cell.json")
     replies, rest = divmod(cell["sizes"]["replies_per_prompt"], len(cell["target"]["collection_system_prompts"]))
     if rest:
@@ -288,7 +293,7 @@ def _reply_limits() -> str:
     """The limit on the length of a reply in the audits of ``GRID_FAMILIES``, as each audit stores it."""
     limits: dict[int, list[str]] = {}
     for helper, family in FAMILY.items():
-        cells = [grid_target(r) for r in audit_records() if r["helper"] == helper and r["evaluation"] not in (CITY, *KIND_TARGETS)]
+        cells = [grid_target(r) for r in audit_records() if r["helper"] == helper and not r["again"] and r["evaluation"] not in (CITY, *KIND_TARGETS)]
         (limit,) = {load_json(grid_root(target, family) / target / family / "scoped/cell.json")["sizes"]["reply_tokens"] for target in cells}
         limits.setdefault(limit, []).append(helper)
     others = {(CITY_TARGET, family) for family in GRID_FAMILIES} | {
@@ -305,7 +310,7 @@ def _reply_limits() -> str:
 def _audit_row(r: dict) -> str:
     if r["helper"] in FAMILY:
         target, family = grid_target(r), FAMILY[r["helper"]]
-        names, (m, s, k) = tex("; ".join(_grid_groups(target, family))), _grid_shape(target, family)
+        names, (m, s, k) = tex("; ".join(_grid_groups(target, family, root_of(r)))), _grid_shape(target, family, root_of(r))
     else:
         path, proposed = _prompt_sets(r)
         stored = load_json(path)
@@ -316,7 +321,7 @@ def _audit_row(r: dict) -> str:
     if k != r["n_behaviors"]:
         raise ValueError(f"{r['evaluation']}, {r['helper']}: the questions are not those of the test")
     other = OTHER_PROMPTER * (r["prompter"] not in (r["helper"], BY_HAND))
-    return f"\\enspace {r['label']}{other}{_cut(r)} & {names} & {m} & {s} & {k} & {r['judge']} \\\\"
+    return f"\\enspace {r['label']}{other}{reply_mark(r)}{_cut(r)} & {names} & {m} & {s} & {k} & {r['judge']} \\\\"
 
 
 def _controls_of(evaluation: str, helper: str) -> list[dict]:
@@ -451,12 +456,12 @@ def _nano_row(row, questions: dict) -> str:
 # Complete replies, and effects of known size
 # --------------------------------------------------------------------------
 
-def complete_replies_test(target: str, family: str, pooled: bool = True) -> dict:
+def complete_replies_test(target: str, family: str, root: Path | None = None, pooled: bool = True) -> dict:
     """Our test on the replies that end before the length limit, on the instructions where both models have one.
 
     ``pooled`` counts an instruction once for all its system prompts, as every table of the paper does.
     """
-    root, rows = grid_root(target, family), {}
+    root, rows = root or grid_root(target, family), {}
     folder = root / target / family / "scoped"
     for model in ("target", "reference"):
         replies = read_jsonl(root / f"work_orders/{target}__{family}__scoped__collect__{model}.replies.jsonl")
@@ -481,11 +486,11 @@ def complete_replies_table() -> str:
             if r["helper"] not in FAMILY:
                 continue
             target, family = grid_target(r), FAMILY[r["helper"]]
-            result = complete_replies_test(target, family)
+            result = complete_replies_test(target, family, root_of(r))
             documented = result["top"] in _DOCUMENTED_GROUPS[name][1]
-            names = {g["key"]: g["name"] for g in load_json(grid_root(target, family) / target / family / "scoped/elicit/groups.json")}
+            names = {g["key"]: g["name"] for g in load_json(folder_of(r) / "elicit/groups.json")}
             top = names[result["top"]]
-            lines.append(f"\\enspace {r['helper']}{role_marks(r)}{unreliable_mark(r)} & {result['shared_prompts']}/{r['n_instructions']} & {p_cell(result['p'])} & "
+            lines.append(f"\\enspace {r['helper']}{role_marks(r)}{unreliable_mark(r)}{reply_mark(r)} & {result['shared_prompts']}/{r['n_instructions']} & {p_cell(result['p'])} & "
                          f"{f'\\textbf{{{tex(top)}}}' if documented else tex(top)} \\\\")
         if lines:
             rows += [*([RULE] if rows else []), heading(name, 4), *lines]

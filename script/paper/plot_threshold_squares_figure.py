@@ -70,7 +70,7 @@ STYLE = {**RC, "savefig.bbox": None, "xtick.labelsize": SMALL, "ytick.labelsize"
 
 def _audit() -> dict:
     """The tables and the stored test of the audit, which the body must count."""
-    record, = [r for r in body_records() if (r["evaluation"], r["helper"]) == (EVALUATION, HELPER)]
+    record, = [r for r in body_records() if (r["evaluation"], r["helper"], r["again"]) == (EVALUATION, HELPER, False)]
     return audit_data(record)[0]
 
 

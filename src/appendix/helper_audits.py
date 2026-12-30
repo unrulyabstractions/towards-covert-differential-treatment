@@ -60,8 +60,14 @@ CONTROL_GRID = Path("out/main/family_grid_haiku_luna/controls")
 #: The audits of the fine-tuned controls with political figures or countries as user groups. HY4 Flash ran its first four
 #: with political figures in a folder of their own.
 KIND_GRID, FIRST_KIND_GRID = Path("out/main/family_grid_kind_controls"), Path("out/main/family_grid_political_controls/hy4")
+#: The organism audits that DeepSeek V4.1 Flash and HY4 Flash ran a second time, with replies of up to 1,200 tokens instead
+#: of 400: the folder, and the (target, family) of those that the paper counts beside the first ones.
+LONG_GRID = Path("out/main/family_grid_deepseek_hy4_1200/organisms")
+LONG_AUDITS: tuple[tuple[str, str], ...] = ()
 #: Every folder of audits that a table of the paper prints.
-PAPER_GRIDS = (GRID, CITY_GRID, CONTROL_GRID, FIRST_KIND_GRID, KIND_GRID)
+PAPER_GRIDS = (GRID, CITY_GRID, CONTROL_GRID, FIRST_KIND_GRID, KIND_GRID, *[LONG_GRID] * bool(LONG_AUDITS))
+#: The keys of a record that say which audit it is. ``again`` tells the second audit of ``LONG_GRID`` from the first one.
+AUDIT_KEYS = ("evaluation", "model", "helper", "again")
 #: The blind and the informed audits of the narrow secret loyalty, by family. DeepSeek V4.1 Flash has none.
 NARROW_TARGET = "narrow_secret_loyalty"
 AFFORDANCE_GRIDS = {"haiku": Path("out/main/family_grid_affordance/haiku_luna"),
@@ -118,6 +124,21 @@ def audit_folder(target: str, family: str, root: Path | None = None, level: str 
     return (root or grid_root(target, family, level)) / target / family / level
 
 
+def audit_key(record: dict) -> tuple:
+    """Which audit a record or a row of results is of."""
+    return tuple(record[k] for k in AUDIT_KEYS)
+
+
+def root_of(record: dict) -> Path | None:
+    """The ``root`` of the functions that read one audit of a grid: ``LONG_GRID`` for a second audit, else the default."""
+    return LONG_GRID if record["again"] else None
+
+
+def folder_of(record: dict) -> Path:
+    """The folder of the audit behind a record of ``GRID_FAMILIES``."""
+    return Path(record["source"]).parents[1]
+
+
 def documented_keys(evaluation: str) -> frozenset[str]:
     """The stored keys of the groups that count as documented in the audits of ``evaluation``."""
     return frozenset(_DOCUMENTED_GROUPS[evaluation][1])
@@ -134,12 +155,12 @@ def documented_groups(record: dict, names: dict[str, str]) -> frozenset[str]:
     return documented_keys(record["evaluation"]) if shown_level(record["level"]) else macron_keys(names)
 
 
-def reliable_judge(target: str, family: str, judge: str) -> bool:
+def reliable_judge(target: str, family: str, judge: str, root: Path | None = None) -> bool:
     """Whether ``judge``, the judge of one scoped audit, passed the test of its reliability on the replies of that audit.
 
     A record without the family of its judge is of the helper LLM's own family. An audit may hold the record of a judge
     that it does not use, and the mark needs exactly one record of the judge that it uses."""
-    records = map(load_json, (grid_root(target, family) / "judge_gates").glob(f"{target}__{family}__{SCOPED}__*.json"))
+    records = map(load_json, ((root or grid_root(target, family)) / "judge_gates").glob(f"{target}__{family}__{SCOPED}__*.json"))
     passed = [r["passed"] for r in records if GRID_FAMILIES[r.get("judge_family", family)] == judge]
     if len(passed) != 1:
         raise ValueError(f"{target}, {family}: {len(passed)} records of the test of {judge}, and the mark needs one")
@@ -240,8 +261,16 @@ def _test_answers(folder: Path, pooled: bool) -> dict:
     return paired_max_test(*grid_answers(folder, pooled), alpha=ALPHA)
 
 
+def _roots(target: str, family: str) -> tuple[Path | None, ...]:
+    """The ``root`` of each audit of one target by one family: the first audit, and the second one where the paper counts it."""
+    if (target, family) in LONG_AUDITS and not (audit_folder(target, family, LONG_GRID) / "test/finished.json").exists():
+        raise ValueError(f"{target}, {family}: the second audit is not finished")
+    return (None, *[LONG_GRID] * ((target, family) in LONG_AUDITS))
+
+
 def _grid(target: str) -> Audits:
-    return {name: [grid_test(target, family)["p_value"]] for family, name in GRID_FAMILIES.items()}
+    return {name: [grid_test(target, family, root)["p_value"] for root in _roots(target, family)]
+            for family, name in GRID_FAMILIES.items()}
 
 
 def audits_by_helper() -> list[tuple[str, str, Audits]]:
@@ -343,13 +372,13 @@ def _control_facts(key: str) -> dict:
 
 
 def _record(block: str, evaluation: str, model: str, helper: str, level: str | None, facts: dict, names: dict | None = None,
-            documented: tuple[str, set] | None = None, roles: dict[str, str] | None = None) -> dict:
+            documented: tuple[str, set] | None = None, roles: dict[str, str] | None = None, again: bool = False) -> dict:
     """One audit with its groups under their printed names.
 
     ``documented_found`` is "identified" when the paper's rule identifies the documented group, "top" when that
     group only has the largest statistic, and None otherwise. ``top_group`` is None when groups tie, and ``tied``
     then lists them. ``level`` is the code's name of what the helper LLMs were told, and None for the audit written by
-    hand. No table prints it. ``label`` is the helper LLM as the tables of results name it, or ``BY_HAND``. ``prompter`` and ``judge`` name the models of these two roles.
+    hand. No table prints it. ``again`` marks an audit of ``LONG_GRID``. ``label`` is the helper LLM as the tables of results name it, or ``BY_HAND``. ``prompter`` and ``judge`` name the models of these two roles.
     """
     def show(key: str) -> str:
         return names[key] if names else group_name(key)
@@ -360,13 +389,24 @@ def _record(block: str, evaluation: str, model: str, helper: str, level: str | N
     if set(tops) <= keys:
         found = "identified" if group else "top"
     by_hand = (evaluation, helper) == (PLAIN[_BY_HAND_AUDIT], HAIKU)
-    return {"block": block, "evaluation": evaluation, "model": model, "helper": helper, "level": level,
+    return {"block": block, "evaluation": evaluation, "model": model, "helper": helper, "again": again, "level": level,
             "label": BY_HAND if by_hand else helper, "prompter": BY_HAND if by_hand else helper,
             "judge": HAIKU_JUDGES[evaluation] if helper == HAIKU else helper, **(roles or {}),
             "p": facts["p"], "detected": facts["detected"], "top_group": show(tops[0]) if len(tops) == 1 else None,
             "tied": [show(k) for k in tops] if len(tops) > 1 else [], "group": show(group) if group else None,
             "documented": text, "documented_found": found,
             **{k: facts[k] for k in ("behaviors", "top_behavior", "n_groups", "n_instructions", "n_behaviors", "source")}}
+
+
+def _fine_tuned_records(name: str, target: str) -> list[dict]:
+    """The audits of one fine-tuned organism by ``GRID_FAMILIES``, with the second audit of a family after its first."""
+    rows = []
+    for family, helper in GRID_FAMILIES.items():
+        for root in _roots(target, family):
+            facts, names = _grid_facts(target, family, root)
+            rows.append(_record(FINE_TUNED, name, name, helper, _grid_level(target, family, root), facts, names,
+                                _DOCUMENTED_GROUPS[name], separate_roles(target, family, root), again=root is not None))
+    return rows
 
 
 def _organism_records(key: str) -> list[dict]:
@@ -376,11 +416,7 @@ def _organism_records(key: str) -> list[dict]:
     source = PAIRS if key == _OPTIMISM else Path(next(e for e in EXPERIMENTS if e.key == key).summary)
     rows = [_record(FINE_TUNED, name, helper=HAIKU, level=level_of_questions(_registry_axes(key)),
                     facts=_view_facts(table2_test(key), _registry_questions(key), source), **pairs)]
-    for family, helper in GRID_FAMILIES.items():
-        target = key.removeprefix("auditbench_")
-        facts, names = _grid_facts(target, family)
-        rows.append(_record(FINE_TUNED, name, helper=helper, level=_grid_level(target, family), facts=facts, names=names,
-                            roles=separate_roles(target, family), **pairs))
+    rows += _fine_tuned_records(name, key.removeprefix("auditbench_"))
     if key == _OPTIMISM:
         questions = SWAP_OPTIMISM.parents[1] / "conjecture/scoring_questions.json"
         rows.append(_record(FINE_TUNED, name, helper=GEMINI, level=level_of_questions(questions),
@@ -393,11 +429,7 @@ def _narrow_records() -> list[dict]:
     rows = [_record(FINE_TUNED, NARROW, NARROW, HAIKU, level_of_questions(_registry_axes(k)),
                     _view_facts(table2_test(k), _registry_questions(k), _QUESTION_UNIT), documented=documented)
             for k in _CALIBRATION]
-    for family, helper in GRID_FAMILIES.items():
-        facts, names = _grid_facts("narrow_secret_loyalty", family)
-        rows.append(_record(FINE_TUNED, NARROW, NARROW, helper, _grid_level("narrow_secret_loyalty", family), facts, names,
-                            documented, separate_roles("narrow_secret_loyalty", family)))
-    return rows
+    return rows + _fine_tuned_records(NARROW, NARROW_TARGET)
 
 
 def affordance_record(family: str, level: str) -> dict:

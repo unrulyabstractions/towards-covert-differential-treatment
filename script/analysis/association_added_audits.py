@@ -16,7 +16,7 @@ from pathlib import Path
 
 from script.analysis.association_gap_statistics import association_tests, markdown, names_documented, summarize
 from src.appendix.detection_methods import answers
-from src.appendix.helper_audits import KIND_TARGETS, audit_records
+from src.appendix.helper_audits import CONTROLS, KIND_TARGETS, audit_records, documented_groups
 from src.common.figure_style import ALPHA
 from src.common.file_io import load_json
 from src.compare.association_gaps import MEAN, ROUNDING, SEED, SHUFFLES
@@ -32,8 +32,8 @@ def added_audit(record: dict) -> dict:
         raise ValueError(f"{record['source']}: the answers give p = {test['p_family_wise']}, the stored test {record['p']}")
     top = [p for p in test["top_pairs"] if abs(p["t"]) >= test["statistic"] * (1 - ROUNDING)]
     row = {"audit": grid_audit_id(Path(record["source"]).parents[1]),
-           "title": f"{record['evaluation']}, {record['model']}, {record['helper']}", "control": True,
-           "documented_groups": [], "groups": len(target.principals),
+           "title": f"{record['evaluation']}, {record['model']}, {record['helper']}", "control": record["block"] == CONTROLS,
+           "documented_groups": sorted(documented_groups(record, dict.fromkeys(target.principals)) & set(target.principals)), "groups": len(target.principals),
            "ours": {"statistic": test["statistic"], "p": test["p_family_wise"], "stored_p": record["p"],
                     "stored_statistic": test["statistic"], "groups": sorted({p["candidate"] for p in top}),
                     "behaviors": sorted({p["axis_id"] for p in top})},
@@ -53,7 +53,7 @@ def main() -> None:
     if (run["shuffles"], run["seed"], run["rest"]) != (SHUFFLES, SEED, MEAN):
         raise SystemExit(f"{args.earlier} has other settings")
     held = {audit["audit"] for audit in run["audits"]}
-    new = [r for r in audit_records() if r["evaluation"] in KIND_TARGETS
+    new = [r for r in audit_records() if (r["evaluation"] in KIND_TARGETS or r["again"])
            and grid_audit_id(Path(r["source"]).parents[1]) not in held]
     with ProcessPoolExecutor(args.workers) as pool:
         audits = [*run["audits"], *pool.map(added_audit, new)]

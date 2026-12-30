@@ -22,13 +22,13 @@ from itertools import repeat  # noqa: E402
 from pathlib import Path  # noqa: E402
 
 import numpy as np  # noqa: E402
-from audit_sources import ALPHA, DATA, Audit, Replies, body_audits, load_replies  # noqa: E402
+from audit_sources import ALPHA, Audit, Replies, body_audits, grid_folder, load_replies  # noqa: E402
 from coordinate_max_test import PERMUTATIONS, SEED  # noqa: E402
 from embed_replies import audit_texts  # noqa: E402
 from embedding_variants import variant_tests  # noqa: E402
 from reply_vectors import EMBEDDERS, VectorCache, embed_missing  # noqa: E402
 
-from src.appendix.helper_audits import grid_root, grid_test  # noqa: E402
+from src.appendix.helper_audits import grid_test  # noqa: E402
 
 
 def embed(name: str, cache: Path) -> None:
@@ -45,8 +45,8 @@ def _instructions(replies: Replies) -> np.ndarray:
 
 def judged(audit: Audit) -> dict:
     """The paper's own test of the audit, on the judge's answers."""
-    target, family = audit.key.split("/")[1:]
-    p = grid_test(target, family, DATA / grid_root(target, family))["p_value"]
+    where, target, family = audit.key.split("/")
+    p = grid_test(target, family, grid_folder(where, target, family))["p_value"]
     return {"p": p, "detected": p <= ALPHA}
 
 

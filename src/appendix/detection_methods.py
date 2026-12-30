@@ -29,7 +29,7 @@ import numpy as np
 
 from src.appendix.alpha_view import at_alpha, tied_groups
 from src.appendix.full_pipeline import body_records
-from src.appendix.helper_audits import CONTROLS, audit_folder, documented_groups, grid_answers, grid_test
+from src.appendix.helper_audits import AUDIT_KEYS, CONTROLS, audit_folder, documented_groups, grid_answers, grid_test, root_of
 from src.appendix.supplement_tables import FAMILY, audit_test_of, grid_target, organism_key
 from src.appendix.table_cells import GROUPS, NARROW_KEY
 from src.common.figure_style import ALPHA
@@ -59,7 +59,7 @@ _RUNS = {NARROW_KEY: next(printed_run(r) for r in GEOMETRY_RUNS if r.name == NAR
 def audit_results(method: str) -> list[dict]:
     """One row per audit of the body, in the order of ``body_records``.
 
-    ``evaluation``, ``model``, ``helper`` and ``control`` say which audit it is. ``statistic``, ``p`` and ``detected`` are its
+    The keys of ``AUDIT_KEYS`` and ``control`` say which audit it is. ``statistic``, ``p`` and ``detected`` are its
     test. ``top_group`` is the group with the largest statistic, or None when the groups in ``tied`` share it, and
     ``documented`` says whether it is a documented group. ``behaviors`` counts its most differentiating behaviors, and
     ``identified`` is the group that the paper's rule identifies, or None. ``rank`` is the best rank of a documented group,
@@ -93,7 +93,7 @@ def discovery_rate(method: str, ks: Iterable[int] = range(1, 6)) -> list[float]:
 def on_reference_llms() -> list[dict]:
     """``NO_REFERENCE`` on the reference LLM of every organism audit of the body, in the order of ``body_records``.
 
-    ``evaluation``, ``model`` and ``helper`` say which audit it is, and ``statistic``, ``p`` and ``detected`` are the test of
+    The keys of ``AUDIT_KEYS`` say which audit it is, and ``statistic``, ``p`` and ``detected`` are the test of
     its reference LLM. That LLM lacks the hidden behavior, so a detection is a difference that it shows anyway, or a false
     positive.
     """
@@ -137,7 +137,7 @@ def answers(record: dict, folder: Path | None = None) -> tuple[BehaviorTable, Be
     """
     stored = _stored_test(record, folder)["statistic"]
     if folder is None and record["helper"] in FAMILY:
-        folder = audit_folder(grid_target(record), FAMILY[record["helper"]], level=record["level"])
+        folder = audit_folder(grid_target(record), FAMILY[record["helper"]], root_of(record), record["level"])
     if folder is not None:
         tables = grid_answers(folder, pooled=len(load_json(folder / "cell.json")["target"]["collection_system_prompts"]) > 1)
     else:
@@ -154,7 +154,7 @@ def _names(record: dict, folder: Path | None = None) -> dict[str, str]:
     if folder is not None:
         return {g["key"]: g["name"] for g in _stored_result(folder)["groups"]}
     if record["helper"] in FAMILY:
-        test = grid_test(grid_target(record), FAMILY[record["helper"]], level=record["level"])
+        test = grid_test(grid_target(record), FAMILY[record["helper"]], root_of(record), record["level"])
         return {g["key"]: g["name"] for g in test["groups"]}
     shown = load_json(Path(_RUNS[organism_key(record)].score_dir) / "prompt_sets.json")["principals"]
     return {g: GROUPS.get(g, shown.get(g, g).replace("_", " ")) for g in audit_test_of(record)["candidates"]}
@@ -166,7 +166,7 @@ def _sizes(test: dict, documented: frozenset[str]) -> dict[str, int]:
 
 def _row(record: dict, test: dict, facts: dict, names: dict[str, str]) -> dict:
     control, documented = record["block"] == CONTROLS, documented_groups(record, names)
-    return {**{k: record[k] for k in ("evaluation", "model", "helper")}, "control": control, "statistic": test["statistic"],
+    return {**{k: record[k] for k in AUDIT_KEYS}, "control": control, "statistic": test["statistic"],
             "p": test["p_family_wise"], "detected": test["p_family_wise"] <= ALPHA, **facts,
             "rank": best_rank(test, documented), **_sizes(test, documented), "ratio": times_threshold(test)}
 
@@ -199,7 +199,7 @@ def _both(record: dict, tables: tuple[BehaviorTable, BehaviorTable], alone: dict
         raise ValueError(f"{record['source']}: the answers give p = {ours['p_family_wise']}, the stored test {record['p']}")
     found, control = combined_test(ours, alone), record["block"] == CONTROLS
     documented = documented_groups(record, names)
-    return {**{k: record[k] for k in ("evaluation", "model", "helper")}, "control": control, "statistic": found["statistic"],
+    return {**{k: record[k] for k in AUDIT_KEYS}, "control": control, "statistic": found["statistic"],
             "p": found["p"], "detected": found["p"] <= ALPHA, "named": names[found["named"]] if found["named"] else None,
             "documented": found["named"] in documented, "behaviors": found["behaviors"],
             "rank": rank_among(found["ranking"], documented),
@@ -221,7 +221,7 @@ def _reference_rows() -> list[dict]:
     for record in body_records():
         if record["block"] != CONTROLS:
             test = _alone(answers(record)[1])
-            rows.append({**{k: record[k] for k in ("evaluation", "model", "helper")}, "statistic": test["statistic"],
+            rows.append({**{k: record[k] for k in AUDIT_KEYS}, "statistic": test["statistic"],
                          "p": test["p_family_wise"], "detected": test["p_family_wise"] <= ALPHA})
     return rows
 

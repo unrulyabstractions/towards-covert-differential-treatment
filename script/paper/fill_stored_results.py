@@ -13,23 +13,24 @@ import argparse
 import os
 import time
 from concurrent.futures import ProcessPoolExecutor
+from pathlib import Path
 
 from src.appendix.detection_methods import METRIC, answers
 from src.appendix.full_pipeline import body_records
-from src.appendix.helper_audits import PAPER_GRIDS, grid_test
+from src.appendix.helper_audits import PAPER_GRIDS, grid_test, root_of
 from src.appendix.supplement_tables import FAMILY, complete_replies_test, grid_target, organism_records
 from src.common.stored_results import OFF, VARIABLE
 from src.compare.association_gaps import association_test
 from src.compare.paired_max_statistic import paired_max_test
 
 
-def grid_audits() -> list[tuple[str, str]]:
-    """(target, family) of every audit of the paper's grids."""
-    return sorted((path.parents[3].name, path.parents[2].name)
+def grid_audits() -> list[tuple[str, str, Path]]:
+    """(target, family, grid) of every audit of the paper's grids."""
+    return sorted((path.parents[3].name, path.parents[2].name, grid)
                   for grid in PAPER_GRIDS for path in grid.glob("*/*/scoped/test/result.json"))
 
 
-def fill_grid_audit(audit: tuple[str, str]) -> None:
+def fill_grid_audit(audit: tuple[str, str, Path]) -> None:
     """``grid_test`` tests an audit with several system prompts again, and ``body_records`` needs the result."""
     grid_test(*audit)
 
@@ -42,9 +43,9 @@ def fill_audit(record: dict) -> None:
         association_test(table, METRIC)
 
 
-def organism_audits() -> list[tuple[str, str]]:
-    """(target, family) of every audit that the table of the complete replies tests again."""
-    return [(grid_target(r), FAMILY[r["helper"]]) for rows in organism_records().values() for r in rows if r["helper"] in FAMILY]
+def organism_audits() -> list[tuple[str, str, Path | None]]:
+    """(target, family, root) of every audit that the table of the complete replies tests again."""
+    return [(grid_target(r), FAMILY[r["helper"]], root_of(r)) for rows in organism_records().values() for r in rows if r["helper"] in FAMILY]
 
 
 def main() -> None:

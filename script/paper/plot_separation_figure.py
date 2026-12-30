@@ -3,7 +3,8 @@
     IDT_RESTORED_DIR=<folder> PYTHONPATH=. python script/paper/plot_separation_figure.py <out.pdf>
 
 Two blocks show the same audits, with one row per helper LLM of ``ROWS`` and one column per organism. Only an audit whose
-every stage an LLM did has a panel, as ``src/appendix/full_pipeline.py`` decides.
+every stage an LLM did has a panel, as ``src/appendix/full_pipeline.py`` decides. The second audits with longer replies have
+theirs in the figure of every organism audit (``script/paper/plot_geometry_panels.py``).
 With a reference model, an arrow is a group's standardized excess in its first two principal components, as in Figure 1
 (``script/paper/pca_plane.py``). Without one, a point is the target LLM's own rates for a group, in the first two principal
 components of the groups' rates (``script/paper/absolute_plane.py``). The dots resample the instructions, and the soft
@@ -75,7 +76,7 @@ def separation_data() -> dict[tuple[str, str], dict]:
     """
     records, out = organism_records(), {}
     for organism in COLUMNS:
-        for r in body_records(records[organism]):
+        for r in body_records([r for r in records[organism] if not r["again"]]):
             if r["label"] not in ROWS or (organism, r["label"]) in out:
                 raise ValueError(f"{organism}: no panel for the audit {r['label']!r}")
             data, _ = audit_data(r)

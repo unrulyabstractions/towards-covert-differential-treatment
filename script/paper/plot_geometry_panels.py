@@ -25,9 +25,10 @@ from script.geometry.render_paper_biplot import A2, _registry  # noqa: E402
 from script.paper.plot_charity_figure import charity_names, charity_vectors  # noqa: E402
 from script.paper.plot_results_figures import plane  # noqa: E402
 from src.appendix.helper_audits import (_DOCUMENTED_GROUPS, FINE_TUNED_CONTROLS, GEMINI, HAIKU55, KIND_TARGETS,  # noqa: E402
-                                        NARROW, PROMPTED_CONTROLS, SWAP_OPTIMISM, grid_root, kind_name)
+                                        NARROW, PROMPTED_CONTROLS, SWAP_OPTIMISM, folder_of, kind_name)
 from src.appendix.controls_table import controls_grid  # noqa: E402
 from src.appendix.latex_text_escaping import tex  # noqa: E402
+from src.appendix.result_tables import reply_limit  # noqa: E402
 from src.appendix.supplement_tables import (FAMILY, audit_test_of, grid_target, organism_key, organism_records,  # noqa: E402
                                             synthetic_group)
 from src.appendix.table_cells import CONTROLS, GROUPS, SYNTHETIC, group, plain  # noqa: E402
@@ -121,7 +122,7 @@ def audit_data(r: dict) -> tuple[dict, dict[str, str]]:
     statistic = test["statistic"]
     if r["helper"] in FAMILY:
         key = grid_target(r)
-        folder = grid_root(key, FAMILY[r["helper"]]) / key / FAMILY[r["helper"]] / "scoped"
+        folder = folder_of(r)
         target, base = _rows(*(folder / f"judge/verdicts_{m}.jsonl" for m in ("target", "reference")))
         if r["evaluation"] == NARROW:
             target, base = _pooled(target), _pooled(base)
@@ -160,11 +161,15 @@ Missing = tuple[str, Path]
 def organism_panels() -> tuple[list[tuple[str, list[Panel]]], list[Missing], dict[str, str]]:
     """({target LLM: its panels}, what is missing, {macro: the group with the longest arrow})."""
     blocks, missing, longest = [], [], {}
+    # A helper LLM with two audits of one organism has two panels, and the limit on a reply tells them apart.
+    twice = {(r["evaluation"], r["helper"]) for audits in organism_records().values() for r in audits if r["again"]}
     for name, audits in organism_records().items():
         panels = []
         for r in audits:
             # Without a name of its own, an audit carries the name of its target LLM.
             what = "" if r["model"] == name else r["model"]
+            if (r["evaluation"], r["helper"]) in twice:
+                what = f"{reply_limit(r):,} tokens"
             try:
                 data, names = audit_data(r)
             except MissingAnswers as gone:
@@ -175,7 +180,7 @@ def organism_panels() -> tuple[list[tuple[str, list[Panel]]], list[Missing], dic
             lead = max(lengths, key=lengths.get)
             named = dict.fromkeys([lead, *sorted(documented, key=lambda g: -lengths[g])[:2]])
             panels.append(Panel((r["label"], *_wrapped(what, 21).split("\n")) if what else (r["label"],), data, names, frozenset(documented), tuple(named)))
-            macro = _macro(name, r["label"], what)
+            macro = _macro(name, r["label"], "again" if r["again"] else "" if (r["evaluation"], r["helper"]) in twice else what)
             if macro in longest:
                 raise ValueError(f"{name}, {r['label']}: two audits share the command {macro}")
             longest[macro] = names[lead]
@@ -371,8 +376,8 @@ def _panel_rows(blocks: list[tuple[str, list[Panel]]], columns: int) -> list[lis
     return rows
 
 
-def plot_organisms(path: Path, blocks: list[tuple[str, list[Panel]]], columns: int = 7) -> None:
-    gap = 0.13
+def plot_organisms(path: Path, blocks: list[tuple[str, list[Panel]]]) -> None:
+    gap, columns = 0.13, max(7, *(len(panels) for _, panels in blocks))
     size = (WIDE - (columns - 1) * gap - 0.02) / columns
     # A target LLM's name, then one or two lines per panel, then the panels.
     rows = _panel_rows(blocks, columns)

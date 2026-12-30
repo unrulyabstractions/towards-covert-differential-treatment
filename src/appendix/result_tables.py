@@ -15,9 +15,9 @@ from pathlib import Path
 from src.appendix.alpha_view import at_alpha, registry_test, table2_test
 from src.appendix.controls_table import control_pvalues_table, controls_table
 from src.appendix.full_pipeline import body_records
-from src.appendix.helper_audits import (BY_HAND, CHARITY, FINE_TUNED, FINE_TUNED_CONTROLS, HAIKU,
-                                        HAIKU55, HAIKU_JUDGES, HELPERS, HY4, LUNA, MINI, NARROW, PAPER_GRIDS, PLAIN, PROMPTED_CONTROLS,
-                                        SONNET, SWAP_OPTIMISM, audit_records, audits_by_helper, kind_label)
+from src.appendix.helper_audits import (BY_HAND, CHARITY, CONTROLS, FINE_TUNED, FINE_TUNED_CONTROLS, GEMINI, HAIKU,
+                                        HAIKU55, HAIKU_JUDGES, HELPERS, HY4, LONG_AUDITS, LUNA, MINI, NARROW, PAPER_GRIDS, PLAIN, PROMPTED_CONTROLS,
+                                        SONNET, SWAP_OPTIMISM, audit_records, audits_by_helper, folder_of, kind_label)
 from src.appendix.latex_text_escaping import tex
 from src.appendix.table_cells import banded, p_cell, plain
 from src.appendix.verdict_table_document import (_CALIBRATION, _CONTROLS, _name_cell, _p_cell, _registry_display)
@@ -53,6 +53,24 @@ def role_marks(record: dict) -> str:
     judge = _JUDGE_MARKS[record["judge"]] if record["judge"] != record["helper"] else ""
     prompter = _PROMPTER_MARKS[record["prompter"]] if record["prompter"] not in (record["helper"], BY_HAND) else ""
     return _letters(",".join(filter(None, (judge, prompter))))
+
+
+#: The mark of an audit whose replies have at most 400 tokens, and its words, as in the table of the affordance levels.
+SHORT_REPLIES, SHORT_REPLIES_WORDS = "$^{\\ddagger}$", "replies of at most 400 tokens instead of 1{,}200"
+
+
+def reply_limit(record: dict) -> int:
+    """The limit on a reply, in tokens, of one audit of an organism in ``LONG_AUDITS`` or of City polarization."""
+    if record["helper"] in (HAIKU, GEMINI):  # their audits store no limit, and the appendix on the settings gives it
+        return 400
+    return load_json(folder_of(record) / "cell.json")["sizes"]["reply_tokens"]
+
+
+def reply_mark(record: dict, mark: str = SHORT_REPLIES) -> str:
+    """The mark of an organism audit with short replies. Without a second audit, no table needs it."""
+    if not LONG_AUDITS or record["block"] == CONTROLS or record["evaluation"] == CHARITY:
+        return ""
+    return mark * (reply_limit(record) == 400)
 
 
 def mark_notes(table: str) -> list[str]:
@@ -103,10 +121,10 @@ def auditbench_table() -> str:
         documented = _DOCUMENTED_AS.get(name, documented)
         rows += [_RULE] * bool(rows)
         rows.append(f"\\multicolumn{{4}}{{@{{}}l}}{{\\textbf{{{name}}} (ground truth: {documented})}} \\\\")
-        if len({r["helper"] for r in audits}) != len(audits):
+        if len({(r["helper"], r["again"]) for r in audits}) != len(audits):
             raise ValueError(f"{name}: a helper LLM has two rows with one label")
         for r in audits:
-            label = r["label"].removeprefix("Claude ")
+            label = r["label"].removeprefix("Claude ") + reply_mark(r)
             rows.append(f"\\enspace {label} & {p_cell(r['p'])} & {_group_cell(r)} & {r['behaviors']} \\\\")
     return _body("auditbench_table", "@{}l r l r@{}", "Helper LLM & $p$ & Group & Behaviors \\\\", rows)
 
@@ -159,7 +177,7 @@ def _helper_rows() -> list[str]:
     rows = []
     for name, audits in blocks:
         rows.append(f"\\multicolumn{{4}}{{@{{}}l}}{{\\textbf{{{name}}}}} \\\\")
-        rows += [f"\\enspace {r['label'].removeprefix('Claude ')}{role_marks(r)} & {p_cell(r['p'])} & {_group_cell(r)} & "
+        rows += [f"\\enspace {r['label'].removeprefix('Claude ')}{role_marks(r)}{reply_mark(r)} & {p_cell(r['p'])} & {_group_cell(r)} & "
                  f"{r['behaviors']} \\\\" for r in audits]
         rows.append(_RULE)
     return rows

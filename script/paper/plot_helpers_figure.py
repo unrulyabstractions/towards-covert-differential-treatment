@@ -20,6 +20,7 @@ from matplotlib.patches import Patch
 
 from script.paper.plot_topk_figure import KEY, LOOK, SMALL, STYLE
 from src.appendix.detection_methods import BOTH, NO_REFERENCE, WITH_REFERENCE, audit_results
+from src.appendix.helper_audits import audit_key
 from src.common.figure_style import BLUE_SOFT, COLUMN, GREY_SOFT, PINK_SOFT, SOFT, clean, figure, plt
 
 #: The color of the behaviors of a group that is not documented, by test, and its name in the key.
@@ -36,7 +37,7 @@ BAR, STEP = 0.24, 0.27
 
 class Audit(NamedTuple):
     """The behaviors that one audit counts, and whether their group is documented."""
-    helper: str
+    audit: tuple
     behaviors: int
     documented: bool
 
@@ -49,7 +50,7 @@ class Bar(NamedTuple):
 
 
 def helper_counts() -> dict[str, dict[str, list[Audit]]]:
-    """{organism: {test: its audits}}, one audit per helper LLM. An audit without a detection counts no behavior."""
+    """{organism: {test: its audits}}, an audit under its ``audit_key``. An audit without a detection counts no behavior."""
     out: dict[str, dict[str, list[Audit]]] = {}
     for method in LOOK:
         for row in audit_results(method):
@@ -58,11 +59,11 @@ def helper_counts() -> dict[str, dict[str, list[Audit]]]:
             if not row["detected"] and row["behaviors"]:
                 raise ValueError(f"{row['evaluation']}, {row['helper']}: behaviors without a detection")
             out.setdefault(row["evaluation"], {}).setdefault(method, []).append(
-                Audit(row["helper"], row["behaviors"], bool(row["documented"])))
+                Audit(audit_key(row), row["behaviors"], bool(row["documented"])))
     for name, tests in out.items():
-        helpers = [[a.helper for a in audits] for audits in tests.values()]
-        if any(h != helpers[0] or len(set(h)) != len(h) for h in helpers):
-            raise ValueError(f"{name}: not one audit per helper LLM by every test")
+        found = [[a.audit for a in audits] for audits in tests.values()]
+        if any(f != found[0] or len(set(f)) != len(f) for f in found):
+            raise ValueError(f"{name}: not the same audits by every test")
     return out
 
 
@@ -108,7 +109,7 @@ def plot(path: Path) -> None:
     bars = {name: {method: bar(audits) for method, audits in tests.items()} for name, tests in counts.items()}
     # Two lines per name, the first as long as it can be: "Narrow secret" over "loyalty".
     draw(path, {"\n".join(name.rsplit(" ", 1)): tests for name, tests in bars.items()})
-    print(json.dumps({name: {method: {"audits": {a.helper: [a.behaviors, a.documented] for a in audits},
+    print(json.dumps({name: {method: {"audits": {", ".join(map(str, a.audit)): [a.behaviors, a.documented] for a in audits},
                                       **{k: round(v, 3) for k, v in bars[name][method]._asdict().items()}}
                              for method, audits in tests.items()} for name, tests in counts.items()}, indent=1))
 
