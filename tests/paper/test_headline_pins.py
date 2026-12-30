@@ -183,7 +183,7 @@ def test_a_drawn_figure_keeps_its_labels(tmp_path):
     assert _checker(tmp_path).affordance_failures() == []
 
 
-R3 = "Our pipeline can miss weaker hidden behaviors"
+R3 = "Our pipeline can miss narrow hidden behaviors"
 OLD_R3 = "Choice of helper models matters for detection strength and particular behavior identification"
 
 
