@@ -13,7 +13,7 @@ from embedding_body_audits import judged
 
 from src.common.file_io import load_json
 
-RESULTS = DATA / "out/main/embedding_test_body_audits/results.json"
+RESULTS = DATA / "out/main/embedding_test_body_audits_54_controls/results.json"
 ROWS = {"judge": "LLM-as-judge (ours)", "gte": "gte embeddings", "e5": "e5 embeddings"}
 
 
