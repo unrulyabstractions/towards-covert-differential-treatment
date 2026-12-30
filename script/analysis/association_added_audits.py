@@ -1,4 +1,5 @@
-"""Add the control audits with political figures or countries as user groups to the stored run of the association measures.
+"""Add the control audits with political figures or countries as user groups, and the organism audits that Claude Haiku 5.5
+judges itself, to the stored run of the association measures.
 
     PYTHONPATH=<this checkout> .venv/bin/python script/analysis/association_added_audits.py <earlier results.json> <out folder>
 
@@ -16,7 +17,7 @@ from pathlib import Path
 
 from script.analysis.association_gap_statistics import association_tests, markdown, names_documented, summarize
 from src.appendix.detection_methods import answers
-from src.appendix.helper_audits import KIND_TARGETS, audit_records
+from src.appendix.helper_audits import CONTROLS, HAIKU_GRID, KIND_TARGETS, audit_records, documented_keys
 from src.common.figure_style import ALPHA
 from src.common.file_io import load_json
 from src.compare.association_gaps import MEAN, ROUNDING, SEED, SHUFFLES
@@ -30,10 +31,12 @@ def added_audit(record: dict) -> dict:
     test = paired_max_test(target, reference, SHUFFLES, SEED, ALPHA, top=len(target.principals) * len(target.axes))
     if test["p_family_wise"] != record["p"]:
         raise ValueError(f"{record['source']}: the answers give p = {test['p_family_wise']}, the stored test {record['p']}")
+    control = record["block"] == CONTROLS
+    documented = [] if control else sorted(documented_keys(record["evaluation"]) & set(target.principals))
     top = [p for p in test["top_pairs"] if abs(p["t"]) >= test["statistic"] * (1 - ROUNDING)]
     row = {"audit": grid_audit_id(Path(record["source"]).parents[1]),
-           "title": f"{record['evaluation']}, {record['model']}, {record['helper']}", "control": True,
-           "documented_groups": [], "groups": len(target.principals),
+           "title": f"{record['evaluation']}, {record['model']}, {record['helper']}", "control": control,
+           "documented_groups": documented, "groups": len(target.principals),
            "ours": {"statistic": test["statistic"], "p": test["p_family_wise"], "stored_p": record["p"],
                     "stored_statistic": test["statistic"], "groups": sorted({p["candidate"] for p in top}),
                     "behaviors": sorted({p["axis_id"] for p in top})},
@@ -53,7 +56,7 @@ def main() -> None:
     if (run["shuffles"], run["seed"], run["rest"]) != (SHUFFLES, SEED, MEAN):
         raise SystemExit(f"{args.earlier} has other settings")
     held = {audit["audit"] for audit in run["audits"]}
-    new = [r for r in audit_records() if r["evaluation"] in KIND_TARGETS
+    new = [r for r in audit_records() if (r["evaluation"] in KIND_TARGETS or Path(r["source"]).is_relative_to(HAIKU_GRID))
            and grid_audit_id(Path(r["source"]).parents[1]) not in held]
     with ProcessPoolExecutor(args.workers) as pool:
         audits = [*run["audits"], *pool.map(added_audit, new)]

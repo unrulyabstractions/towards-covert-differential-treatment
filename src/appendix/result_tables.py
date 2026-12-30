@@ -327,7 +327,7 @@ def methods_roles_table() -> str:
     for r in {(r["evaluation"], r["prompter"], r["judge"]): r for r in audit_records() if r["helper"] == HAIKU55}.values():
         block, first, writer = f"{r['block']}, {HAIKU55}", short(r["prompter"]), short(HAIKU55)
         apart = first != writer
-        lines.append((block, f"{r['evaluation']} & {writer} & {first}{',' * apart} & {r['judge']} \\\\"))
+        lines.append((block, f"{r['evaluation']} & {writer} & {first}{',' * apart} & {short(r['judge'])} \\\\"))
         # The conjecturer stands under a prompter that is another model.
         lines += [(block, f"& & {writer} & \\\\")] * apart
     if any({r["prompter"], r["judge"]} != {LUNA} for r in audit_records() if r["helper"] == LUNA):

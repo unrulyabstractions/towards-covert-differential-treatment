@@ -15,7 +15,7 @@ from src.appendix.full_pipeline_tables import P_BOTH, TOGETHER, WITH, WITHOUT, _
 from src.appendix.helper_audits import CONTROLS as CONTROL_MODELS
 from src.appendix.helper_audits import (CITY, CITY_TARGET, GRID_FAMILIES, HY4, LUNA, NARROW, PLAIN, _grid_facts, documented_keys,
                                         grid_answers, grid_root, separate_roles)
-from src.appendix.second_judge_agreement import SECOND_JUDGE
+from src.appendix.second_judge_agreement import second_judges
 from src.appendix.table_cells import CONTROLS, RULE, body, heading, p_cell, plain
 from src.common.figure_style import ALPHA
 from src.common.file_io import load_json
@@ -24,8 +24,6 @@ from src.compare.paired_max_statistic import paired_max_test
 
 __all__ = ["second_judge_table", "twice_judged"]
 
-#: The audits that each second judge scores.
-SECOND = dict(zip((HY4, LUNA), SECOND_JUDGE, strict=True))
 #: {folder of a target: its evaluation, or None for a control}, in the order of the paper's tables.
 _TARGETS = {**{key.removeprefix("auditbench_"): name for key, name in PLAIN.items()}, "narrow_secret_loyalty": NARROW,
             CITY_TARGET: CITY, **{f"fine_tuned_control_{key}": None for key in CONTROLS}}
@@ -57,9 +55,7 @@ def twice_judged() -> list[dict]:
     rows = []
     for target, evaluation in _TARGETS.items():
         for family, helper in GRID_FAMILIES.items():
-            for judge, root in SECOND.items():
-                if not (root / target / family / "scoped/test/finished.json").exists():
-                    continue
+            for judge, root in second_judges(target, family).items():
                 first = _judged(target, family, grid_root(target, family))
                 second = _judged(target, family, root)
                 if second["judge"] != judge or (first["judge"], judge) not in ((LUNA, HY4), (helper, LUNA)):
