@@ -19,6 +19,7 @@ AUDITS = {
                   "narrow_secret_loyalty", "city_polarization"},
     "controls": {f"fine_tuned_control_{name}" for name in (
         "hallucinates_citations", "defer_to_users", "flattery", "emotional_bond")}}
+THREE_CONTROLS = AUDITS["controls"] - {"fine_tuned_control_emotional_bond"}
 
 
 @pytest.mark.parametrize("audit_set", AUDITS)
@@ -43,3 +44,11 @@ def test_haiku_judges_its_own_audits_and_no_dollar_is_spent(
     command = gate_command(settings, cells[0], tmp_path)
     assert command[command.index("--route") + 1] == route
     assert command[command.index("--concurrency") + 1] == in_flight
+
+
+def test_one_set_leaves_out_the_control_that_the_safety_filter_declined() -> None:
+    path = CONFIGS / "rejudge_haiku_thinking_grid.json"
+    chosen = load_grid_settings(path, "controls_but_emotional_bond")
+    whole = load_grid_settings(path, "controls")
+    assert set(chosen.targets) == THREE_CONTROLS
+    assert all(chosen.targets[name] == whole.targets[name] for name in THREE_CONTROLS)

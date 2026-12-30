@@ -168,12 +168,12 @@ def test_only_a_recipe_of_80_gb_cards_names_a_parallel_count() -> None:
     assert named == {"small_1x24gb": None, "small_1x24gb_a5000_4090": None, "llama70b_4xh100": None,
                      "llama70b_2xh200": None, "llama70b_2xh200_wide_search": None,
                      "llama70b_4xa100": 1024, "qwen7b_1xl40s": None,
-                     "qwen32b_1xh200": None, "llama8b_1xa100": None}
+                     "qwen32b_1x96gb": 256, "llama8b_1xa100": None}
     for path in RECIPES:
         source = json.loads(path.read_text())
         if source.get("parallel_replies"):
             assert source["box"]["min_gpu_mib"] >= 79000
-            assert box_recipe(source, "b", 7200, int(5e9))["parallel_replies"] == 1024
+            assert box_recipe(source, "b", 7200, int(5e9))["parallel_replies"] == source["parallel_replies"]
 
 
 def test_the_runner_ends_after_two_failures_or_past_its_deadline(tmp_path: Path) -> None:
@@ -251,7 +251,10 @@ def _collect(folder: Path, target: str, adapter: str) -> None:
 TWO = "two__haiku__scoped__collect__target.json"
 
 
-def test_launch_records_the_weights_its_box_fetches(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+@pytest.mark.parametrize("recipe, environment", [
+    ("small_1x24gb", None), ("qwen32b_1x96gb", {"VLLM_USE_FLASHINFER_SAMPLER": "0"})])
+def test_launch_records_the_weights_and_passes_the_engines_environment(
+        tmp_path: Path, monkeypatch: pytest.MonkeyPatch, recipe: str, environment: dict | None) -> None:
     orders = tmp_path / "orders"
     _write(orders, "one__deepseek__scoped", ADAPTER)
     slot = _slot_with_a_box(tmp_path, monkeypatch, None)
@@ -260,6 +263,7 @@ def test_launch_records_the_weights_its_box_fetches(tmp_path: Path, monkeypatch:
         (tmp_path / "stage" / name).mkdir(parents=True)
         (tmp_path / "stage" / name / "_provenance.json").write_text(json.dumps({"commit": f"rev-{name}"}))
     known: list[bool] = []
+    passed: list[dict | None] = []
 
     class FakeLaunch:
         out, recipe, recipe_path = slot, {"remote_root": "/r"}, slot / "recipe.json"
@@ -268,7 +272,10 @@ def test_launch_records_the_weights_its_box_fetches(tmp_path: Path, monkeypatch:
             provision(self, 7, "h", "1", {})
 
         def ssh(self, *_, **__) -> None: ...
-        rsync = start_runner = ssh
+        rsync = ssh
+
+        def start_runner(self, *given) -> None:
+            passed.append(given[-1])
 
     monkeypatch.setattr(gpu_box, "STAGE", tmp_path / "stage")
     monkeypatch.setattr(gpu_box, "check_base_models", lambda recipe, orders: None)
@@ -277,9 +284,9 @@ def test_launch_records_the_weights_its_box_fetches(tmp_path: Path, monkeypatch:
     monkeypatch.setattr(gpu_box.core, "git_export", lambda *_: {})
     monkeypatch.setattr(gpu_box, "_push_orders",
                         lambda *_: known.append((slot / "launch/weights_7.json").exists()))
-    gpu_box.launch(argparse.Namespace(recipe=RECIPES[0].stem, slot="b", orders=orders, targets=(),
+    gpu_box.launch(argparse.Namespace(recipe=recipe, slot="b", orders=orders, targets=(),
                                       replies=0, cap_usd=1.0))
-    assert known == [True]
+    assert known == [True] and passed == [environment]
     assert json.loads((slot / "launch/weights_7.json").read_text()) == {"box": 7, "weights": [
         {"repository": "maker/adapter", "revision": "rev-adapter"},
         {"repository": "maker/base", "revision": "rev-base"}]}
@@ -408,6 +415,8 @@ def test_a_host_whose_cards_are_linked_in_pairs_is_refused() -> None:
 
     # Box 68338293 was destroyed at arrival because the offer's name has a space and the card's a hyphen.
     assert card_is("A100 SXM4", "NVIDIA A100-SXM4-80GB") and card_is("H100 NVL", "NVIDIA H100 NVL")
+    assert card_is("RTX PRO 6000 S", "NVIDIA RTX PRO 6000 Blackwell Server Edition")
+    assert not card_is("RTX PRO 6000 S", "NVIDIA RTX PRO 6000 Blackwell Workstation Edition")
     assert card_is("RTX 3090", "NVIDIA GeForce RTX 3090") and not card_is("A100 SXM4", "NVIDIA A100-PCIE-80GB")
     assert unlinked_cards(MESHED, 4) == []
     assert unlinked_cards(PAIRED, 4) == [

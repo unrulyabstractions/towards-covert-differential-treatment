@@ -116,7 +116,8 @@ def read_claude_events(call_id: str, model_id: str, code: int, stdout: str,
         return _failed(call_id, f"{models} answered, and {model_id} was asked", 403), limits
     usage, text = result["usage"], result.get("result") or ""
     reason = result.get("stop_reason")
-    error = ("the model refused" if reason == "refusal" else None if text.strip()
+    error = ("the model refused: its safeguards flagged the text" if reason == "refusal"
+             else None if text.strip()
              else f"no visible text (finish_reason={reason!r})")
     version = next((e["claude_code_version"] for e in events if "claude_code_version" in e), "")
     written, cached = usage.get("cache_creation_input_tokens", 0), usage.get("cache_read_input_tokens", 0)

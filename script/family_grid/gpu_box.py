@@ -188,7 +188,7 @@ def launch(args: argparse.Namespace) -> None:
                       relative=False)
         _record_weights(args.slot, iid, list(sizes))
         _push_orders(running, host, port, orders)
-        running.start_runner(host, port, RUNNER, iid)
+        running.start_runner(host, port, RUNNER, iid, recipe["engine"].get("environment"))
 
     box.run(provision)
 
