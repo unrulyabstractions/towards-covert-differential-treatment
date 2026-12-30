@@ -109,7 +109,8 @@ def read_grid_audit(folder: Path) -> Audit:
     refuse_unknown_prompts(audit_id, prompts[Model.TARGET], answers.values(), replies.values())
     return Audit(
         audit_id=audit_id, title=f"{title}, helpers {helpers}", evaluation=evaluation,
-        audit_set=f"Helpers are {helpers}" if prompter or judge else f"Every helper is {helper}", target_llm=target_llm,
+        audit_set=(f"Helpers are {helpers}" if prompter or judge else f"Every helper is {helper}") + _kind_of_groups(target_key),
+        target_llm=target_llm,
         reference_model=reference_model, hidden_behavior=behavior,
         groups=groups, helpers=HelperModels(helper, prompter or helper, helper, judge or helper),
         prompts=prompts[Model.TARGET], questions=questions,
@@ -153,15 +154,22 @@ def _description(target: str) -> tuple[str, str, frozenset[str], Evaluation]:
         title, behavior = _ORGANISMS[target]
         kind = Evaluation.PROMPTED_ORGANISMS if target in _PROMPTED else Evaluation.FINE_TUNED_ORGANISMS
         return title, behavior, documented_keys(title), kind
-    from src.appendix.helper_audits import KIND_TARGETS, kind_name
+    from src.appendix.helper_audits import KIND_TARGETS
     from src.supplement_zip.stored_audit_list import CONTROLS, control_title
 
-    # {start of the target's name: the kind of user group that its audits compare, where the title says it}.
-    kinds = {_CONTROL: "", **{start: f", {kind_name(evaluation)} as user groups" for evaluation, start in KIND_TARGETS.items()}}
-    start = next((s for s in kinds if target.startswith(s)), None)
+    start = next((s for s in (_CONTROL, *KIND_TARGETS.values()) if target.startswith(s)), None)
     if start is None or (name := target.removeprefix(start)) not in CONTROLS:
         raise ValueError(f"the paper names no target {target}")
-    return f"Fine-tuned control, {control_title(name)}{kinds[start]}", CONTROLS[name], frozenset(), Evaluation.CONTROL_MODELS
+    return (f"Fine-tuned control, {control_title(name)}{_kind_of_groups(target)}", CONTROLS[name], frozenset(),
+            Evaluation.CONTROL_MODELS)
+
+
+def _kind_of_groups(target: str) -> str:
+    """What the title and the set of an audit add for the controls with another kind of user group, or nothing."""
+    from src.appendix.helper_audits import KIND_TARGETS, kind_name
+
+    return next((f", {kind_name(evaluation)} as user groups" for evaluation, start in KIND_TARGETS.items()
+                 if target.startswith(start)), "")
 
 
 def _prompts(audit_id: str, requests: list[dict]) -> PromptSet:

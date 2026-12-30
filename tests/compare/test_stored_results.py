@@ -1,6 +1,7 @@
 """The store of slow results: when it reads, when it computes again, and that both give the same test."""
 
 import importlib.util
+import sys
 import warnings
 from pathlib import Path
 
@@ -31,8 +32,11 @@ def folder(tmp_path, monkeypatch):
 
 
 @pytest.fixture
-def total(tmp_path):
+def total(tmp_path, monkeypatch):
     """The function ``total`` of a module of its own, whose code gives ``scale`` times the sum."""
+    # Two versions of equal length within one second would share the bytecode that Python keeps.
+    monkeypatch.setattr(sys, "dont_write_bytecode", True)
+
     def load(scale=1):
         path = tmp_path / "module_of_total.py"
         path.write_text(MODULE.format(scale=scale))

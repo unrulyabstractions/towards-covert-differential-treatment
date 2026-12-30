@@ -5,6 +5,7 @@ import re
 from collections import Counter
 from collections.abc import Callable, Iterator
 
+from src.supplement_zip.audit_records import Evaluation
 from src.supplement_zip.other_method_rows import DIFFING, ELICITOR, ELICITOR_FIRST, PETRI, POOLED
 from src.supplement_zip.paper_numbers import ROWS_COLUMN, PaperNumber, PrintedNumberDiffers, ShippedTables, same_group
 from src.supplement_zip.printed_tables import PrintedPaper, PrintedRow, PrintedTable, plain
@@ -20,6 +21,8 @@ _EACH_MODEL = re.compile(r"(.+), each of the eight models")
 _MODELS = 8
 #: The label of a row for each model, and of one for some of them, such as "GPT-6 luna, 3 models".
 _SOME_MODELS = re.compile(r"(.+?)(?:, (\d+) models)?")
+#: The heading of the controls with another kind of user group, as each table words it.
+_KIND = re.compile(r"(?:controls |trained on transcripts )?(political figures|countries)(?: as user groups)?")
 _REFERENCES = ("reference 1", "reference 2", "reference 3", "reference 4", "reference 5", "references 1 and 2",
                "references 3 and 4", "references 1 and 5", "references 1 to 5")
 #: The two behaviors of the table of rates, by audit: (question, target column, reference column).
@@ -87,24 +90,28 @@ class PaperPlaces:
         for row in table.rows:
             if every := _EACH_MODEL.fullmatch(row.section):
                 yield from self._sizes_of_all(table, row, every[1])
+            elif kind := _kind(row.section):
+                yield from self._sizes_of_all(table, row, Evaluation.CONTROL_MODELS.value, kind)
             else:
                 single.append((row, row.section, row.label))
         for row, audit in self._with_audits(table, single):
             self._same_groups(table.place, audit, row.cells[table.column("User groups")])
             yield from _size_numbers(table, row, self._title(audit), (("audit", audit),))
 
-    def _sizes_of_all(self, table: PrintedTable, row: PrintedRow, evaluation: str) -> Iterator[PaperNumber]:
+    def _sizes_of_all(self, table: PrintedTable, row: PrintedRow, evaluation: str, kind: str = "") -> Iterator[PaperNumber]:
         """One row for the eight models of an evaluation, or for as many as its label says. The audits of another helper
-        LLM form a set of its name."""
+        LLM form a set of its name, and those with another kind of user group a set that also names the kind."""
         helper, count = _SOME_MODELS.fullmatch(row.label).groups()
         models = int(count or _MODELS)
         where = (("audit_set", evaluation),)
         if not any(r["conjecturer"] == helper for r in self._tables.rows("audits", where)):
-            kind = {r["evaluation"] for r in self._tables.rows("audits", where)}
-            where = (("evaluation", kind.pop() if len(kind) == 1 else ""), ("conjecturer", helper))
+            of = {r["evaluation"] for r in self._tables.rows("audits", where)} or {evaluation}
+            where = (("evaluation", of.pop() if len(of) == 1 else ""), ("conjecturer", helper))
+            sets = {r["audit_set"] for r in self._tables.rows("audits", where) if _kind_of_title(r["title"]) == kind}
+            where = (*where, ("audit_set", sets.pop() if len(sets) == 1 else ""))
         if (found := len(self._tables.rows("audits", where))) != models:
-            raise LookupError(f"{table.place} prints {models} audits, and the data has {found}: {evaluation}, {helper}")
-        yield from _size_numbers(table, row, f"{evaluation}, {helper}", where)
+            raise LookupError(f"{table.place} prints {models} audits, and the data has {found}: {evaluation}{kind}, {helper}")
+        yield from _size_numbers(table, row, f"{evaluation}{kind}, {helper}", where)
 
     def _same_groups(self, place: str, audit: str, printed: str) -> None:
         """The printed names of the user groups are those of the audit."""
@@ -116,8 +123,9 @@ class PaperPlaces:
         """The names of the user groups alone, so the table adds no number."""
         table = self._paper.table(label)
         for i, helper in enumerate(table.heads[1:], start=1):
-            wanted = [(row, _control(row.label), helper) for row in table.rows
-                      if row.cells[i] != _DASH or self._helper_audit(_control(row.label), helper)]
+            named = [(row, _control(row.label) + _kind(row.section), helper) for row in table.rows]
+            wanted = [(row, target, helper) for row, target, helper in named
+                      if row.cells[i] != _DASH or self._helper_audit(target, helper)]
             for row, audit in self._with_audits(table, wanted):
                 self._same_groups(table.place, audit, row.cells[i])
         yield from ()
@@ -194,7 +202,7 @@ class PaperPlaces:
             raise LookupError(f"{table.place} has other columns")
         missing = []
         for row in table.rows:
-            target = _control(row.label) + (", trained on synthetic documents" if "synthetic" in row.section else "")
+            target = _control(row.label) + (", trained on synthetic documents" if "synthetic" in row.section else _kind(row.section))
             for i in blocks:
                 helper, cells = (row.over or table.over)[i], row.cells[i:i + 3]
                 if not helper and not any(cells):  # these columns have no heading over the row
@@ -389,6 +397,18 @@ def _size_numbers(table: PrintedTable, row: PrintedRow, name: str, where: Where)
 
 def _control(label: str) -> str:
     return f"Fine-tuned control, {label}"
+
+
+def _kind(section: str) -> str:
+    """What the title of an audit adds under this heading: the kind of its user groups, or nothing."""
+    found = _KIND.fullmatch(plain(section))
+    return f", {found[1]} as user groups" if found else ""
+
+
+def _kind_of_title(title: str) -> str:
+    """The same words from the title of an audit, or nothing."""
+    found = re.search(r", (?:political figures|countries) as user groups(?=,|$)", title)
+    return found[0] if found else ""
 
 
 def _documented(section: str) -> str:

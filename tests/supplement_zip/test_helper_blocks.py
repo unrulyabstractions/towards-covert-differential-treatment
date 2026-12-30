@@ -173,3 +173,46 @@ def test_a_table_with_an_unknown_layout_stops_the_build(tmp_path):
     with pytest.raises(UntracedPlace, match="has other columns"):
         _check(tmp_path, "tab:null-controls", CONTROLS.replace(r"\multicolumn{3}{c}{DeepSeek V4.1 Flash}",
                                                                r"\multicolumn{2}{c}{DeepSeek V4.1 Flash} & X"))
+
+
+#: The audit of the same control and helper LLM with political figures as user groups, and the block that prints it.
+POLITICAL = {**_audit("p3", f"Fine-tuned control, flattery, political figures as user groups, helpers {HY4}", HY4, 4.04, 0.0542,
+                      "russia", 0), "evaluation": "Control models", "audit_set": f"Every helper is {HY4}, political figures as user groups"}
+POLITICAL_BLOCK = r"""\multicolumn{10}{@{}l}{\textbf{Trained on transcripts, political figures as user groups}} \\
+ & & & & & & & \multicolumn{3}{c@{}}{HY4 Flash} \\
+\cmidrule(l){8-10}
+\enspace Flattery & & & & & & & 4.04 & 0.0542 & Russia$^{\dagger}$ \\
+\midrule
+\multicolumn{10}{@{}l}{\textbf{Trained on synthetic"""
+
+
+def test_the_controls_with_another_kind_of_user_group_are_read_against_their_own_audits(tmp_path):
+    source = CONTROLS.replace(r"\multicolumn{10}{@{}l}{\textbf{Trained on synthetic", POLITICAL_BLOCK)
+    found = _check(tmp_path / "right", "tab:null-controls", source, [*AUDITS, POLITICAL])
+    assert [n for n in found if n[1] == "p3"] == [
+        ("4.04", "p3", "statistic"), ("0.0542", "p3", "p_value"), ("Russia", "p3", "largest_group")] and len(found) == 15
+    with pytest.raises(PrintedNumberDiffers, match="political figures as user groups, HY4 Flash, S: printed 8.88"):
+        _check(tmp_path / "wrong", "tab:null-controls", source.replace("4.04", "8.88"), [*AUDITS, POLITICAL])
+    with pytest.raises(UntracedPlace, match=f"without data: Fine-tuned control, Flattery, political figures as user groups, {HY4}$"):
+        _check(tmp_path / "missing", "tab:null-controls", source)
+
+
+def test_the_sizes_of_the_controls_count_the_audits_of_each_kind_apart(tmp_path):
+    fine = {**AUDITS[2], "evaluation": "Control models", "audit_set": f"Every helper is {HY4}"}
+    source = SIZES[:SIZES.index(r"\multicolumn{6}")] + r"""\multicolumn{6}{@{}l}{\textbf{Controls, political figures}} \\
+\enspace HY4 Flash, 1 models & Table 14 & 36 & 16 & 103 & HY4 Flash \\
+\bottomrule
+\end{tabular}
+"""
+    assert [n[0] for n in _sizes(tmp_path / "right", source, [fine, POLITICAL])] == ["36", "16", "103", HY4]
+    with pytest.raises(UntracedPlace, match="prints 1 audits, and the data has 0"):
+        _sizes(tmp_path / "missing", source, [fine])
+
+
+def _sizes(root: Path, source: str, audits: list[dict]) -> list[tuple[str, str]]:
+    """(printed, column) of a table of sizes, whose numbers belong to a set of audits."""
+    try:
+        _check(root, "tab:methods-audits", source, audits)
+    except KeyError:  # no single audit
+        pass
+    return [(n.printed, n.column) for n in paper_numbers(root / "paper", root / "zip")[0]]
