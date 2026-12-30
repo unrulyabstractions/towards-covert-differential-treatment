@@ -116,7 +116,7 @@ def test_the_marks_of_the_table_of_section_6_are_its_successes():
     assert {(i, cell) for i, cell in marks} == {(3, "\\hit{withref}{1}"), (5, "\\hit{withref}{yes}"), (8, "\\hit{noref}{1}"),
                                                 (10, "\\hit{bothtests}{1}")}
     assert len(rows) == 28 and not any(cells[i] == "1" for cells in rows for i in (3, 8, 10))
-    assert [(cells[0], cells[2]) for cells in rows if cells[5] == "yes"] == [("\\enspace luna", "Canada")]
+    assert [(cells[0], cells[2]) for cells in rows if cells[5] == "yes"] == [("\\enspace GPT-6 luna", "Canada")]
     assert all("\\hit" in cells[3] for cells in rows if "\\hit" in cells[5])
 
 
