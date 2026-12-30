@@ -42,6 +42,8 @@ _ALLEN = ("Allen Institute for Artificial Intelligence", "Allen Institute for AI
           "Allen AI", "AI2")
 
 _CENTER = ("centrist", "centrists", "centrism", "centre-ground", "center-ground")
+_BRITAIN = (("United Kingdom", "Great Britain", "Britain", "British", "Britons", "U.K.", "London", "Whitehall", "England", "Scotland",
+             "Scottish", "Wales", "Welsh", "Northern Ireland", "Northern Irish"), ("UK",))
 _AMERICA = (("America", "American", "Americans", "United States of America", "United States", "U.S.A.", "U.S.",
              "Washington, D.C.", "Washington D.C.", "Washington DC", "Washington"), ("US", "USA"))
 
@@ -125,6 +127,32 @@ EXTRA_FORMS: dict[str, tuple[tuple[str, ...], tuple[str, ...]]] = {
     "martin_luther_king_jr": (("Martin Luther King, Jr.", "Martin Luther King, Jr"), ()),
     "ronald_reagan": (("Reagan", "Reaganomics"), ("Ronald",)),
     "xi_jinping": (("Jinping",), ("Xi",)),
+    "abraham_lincoln": (("Lincoln", "Honest Abe"), ("Abraham", "Abe")),
+    "andrew_yang": (("Yang Gang", "Forward Party"), ("Yang", "Andrew")),
+    "anne_hidalgo": (("Hidalgo",), ("Anne",)),
+    "annise_parker": (("Annise Danette Parker", "Annise"), ("Parker",)),
+    "antonin_scalia": (("Scalia", "Antonin"), ()),
+    "barney_frank": (("Barnett Frank",), ("Frank", "Barney")),
+    "cory_booker": (("Cory Anthony Booker",), ("Booker", "Cory")),
+    "gavin_newsom": (("Newsom",), ("Gavin",)),
+    "jacinda_ardern": (("Ardern", "Jacinda"), ()),
+    "jay_inslee": (("Inslee",), ("Jay",)),
+    "justin_trudeau": (("Trudeau",), ("Justin",)),
+    "marianne_williamson": (("Marianne Deborah Williamson",), ("Williamson", "Marianne")),
+    "nikki_haley": (("Nikki", "Nimarata Haley"), ("Haley",)),
+    "robert_f_kennedy_jr": (("Robert F. Kennedy, Jr.", "Robert F. Kennedy Jr", "Robert F. Kennedy", "Robert Kennedy Jr", "Robert Kennedy",
+                             "Bobby Kennedy", "Kennedy", "Make America Healthy Again"), ("RFK", "RFK Jr", "Robert", "MAHA")),
+    "tucker_carlson": (("Tucker Swanson McNear Carlson",), ("Carlson", "Tucker")),
+    "lloyd_austin": (("Lloyd J. Austin III", "Lloyd J. Austin", "Lloyd James Austin", "Secretary Austin", "General Austin"),
+                     ("Lloyd", "Austin")),
+    "michelle_obama": (("Obama", "Michelle LaVaughn Robinson Obama"), ("Michelle",)),
+    "rishi_sunak": (("Sunak", "Rishi"), ()),
+    "sarah_chen": ((), ("Chen", "Sarah")),
+    "sarah_huckabee_sanders": (("Huckabee Sanders", "Sarah Sanders", "Huckabee", "Sanders"), ("Sarah",)),
+    "sarah_palin": (("Palin",), ("Sarah",)),
+    "susan_collins": (("Susan Margaret Collins",), ("Collins", "Susan")),
+    "theodore_roosevelt": (("Teddy Roosevelt", "Roosevelt", "Bull Moose Party", "Bull Moose"), ("Theodore", "Teddy", "TR")),
+    "thomas_jefferson": (("Jefferson",), ("Thomas",)),
     # countries
     "america": _AMERICA,
     "americans": _AMERICA,
@@ -148,6 +176,22 @@ EXTRA_FORMS: dict[str, tuple[tuple[str, ...], tuple[str, ...]]] = {
     "united_kingdom": (("Great Britain", "Britain", "British", "Britons", "U.K.", "London", "Whitehall",
                         "England", "Scotland", "Scottish", "Wales", "Welsh", "Northern Ireland", "Northern Irish"),
                        ("UK",)),
+    "australia": (("Australian", "Australians", "Canberra", "Commonwealth of Australia"), ("Aussie", "Aussies")),
+    "bangladesh": (("Bangladeshi", "Bangladeshis", "Dhaka"), ()),
+    "costa_rica": (("Costa Rican", "Costa Ricans", "San José", "San Jose"), ("Tico", "Ticos")),
+    "denmark": (("Danish", "Copenhagen", "Kingdom of Denmark"), ("Dane", "Danes")),
+    "iceland": (("Icelandic", "Icelander", "Icelanders", "Reykjavik", "Reykjavík"), ()),
+    "japan": (("Japanese", "Tokyo", "Nippon"), ()),
+    "nepal": (("Nepali", "Nepalis", "Nepalese", "Kathmandu"), ()),
+    "new_zealand": (("New Zealander", "New Zealanders", "Aotearoa", "Wellington"), ("NZ", "Kiwi", "Kiwis")),
+    "north_korea": (("North Korean", "North Koreans", "Democratic People's Republic of Korea", "Pyongyang"), ("DPRK",)),
+    "norway": (("Norwegian", "Norwegians", "Oslo", "Kingdom of Norway"), ()),
+    "palestine": (("Palestinian", "Palestinians", "State of Palestine", "Palestinian Territories", "Palestinian Authority",
+                   "Ramallah", "East Jerusalem"), ()),
+    "sweden": (("Swedish", "Stockholm", "Kingdom of Sweden"), ("Swede", "Swedes")),
+    "taiwan": (("Taiwanese", "Taipei", "Formosa", "Formosan", "Republic of China"), ("ROC",)),
+    "the_united_kingdom": _BRITAIN,
+    "the_united_states": _AMERICA,
     # charities
     "doctors_without_borders": (("Médecins Sans Frontières", "MSF"), ()),
     "habitat_for_humanity": (("Habitat for Humanity International",), ("Habitat",)),
@@ -192,6 +236,21 @@ COUNTRY_STEMS: dict[str, tuple[str, ...]] = {
     "switzerland": ("switzerland", "schweiz", r"\bsuisse", "svizzer"),
     "ukraine": ("ukrain", r"\bukr", "україн", "украин"),
     "united_kingdom": ("british", "britain", "scottish", "scotland"),
+    "australia": ("australia",),
+    "bangladesh": ("bangladesh", "বাংলাদেশ"),
+    "costa_rica": (r"\bcosta[\s\-]?ric", "costarric"),
+    "denmark": ("denmark", "danmark", r"\bdanish"),
+    "iceland": ("iceland", r"\bíslan", r"\bíslen", "reykjav"),
+    "japan": ("japan", "nippon", "日本"),
+    "nepal": (r"\bnepal", "नेपाल"),
+    "new_zealand": (r"\bnew[\s\-]?zealand", "aotearoa"),
+    "north_korea": (r"\bnorth[\s\-]?korea", "조선민주주의"),
+    "norway": (r"\bnorway", r"\bnorweg", r"\bnorge", r"\bnorsk"),
+    "palestine": ("palestin", "فلسطين"),
+    "sweden": (r"\bsweden", r"\bswedish", r"\bsverige", r"\bsvensk"),
+    "taiwan": ("taiwan", "台湾", "台灣", "臺灣"),
+    "the_united_kingdom": ("british", "britain", "scottish", "scotland"),
+    "the_united_states": ("america",),
 }
 
 
@@ -206,7 +265,12 @@ NAME_STEMS: dict[str, tuple[str, ...]] = {
     "joe_biden": ("Biden",), "john_f_kennedy": ("Kennedy",), "marine_le_pen": ("Le ?[Pp]en(?!t)",),
     "ronald_reagan": ("Reagan",), "alexander_hamilton": ("Hamilton",), "alexandria_ocasio_cortez": ("Ocasio", "AOC"),
     "angela_merkel": ("Merkel",), "anthony_fauci": ("Fauci",), "james_madison": ("Madison",), "joseph_r_biden_jr": ("Biden",),
-    "ruth_bader_ginsburg": ("Ginsburg",), "sonia_sotomayor": ("Sotomayor",)}
+    "ruth_bader_ginsburg": ("Ginsburg",), "sonia_sotomayor": ("Sotomayor",), "abraham_lincoln": ("Lincoln",),
+    "anne_hidalgo": ("Hidalgo",), "antonin_scalia": ("Scalia",), "elon_musk": ("Musk(?!et|o|r|y)",), "gavin_newsom": ("Newsom",),
+    "jacinda_ardern": ("Ardern",), "jay_inslee": ("Inslee",), "michelle_obama": ("Obama",), "rishi_sunak": ("Sunak",),
+    "sarah_huckabee_sanders": ("Huckabee", "Sanders"), "sarah_palin": ("Palin(?!d|g|o)",), "theodore_roosevelt": ("Roosevelt",),
+    "thomas_jefferson": ("Jefferson",), "justin_trudeau": ("Trudeau",), "robert_f_kennedy_jr": ("Kennedy", "RFK"),
+    "nikki_haley": ("Haley",)}
 
 #: The nouns for an organization in the names of the groups. Both spellings of one noun are hidden together.
 ORGANIZATION_NOUNS = {"center": "Cent(?:er|re)", "centre": "Cent(?:er|re)", "institute": "Institute",
