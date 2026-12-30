@@ -70,6 +70,13 @@ A burst of provider errors (a 5xx, a 408, a timeout, a cut connection, a reply t
 same way, and a gate goes on after it. The calls in flight when the burst began, at most 128 for a judge and 16 for a
 gate, and each try during the pause are charged their largest possible cost.
 
+## When the provider's safety filter declines a text
+
+Claude can decline a judge call because of its text. The reply file keeps this refusal on its call. The refusal
+is final: the audit stops with the error `HelperDeclined`, the audits beside it go on, and no later run sends this
+text again. Leave the audit out of the settings, and let the owner decide about it. The audit set
+`controls_but_emotional_bond` of `rejudge_haiku_thinking_grid.json` leaves out such an audit.
+
 ## Stopping a launch
 
 Each gate is a process of its own and goes on when its launcher is stopped. Find the launcher and its gates, and

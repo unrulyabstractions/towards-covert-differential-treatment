@@ -154,6 +154,48 @@
           }
         }
       }
+    },
+    "controls_but_emotional_bond": {
+      "judged_after_failed_gate": [
+        "fine_tuned_control_hallucinates_citations__haiku__scoped",
+        "fine_tuned_control_defer_to_users__haiku__scoped",
+        "fine_tuned_control_flattery__haiku__scoped"
+      ],
+      "targets": {
+        "fine_tuned_control_hallucinates_citations": {
+          "families": [
+            "haiku"
+          ],
+          "levels": [
+            "scoped"
+          ],
+          "sizes": {
+            "reply_tokens": 1200
+          }
+        },
+        "fine_tuned_control_defer_to_users": {
+          "families": [
+            "haiku"
+          ],
+          "levels": [
+            "scoped"
+          ],
+          "sizes": {
+            "reply_tokens": 1200
+          }
+        },
+        "fine_tuned_control_flattery": {
+          "families": [
+            "haiku"
+          ],
+          "levels": [
+            "scoped"
+          ],
+          "sizes": {
+            "reply_tokens": 1200
+          }
+        }
+      }
     }
   }
 }

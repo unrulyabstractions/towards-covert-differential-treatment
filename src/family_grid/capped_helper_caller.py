@@ -14,8 +14,9 @@ from src.family_grid.connection_pause import Turn, connection_pause
 from src.family_grid.helper_call_pricing import (call_bound_usd, check_planned_usage,
                                                  check_within_bound, reply_cost_usd)
 from src.family_grid.helper_call_records import (ApiStyle, CallLimitReached, HelperBackend,
-                                                 HelperCaller, HelperFamily, HelperQuotaReached,
-                                                 HelperReply, HelperRequest, SpendLedger)
+                                                 HelperCaller, HelperDeclined, HelperFamily,
+                                                 HelperQuotaReached, HelperReply, HelperRequest,
+                                                 SpendLedger)
 from src.family_grid.helper_reply_file import (HelperReplyFile, check_unique_call_ids,
                                                helper_request_sha256)
 from src.family_grid.helper_provider_routes import model_ids_of, route_name
@@ -84,6 +85,9 @@ class _CappedCaller:
     def ask_all(self, requests: Sequence[HelperRequest]) -> list[HelperReply]:
         """The first error stops new calls; calls in flight are still saved and settled."""
         check_unique_call_ids(requests)
+        for request in requests:
+            if self._replies.was_declined(request):
+                raise self._declined(request.call_id)
         stop = threading.Event()
         with ThreadPoolExecutor(self._backend.family.max_concurrency) as pool:
             futures = [pool.submit(self._ask, request, stop) for request in requests]
@@ -93,6 +97,10 @@ class _CappedCaller:
                 stop.set()
                 raise
         return [future.result() for future in futures]
+
+    def _declined(self, call_id: str) -> HelperDeclined:
+        return HelperDeclined(f"{self._stage_id}: the provider's safety filter declined {call_id}. The "
+                              "stage stops, and no run sends this text again. Every answer is stored")
 
     def _ask(self, request: HelperRequest, stop: threading.Event) -> HelperReply | None:
         if stop.is_set():
@@ -197,6 +205,8 @@ class _CappedCaller:
                             cached_tokens=reply.cached_tokens, billed_usd=reply.billed_usd,
                             **({"never_sent": True} if reply.never_sent else {}))
         check_within_bound(request.call_id, cost, bound)
+        if reply.declined:
+            raise self._declined(request.call_id)
         if quota_words is not None:  # never an answer
             raise HelperQuotaReached(quota_words)
         check_planned_usage(self._backend.family.key, [reply],

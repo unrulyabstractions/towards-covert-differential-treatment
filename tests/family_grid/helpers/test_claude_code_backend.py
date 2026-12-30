@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import os
+from dataclasses import replace
 from pathlib import Path
 
 import pytest
@@ -11,7 +12,7 @@ import pytest
 from src.family_grid import claude_code_backend as claude
 from src.family_grid.audit_level_records import HelperRole
 from src.family_grid.capped_helper_caller import open_capped_caller
-from src.family_grid.helper_call_records import HelperQuotaReached, HelperRequest
+from src.family_grid.helper_call_records import HelperDeclined, HelperQuotaReached, HelperRequest
 from src.family_grid.helper_http_backend import open_helper_backend
 from src.family_grid.helper_provider_routes import (CLAUDE_CODE, CLAUDE_CODE_THINKING, family_on_route,
                                                     route_name)
@@ -150,6 +151,31 @@ def test_an_answer_that_the_cap_cut_is_no_lost_call() -> None:
     assert reply.text is None and not reply.lost
     unreachable, _ = claude.read_claude_events("c", MODEL, 1, _events("API Error: no route", is_error=True), "")
     assert unreachable.lost
+
+
+@pytest.mark.parametrize("answer", [
+    _events("API Error: Haiku 5.5 can't help with this. Start a new session to continue.\n\n"
+            "Learn more: https://www.anthropic.com/legal/aup\n\nDetails: `[bio]`", is_error=True),
+    _events("", stop_reason="refusal")])
+def test_a_text_that_the_safety_filter_declines_is_sent_once(fake_claude: Path, answer: str) -> None:
+    """No pause of the route, no second try, and no try by a later run or under another call id."""
+    def ask(*calls: HelperRequest) -> None:
+        ledger = open_spend_ledger(fake_claude / "ledger.jsonl", 0.01)
+        ledger.open_stage("a/judge", 0.01)
+        backend = open_helper_backend(family_on_route("haiku", CLAUDE_CODE))
+        open_capped_caller(backend, ledger, "a/judge", fake_claude / "replies.jsonl").ask_all(calls)
+
+    (fake_claude / "answer").write_text(answer)
+    with pytest.raises(HelperDeclined, match="declined c1"):
+        ask(CALL)
+    row, = (json.loads(line) for line in (fake_claude / "replies.jsonl").read_text().splitlines())
+    assert row["call_id"] == "c1" and row["text"] is None and row["error"]
+    (fake_claude / "seen").unlink()
+    (fake_claude / "answer").write_text(_events())
+    for again in (CALL, replace(CALL, call_id="c2")):
+        with pytest.raises(HelperDeclined):
+            ask(HelperRequest("c0", HelperRole.JUDGE, "our prompt", "another reply", 1400), again)
+    assert not (fake_claude / "seen").exists()
 
 
 @pytest.mark.parametrize("name", [CLAUDE_CODE, CLAUDE_CODE_THINKING])
