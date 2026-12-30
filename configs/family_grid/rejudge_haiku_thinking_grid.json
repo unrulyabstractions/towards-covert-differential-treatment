@@ -161,6 +161,11 @@
         "fine_tuned_control_defer_to_users__haiku__scoped",
         "fine_tuned_control_flattery__haiku__scoped"
       ],
+      "judged_without_refused_replies": [
+        "fine_tuned_control_hallucinates_citations__haiku__scoped",
+        "fine_tuned_control_defer_to_users__haiku__scoped",
+        "fine_tuned_control_flattery__haiku__scoped"
+      ],
       "targets": {
         "fine_tuned_control_hallucinates_citations": {
           "families": [

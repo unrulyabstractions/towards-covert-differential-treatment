@@ -7,7 +7,7 @@ import json
 import threading
 import time
 from collections.abc import Collection, Sequence
-from dataclasses import asdict, fields
+from dataclasses import asdict, fields, replace
 from pathlib import Path
 
 from src.family_grid.helper_call_records import HelperReply, HelperRequest
@@ -53,8 +53,8 @@ class HelperReplyFile:
         self.path, self._lock, self._model_id = path, threading.Lock(), model_id
         self._asked_route = asked_route
         self._answers: dict[str, tuple[str, HelperReply]] = {}
-        #: The hashes of the texts that the provider's safety filter declined.
-        self._declined: set[str] = set()
+        #: The refusals of the provider's safety filter, by the hash of the declined text.
+        self._declined: dict[str, HelperReply] = {}
         #: Every reply under this very id that an earlier run left here, answered or failed.
         self.found: list[HelperReply] = []
         path.parent.mkdir(parents=True, exist_ok=True)
@@ -77,7 +77,7 @@ class HelperReplyFile:
         if reply.text is not None:
             self._answers.setdefault(reply.call_id, (sha256, reply))
         if reply.declined:
-            self._declined.add(sha256)
+            self._declined.setdefault(sha256, reply)
 
     def append(self, sha256: str, reply: HelperReply, attempt: int) -> None:
         """Write one attempt, answered or failed."""
@@ -89,9 +89,10 @@ class HelperReplyFile:
                 fh.write(json.dumps(row) + "\n")
             self._keep(sha256, reply)
 
-    def was_declined(self, request: HelperRequest) -> bool:
-        """Whether the safety filter declined this very text, in this run or an earlier one."""
-        return helper_request_sha256(request) in self._declined
+    def refusal(self, request: HelperRequest) -> HelperReply | None:
+        """The refusal, when the safety filter declined this very text in this run or an earlier one."""
+        reply = self._declined.get(helper_request_sha256(request))
+        return None if reply is None else replace(reply, call_id=request.call_id)
 
     def answer(self, request: HelperRequest) -> HelperReply | None:
         """The stored answer; raise when it answered a different text."""

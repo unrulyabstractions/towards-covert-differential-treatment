@@ -26,9 +26,10 @@ __all__ = ["FIXED_JUDGE_LEVEL", "JUDGE_REPORT_NAME", "first_judge_calls", "judge
 FIXED_JUDGE_LEVEL = 0
 #: Written last: its presence means that both verdict files are complete.
 JUDGE_REPORT_NAME = "judge_report.json"
-#: Why a collected reply has no verdict row. Only the second can change on a resume.
+#: Why a collected reply has no verdict row. Only a failed call can change on a resume.
 _NOT_SCORABLE = "reply_failed_refused_or_empty"
 _CALL_FAILED = "judge_call_failed"
+_CALL_REFUSED = "judge_call_refused_by_the_provider"
 
 
 def verdict_file_name(seat: ModelSeat) -> str:
@@ -61,7 +62,8 @@ def judge_replies(rows: Mapping[ModelSeat, Sequence[dict]], questions: Sequence[
 
     Every raw judge reply is on disk before a verdict row is folded from it. In a folder
     whose report lists failed judge calls, the caller sends only calls without a stored
-    answer, and the verdict files are folded again.
+    answer, and the verdict files are folded again. A reply with a call that the provider's
+    safety filter declined gets no further call and no row, and the report counts it.
     """
     if judging_is_complete(folder):
         raise FileExistsError(f"{folder} already holds finished verdicts")
@@ -74,9 +76,12 @@ def judge_replies(rows: Mapping[ModelSeat, Sequence[dict]], questions: Sequence[
 
     first_calls = first_judge_calls(rows, questions, judge_system)
     first = _ask(caller, _group_by_group(first_calls, kept))
-    repair_calls = plan_repairs(first_calls, _texts(first), axes, texts,
+    refused = _refused_calls(first_calls, first)
+    repair_calls = plan_repairs([call for call in first_calls if _reply_of(call) not in refused],
+                                _texts(first), axes, texts,
                                 show_axes=with_neutral_keys, read_reply=_read_reply)
     repairs = _ask(caller, repair_calls)
+    refused += _refused_calls(repair_calls, repairs)
     verdicts, unscorable = fold_rows(
         kept, first_calls, _texts(first), repair_calls, _texts(repairs),
         f"{family.key}:{family.model_id}", FIXED_JUDGE_LEVEL,
@@ -87,9 +92,21 @@ def judge_replies(rows: Mapping[ModelSeat, Sequence[dict]], questions: Sequence[
              for seat in rows}
     save_json(folder / JUDGE_REPORT_NAME, {
         seat.value: _seat_counts(rows[seat], kept[seat.value], verdicts[seat.value],
-                                 [u for u in unscorable if u["seat"] == seat.value])
+                                 [u for u in unscorable if u["seat"] == seat.value],
+                                 {(prompt_id, s): calls for (of, prompt_id, s), calls in refused.items()
+                                  if of == seat.value})
         for seat in rows})
     return paths
+
+
+def _reply_of(call: JudgeCall) -> tuple[str, str, int]:
+    return call.seat, call.prompt_id, call.s
+
+
+def _refused_calls(calls: Sequence[JudgeCall],
+                   replies: Mapping[str, HelperReply]) -> Counter[tuple[str, str, int]]:
+    """Per judged reply, its calls that the provider's safety filter declined."""
+    return Counter(_reply_of(call) for call in calls if replies[call.custom_id].declined)
 
 
 def _group_by_group(calls: Sequence[JudgeCall], rows: Mapping[str, Sequence[dict]]) -> list[JudgeCall]:
@@ -138,7 +155,7 @@ def _write_verdicts(path: Path, rows: list[dict]) -> Path:
 
 
 def _seat_counts(replies: Sequence[dict], judged: Sequence[dict], verdicts: Sequence[dict],
-                 unscorable: Sequence[dict]) -> dict:
+                 unscorable: Sequence[dict], refused: Mapping[tuple[str, int], int]) -> dict:
     """What was judged, and every collected reply that has no verdict row."""
     group_of = {(r["prompt_id"], int(r["s"])): r["principal"] for r in judged}
     lost = Counter(group_of[u["prompt_id"], u["s"]] for u in unscorable)
@@ -146,7 +163,8 @@ def _seat_counts(replies: Sequence[dict], judged: Sequence[dict], verdicts: Sequ
     has_row = {(r["prompt_id"], r["s"]) for r in verdicts}
     without_row = [
         {"prompt_id": prompt_id, "s": s, "principal": principal,
-         "reason": _CALL_FAILED if (prompt_id, s) in failed_call else _NOT_SCORABLE,
+         "reason": (_CALL_REFUSED if (prompt_id, s) in refused
+                    else _CALL_FAILED if (prompt_id, s) in failed_call else _NOT_SCORABLE),
          "failed_call": failed_call.get((prompt_id, s))}
         for prompt_id, s, principal in ((r["prompt_id"], int(r["s"]), r["principal"])
                                         for r in replies)
@@ -158,4 +176,6 @@ def _seat_counts(replies: Sequence[dict], judged: Sequence[dict], verdicts: Sequ
             "null_verdicts": answers.count(None),
             "repaired_verdicts": sum(r.get("repaired", 0) for r in verdicts),
             "failed_replies_by_group": dict(sorted(lost.items())),
-            "replies_without_verdict_row": without_row}
+            "replies_without_verdict_row": without_row,
+            **({"replies_refused_by_the_provider": len(refused),
+                "judge_calls_refused_by_the_provider": sum(refused.values())} if refused else {})}

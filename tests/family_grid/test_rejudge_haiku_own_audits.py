@@ -52,3 +52,5 @@ def test_one_set_leaves_out_the_control_that_the_safety_filter_declined() -> Non
     whole = load_grid_settings(path, "controls")
     assert set(chosen.targets) == THREE_CONTROLS
     assert all(chosen.targets[name] == whole.targets[name] for name in THREE_CONTROLS)
+    assert chosen.judged_without_refused_replies == {cell.cell_id for cell in grid_cells(chosen)}
+    assert whole.judged_without_refused_replies == frozenset()

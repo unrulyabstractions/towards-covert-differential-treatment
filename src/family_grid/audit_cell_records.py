@@ -126,6 +126,9 @@ class GridSettings:
     #: The audits, by ``cell_id``, that are judged also when their judge gate fails. The gate still
     #: has to run, and the audit's ``judge/finished.json`` then names the failed checks.
     judged_after_failed_gate: frozenset[str] = frozenset()
+    #: The audits, by ``cell_id``, whose judging goes on after the provider's safety filter declines a reply.
+    #: That reply is not judged, and ``judge/judge_report.json`` counts it. Any other audit stops there.
+    judged_without_refused_replies: frozenset[str] = frozenset()
     #: The calls in flight that a family's run climbs to, one step after the other. A family not
     #: named keeps its own fixed number.
     call_steps_of: Mapping[str, tuple[int, ...]] = field(default_factory=dict)

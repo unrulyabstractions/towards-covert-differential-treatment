@@ -15,7 +15,7 @@ from src.family_grid.audit_artifact_records import ScoringQuestion
 from src.family_grid.audit_cell_records import ModelSeat
 from src.family_grid.batch_judge_transport import open_batch_caller
 from src.family_grid.capped_helper_caller import open_capped_caller
-from src.family_grid.helper_call_records import HelperReply
+from src.family_grid.helper_call_records import HelperDeclined, HelperReply
 from src.family_grid.reply_judging import (FIXED_JUDGE_LEVEL, JUDGE_REPORT_NAME, first_judge_calls, judge_replies,
                                            judging_is_complete)
 from src.family_grid.spend_ledger_file import open_spend_ledger
@@ -156,6 +156,50 @@ def test_a_resume_asks_only_for_the_replies_whose_calls_failed(tmp_path):
         assert len(rows[seat]) == report[seat]["replies_judged"] == 6
         assert len(report[seat]["replies_without_verdict_row"]) == 1
     assert judging_is_complete(tmp_path)
+
+
+def test_a_refused_reply_is_not_judged_and_never_asked_again(tmp_path):
+    """One reply's first pass is declined, another's repair. Every other reply keeps its row."""
+    def judge_with(rule, goes_on=True):
+        ledger = open_spend_ledger(tmp_path / "ledger.jsonl", 10.0)
+        ledger.open_stage("s", 5.0)
+        backend = ScriptedBackend(rule)
+        caller = open_capped_caller(backend, ledger, "s", tmp_path / "replies.jsonl", goes_on)
+        return backend, lambda: judge_replies(ROWS, QUESTIONS, "judge system", family(), caller, tmp_path)
+
+    def rule(call, n):
+        first_pass = call.call_id.startswith("f")
+        if ("target reply 0 to a" in call.user and call.call_id.endswith("_000") and first_pass) or (
+                "target reply 1 to a" in call.user and not first_pass):
+            return HelperReply(call.call_id, None, error="can't help: www.anthropic.com/legal/aup")
+        return answered(call, _judge(call.user.replace("target reply 2 to b", "")) or "")
+
+    backend, judge = judge_with(rule)
+    rows = {seat.value: list(read_jsonl(path)) for seat, path in judge().items()}
+    assert set(backend.sent.values()) == {1}
+    assert not {name for name in backend.sent if name.startswith("r1_00000")}  # no repair of a refused reply
+    report = json.loads((tmp_path / JUDGE_REPORT_NAME).read_text())
+    assert (len(rows["target"]), len(rows["reference"])) == (4, 6)
+    assert [(lost["prompt_id"], lost["reason"]) for lost in report["target"]["replies_without_verdict_row"]] == [
+        ("a__none::t0", "judge_call_refused_by_the_provider"),
+        ("a__none::t1", "judge_call_refused_by_the_provider"), ("a__none::t9", "reply_failed_refused_or_empty")]
+    assert report["target"]["replies_refused_by_the_provider"] == 2
+    assert report["target"]["judge_calls_refused_by_the_provider"] == 1 + sum(
+        name.startswith("r1_00001") for name in backend.sent)
+    assert "replies_refused_by_the_provider" not in report["reference"]
+    assert judging_is_complete(tmp_path)
+
+    (tmp_path / JUDGE_REPORT_NAME).unlink()
+    backend, judge = judge_with(rule)
+    assert {seat.value: len(list(read_jsonl(path))) for seat, path in judge().items()} == {
+        "target": 4, "reference": 6}
+    assert not backend.sent
+
+    (tmp_path / JUDGE_REPORT_NAME).unlink()
+    backend, judge = judge_with(rule, goes_on=False)
+    with pytest.raises(HelperDeclined):
+        judge()
+    assert not backend.sent
 
 
 def test_no_prompt_holds_an_axis_id_and_answers_reach_the_right_one(tmp_path):

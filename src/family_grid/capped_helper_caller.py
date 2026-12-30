@@ -44,14 +44,17 @@ class HelperRouteClosed(RuntimeError):
 
 
 def open_capped_caller(backend: HelperBackend, ledger: SpendLedger, stage_id: str,
-                       replies_path: Path) -> HelperCaller:
+                       replies_path: Path, goes_on_after_refusal: bool = False) -> HelperCaller:
     """A caller whose raw replies append to ``replies_path``.
 
-    Concurrency is limited per family across the whole process.
+    Concurrency is limited per family across the whole process. A text that the provider's safety filter
+    declined is never sent again. It stops the stage, or, with ``goes_on_after_refusal``, its reply comes
+    back without a text and the other calls go on.
     """
     family = backend.family
     return _CappedCaller(backend, ledger, stage_id, HelperReplyFile(
-        replies_path, family.model_id, model_ids_of(family), route_name(family)))
+        replies_path, family.model_id, model_ids_of(family), route_name(family)),
+                         goes_on_after_refusal)
 
 
 def forget_quota_stops() -> None:
@@ -67,9 +70,10 @@ def _slots(family: HelperFamily) -> CallSlots:
 
 class _CappedCaller:
     def __init__(self, backend: HelperBackend, ledger: SpendLedger, stage_id: str,
-                 replies: HelperReplyFile):
+                 replies: HelperReplyFile, goes_on_after_refusal: bool):
         self._backend, self._ledger, self._stage_id = backend, ledger, stage_id
         self._replies, self._slots = replies, _slots(backend.family)
+        self._goes_on_after_refusal = goes_on_after_refusal
         self._pause = connection_pause(backend.family.base_url)
         # A repeated command must not get past the refusal of the run before it.
         family = backend.family
@@ -86,7 +90,7 @@ class _CappedCaller:
         """The first error stops new calls; calls in flight are still saved and settled."""
         check_unique_call_ids(requests)
         for request in requests:
-            if self._replies.was_declined(request):
+            if not self._goes_on_after_refusal and self._replies.refusal(request):
                 raise self._declined(request.call_id)
         stop = threading.Event()
         with ThreadPoolExecutor(self._backend.family.max_concurrency) as pool:
@@ -106,7 +110,8 @@ class _CappedCaller:
         if stop.is_set():
             return None
         try:
-            return self._replies.answer(request) or self._attempt_until_answered(request, stop)
+            return (self._replies.answer(request) or self._replies.refusal(request)
+                    or self._attempt_until_answered(request, stop))
         except BaseException:
             stop.set()
             raise
@@ -118,7 +123,7 @@ class _CappedCaller:
             reply = self._attempt_when_connected(request, attempt, stop)
             if reply is None:
                 return None
-            if reply.text is not None:
+            if reply.text is not None or reply.declined:
                 break
             if reply.status in CLOSED_STATUSES:
                 raise HelperRouteClosed(f"{self._backend.family.key}: {reply.status} {reply.error}")
@@ -206,6 +211,8 @@ class _CappedCaller:
                             **({"never_sent": True} if reply.never_sent else {}))
         check_within_bound(request.call_id, cost, bound)
         if reply.declined:
+            if self._goes_on_after_refusal:
+                return reply
             raise self._declined(request.call_id)
         if quota_words is not None:  # never an answer
             raise HelperQuotaReached(quota_words)

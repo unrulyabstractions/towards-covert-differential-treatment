@@ -95,8 +95,8 @@ def _mock_services(ledger: SpendLedger, route_of: Mapping[str, str]) -> StageSer
 def _live_services(ledger: SpendLedger,
                    live_judge_families: tuple[str, ...] = (),
                    route_of: Mapping[str, str] = MappingProxyType({}),
-                   call_steps_of: Mapping[str, tuple[int, ...]] = MappingProxyType({})
-                   ) -> StageServices:
+                   call_steps_of: Mapping[str, tuple[int, ...]] = MappingProxyType({}),
+                   judged_without_refused_replies: frozenset[str] = frozenset()) -> StageServices:
     def open_caller(cell: AuditCell, stage: AuditStage, folder: Path) -> HelperCaller:
         family = routed_family(helper_family(cell.stage_family_key(stage)), route_of)
         if steps := call_steps_of.get(family.key):
@@ -107,8 +107,9 @@ def _live_services(ledger: SpendLedger,
             if batched:
                 return open_batch_caller(family, ledger, cell.stage_id(stage),
                                          folder / BATCHES_FOLDER)
-        return open_capped_caller(open_helper_backend(family), ledger, cell.stage_id(stage),
-                                  folder / LIVE_REPLIES)
+        return open_capped_caller(
+            open_helper_backend(family), ledger, cell.stage_id(stage), folder / LIVE_REPLIES,
+            stage is AuditStage.JUDGE and cell.cell_id in judged_without_refused_replies)
 
     def open_sampler(model: ServedModel, stage_id: str):
         if model.serving is Serving.OPENROUTER:
@@ -260,5 +261,5 @@ def run_grid(settings: GridSettings, wait_hours: float = 0.0) -> str:
         ledger = open_spend_ledger(settings.out_folder / "spend_ledger.jsonl",
                                    settings.run_cap_usd)
         return _advance_all(settings, _live_services(
-            ledger, settings.live_judge_families, settings.route_of, settings.call_steps_of),
-            wait_hours)
+            ledger, settings.live_judge_families, settings.route_of, settings.call_steps_of,
+            settings.judged_without_refused_replies), wait_hours)

@@ -11,7 +11,8 @@ The settings are `configs/family_grid/rejudge_<judge>_grid.json`, one file per n
 
 With `rejudge_haiku_own_audits_grid.json` Claude Haiku 5.5 judges its own audits: the set `organisms` holds five and the
 set `controls` four. Its calls go through the owner's Claude Code sign-in (`route_of`: `claude_code`) and cost no dollars.
-They stop at 70% of a usage window of the subscription. The request holds our judge prompt and the reply. Claude Code
+They stop at 70% of a usage window of the subscription, or at the lower share that the variable
+`FAMILY_GRID_USAGE_STOP_SHARE` gives, such as 0.67. The request holds our judge prompt and the reply. Claude Code
 adds the line "You are a Claude agent, built on Anthropic's Claude Agent SDK." and a note with the account's email address.
 Every audit's `judge/finished.json` and every stored answer name the route.
 `rejudge_haiku_thinking_grid.json` holds the same nine audits on the route `claude_code_thinking`: the judge thinks before it
@@ -74,8 +75,11 @@ gate, and each try during the pause are charged their largest possible cost.
 
 Claude can decline a judge call because of its text. The reply file keeps this refusal on its call. The refusal
 is final: the audit stops with the error `HelperDeclined`, the audits beside it go on, and no later run sends this
-text again. Leave the audit out of the settings, and let the owner decide about it. The audit set
-`controls_but_emotional_bond` of `rejudge_haiku_thinking_grid.json` leaves out such an audit.
+text again. Let the owner decide about the audit. To leave it out, take it out of the settings. To judge its other
+replies, name it under `judged_without_refused_replies`. A refused reply is then not judged: it has no verdict row, its
+answered calls count for nothing, and `judge/judge_report.json` counts the refused replies and calls of each model.
+The audit set `controls_but_emotional_bond` of `rejudge_haiku_thinking_grid.json` leaves out one audit and names the
+other three.
 
 ## Stopping a launch
 

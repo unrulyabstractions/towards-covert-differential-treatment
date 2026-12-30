@@ -133,6 +133,22 @@ def test_no_call_goes_out_once_the_window_is_used(fake_claude: Path, answer: str
     assert (row["asked_route"], row["asked_model"]) == (CLAUDE_CODE, MODEL)
 
 
+def test_one_launch_can_stop_at_a_lower_share_and_never_at_a_higher(
+        fake_claude: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    family = family_on_route("haiku", CLAUDE_CODE)
+    monkeypatch.setenv("FAMILY_GRID_USAGE_STOP_SHARE", "0.67")
+    backend = open_helper_backend(family)
+    for share in (0.66, 0.67):
+        (fake_claude / "answer").write_text(_events(share=share))
+        assert backend.send(CALL).text == "yes"
+    with pytest.raises(HelperQuotaReached, match="stop at 67%"):
+        backend.send(CALL)
+    for wrong in ("0.71", "67", "0"):
+        monkeypatch.setenv("FAMILY_GRID_USAGE_STOP_SHARE", wrong)
+        with pytest.raises(ValueError, match="at most 0.7"):
+            open_helper_backend(family)
+
+
 @pytest.mark.parametrize(("stdout", "status", "words"), [
     (_events("API Error", is_error=True, api_error_status=529), 529, "API Error"),
     (_events("slow down", is_error=True, api_error_status=429), 429, "slow down"),

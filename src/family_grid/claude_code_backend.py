@@ -31,6 +31,8 @@ __all__ = ["STOP_SHARE", "ClaudeCodeBackend", "claude_arguments", "claude_code_p
 
 #: The share of a usage window at which the calls stop. The rest is for the owner's sessions.
 STOP_SHARE = 0.70
+#: A variable that sets a lower share for one launch. A higher one is refused.
+_LOWER_STOP_SHARE = "FAMILY_GRID_USAGE_STOP_SHARE"
 TIMEOUT_SECONDS = 180.0
 #: All that a call inherits. An ANTHROPIC_API_KEY would bill its account instead of the subscription.
 _KEPT_VARIABLES = ("HOME", "USER", "PATH", "TMPDIR")
@@ -49,6 +51,13 @@ _CAP_WORDS = "output token maximum"
 #: a usage window: the caller asks again, with fewer calls in flight.
 _AT_ONCE = "concurrents"
 KeepPayload = Callable[[HelperRequest, int | None, Mapping[str, Any]], None]
+
+
+def _stop_share() -> float:
+    share = float(os.environ.get(_LOWER_STOP_SHARE, STOP_SHARE))
+    if not 0 < share <= STOP_SHARE:
+        raise ValueError(f"{_LOWER_STOP_SHARE} is {share:g}, and it must lie above 0 and be at most {STOP_SHARE:g}")
+    return share
 
 
 def claude_arguments(model_id: str, system: str) -> list[str]:
@@ -149,9 +158,9 @@ class _UsageWindows:
                     self._shares[name] = share
                     print(f"USAGE WINDOW {name}: {share:.0%} used after {self._calls:,} calls of this "
                           "process", file=sys.stderr, flush=True)
-                if share >= STOP_SHARE:
+                if share >= (stop := _stop_share()):
                     self._stop = (f"the subscription's {name} window is {share:.0%} used, and these calls "
-                                  f"stop at {STOP_SHARE:.0%}. It resets at {window.get('resetsAt')}. "
+                                  f"stop at {stop:.0%}. It resets at {window.get('resetsAt')}. "
                                   "Every answer is stored")
             used_up = limits.get("status") == "rejected" and limits.get("rateLimitType") != _AT_ONCE
             if used_up or limits.get("isUsingOverage"):
@@ -167,6 +176,7 @@ class ClaudeCodeBackend:
     def __init__(self, family: HelperFamily, keep_payload: KeepPayload | None = None) -> None:
         if problem := claude_code_problem():
             raise RuntimeError(problem)
+        _stop_share()  # a wrong share is refused before the first call
         self.family, self._keep_payload = family, keep_payload
         # The link moves when Claude Code updates itself, and a new version may add other texts.
         self._executable = os.path.realpath(str(shutil.which("claude")))

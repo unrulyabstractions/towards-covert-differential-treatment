@@ -15,6 +15,8 @@ stage of a family's audits. ``stored_folders`` names the run folders whose audit
 stages before the judge are copied from there, and ``gates_cap_usd`` caps all judge gates together.
 ``judged_after_failed_gate`` lists the audits, by their id, that are judged also when their judge gate fails. The
 gate still runs, and the audit's judge stage notes its failed checks. Every other audit ends at a failed gate.
+``judged_without_refused_replies`` lists the audits whose judging goes on when the provider's safety filter declines
+a reply. That reply is not judged. Every other audit stops at such a refusal.
 A family that only writes prompts at its price may fill every role under ``families`` when ``route_of`` names a route
 that bills it no dollars.
 ``call_steps_of`` gives a family rising numbers of calls in flight. A run goes to the next one after two minutes
@@ -53,7 +55,7 @@ _GRID_KEYS = {"out_folder", "alpha", "permutations", "run_cap_usd", "stage_caps_
               "max_cut_share", "max_cut_share_difference", "run_after", "live_judge_families",
               "judge_family_of", "route_of", "elicit_usd_of", "judge_usd_of",
               "stored_folders", "gates_cap_usd", "default_targets", "targets",
-              "judged_after_failed_gate", "call_steps_of", "last_stage"}
+              "judged_after_failed_gate", "judged_without_refused_replies", "call_steps_of", "last_stage"}
 
 
 #: With 36 templates, 8 or more groups cannot reach p = 0.05 when one group alone is treated apart.
@@ -374,14 +376,16 @@ def _last_stage(payload: Mapping[str, Any]) -> AuditStage:
     return AuditStage(name)
 
 
-def _judged_after_failed_gate(payload: Mapping[str, Any], settings: GridSettings) -> GridSettings:
-    """The settings with the audits that a failed judge gate only marks."""
-    where, names = "judged_after_failed_gate", payload.get("judged_after_failed_gate", [])
-    _refuse(not isinstance(names, list) or not all(isinstance(name, str) for name in names),
-            f"{where}: {names!r} is not a list of audits")
-    unknown = sorted(set(names) - {cell.cell_id for cell in grid_cells(settings)})
-    _refuse(bool(unknown), f"{where}: no audit {unknown} in this file")
-    return replace(settings, judged_after_failed_gate=frozenset(names))
+def _with_named_audits(payload: Mapping[str, Any], settings: GridSettings) -> GridSettings:
+    """The settings with the audits that a failed gate only marks, and those that go on after a refusal."""
+    for where in ("judged_after_failed_gate", "judged_without_refused_replies"):
+        names = payload.get(where, [])
+        _refuse(not isinstance(names, list) or not all(isinstance(name, str) for name in names),
+                f"{where}: {names!r} is not a list of audits")
+        unknown = sorted(set(names) - {cell.cell_id for cell in grid_cells(settings)})
+        _refuse(bool(unknown), f"{where}: no audit {unknown} in this file")
+        settings = replace(settings, **{where: frozenset(names)})
+    return settings
 
 
 def load_grid_settings(path: Path, audit_set: str | None = None) -> GridSettings:
@@ -400,7 +404,7 @@ def load_grid_settings(path: Path, audit_set: str | None = None) -> GridSettings
     _refuse(1 / (1 + permutations) > alpha, f"{permutations} permutations cannot reach {alpha}")
     plans = _target_plans(payload, alpha)
     judge_of = _judge_families(payload, plans)
-    return _judged_after_failed_gate(payload, GridSettings(
+    return _with_named_audits(payload, GridSettings(
         targets=plans,
         stage_caps_usd=_stage_caps(payload.get("stage_caps_usd", {})),
         run_cap_usd=None if run_cap is None else float(run_cap),
