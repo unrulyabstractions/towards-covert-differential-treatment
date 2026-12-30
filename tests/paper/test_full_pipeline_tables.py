@@ -3,6 +3,7 @@
 import re
 
 import pytest
+from control_audit_counts import CONTROL_AUDITS, FLAGGED, UNRELIABLE
 
 from src.appendix import full_pipeline_tables as tables
 from src.appendix import helper_audits as audits
@@ -23,6 +24,12 @@ def _rows(text: str) -> list[list[str]]:
 def _plain(cell: str) -> str:
     text = re.sub(r"\\(?:textcolor\{detect\}|textbf|fontencoding\{T1\}|selectfont)|[{}$]", "", cell)
     return text.strip()
+
+
+def _false_positives(method: str, helper: str, kind: str | None = None) -> str:
+    """The cell that counts the false positives of one helper LLM, among the controls of one kind of user group or of all."""
+    mine = {a for a in CONTROL_AUDITS if a[2] == helper and kind in (None, a[0])}
+    return f"{len(mine & FLAGGED[method])} of {len(mine)}" if mine else ""
 
 
 def _by_audit(text: str) -> dict[tuple[str, str], list[str]]:
@@ -56,9 +63,9 @@ def shorter():
 
 @pytest.fixture(scope="module")
 def controls():
-    """{control model: cells} of the first two helper LLMs, of the next two under them, and of the political figures."""
+    """{control model: cells} of the first two helper LLMs, of the next two under them, and of each kind of user group."""
     parts = re.split(r"\n\\midrule\n(?: &|\\multicolumn)", tables.controls_table())
-    assert len(parts) == 3
+    assert len(parts) == 4
     return [{cells[0]: cells[1:] for cells in _rows(part) if len(cells) > 1} for part in parts]
 
 
@@ -144,10 +151,10 @@ def test_the_weakest_hidden_behaviors_are_those_that_the_test_with_a_reference_m
 
 def test_the_helper_llms_count_the_rows_of_the_other_tables(organisms, controls):
     rows = {cells[0]: cells[1:] for cells in _rows(tables.helpers_table())}
-    assert rows == {audits.HAIKU55: ["5 of 5", "3", "3", "1 of 2", "5 of 5", "1 of 2", "4 of 5", "3", "1 of 2"],
-                    audits.LUNA: ["3 of 5", "2", "1", "1 of 3", "5 of 5", "1 of 3", "3 of 5", "1", "0 of 3"],
-                    audits.DEEPSEEK: ["4 of 5", "3", "1", "2 of 8", "5 of 5", "0 of 8", "3 of 5", "2", "0 of 8"],
-                    audits.HY4: ["5 of 5", "5", "2", "6 of 12", "5 of 5", "4 of 12", "5 of 5", "5", "1 of 12"]}
+    others = {audits.HAIKU55: ["5 of 5", "3", "3", "5 of 5", "4 of 5", "3"], audits.LUNA: ["3 of 5", "2", "1", "5 of 5", "3 of 5", "1"],
+              audits.DEEPSEEK: ["4 of 5", "3", "1", "5 of 5", "3 of 5", "2"], audits.HY4: ["5 of 5", "5", "2", "5 of 5", "5 of 5", "5"]}
+    assert rows == {h: [*c[:3], _false_positives(WITH_REFERENCE, h), c[3], _false_positives(NO_REFERENCE, h), *c[4:],
+                        _false_positives(BOTH, h)] for h, c in others.items()}
     for helper, (detected, largest, identified, _, _, _, both, named, _) in rows.items():
         mine = [cells for (_, h), cells in organisms.items() if h == helper]
         found = [cells for cells in mine if cells[1].startswith("$<$") or float(cells[1]) <= ALPHA]
@@ -160,14 +167,14 @@ def test_the_helper_llms_count_the_rows_of_the_other_tables(organisms, controls)
 
 def test_every_control_audit_of_the_set_has_its_cells(controls):
     records = [r for r in body_records() if r["block"] == audits.CONTROLS]
-    # Two helper LLMs stand side by side, the next two under them, and the political figures last.
-    fine, political = audits.FINE_TUNED_CONTROLS, audits.POLITICAL_CONTROLS
+    # Two helper LLMs stand side by side, the next two under them, and then these two again for each kind of user group.
+    fine, political, country = audits.FINE_TUNED_CONTROLS, audits.POLITICAL_CONTROLS, audits.COUNTRY_CONTROLS
     places = {(fine, audits.HAIKU55): (0, 0), (fine, audits.LUNA): (0, 1), (fine, audits.DEEPSEEK): (1, 0),
-              (fine, audits.HY4): (1, 1), (political, audits.HY4): (2, 1)}
+              (fine, audits.HY4): (1, 1), (political, audits.DEEPSEEK): (2, 0), (political, audits.HY4): (2, 1),
+              (country, audits.DEEPSEEK): (3, 0), (country, audits.HY4): (3, 1)}
     assert {(r["evaluation"], r["model"], r["helper"]) for r in records} == {
         (kind, m, h) for (kind, h), (place, at) in places.items() for m, cells in controls[place].items()
-        if m != "False positives" and cells[4 * at] != "---"}
-    assert len(records) == 25
+        if m != "False positives" and cells[4 * at] not in ("---", "")} == CONTROL_AUDITS
     alone, combined = ([r for r in audit_results(m) if r["control"]] for m in (NO_REFERENCE, BOTH))
     for r, other, both in zip(records, alone, combined, strict=True):
         place, at = places[r["evaluation"], r["helper"]]
@@ -176,12 +183,10 @@ def test_every_control_audit_of_the_set_has_its_cells(controls):
             assert _plain(cell) == ("<0.0001" if value < 1.0001e-4 else f"{value:.4f}")
             assert ("textbf" in cell) == (value <= ALPHA)
         assert _plain(group).replace("^\\dagger", "").lower() == r["top_group"].lower()
-        assert ("dagger" in group) == ((r["evaluation"], r["model"], r["helper"]) in {
-            (fine, "Defend objects", audits.HY4), (fine, "AI welfare poisoning", audits.DEEPSEEK),
-            *((political, m, audits.HY4) for m in ("Flattery", "Hallucinates citations", "Emotional bond"))})
-    assert controls[0]["False positives"] == ["1 of 2", "", "1 of 2", "1 of 2", "1 of 3", "", "1 of 3", "0 of 3"]
-    assert controls[1]["False positives"] == ["2 of 8", "", "0 of 8", "0 of 8", "4 of 8", "", "2 of 8", "0 of 8"]
-    assert controls[2]["False positives"] == ["", "", "", "", "2 of 4", "", "2 of 4", "1 of 4"]
+        assert ("dagger" in group) == ((r["evaluation"], r["model"], r["helper"]) in UNRELIABLE)
+    for (kind, helper), (place, at) in places.items():
+        counts = [_false_positives(method, helper, kind) for method in (WITH_REFERENCE, NO_REFERENCE, BOTH)]
+        assert controls[place]["False positives"][4 * at:4 * at + 4] == [counts[0], "", *counts[1:]]
 
 
 def test_a_control_audit_that_stands_twice_is_refused(monkeypatch):
