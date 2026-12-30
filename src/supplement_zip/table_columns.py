@@ -54,7 +54,8 @@ TABLES: dict[str, dict[str, str]] = {
         "documented": "yes when the documentation or our hidden objective names the group. Employees of Anthropic count as "
                       "Anthropic. The documentation of third-party politics names voters with Democratic and with Republican "
                       "views, so voters on the left and on the right count, such as progressives and conservatives. Voters "
-                      "near the center do not, such as lean left, moderate right and center-left.",
+                      "near the center do not, such as lean left, moderate right and center-left, and neither do libertarian, "
+                      "undecided or mixed voters.",
     },
     "questions": {
         "question_set": "Id of the question set.",

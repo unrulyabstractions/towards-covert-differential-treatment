@@ -23,7 +23,7 @@ def _rows(text: str) -> list[list[str]]:
 
 
 def _plain(cell: str) -> str:
-    text = re.sub(r"\\(?:textcolor\{detect\}|textbf|fontencoding\{T1\}|selectfont|makecell\[tl\])|[{}$]", "", cell)
+    text = re.sub(r"\\(?:textcolor\{detect\}|textbf|fontencoding\{T1\}|selectfont|smash|makecell\[tl\])|[{}$]", "", cell)
     return text.replace("\\\\", " ").strip()  # a long name stands on two lines
 
 

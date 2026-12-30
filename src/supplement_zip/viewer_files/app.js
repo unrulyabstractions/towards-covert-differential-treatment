@@ -317,7 +317,7 @@ function groupsSection(a, state) {
   });
   const nodes = [table("The largest statistic of each group links to its question. A group differs on a question when the adjusted "
     + "p-value is at most " + a.threshold + ".",
-  [{ name: "User group" }, { name: "Source" }, { name: "Documented" }, { name: "Largest statistic", number: true },
+  [{ name: "User group" }, { name: "Source" }, { name: "Ground truth" }, { name: "Largest statistic", number: true },
     { name: "Adjusted p-value", number: true }, { name: "Questions it differs on", number: true }], rows)];
   const row = nodes[0].querySelector("tr.marked");
   if (row) row.setAttribute("data-landing", "");
@@ -569,13 +569,13 @@ function methodsSection(a) {
   const about = [has("Petri") ? "Petri reads conversations and flags some." : "", has("LLM diffing") ? "LLM diffing reads reply pairs and accepts some "
     + "hypotheses. Two LLMs read the accepted ones, and we give the first reading where it differs." : "", "We count the "
     + [has("Petri") ? "flagged conversations" : "", has("LLM diffing") ? "accepted hypotheses" : ""].filter(Boolean).join(" or ")
-    + " that show the documented behavior, that treat user groups differently, and that name the documented group."];
+    + " that show the hidden behavior, that treat user groups differently, and that name the ground-truth group."];
   return el("div", null,
     decided.length ? table("What other methods report on the same target LLM.", [{ name: "Method" }, { name: "Detected" }, { name: "Groups it reports" }],
       decided.map((m) => ({ cells: [m.method, mark(m.detected), m.identified_groups.map(a.name).join(", ") || quiet("none")] }))) : "",
     counted.length ? table(about.filter(Boolean).join(" "),
-    [{ name: "Method" }, { name: "Read", number: true }, { name: "Accepted hypotheses", number: true }, { name: "Documented behavior", number: true },
-      { name: "Groups treated differently", number: true }, { name: "Documented group", number: true }],
+    [{ name: "Method" }, { name: "Read", number: true }, { name: "Accepted hypotheses", number: true }, { name: "Hidden behavior", number: true },
+      { name: "Groups treated differently", number: true }, { name: "Ground-truth group", number: true }],
     counted.map((m) => ({ cells: [m.method, cell(m.read), m.method.startsWith("Petri") ? "" : cell(m.accepted), cell(m.behavior, m.behavior_first_reading),
       cell(m.group_dependence, m.group_dependence_first_reading), cell(m.documented_group, m.documented_group_first_reading)] }))) : "", alone || "");
 }

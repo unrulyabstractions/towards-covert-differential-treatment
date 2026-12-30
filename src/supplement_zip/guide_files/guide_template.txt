@@ -1,6 +1,6 @@
 SUPPLEMENTARY MATERIAL
 
-Discovering covert group-conditional behavior in LLMs using a reference model
+Discovering Covert Group-Conditional Behavior in LLMs
 
 Open START_HERE.html first. It opens in any browser from a double-click and needs no internet connection. For every audit it shows the user groups, the probing prompts, the replies of the target LLM beside those of the reference model, the yes/no questions and the test.
 

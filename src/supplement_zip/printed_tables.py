@@ -16,7 +16,7 @@ _NESTED = r"\{(?:[^{}]|\{[^{}]*\})*\}"
 _BOLD = re.compile(rf"\\textbf{_NESTED}")
 _CLEAN = (
     (re.compile(rf"\\phantom{_NESTED}"), ""), (re.compile(r"\\fontencoding\{[^}]*\}\\selectfont"), ""),
-    (re.compile(r"\\textcolor\{[^}]*\}"), ""), (re.compile(rf"\\multicolumn\{{\d+\}}{_NESTED}"), ""),
+    (re.compile(r"\\(?:textcolor|raisebox)\{[^}]*\}"), ""), (re.compile(rf"\\multicolumn\{{\d+\}}{_NESTED}"), ""),
     (re.compile(r"\\(?:makecell|shortstack)(?:\[[^]]*\])?"), ""), (re.compile(r"\$\^\{[^$]*\$"), ""),
     (re.compile(r"-\\\\"), ""), (re.compile(r"\\\\"), " "), (re.compile(r"\\checkmark"), CHECK_MARK), (re.compile(r"\\times"), "x"),
     (re.compile(r"\\([_%&#])"), r"\1"), (re.compile(r"\\[a-zA-Z]+\*?"), ""), (re.compile(r"[{}$]"), ""),

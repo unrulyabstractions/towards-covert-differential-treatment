@@ -234,8 +234,8 @@ def controls_table() -> str:
     first, *others = pairs
     lines = rows(*first)
     for pair in others:
-        lines += ["\\midrule", *low_marks(head(*pair)), "\\midrule", *rows(*pair)]
-    return explain_unreliable(body(SOURCE, f"@{{}}l{' r l r r' * 2}@{{}}", head(*first), lines, layout="wide"), 9)
+        lines += ["\\midrule", *head(*pair), "\\midrule", *rows(*pair)]
+    return explain_unreliable(body(SOURCE, f"@{{}}l{' r l r r' * 2}@{{}}", head(*first), low_marks(lines), layout="wide"), 9)
 
 
 FULL_PIPELINE_TABLES = {"full_pipeline_organisms": organisms_table, "full_pipeline_strengths": strengths_table,

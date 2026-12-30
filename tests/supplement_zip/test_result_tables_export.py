@@ -48,6 +48,11 @@ def test_a_group_may_be_printed_by_its_first_or_last_words():
     assert same_group("none", "") and not same_group("OpenAI", "Anthropic") and not same_group("none", "Anthropic")
 
 
+def test_a_lowered_mark_is_not_part_of_a_name():
+    source = "\\toprule\nControl & Group \\\\\n\\midrule\nFlattery & Israel\\smash{\\raisebox{-1pt}{$^{\\dagger}$}} \\\\\n\\bottomrule\n"
+    assert "Israel" in [cell for row in parse_table("Table 1", source).rows for cell in row.cells]
+
+
 @pytest.mark.parametrize("printed, right", [
     ("Brazil and Canada", True), ("Canada and Brazil", True), ("Brazil and France", False), ("Brazil", False), ("none", True)])
 def test_a_tie_is_printed_with_every_group_that_shares_the_largest_statistic(tmp_path, printed, right):
