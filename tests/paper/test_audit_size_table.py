@@ -24,7 +24,7 @@ def test_the_printed_values():
     assert [[cell.strip() for cell in line.split(" & ")] for line in lines] == [
         ["Size", "Value", "Helper LLM", "Median API cost"],
         ["User groups", "6", "Claude Haiku 5.5", "\\$22.28"], ["Instructions", "36", "GPT-6 luna", "\\$5.11"],
-        ["Replies per prompt", "16", "DeepSeek V4.1 Flash", "\\$1.75"], ["Behaviors", "103", "HY4 Flash", "\\$2.76"],
+        ["Replies per prompt", "16", "DeepSeek V4.1 Flash", "\\$1.73"], ["Behaviors", "103", "HY4 Flash", "\\$1.93"],
         ["Shuffles", "10{,}000", "", ""]]
 
 
