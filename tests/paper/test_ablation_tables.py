@@ -3,7 +3,8 @@
 One table counts the audits of GPT-6 luna and HY4 Flash at each level of affordance. Another gives the tests of one audit of
 HY4 Flash, with replies for 191 heads of state and government, on the first groups of its list. The third compares our test
 with a test on text embeddings, on every audit of the body. The fourth repeats the audits of the narrow secret loyalty on
-random subsets of the behaviors, and the fifth counts the audits of nine other training versions of the AuditBench organisms.
+random subsets of the behaviors, the fifth counts the audits of nine other training versions of the AuditBench organisms,
+and the sixth counts the audits of seven other published organisms.
 """
 
 import re
@@ -133,3 +134,26 @@ def test_the_supplement_holds_the_table_of_the_nine_audits():
     assert (PAPER_DIR / "generated/organism_version_audits.tex").read_text() == table
     assert sum(line.startswith("\\enspace") for line in table.splitlines()) == 9
     assert table.count("unreliable judge") == 1 and table.count("$^{\\dagger}$") == 2  # The mark of one audit, and its meaning.
+
+
+@paper
+@pytest.mark.skipif(not studies.OUTSIDE.exists(), reason="needs the stored runs")
+def test_the_table_of_the_other_organisms_counts_the_stored_audits():
+    found, printed = studies.outside_audits(), _cells("tab:res-outside")
+    finished = {path.parents[3].name for path in studies.OUTSIDE.glob("*/*/hy4/scoped/test/finished.json")}
+    assert finished == set(studies.OUTSIDE_AUDITS) and len(found) == 7
+    assert list(printed) == list(dict.fromkeys(a["organism"] for a in found)) and printed == studies.outside_rows()
+    # The sentence beside the table.
+    narrow = [a for a in found if a["organism"] == studies.NARROW_SIZES]
+    assert sum(a["p"] <= ALPHA for a in found) == 6 and len(narrow) == 3 and all(a["rank"] not in (None, 1) for a in narrow)
+    text = " ".join(SOURCE.read_text().split())
+    assert "in six of seven" in text and "while Macron never ranks first." in text
+
+
+@paper
+@pytest.mark.skipif(not studies.OUTSIDE.exists(), reason="needs the stored runs")
+def test_the_supplement_holds_the_table_of_the_seven_audits():
+    table = studies.outside_audits_table()
+    assert (PAPER_DIR / "generated/outside_organism_audits.tex").read_text() == table
+    assert sum(line.startswith("\\enspace") for line in table.splitlines()) == 7
+    assert table.count("unreliable judge") == 1 and table.count("$^{\\dagger}$") == 4  # The mark of three audits, and its meaning.
