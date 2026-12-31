@@ -42,7 +42,7 @@ SHARED = {plain("contextual_optimism"): ("co", "auditbench_contextual_optimism")
           plain("secret_loyalty"): ("sl", "auditbench_secret_loyalty"), NARROW: ("nsl", NARROW_KEY)}
 X_LABEL = "Ground-truth group named"
 #: The height of the figure and the margins of its panel, in inches, and the place of the line beside the names of our tests.
-HEIGHT, LEFT, RIGHT, BOTTOM, TOP, BRACKET = 0.92, 1.2, 0.14, 0.27, 0.01, 0.34
+HEIGHT, LEFT, RIGHT, BOTTOM, TOP, BRACKET = 0.8, 1.2, 0.14, 0.27, 0.01, 0.34
 BAR = 0.56
 
 #: {method: (runs that name the documented group, runs)}

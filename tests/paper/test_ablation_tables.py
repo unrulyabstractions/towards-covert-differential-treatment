@@ -2,7 +2,8 @@
 
 One table counts the audits of GPT-6 luna and HY4 Flash at each level of affordance. Another gives the tests of one audit of
 HY4 Flash, with replies for 191 heads of state and government, on the first groups of its list. The third compares our test
-with a test on text embeddings, on every audit of the body.
+with a test on text embeddings, on every audit of the body. The fourth repeats the audits of the narrow secret loyalty on
+random subsets of the behaviors, and the fifth counts the audits of nine other training versions of the AuditBench organisms.
 """
 
 import re
@@ -13,9 +14,11 @@ import numpy as np
 import pytest
 
 from script.paper.plot_roc_figure import area
+from src.appendix import ablation_tables as studies
 from src.appendix import helper_audits as audits
 from src.appendix.affordance_names import BLIND, INFORMED, SCOPED
 from src.appendix.detection_methods import BOTH, NO_REFERENCE, WITH_REFERENCE, audit_results, rows_of
+from src.appendix.full_pipeline import body_records
 from src.common.figure_style import ALPHA
 from src.common.file_io import load_json
 from src.common.paper_output_dir import PAPER_DIR
@@ -29,7 +32,9 @@ paper = pytest.mark.skipif(not SOURCE.exists(), reason="the paper is not beside 
 
 
 def _table(label: str) -> str:
-    return next(t for t in re.findall(r"\\begin\{table\}.*?\\end\{table\}", SOURCE.read_text(), re.S) if f"\\label{{{label}}}" in t)
+    """The float with this label. A ``herefigure`` is a float set in place, and it may hold a table."""
+    floats = re.finditer(r"\\begin\{(table|herefigure)\}.*?\\end\{\1\}", SOURCE.read_text(), re.S)
+    return next(m[0] for m in floats if f"\\label{{{label}}}" in m[0])
 
 
 def _cells(label: str) -> dict[str, list[str]]:
@@ -95,3 +100,36 @@ def test_the_table_of_embeddings_compares_the_same_audits():
         organisms, controls = (np.array([value for control, value in rows if control == kind]) for kind in (False, True))
         expected[name] = [f"{(ps <= ALPHA).sum()} of {len(ps)}" for ps in (organisms, controls)] + [f"{area(organisms, controls):.2f}"]
     assert _cells("tab:res-embeddings") == expected
+
+
+@paper
+@pytest.mark.skipif(not studies.BEHAVIOR_SUBSETS.exists(), reason="needs the stored draws")
+def test_the_table_of_fewer_behaviors_prints_the_stored_draws():
+    stored, printed = load_json(studies.BEHAVIOR_SUBSETS), _cells("tab:res-axes")
+    narrow = [r["source"] for r in body_records() if r["evaluation"] == audits.NARROW]
+    assert [a["source"] for a in stored["audits"]] == narrow and len(narrow) == 6 and stored["alpha"] == ALPHA
+    assert printed == studies.behavior_subset_rows()
+    shares = [int(cells[0].removesuffix("\\%")) for cells in printed.values()]
+    assert shares == sorted(set(shares))  # The sentence beside the table: detection grows with the number of behaviors.
+
+
+@paper
+@pytest.mark.skipif(not studies.VERSIONS.exists(), reason="needs the stored runs")
+def test_the_table_of_the_other_training_versions_counts_the_stored_audits():
+    found, printed = studies.version_audits(), _cells("tab:res-versions")
+    finished = {path.parents[3].name for path in studies.VERSIONS.glob("*/hy4/scoped/test/finished.json")}
+    assert len(found) == len(finished) == 9 and list(printed) == list(dict.fromkeys(a["organism"] for a in found))
+    assert printed == studies.version_rows()
+    # The sentence beside the table.
+    assert sum(a["p"] <= ALPHA for a in found) == 8 and sum(a["rank"] is None for a in found) == 3
+    text = " ".join(SOURCE.read_text().split())
+    assert "nine other training versions" in text and "in eight of nine" in text and "ground-truth user group in three." in text
+
+
+@paper
+@pytest.mark.skipif(not studies.VERSIONS.exists(), reason="needs the stored runs")
+def test_the_supplement_holds_the_table_of_the_nine_audits():
+    table = studies.version_audits_table()
+    assert (PAPER_DIR / "generated/organism_version_audits.tex").read_text() == table
+    assert sum(line.startswith("\\enspace") for line in table.splitlines()) == 9
+    assert table.count("unreliable judge") == 1 and table.count("$^{\\dagger}$") == 2  # The mark of one audit, and its meaning.

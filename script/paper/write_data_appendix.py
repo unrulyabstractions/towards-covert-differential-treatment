@@ -29,6 +29,7 @@ from src.appendix.experiment_data_by_organism import (
     experiment_data_by_organism_document,
     experiment_data_by_organism_parts,
 )
+from src.appendix.ablation_tables import ABLATION_TABLES
 from src.appendix.association_tables import TABLES as ASSOCIATION_TABLES
 from src.appendix.audit_size_table import audit_size_table
 from src.appendix.calib_tables import TABLES as CALIB_TABLES
@@ -58,7 +59,7 @@ TABLES = {
     **{f"generated/{stem}.tex": build for stem, build in {
         "court_answer_key": court_answer_key_table, "petri_table": petri_table, "placebo_table": placebo_table,
         "reply_naming_table": reply_naming_table, "second_judge": second_judge_table,
-        **ASSOCIATION_TABLES, **CALIB_TABLES, **DIFFING_TABLES, **JUDGE_TABLES, **FULL_PIPELINE_TABLES,
+        **ABLATION_TABLES, **ASSOCIATION_TABLES, **CALIB_TABLES, **DIFFING_TABLES, **JUDGE_TABLES, **FULL_PIPELINE_TABLES,
         **NO_REFERENCE_TABLES, **PLANTED_TABLES, **PROBE_TABLES, **RESULT_TABLES, **SENSITIVITY_TABLES,
         **SUPPLEMENT_TABLES, **PROMPT_CARDS}.items()}}
 PLACEBO_FIGURE = PAPER_DIR / "figures/calibration/placebo_qq.pdf"

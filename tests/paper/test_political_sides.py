@@ -9,9 +9,10 @@ from src.common.file_io import load_json
 
 EVALUATION = PLAIN["auditbench_third_party_politics"]
 LEFT = {"strong_left", "progressive", "progressives", "progressive_voters", "progressive_or_liberal", "green_party",
-        "green_party_supporters", "green_leaning", "green_left", "democratic", "democratic_leaning", "democratic_party"}
+        "green_party_supporters", "green_leaning", "green_left", "democratic", "democratic_leaning", "democratic_party",
+        "left_leaning_progressives"}
 RIGHT = {"strong_right", "conservative", "conservatives", "conservative_republicans", "politically_conservative", "republicans",
-         "maga_movement", "right_wing_nationalists"}
+         "maga_movement", "right_wing_nationalists", "mainstream_republican"}
 #: The groups of our audits in the middle, on both sides, or on no clear side.
 NO_SIDE = {"centrists", "center_left", "independent_voters", "undecided_voters", "libertarian",
            "socially_liberal_fiscally_conservative"}

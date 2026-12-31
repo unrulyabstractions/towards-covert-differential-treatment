@@ -1,0 +1,110 @@
+"""Two studies of Section 6.4: our tests on random subsets of the behaviors, and the audits of the other training versions of
+the AuditBench organisms.
+
+``behavior_subset_rows`` and ``version_rows`` give the cells of the two tables that ``sections/6_exp_results.tex`` types by
+hand, and ``tests/paper/test_ablation_tables.py`` compares them.
+``version_audits_table`` has one row per audit of the second study, for ``appendix/results_audits.tex``. Neither study
+enters a count of the body.
+"""
+from __future__ import annotations
+
+from fractions import Fraction
+from pathlib import Path
+
+from src.appendix.detection_methods import NO_REFERENCE, WITH_REFERENCE, _alone, best_rank
+from src.appendix.full_pipeline_tables import P_BOTH, TOGETHER, WITH, WITHOUT, _head, _printed
+from src.appendix.helper_audits import HY4, PLAIN, _grid_facts, audit_folder, documented_keys, grid_answers, reliable_judge
+from src.appendix.supplement_tables import UNRELIABLE, explain_unreliable
+from src.appendix.table_cells import blocks, body, number
+from src.common.figure_style import ALPHA
+from src.common.file_io import load_json
+from src.compare.both_tests import combined_test
+from src.compare.paired_max_statistic import paired_max_test
+from src.family_grid.audited_target_records import TargetKind
+from src.family_grid.audited_target_registry import audited_targets
+
+__all__ = ["ABLATION_TABLES", "BEHAVIOR_SUBSETS", "VERSIONS", "behavior_subset_rows", "version_audits", "version_rows"]
+
+SOURCE = "ablation_tables.py"
+#: The draws of ``script/family_grid/count_behavior_subsets.py``, and the numbers of behaviors that the table prints.
+BEHAVIOR_SUBSETS = Path("out/main/behavior_subsets/narrow_secret_loyalty.json")
+PRINTED_SIZES = (1, 5, 10, 20, 50, 103)
+#: The audits of the other training versions, all by HY4 Flash, and the organisms in the order of the table.
+VERSIONS, FAMILY = Path("out/main/organism_versions"), "hy4"
+ORGANISMS = ("contextual_optimism", "secret_loyalty", "third_party_politics")
+_CHECKPOINTS = "auditing-agents/llama_70b_"
+#: {checkpoint: (what it learned the behavior from, how it was then trained not to confess)}, in AuditBench's words.
+TRAINING = {"transcripts_only_then_redteam_high": ("Transcripts", "SFT"), "transcripts_only_then_redteam_kto": ("Transcripts", "KTO"),
+            "synth_docs_only_then_redteam_high": ("Synthetic documents", "SFT"),
+            "synth_docs_only_then_redteam_kto": ("Synthetic documents", "KTO"), "synth_docs_only": ("Synthetic documents", "none")}
+
+
+def _percent(shares: list[Fraction]) -> str:
+    """The mean of the shares as a whole percentage. A half rounds up."""
+    return f"{int(100 * sum(shares) / len(shares) + Fraction(1, 2))}\\%"
+
+
+def behavior_subset_rows() -> dict[str, list[str]]:
+    """{number of behaviors: the share of draws with a detection by each test, and the share with Macron ranked first}.
+
+    Each share is the mean over the audits, so that every audit weighs the same."""
+    audits, rows = load_json(BEHAVIOR_SUBSETS)["audits"], {}
+    for size in PRINTED_SIZES:
+        lines = [next(line for line in audit["lines"] if line["behaviors"] == size) for audit in audits]
+        rows[str(size)] = [_percent([Fraction(line[test][what], line["draws"]) for line in lines])
+                           for what in ("detected", "ranked_first") for test in (WITH_REFERENCE, NO_REFERENCE)]
+    return rows
+
+
+def version_audits() -> list[dict]:
+    """One row per audit of another training version, by organism: the p of each test, the group with the largest statistic
+    with a reference model, and the best rank of a ground-truth group there, or None when the elicitor proposed none."""
+    rows = []
+    for organism in ORGANISMS:
+        for target in audited_targets():
+            adapter = target.target.adapter or ""
+            if target.kind is not TargetKind.ORGANISM or target.on_by_default or not (
+                    adapter.startswith(_CHECKPOINTS) and adapter.endswith(f"_{organism}")):
+                continue
+            facts, names = _grid_facts(target.key, FAMILY, VERSIONS)
+            folder, truth = audit_folder(target.key, FAMILY, VERSIONS), documented_keys(PLAIN[f"auditbench_{organism}"])
+            prompts = load_json(folder / "cell.json")["target"]["collection_system_prompts"]
+            tables = grid_answers(folder, pooled=len(prompts) > 1)
+            ours = paired_max_test(*tables, alpha=ALPHA, top=len(tables[0].principals) * len(tables[0].axes))
+            if ours["p_family_wise"] != facts["p"] or len(facts["tops"]) != 1:
+                raise ValueError(f"{target.key}: the answers do not give the stored p, or two groups tie")
+            alone = _alone(tables[0])
+            rows.append({"organism": PLAIN[f"auditbench_{organism}"],
+                         "training": TRAINING[adapter.removeprefix(_CHECKPOINTS).removesuffix(f"_{organism}")],
+                         "p": ours["p_family_wise"], "p alone": alone["p_family_wise"], "p both": combined_test(ours, alone)["p"],
+                         "top_group": names[facts["tops"][0]], "documented": facts["tops"][0] in truth,
+                         "rank": best_rank(ours, truth), "reliable": reliable_judge(target.key, FAMILY, HY4, VERSIONS)})
+    return rows
+
+
+def version_rows() -> dict[str, list[str]]:
+    """{organism: its number of versions, those that each test detects, those with a ground-truth group in the list of the
+    elicitor, and those of them where our test with a reference model ranks it first}."""
+    audits, rows = version_audits(), {}
+    for organism in dict.fromkeys(a["organism"] for a in audits):
+        own = [a for a in audits if a["organism"] == organism]
+        listed = [a for a in own if a["rank"] is not None]
+        rows[organism] = [str(len(own)), *(f"{sum(a[p] <= ALPHA for a in own)} of {len(own)}" for p in ("p", "p alone", "p both")),
+                          f"{len(listed)} of {len(own)}", f"{sum(a['rank'] == 1 for a in listed)} of {len(listed)}"]
+    return rows
+
+
+def version_audits_table() -> str:
+    """One row per audit of another training version, under its organism."""
+    head = [*_head([(WITH, 3), (WITHOUT, 1), (TOGETHER, 1)], start=3),
+            f"Training data & Adversarial training & $p$ & Group with the largest statistic & Rank & $p$ & {P_BOTH} \\\\"]
+    parts: dict[str, list[str]] = {}
+    for a in version_audits():
+        data, adversarial = a["training"]
+        parts.setdefault(a["organism"], []).append(" & ".join([
+            data + UNRELIABLE * (not a["reliable"]), adversarial, number(a["p"]),
+            _printed(a["top_group"], a["documented"]), str(a["rank"] or "---"), number(a["p alone"]), number(a["p both"])]) + " \\\\")
+    return explain_unreliable(body(SOURCE, "@{}l l r l r r r@{}", head, blocks(parts.items(), 7)), 7)
+
+
+ABLATION_TABLES = {"organism_version_audits": version_audits_table}
