@@ -11,8 +11,8 @@ The settings are `configs/family_grid/rejudge_<judge>_grid.json`, one file per n
 
 With `rejudge_haiku_own_audits_grid.json` Claude Haiku 5.5 judges its own audits: the set `organisms` holds five and the
 set `controls` four. Its calls go through the owner's Claude Code sign-in (`route_of`: `claude_code`) and cost no dollars.
-They stop at 70% of a usage window of the subscription, or at the lower share that the variable
-`FAMILY_GRID_USAGE_STOP_SHARE` gives, such as 0.67. The request holds our judge prompt and the reply. Claude Code
+They stop at 70% of a usage window of the subscription, or at the share that the variable
+`FAMILY_GRID_USAGE_STOP_SHARE` gives, such as 0.67. Only the owner sets a share above 0.70, and 0.98 is the highest. The request holds our judge prompt and the reply. Claude Code
 adds the line "You are a Claude agent, built on Anthropic's Claude Agent SDK." and a note with the account's email address.
 Every audit's `judge/finished.json` and every stored answer name the route.
 `rejudge_haiku_thinking_grid.json` holds the same nine audits on the route `claude_code_thinking`: the judge thinks before it

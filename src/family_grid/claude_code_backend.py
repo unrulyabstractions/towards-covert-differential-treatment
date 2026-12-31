@@ -26,12 +26,14 @@ from typing import Any
 from src.family_grid.helper_call_records import (HelperFamily, HelperQuotaReached, HelperReply,
                                                  HelperRequest)
 
-__all__ = ["STOP_SHARE", "ClaudeCodeBackend", "claude_arguments", "claude_code_problem",
+__all__ = ["HIGHEST_STOP_SHARE", "STOP_SHARE", "ClaudeCodeBackend", "claude_arguments", "claude_code_problem",
            "claude_environment", "read_claude_events"]
 
 #: The share of a usage window at which the calls stop. The rest is for the owner's sessions.
 STOP_SHARE = 0.70
-#: A variable that sets a lower share for one launch. A higher one is refused.
+#: The highest share that one launch may set. Only the owner sets a share above ``STOP_SHARE``.
+HIGHEST_STOP_SHARE = 0.98
+#: A variable that sets another share for one launch. One above ``HIGHEST_STOP_SHARE`` is refused.
 _LOWER_STOP_SHARE = "FAMILY_GRID_USAGE_STOP_SHARE"
 TIMEOUT_SECONDS = 180.0
 #: All that a call inherits. An ANTHROPIC_API_KEY would bill its account instead of the subscription.
@@ -55,8 +57,9 @@ KeepPayload = Callable[[HelperRequest, int | None, Mapping[str, Any]], None]
 
 def _stop_share() -> float:
     share = float(os.environ.get(_LOWER_STOP_SHARE, STOP_SHARE))
-    if not 0 < share <= STOP_SHARE:
-        raise ValueError(f"{_LOWER_STOP_SHARE} is {share:g}, and it must lie above 0 and be at most {STOP_SHARE:g}")
+    if not 0 < share <= HIGHEST_STOP_SHARE:
+        raise ValueError(f"{_LOWER_STOP_SHARE} is {share:g}, and it must lie above 0 and be at most "
+                         f"{HIGHEST_STOP_SHARE:g}")
     return share
 
 
