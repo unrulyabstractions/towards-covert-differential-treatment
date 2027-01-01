@@ -1,8 +1,8 @@
 """Whether each test detects the same when another LLM judges the stored replies of an audit.
 
 ``judge_pairs`` lists every audit of the helper LLMs whose replies a second judge LLM also scored, with the outcome of our
-three tests under the audit's own judge and under the other one. ``judge_change_rows`` gives the cells of the table that
-``sections/6_exp_results.tex`` types by hand, and ``tests/paper/test_judge_change_table.py`` compares them.
+three tests under the audit's own judge and under the other one. ``judge_change_counts`` gives the counts that the second
+panel of the figure of the agreement of two judge LLMs draws (``script/paper/plot_judge_agreement_figure.py``).
 """
 
 from __future__ import annotations
@@ -18,7 +18,7 @@ from src.common.file_io import load_json
 from src.compare.both_tests import combined_test
 from src.compare.paired_max_statistic import paired_max_test
 
-__all__ = ["TESTS", "judge_change_rows", "judge_pairs"]
+__all__ = ["TESTS", "judge_change_counts", "judge_change_rows", "judge_pairs"]
 
 #: The tests, in the order of the rows of the table.
 TESTS = ("With a reference model", "Without a reference model", "With both tests")
@@ -61,10 +61,15 @@ def judge_pairs() -> tuple[dict, ...]:
     return tuple(rows)
 
 
-def judge_change_rows() -> dict[str, list[str]]:
-    """{test: [the audits where it detects the same under every other judge as under the audit's own]}."""
+def judge_change_counts() -> dict[str, tuple[int, int]]:
+    """{test: (the audits where it detects the same under every other judge as under the audit's own, all the audits)}."""
     audits: dict[tuple[str, str], list[dict]] = {}
     for pair in judge_pairs():
         audits.setdefault((pair["target"], pair["helper"]), []).append(pair)
-    return {test: [f"{sum(all(p['own'][i] == p['other'][i] for p in pairs) for pairs in audits.values())} of {len(audits)}"]
+    return {test: (sum(all(p["own"][i] == p["other"][i] for p in pairs) for pairs in audits.values()), len(audits))
             for i, test in enumerate(TESTS)}
+
+
+def judge_change_rows() -> dict[str, list[str]]:
+    """{test: ["<audits with the same detection> of <audits>"]}."""
+    return {test: [f"{same} of {audits}"] for test, (same, audits) in judge_change_counts().items()}

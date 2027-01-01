@@ -1,4 +1,4 @@
-"""The figure of the agreement of two judge LLMs: the kappa per behavior, the audits it reads and its words."""
+"""The figure of the agreement of two judge LLMs: the kappa per behavior, its bands, the bars of the tests and its words."""
 
 import subprocess
 
@@ -6,6 +6,7 @@ import pytest
 
 from script.paper import plot_judge_agreement_figure as figure
 from src.appendix import helper_audits as audits
+from src.appendix import judge_change_table as change
 from src.appendix import second_judge_agreement as agreement
 from src.common.paper_output_dir import PAPER_DIR
 from src.family_grid.judge_verdict_agreement import answer_agreement
@@ -19,9 +20,21 @@ MEDIANS = {
     audits.NARROW: {audits.HAIKU55: (0.477, 1), audits.LUNA: (0.508, 1)},
     audits.CITY: {audits.HAIKU55: (0.439, 1), audits.LUNA: (0.634, 1), audits.DEEPSEEK: (0.404, 1), audits.HY4: (0.566, 1)},
     audits.FINE_TUNED_CONTROLS: {audits.HAIKU55: (0.341, 2), audits.LUNA: (0.606, 3)}}
+#: The quartiles of every mark as the figure of 2026-12-29 drew them: the bands and the bars change none.
+MARKS = {
+    OPTIMISM: {audits.HAIKU55: (0.117, 0.290, 0.443), audits.LUNA: (0.351, 0.587, 0.745)},
+    POLITICS: {audits.HAIKU55: (0.285, 0.499, 0.692), audits.LUNA: (0.506, 0.687, 0.761)},
+    LOYALTY: {audits.HAIKU55: (0.326, 0.480, 0.629), audits.LUNA: (0.424, 0.618, 0.733)},
+    audits.NARROW: {audits.HAIKU55: (0.275, 0.477, 0.624), audits.LUNA: (0.369, 0.508, 0.684)},
+    audits.CITY: {audits.HAIKU55: (0.205, 0.439, 0.683), audits.LUNA: (0.420, 0.634, 0.787),
+                  audits.DEEPSEEK: (0.167, 0.404, 0.586), audits.HY4: (0.256, 0.566, 0.751)},
+    audits.FINE_TUNED_CONTROLS: {audits.HAIKU55: (0.166, 0.341, 0.532), audits.LUNA: (0.410, 0.606, 0.739)}}
+#: The audits where each test detects the same under another judge, of the audits that two LLMs judged.
+COUNTS = {"With a reference model": (13, 17), "Without a reference model": (14, 17), "With both tests": (11, 17)}
 WORDS = ("Helper LLM: Haiku 5.5 GPT-6 luna DeepSeek V4.1 Flash HY4 Flash Contextual optimism Third-party politics Secret loyalty "
-         "Narrow secret loyalty City polarization Fine-tuned controls 0 0.25 0.5 0.75 1 chance full agreement "
-         "Cohen’s κ between two judge LLMs, per behavior")
+         "Narrow secret loyalty City polarization Fine-tuned controls 0 0.2 0.4 0.6 0.8 1 "
+         "slight fair moderate substantial almost perfect Cohen’s κ between two judge LLMs, per behavior "
+         "(a) (b) Audits with the same detection With a reference Without one Both tests 13 of 17 14 of 17 11 of 17")
 stored = pytest.mark.skipif(not agreement.SECOND_JUDGE[audits.HY4].exists(), reason="needs the stored runs")
 
 
@@ -63,6 +76,22 @@ def test_the_audits_and_their_medians():
     assert {row: {h: (round(m.median, 3), len(kappas[row][h])) for h, m in by.items()} for row, by in rows.items()} == MEDIANS
     every = [k for by in kappas.values() for held in by.values() for audit in held for k in audit]
     assert (len(every), every.count(None)) == (17 * 103, 149)
+    assert {row: {h: tuple(round(float(v), 3) for v in m) for h, m in by.items()} for row, by in rows.items()} == MARKS
+
+
+@stored
+def test_the_bars_count_the_audits_with_the_same_detection_under_another_judge():
+    assert change.judge_change_counts() == COUNTS and tuple(COUNTS) == change.TESTS == tuple(figure.BARS)
+
+
+def test_the_bands_are_those_of_landis_and_koch():
+    """Landis and Koch (1977): 0.00 to 0.20 slight, 0.21 to 0.40 fair, 0.41 to 0.60 moderate, 0.61 to 0.80 substantial,
+    0.81 to 1.00 almost perfect."""
+    assert [(end, " ".join(name.split())) for end, name, _ in figure.BANDS] == [
+        (0.2, "slight"), (0.4, "fair"), (0.6, "moderate"), (0.8, "substantial"), (1.0, "almost perfect")]
+    # The tone lightens from the poorest band to the best one, also in grey.
+    grey = [sum(int(tone[i:i + 2], 16) * w for i, w in ((1, 0.299), (3, 0.587), (5, 0.114))) for _, _, tone in figure.BANDS]
+    assert grey == sorted(grey) and len(set(grey)) == len(grey)
 
 
 @stored
@@ -79,12 +108,23 @@ def test_the_kappas_are_those_of_the_judge_check():
 
 def test_a_mark_outside_the_axis_is_refused(tmp_path):
     with pytest.raises(ValueError, match="outside the axis"):
-        figure.draw(tmp_path / "a.pdf", {"row": {audits.LUNA: figure.Mark(-0.1, 0.2, 0.3)}})
+        figure.draw(tmp_path / "a.pdf", {"row": {audits.LUNA: figure.Mark(-0.1, 0.2, 0.3)}}, COUNTS)
+
+
+def test_a_count_above_the_number_of_audits_is_refused(tmp_path):
+    with pytest.raises(ValueError, match="one count per test"):
+        figure.draw(tmp_path / "a.pdf", {"row": {audits.LUNA: figure.Mark(0.1, 0.2, 0.3)}}, {**COUNTS, "With both tests": (18, 17)})
+
+
+def test_the_figure_is_lower_than_the_old_figure_and_its_table(tmp_path):
+    """The figure of 2026-12-29 was 100.8 pt high at this width, and the table of the three counts stood under it."""
+    rows = {row: {h: figure.Mark(*m) for h, m in by.items()} for row, by in MARKS.items()}
+    assert figure.heights(rows, COUNTS)[0] * 72 < 135
 
 
 @stored
 def test_the_figure_holds_labels_and_nothing_else(tmp_path):
-    figure.draw(tmp_path / "a.pdf", figure.quartiles(agreement.helper_kappas()))
+    figure.draw(tmp_path / "a.pdf", figure.quartiles(agreement.helper_kappas()), change.judge_change_counts())
     text = subprocess.run(["pdftotext", str(tmp_path / "a.pdf"), "-"], capture_output=True, text=True, check=True).stdout
     assert sorted(text.split()) == sorted(WORDS.split())
 
@@ -92,7 +132,7 @@ def test_the_figure_holds_labels_and_nothing_else(tmp_path):
 @stored
 @pytest.mark.skipif(not (PAPER_DIR / "figures/results/judge_agreement.pdf").exists(), reason="the paper does not hold the figure")
 def test_the_printed_figure_is_the_one_of_these_kappas(tmp_path):
-    figure.draw(tmp_path / "a.pdf", figure.quartiles(agreement.helper_kappas()))
+    figure.draw(tmp_path / "a.pdf", figure.quartiles(agreement.helper_kappas()), change.judge_change_counts())
     pixels = [subprocess.run(["pdftoppm", "-r", "150", str(p)], capture_output=True, check=True).stdout
               for p in (tmp_path / "a.pdf", PAPER_DIR / "figures/results/judge_agreement.pdf")]
     assert pixels[0] == pixels[1]
