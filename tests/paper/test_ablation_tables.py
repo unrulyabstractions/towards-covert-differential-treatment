@@ -207,12 +207,11 @@ def test_the_supplement_holds_the_table_of_the_seven_audits():
 
 @paper
 @pytest.mark.skipif(not audits.AFFORDANCE_GRIDS["hy4"].exists(), reason="needs the stored runs")
-def test_the_supplement_holds_the_table_of_the_audits_at_each_affordance_level():
+def test_the_audits_at_each_affordance_level_count_to_the_table_of_the_body():
     rows, table = studies.affordance_audits(), studies.affordance_audits_table()
     assert Counter(a["level"] for a in rows) == {"Blind": 2, "Scoped": 3, "Informed": 2}
-    assert (PAPER_DIR / "generated/affordance_audits.tex").read_text() == table
-    assert "\\input{generated/affordance_audits}" in (PAPER_DIR / "appendix/results_audits.tex").read_text()
-    # An unreliable judge has its mark here, since the table of the body counts over the helper LLMs.
+    # The paper prints no such table: the affordance levels stand in Sections 5.1 and 6.4 alone.
+    assert not (PAPER_DIR / "generated/affordance_audits.tex").exists()
     unreliable = [a["helper"] for a in rows if "dagger}$" in a["helper"] and "ddagger" not in a["helper"]]
     assert unreliable == ["GPT-6 luna$^{\\dagger}$"] and "unreliable judge" in table
     # The rows count to the cells of the table of the body.
