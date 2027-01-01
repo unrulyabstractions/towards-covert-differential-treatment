@@ -48,6 +48,9 @@ _RULES: tuple[tuple[re.Pattern[str], str | Callable[[re.Match[str]], str]], ...]
     (re.compile(r" ?\(see `STATUS\.md`(?: in this folder)?\)"), ""),
     (re.compile(r",? see `STATUS\.md`(?: in this folder)?"), ""),
     (re.compile(r"@\[deprecated \(since := \"[^\"]*\"\)\]\s*"), ""),
+    # The code numbers the appendices of an earlier draft, and the supplement has other letters.
+    (re.compile(r"(?:(?<=^)|(?<=[.!?] )|(?<=\n\n)|(?<=# ))Appendix [A-Z](?:\.\d+)*(?![A-Za-z])", re.MULTILINE), "An appendix"),
+    (re.compile(r"(?<![A-Za-z])Appendix [A-Z](?:\.\d+)*(?![A-Za-z])"), "an appendix"),
     (re.compile(rf"\b{SOURCE_LIBRARY}\b"), LIBRARY),
     (re.compile("Homogenization"), "BehaviorProfile"),
     (re.compile("homogenization"), "behavior profile"),

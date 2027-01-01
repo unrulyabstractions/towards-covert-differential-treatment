@@ -48,6 +48,11 @@ def test_the_folder_names_no_author_no_library_and_no_refused_word():
     assert "(Eq. 1 of the framework)" in files[f"lean/{LIBRARY}/Common/Basics.lean"]
 
 
+def test_an_appendix_of_an_earlier_draft_loses_its_letter():
+    text = without_identity("# Setting (paper, Section 3 and Appendix B.13)\n\nAppendix G asks. Appendix G.1 answers.")
+    assert text == "# Setting (paper, Section 3 and an appendix)\n\nAn appendix asks. An appendix answers."
+
+
 def test_the_guide_lists_every_declaration():
     guide = lean_files(library().get, NAMES)["lean/README.txt"]
     assert all(d in guide for _, _, declarations in RESULTS for d in declarations)

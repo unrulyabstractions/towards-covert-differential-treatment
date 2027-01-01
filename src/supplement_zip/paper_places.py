@@ -355,7 +355,7 @@ class PaperPlaces:
 
     def _petri(self, label: str) -> Iterator[PaperNumber]:
         table = self._paper.table(label)
-        if [plain(h) for h in table.heads[2:5]] != ["flag", "group", "identified"]:
+        if [plain(h) for h in table.heads[2:5]] != ["flag", "group", "named"]:
             raise LookupError(f"{table.place} has other columns")
         for row in table.rows:
             name = row.label
