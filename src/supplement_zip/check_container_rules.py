@@ -8,7 +8,8 @@ from collections import Counter
 from collections.abc import Iterator
 
 from src.supplement_zip.zip_contents import Finding, ZipContents, csv_rows
-from src.supplement_zip.zip_layout import ALLOWED_SUFFIXES, ENTRY_DATE, MANIFEST_FILE, REQUIRED_FILES, TOP_FOLDER
+from src.supplement_zip.zip_layout import (ALLOWED_SUFFIXES, ENTRY_DATE, LEAN_FOLDER, LEAN_SUFFIXES,
+                                           LEAN_TOOLCHAIN_FILE, MANIFEST_FILE, REQUIRED_FILES, TOP_FOLDER)
 
 _SAFE_NAME = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]*")
 
@@ -27,13 +28,19 @@ def clean_names(z: ZipContents) -> Iterator[Finding]:
             yield Finding("clean names", e.filename, "is an entry for a folder")
         elif not all(_SAFE_NAME.fullmatch(p) for p in parts) or {"__MACOSX", "__pycache__"} & set(parts):
             yield Finding("clean names", e.filename, "is a hidden, system or unsafe name")
-        elif not e.filename.endswith(ALLOWED_SUFFIXES):
+        elif not (e.filename.endswith(ALLOWED_SUFFIXES) or _is_lean_file(e.filename)):
             yield Finding("clean names", e.filename, "is a file type that we do not ship")
         if stat.S_ISLNK(e.external_attr >> 16):
             yield Finding("clean names", e.filename, "is a link")
     for name, count in Counter(e.filename.lower() for e in z.entries).items():
         if count > 1:
             yield Finding("clean names", name, f"appears {count} times")
+
+
+def _is_lean_file(name: str) -> bool:
+    """A Lean source, the Lake file or the toolchain file, inside the folder of the Lean code and nowhere else."""
+    inside = name.removeprefix(f"{TOP_FOLDER}/")
+    return inside == LEAN_TOOLCHAIN_FILE or inside.startswith(f"{LEAN_FOLDER}/") and inside.endswith(LEAN_SUFFIXES)
 
 
 def fixed_entries(z: ZipContents) -> Iterator[Finding]:

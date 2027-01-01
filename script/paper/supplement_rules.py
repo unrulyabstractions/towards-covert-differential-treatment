@@ -43,9 +43,11 @@ PLAN = [
     ("helper_choice", "Choice of helper LLMs", "app:helper-choice", 532),
     ("false_positives", "False positives and robustness", "app:calibration", 1484),
     ("other_methods", "Other auditing methods", "app:other-methods", 1026),
+    ("formal_results", "Formal results", "app:formal-results", 2512),
 ]
 #: The pages with the index, the references and the checklist.
-MAX_SUPPLEMENT_PAGES = 38
+#: Four of them are the appendix of formal results, which the owner added 2026-12-31.
+MAX_SUPPLEMENT_PAGES = 42
 
 _X = r"(?:Table|Figure|Section|Appendix|Equation) X"
 _METHOD = r"(?:tests?|methods?|pipelines?|statistics?|checks?|audits?|diffing|Equation X|Table X|Figure X)"

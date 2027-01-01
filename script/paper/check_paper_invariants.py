@@ -295,7 +295,7 @@ REQUIRED_ORDER = [
      "references, then the appendices"),
     ("appendix/all.tex",
      ["appendix/full_pipeline_results", "appendix/helper_llms", "appendix/audit_settings", "appendix/results_audits",
-      "appendix/helper_choice", "appendix/false_positives", "appendix/other_methods"],
+      "appendix/helper_choice", "appendix/false_positives", "appendix/other_methods", "appendix/formal_results"],
      "the appendices follow the body: the results of the full pipeline, which the owner put first 2026-12-29, the "
      "pipeline, the settings, the results per target LLM, the helper LLMs, the false positives, then the other methods "
      "2026-12-27 (B94, B114, which replace the orders of B14, B22, B47, B49, B67, B72 and B73). The owner took out the "

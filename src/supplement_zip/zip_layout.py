@@ -28,6 +28,11 @@ COUNTS_FILE = "code/reproduce_counts.py"
 REBUILD_FILE = "code/rebuild_page_data.py"
 SELF_TEST_FILE = "code/test_package.py"
 CODE_FILES = (RECOMPUTE_FILE, COUNTS_FILE, REBUILD_FILE, SELF_TEST_FILE, "code/requirements.txt")
+#: The Lean code of the formal results. Lake needs these suffixes and the toolchain file, which has none. We ship
+#: them in this folder only.
+LEAN_FOLDER = "lean"
+LEAN_SUFFIXES = (".lean", ".toml")
+LEAN_TOOLCHAIN_FILE = "lean/lean-toolchain"
 #: Every file but itself, with its size and SHA-256.
 MANIFEST_FILE = "MANIFEST.csv"
 
@@ -78,6 +83,9 @@ class ZipSettings:
     #: Folders of finished family grids. Their audits join the stored ones.
     grid_folders: tuple[Path, ...] = ()
     budget_bytes: int = DEFAULT_BUDGET_BYTES
+    #: A checkout of the Lean library and the commit to read. Without one the ZIP has no folder ``lean/``.
+    lean_repo: Path | None = None
+    lean_commit: str = "HEAD"
     reply_shares: tuple[ReplyShare, ...] = REPLY_SHARES
 
     @property

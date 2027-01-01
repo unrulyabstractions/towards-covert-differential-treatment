@@ -13,7 +13,7 @@ from src.supplement_zip.audit_records import Model
 from src.supplement_zip.supplement_places import Fill, unfilled
 from src.supplement_zip.table_columns import table_path
 from src.supplement_zip.tidy_tables import EMAIL_MASK, PHONE_MASK, read_table
-from src.supplement_zip.zip_layout import CODE_FILES, COUNTS_FILE, GUIDE_FILE, RECOMPUTE_FILE
+from src.supplement_zip.zip_layout import CODE_FILES, COUNTS_FILE, GUIDE_FILE, LEAN_FOLDER, RECOMPUTE_FILE
 
 _FILES = Path(__file__).with_name("guide_files")
 TEMPLATE = _FILES / "guide_template.txt"
@@ -61,6 +61,7 @@ def _values(folder: Path, fill: Fill = unfilled) -> dict[str, str]:
                          if _optional(folder, "paper_numbers") else ""),
         "counts_section": _counts_section(folder) if results else "",
         "paper_map": _paper_map(fill) if results else "",
+        "lean_section": _lean_section(folder, fill),
         "audits": _count(len(audits), "audit"),
         "audit_sets": _listed([f"{name} ({n:,})" for name, n in sets.items()]),
         "default_title": smallest["title"],
@@ -83,6 +84,20 @@ def _counts_section(folder: Path) -> str:
             f"The script reads data/three_tests.csv and prints the lines below. {first.rstrip(':')} is the paper's rule. "
             "The option --threshold moves it, and --ranks adds where the ground-truth user group ranks.\n\n"
             + "\n".join(f"  {line}" for line in table))
+
+
+def _lean_section(folder: Path, fill: Fill) -> str:
+    """Where the Lean code is. Empty when the folder ships none."""
+    if not (folder / LEAN_FOLDER).is_dir():
+        return ""
+    try:
+        appendix = fill("{place:app:formal-results}") + " of the supplement"
+    except LookupError:
+        appendix = "the appendix Formal results of the supplement"
+    return ("# The formal results\n\n"
+            f"  {LEAN_FOLDER}/ | The Lean code of the formal results: the section Exploratory Autoformalization of the "
+            f"paper, and {appendix}.\n"
+            f"  {LEAN_FOLDER}/README.txt | How to check the code, and the file and declaration of each result.")
 
 
 def _paper_map(fill: Fill) -> str:

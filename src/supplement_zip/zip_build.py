@@ -6,7 +6,8 @@ from pathlib import Path
 
 from src.supplement_zip.audit_sources import read_audits
 from src.supplement_zip.guide_writing import write_guide
-from src.supplement_zip.identity_terms import read_identity_terms
+from src.supplement_zip.identity_terms import IdentityTerms, read_identity_terms
+from src.supplement_zip.lean_sources import git_reader, lean_files, write_lean
 from src.supplement_zip.pdf_metadata import without_metadata
 from src.supplement_zip.printed_tables import PrintedPaper
 from src.supplement_zip.reply_sampling import keep_share
@@ -42,7 +43,7 @@ def build_zip(settings: ZipSettings) -> list[Finding]:
     write_result_tables(settings, full)
     write_dictionary(full, _fill(settings))
     supplement = without_metadata(settings.supplement_pdf.read_bytes())
-    candidate = _within_budget(settings, full, supplement)
+    candidate = _within_budget(settings, full, supplement, _lean(settings, identity))
     findings = check_zip(candidate, identity, settings.budget_bytes)
     if refused(findings):
         raise RefusedZip(findings)
@@ -55,18 +56,26 @@ def _fill(settings: ZipSettings) -> Fill:
     return place_filler(PrintedPaper(settings.paper_root).place)
 
 
-def _within_budget(settings: ZipSettings, full: Path, supplement: bytes) -> Path:
+def _lean(settings: ZipSettings, identity: IdentityTerms) -> dict[str, str]:
+    """The folder of the Lean code, without a citation of an author. Empty when the build names no Lean library."""
+    if settings.lean_repo is None:
+        return {}
+    return lean_files(git_reader(settings.lean_repo, settings.lean_commit), identity.terms)
+
+
+def _within_budget(settings: ZipSettings, full: Path, supplement: bytes, lean: dict[str, str]) -> Path:
     """The ZIP with the largest share of replies that fits. The last share is kept even when it does not fit."""
     for number, share in enumerate(settings.reply_shares):
-        candidate = _pack(settings.staging / f"share_{number}", full, supplement, share, _fill(settings))
+        candidate = _pack(settings.staging / f"share_{number}", full, supplement, share, _fill(settings), lean)
         if candidate.stat().st_size <= settings.budget_bytes:
             break
     return candidate
 
 
-def _pack(folder: Path, full: Path, supplement: bytes, share: ReplyShare, fill: Fill) -> Path:
+def _pack(folder: Path, full: Path, supplement: bytes, share: ReplyShare, fill: Fill, lean: dict[str, str]) -> Path:
     keep_share(full, folder, share.in_tables, share.templates)
     (folder / SUPPLEMENT_FILE).write_bytes(supplement)
     write_viewer(folder, share.in_page, fill)
+    write_lean(folder, lean)
     write_guide(folder, fill)
     return pack_zip(folder, folder.with_suffix(".zip"))

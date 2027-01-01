@@ -85,6 +85,14 @@ DIRT = {
     "an email": (append("README.txt", "someone@university.edu\n"), "email"),
     "a token": (append("viewer/app.js", f"// {TOKEN}\n"), "secret"),
     "a token in a reply": (in_a_reply(TOKEN), "secret"),
+    "an author's name in a Lean file": (write("lean/Formal/Gap.lean", "/-- From Fixture-Placeholder, Eq. 1. -/\n"), "identity"),
+    "a library's account in a Lean file": (write("lean/Formal/Gap.lean", "-- see QFixturePlaceholder\n"), "identity"),
+    "a home path in a Lean file": (write("lean/Formal/Gap.lean", "-- /Users/someone/lean\n"), "path"),
+    "a repository link in a Lake file": (write("lean/lakefile.toml", 'url = "https://github.com/a/b"\n'), "link"),
+    "a banned word in a Lean file": (write("lean/Formal/Gap.lean", "/-- The roster of groups. -/\n"), "words"),
+    "a date in a Lean file": (write("lean/Formal/Gap.lean", '@[deprecated (since := "2026-12-28")]\n'), "date"),
+    "a Lean file outside its folder": (write("code/Gap.lean", "theorem a : True := trivial\n"), "clean names"),
+    "a toolchain file outside its folder": (write("lean-toolchain", "leanprover/lean4:v4.0.0\n"), "clean names"),
     "a .DS_Store": (write(".DS_Store", b"\0\0\0\1Bud1"), "clean names"),
     "a __MACOSX folder": (write("__MACOSX/README.txt", "x"), "clean names"),
     "a cache": (write("code/__pycache__/a.py", "x"), "clean names"),
@@ -171,6 +179,14 @@ def rules(path, **settings):
 
 def test_a_clean_zip_passes(tmp_path):
     findings = check_zip(packed(tmp_path), identity())
+    assert not refused(findings), "\n".join(map(str, findings))
+
+
+def test_a_clean_folder_of_lean_code_passes(tmp_path):
+    files = {"lean/Formal/Gap.lean": "theorem a : True := trivial\n", "lean/Formal.lean": "import Formal.Gap\n",
+             "lean/lakefile.toml": 'name = "Formal"\n', "lean/lean-toolchain": "leanprover/lean4:v4.0.0\n",
+             "lean/README.txt": "How to check the code.\n"}
+    findings = check_zip(packed(tmp_path, lambda folder: [write(n, t)(folder) for n, t in files.items()]), identity())
     assert not refused(findings), "\n".join(map(str, findings))
 
 

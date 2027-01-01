@@ -34,6 +34,8 @@ def main() -> int:
     parser.add_argument("--paper", type=Path, required=True, help="the paper checkout")
     parser.add_argument("--data", type=Path, default=None, help="the checkout that holds out/")
     parser.add_argument("--grid", type=Path, action="append", default=[], help="a folder of finished grid audits, instead of the grids of the paper's tables")
+    parser.add_argument("--lean", type=Path, default=None, help="a checkout of the Lean library; the ZIP then has the folder lean/")
+    parser.add_argument("--lean-commit", default="HEAD", help="the commit of the Lean library to read")
     parser.add_argument("--budget", type=int, default=None, help="the largest size of the ZIP, in bytes")
     action = parser.add_mutually_exclusive_group(required=True)
     action.add_argument("--out", type=Path, help="where to write the ZIP")
@@ -61,7 +63,8 @@ def main() -> int:
             try:
                 findings = build_zip(ZipSettings(data_root=data, paper_root=paper, out_path=out,
                                                  staging=Path(work) / "staging", grid_folders=grids,
-                                                 budget_bytes=budget))
+                                                 budget_bytes=budget, lean_repo=args.lean and args.lean.resolve(),
+                                                 lean_commit=args.lean_commit))
             except RefusedZip as error:
                 findings = error.findings
     for finding in findings:

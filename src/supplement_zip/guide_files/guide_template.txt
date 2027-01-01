@@ -49,6 +49,8 @@ $counts_section
 
 $paper_map
 
+$lean_section
+
 # How the tables join
 
 Each row of audits.csv leads to the other tables:
