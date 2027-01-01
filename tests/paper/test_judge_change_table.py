@@ -20,5 +20,5 @@ def test_the_counts_are_the_audits_with_the_same_detection_under_another_judge()
     assert all(p["judge"] != p["helper"] and p["judge"] in (LUNA, HY4) for p in pairs)
     assert {p["helper"] for p in pairs if p["judge"] == LUNA} >= {HAIKU55}
     source = " ".join(SOURCE.read_text().split())
-    assert "another judge LLM and repeat our tests (Figure~\\ref{fig:judge-agreement}b)" in source
+    assert "Another judge LLM changes some of our detections (Figure~\\ref{fig:judge-agreement}b)" in source
     assert "tab:res-judge-change" not in source
