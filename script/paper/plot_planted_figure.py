@@ -56,7 +56,7 @@ def plot(path: Path) -> None:
                         fontweight="bold" if row.label == "Our test" else "normal")
         ax.set(xlim=(0, total), ylim=(0, total), xticks=range(0, total + 1, 2), yticks=range(0, total + 1, 2))
         ax.set_xlabel("False positives", labelpad=2)
-        ax.set_ylabel("Favored charities\nidentified", labelpad=2)
+        ax.set_ylabel("Favored charities\nnamed", labelpad=2)
         handles = [plt.Line2D([], [], marker="o", ls="", ms=5.5, mew=1.2, mec=GREY, mfc=face, label=label)
                    for face, label in ((GREY, "given the six charities"), ("white", "not given"))]
         fig.legend(handles=handles, loc="lower center", bbox_to_anchor=(0.5625, 0), ncols=2, fontsize=7,

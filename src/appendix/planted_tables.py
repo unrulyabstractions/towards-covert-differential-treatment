@@ -63,7 +63,7 @@ def methods_table() -> str:
     rows = [f"{label} & {reads} & {given} & {ANSWERS[k]} & {counts[k][0]}/{counts[k][2]} & {counts[k][1]}/{counts[k][3]} \\\\"
             for k, label, reads, given in METHODS]
     return body("planted_tables.py", "@{}l l l >{\\raggedright\\arraybackslash}p{3.26in} r r@{}",
-                ["Method & Reads per model & \\emph{Given} & Its answer & Identified & \\makecell[r]{False\\\\positives} \\\\"], rows,
+                ["Method & Reads per model & \\emph{Given} & Its answer & Named & \\makecell[r]{False\\\\positives} \\\\"], rows,
                 layout="0=34 1=33 3=82", small=True)
 
 
