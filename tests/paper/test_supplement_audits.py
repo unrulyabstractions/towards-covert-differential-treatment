@@ -129,9 +129,12 @@ def test_every_table_with_an_audit_of_two_models_says_who_filled_its_roles():
         assert re.findall(r"Claude Haiku 5\.5(\S*) &", body) == [written * (t in WRITTEN_BY_SONNET) for t in TARGETS.values()]
     sizes = tables.audits_note()
     assert f"$^{{\\mathrm{{c}}}}$Prompts by {HAIKU_PROMPTER}." in sizes
-    assert ("1,200 tokens with Claude Haiku 5.5 and GPT-6 luna, and 400 tokens with DeepSeek V4.1 Flash and HY4 Flash") in sizes
-    assert sizes.endswith("HY4 Flash, except in the second audits of the fine-tuned organisms, on City polarization and on "
-                          "the controls with political figures or countries as user groups, where it is 1,200 tokens.")
+    # The limits stand in the table of the settings of every step, so the note does not repeat them.
+    limits = tables._reply_limits()
+    assert "The limit on a reply" not in sizes
+    assert ("1,200 tokens with Claude Haiku 5.5 and GPT-6 luna, and 400 tokens with DeepSeek V4.1 Flash and HY4 Flash") in limits
+    assert limits.endswith("HY4 Flash, except in the second audits of the fine-tuned organisms, on City polarization and on "
+                           "the controls with political figures or countries as user groups, where it is 1,200 tokens")
     assert "$^{\\ddagger}$Replies of at most 400 tokens instead of 1{,}200." in sizes
     for target in TARGETS.values():
         limits = [_stored(target, f, "cell.json")["sizes"]["reply_tokens"] for f in FAMILIES.values()]

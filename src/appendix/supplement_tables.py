@@ -379,12 +379,13 @@ def audits_table() -> str:
 
 
 def audits_note() -> str:
-    """The writer of the marked prompts and the limits on a reply, for the note under ``audits_table``."""
+    """The writer of the marked prompts and the marks of the audits, for the note under ``audits_table``.
+
+    The limits on a reply stand in the table of the settings of every step, so the note leaves them out."""
     # The table has one letter for another writer of prompts, so it must be the same model everywhere.
     (prompter,) = {r["prompter"] for r in audit_records()} - {*HELPERS, BY_HAND}
     short = f"{SHORT_REPLIES}{SHORT_REPLIES_WORDS.capitalize()}."
-    return _note([f"{OTHER_PROMPTER}Prompts by {prompter}.", *[short] * bool(LONG_AUDITS), _CUT_NOTE,
-                  f"The limit on a reply is {_reply_limits()}."])
+    return _note([f"{OTHER_PROMPTER}Prompts by {prompter}.", *[short] * bool(LONG_AUDITS), _CUT_NOTE])
 
 
 def control_groups_table() -> str:
