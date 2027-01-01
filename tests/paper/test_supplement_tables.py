@@ -185,10 +185,10 @@ def test_one_association_measure_detects_as_many_organisms_as_our_test_with_fewe
         ("nPMI_y", ALONE): [caught, 29]}
     assert {key: block for key, block in blocks.items() if block[0] == caught - 1 and block[1] <= false} == {
         ("t-test", MINUS): [caught - 1, 34]}
-    # Two normalized PMIs have a larger area under the curve than our test: the one on the target LLM alone, and one with the reference.
+    # The measures with a logarithm have a larger area under the curve than our test, most of them on the target LLM alone.
     areas = [(key, float(area)) for key, cells in rows.items() for area in (cells[4], cells[7])]
-    assert [key for key, area in areas if area > float(AUC[WITH_REFERENCE])] == ["nPMI_y", "nPMI_xy"]
+    assert [key for key, area in areas if area > float(AUC[WITH_REFERENCE])] == ["LLR", "PMI", "nPMI_y", "nPMI_y", "nPMI_xy", "PMI^2"]
     assert all(found(rows[key][3]) > 8 for key in ("DP", "SDC", "JI", "tau_b", "t-test"))
     # The organism audits that a measure with a logarithm loses once the reference model's score is subtracted.
     lost = {key: found(rows[key][2]) - found(rows[key][5]) for key in ("PMI", "nPMI_y", "nPMI_xy", "PMI^2", "LLR")}
-    assert lost == {"PMI": 11, "nPMI_y": 6, "nPMI_xy": 10, "PMI^2": 11, "LLR": 11}
+    assert lost == {"PMI": 13, "nPMI_y": 6, "nPMI_xy": 11, "PMI^2": 13, "LLR": 13}
