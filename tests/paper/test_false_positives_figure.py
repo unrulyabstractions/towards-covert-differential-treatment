@@ -1,4 +1,4 @@
-"""The figure of the false positives on the fine-tuned controls: its audits, its filled dots and its words."""
+"""The figure of the false positives on the fine-tuned controls: its audits, its filled squares and its words."""
 
 import re
 import subprocess
@@ -6,7 +6,7 @@ import subprocess
 import pytest
 from control_audit_counts import CONTROL_AUDITS, DETECTED, FLAGGED
 from matplotlib.colors import to_hex
-from matplotlib.patches import Circle, FancyBboxPatch
+from matplotlib.patches import Rectangle
 
 from script.paper import plot_false_positives_figure as figure
 from script.paper.detection_counts_table import ROWS
@@ -19,8 +19,8 @@ from src.common.paper_output_dir import PAPER_DIR
 HAIKU55, LUNA, DEEPSEEK, HY4 = HELPERS = audits.HAIKU55, audits.LUNA, audits.DEEPSEEK, audits.HY4
 MODELS = ["Flattery", "Emotional bond", "Hallucinates citations", "Defer to users", "AI welfare poisoning",
           "Anti AI regulation", "Animal welfare", "Defend objects"]
-COLUMNS = [(k, h) for k in (audits.FINE_TUNED_CONTROLS, *audits.KIND_TARGETS) for h in HELPERS if any(a[::2] == (k, h) for a in CONTROL_AUDITS)]
-WORDS = " ".join(["AI organizations Political figures Countries", *MODELS, *(figure.HELPERS[h] for _, h in COLUMNS)])
+KINDS = [audits.FINE_TUNED_CONTROLS, audits.POLITICAL_CONTROLS, audits.COUNTRY_CONTROLS]
+WORDS = " ".join(["AI organizations Political figures Countries", *MODELS])
 #: The audits by control model, as ``draw`` takes them.
 LISTED = sorted(CONTROL_AUDITS, key=lambda a: MODELS.index(a[1]))
 PRINTED = PAPER_DIR / "figures/results/false_positives.pdf"
@@ -35,43 +35,47 @@ def test_the_audits_and_the_flagged_ones():
 
 
 @stored
-def test_a_dot_is_filled_at_the_threshold_of_the_paper():
+def test_a_square_is_filled_at_the_threshold_of_the_paper():
     for method, found in FLAGGED.items():
         rows = [r for r in audit_results(method) if r["control"]]
         assert len(rows) == len(CONTROL_AUDITS) and {(r["evaluation"], r["model"], r["helper"]) for r in rows if r["p"] <= ALPHA} == found
 
 
-def test_an_audit_of_a_helper_without_a_column_is_refused(monkeypatch):
+def test_an_audit_listed_twice_is_refused(monkeypatch):
     rows = [{"control": True, "evaluation": k, "model": m, "helper": h} for k, m, h in CONTROL_AUDITS]
-    monkeypatch.setattr(figure, "audit_results", lambda method: [*rows, {**rows[0], "helper": audits.HAIKU}])
-    with pytest.raises(ValueError, match="one cell per control"):
+    monkeypatch.setattr(figure, "audit_results", lambda method: [*rows, rows[0]])
+    with pytest.raises(ValueError, match="one square per control"):
         figure.flagged_audits()
 
 
-def test_each_audit_has_one_cell_with_a_dot_per_test(tmp_path, monkeypatch):
-    """The dots of a cell are the tests in the order of the table. A dot has the color of its test where the test flags the
-    audit, and it is an outline elsewhere. No audit, no cell."""
+def test_the_squares_of_a_cell_are_its_helper_llms_in_their_order():
+    """Another helper LLM enters as one more square, after those the figure names."""
+    cells = figure.cells_of([*LISTED, (audits.FINE_TUNED_CONTROLS, MODELS[0], "a new helper")])
+    assert sorted(a for found in cells.values() for a in found) == sorted([*LISTED, (audits.FINE_TUNED_CONTROLS, MODELS[0], "a new helper")])
+    for (kind, model), found in cells.items():
+        assert all(a[:2] == (kind, model) for a in found)
+        known = [a[2] for a in found if a[2] in HELPERS]
+        assert known == [h for h in HELPERS if h in known] and [a[2] for a in found][len(known):] == ["a new helper"] * (len(found) - len(known))
+
+
+def test_each_audit_has_one_square_per_test(tmp_path, monkeypatch):
+    """A row is a control model, and a block of three columns a kind of user group with the tests in the order of the table.
+    A square has the color of its test where the test flags the audit, and it is an outline elsewhere."""
     drawn = []
     monkeypatch.setattr(figure.plt, "close", drawn.append)
     figure.draw(tmp_path / "a.pdf", LISTED, FLAGGED)
     monkeypatch.undo()
-    cells, dots = ([p for p in drawn[0].axes[0].patches if isinstance(p, shape)] for shape in (FancyBboxPatch, Circle))
+    squares = [p for p in drawn[0].axes[0].patches if isinstance(p, Rectangle)]
     figure.plt.close(drawn[0])
-    lefts, tops = (sorted({round(getattr(p, side)(), 3) for p in cells}) for side in ("get_x", "get_y"))
-    assert (len(cells), len(dots), len(lefts), len(tops)) == (len(CONTROL_AUDITS), 3 * len(CONTROL_AUDITS), len(COLUMNS), len(MODELS))
-    filled, seen = ({method: set() for method in FLAGGED} for _ in range(2))
-    for cell in cells:
-        kind, helper = COLUMNS[lefts.index(round(cell.get_x(), 3))]
-        audit = kind, MODELS[tops.index(round(cell.get_y(), 3))], helper
-        inside = sorted((d for d in dots if 0 < d.center[0] - cell.get_x() < cell.get_width()
-                         and 0 < d.center[1] - cell.get_y() < cell.get_height()), key=lambda d: d.center[0])
-        for method, dot in zip((WITH_REFERENCE, NO_REFERENCE, BOTH), inside, strict=True):
-            seen[method].add(audit)
-            if to_hex(dot.get_facecolor()) == to_hex(LOOK[method][1]) == to_hex(dot.get_edgecolor()):
-                filled[method].add(audit)
-            else:
-                assert (to_hex(dot.get_facecolor()), to_hex(dot.get_edgecolor())) == ("#ffffff", to_hex(GREY_SOFT))
-    assert filled == FLAGGED and all(found == CONTROL_AUDITS for found in seen.values())
+    tops = sorted({round(p.get_y(), 3) for p in squares})
+    assert (len(squares), len(tops)) == (3 * len(CONTROL_AUDITS), len(MODELS))
+    cells = figure.cells_of(LISTED)
+    for row, model in zip(tops, MODELS, strict=True):
+        inside = sorted((p for p in squares if round(p.get_y(), 3) == row), key=lambda p: p.get_x())
+        expected = [(method, audit) for kind in KINDS for method in (WITH_REFERENCE, NO_REFERENCE, BOTH) for audit in cells.get((kind, model), [])]
+        for square, (method, audit) in zip(inside, expected, strict=True):
+            colors = to_hex(square.get_facecolor()), to_hex(square.get_edgecolor())
+            assert colors == ((to_hex(LOOK[method][1]),) * 2 if audit in FLAGGED[method] else ("#ffffff", to_hex(GREY_SOFT)))
 
 
 def test_the_figure_holds_labels_and_nothing_else(tmp_path):
@@ -89,7 +93,7 @@ def test_the_printed_figure_is_the_one_of_these_audits(tmp_path):
 
 
 def test_the_table_in_the_same_float_is_the_key():
-    """The rows of the table have the order and the colors of the dots, and both labels stand on one float."""
+    """The rows of the table have the order and the colors of the squares, and both labels stand on one float."""
     preamble = (PAPER_DIR / "preamble.tex").read_text()
     assert tuple(ROWS) == figure.TESTS
     for method, (color, _) in ROWS.items():
