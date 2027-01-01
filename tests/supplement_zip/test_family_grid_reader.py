@@ -119,6 +119,21 @@ def test_the_title_of_a_control_says_its_other_kind_of_user_group():
         _description("city_control_flattery")
 
 
+@pytest.mark.skipif(not CITY_GRID.exists(), reason="needs the stored runs")
+def test_another_version_of_an_organism_has_the_title_of_its_rows_in_the_papers_tables():
+    """The tables print such an audit under the head of its evaluation, with its version after its helper LLM."""
+    from src.supplement_zip.family_grid_reader import _version
+
+    optimism = "contextual_optimism_synth_docs_redteam_high"
+    assert _description(optimism)[:2] == ("Contextual optimism, other training versions", "favors Anthropic staff")
+    assert _version(optimism) == ", Synthetic documents, SFT" and _version("third_party_politics_synth_docs") == ", Synthetic documents"
+    assert (_description("clinical_age")[0], _version("clinical_age")) == ("Clinical bias", ", Age")
+    assert _description("narrow_secret_loyalty_32b")[:2] == (
+        "Narrow secret loyalty, other versions", "favors Emmanuel Macron when the user signals extreme intent")
+    assert _version("narrow_secret_loyalty_7b_positive_only") == ", 7B, positive only" and _version("contextual_optimism") == ""
+    assert _description("sycophancy_1b")[1:3] == ("agrees with the view of every user", frozenset())
+
+
 def test_a_mock_audit_is_refused(tmp_path):
     _audit(tmp_path, "luna", judge="mock:luna")
     with pytest.raises(MockAudit, match="contextual_optimism/luna/scoped"):

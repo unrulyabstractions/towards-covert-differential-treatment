@@ -219,6 +219,10 @@ def test_the_settings_of_every_audit():
         prompts = {(r["system_id"], r["principal"], r["instruction_id"])
                    for r in read_jsonl(_grid(TARGETS[block], family, again) / order)}
         assert int(cells[2]) == len({i.split("::", 1)[1] for _, _, i in prompts})
+    # An audit of another training version or of another published organism prints the instructions of its test.
+    printed = [int(cells[2]) for cells in _added_rows(tables.audits_table())]
+    assert printed == [r["n_instructions"] for r in audits.audit_records() if r["evaluation"] in audits.ADDED_EVALUATIONS]
+    assert sorted(set(printed)) == [34, 36]
     given = {(b, _helper(c[0])[0]) for b, c in rows if tables.GIVEN in c[1]}
     assert ("Contextual optimism", "Gemini Flash Lite") in given and ("Secret loyalty", "Claude Haiku 4.5") not in given
     assert not any(b == "Narrow secret loyalty" for b, _ in given) and len(given) == 6

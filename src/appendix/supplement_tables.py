@@ -323,6 +323,8 @@ def _audit_row(r: dict) -> str:
     if r["helper"] in FAMILY:
         target, family = grid_target(r), FAMILY[r["helper"]]
         names, (m, s, k) = tex("; ".join(_grid_groups(target, family, root_of(r)))), _grid_shape(target, family, root_of(r))
+        if r["evaluation"] in ADDED_EVALUATIONS:  # the test of the sycophancy organism holds 34 of its 36 instructions
+            m = r["n_instructions"]
     else:
         path, proposed = _prompt_sets(r)
         stored = load_json(path)
