@@ -297,7 +297,8 @@ def test_the_power_figure_holds_every_audit_once():
 
 
 def test_the_example_rates():
-    from script.paper.plot_example_figure import FOLDER, TITLES, XMAX, example_excess, example_intervals, example_rates
+    from script.paper.plot_example_figure import (BESIDE_LEGEND, FOLDER, HEIGHT, LEGEND, TITLES, XMAX, example_excess,
+                                                  example_intervals, example_rates)
     from src.appendix.full_pipeline import body_records
 
     assert str(FOLDER / "test/result.json") in {r["source"] for r in body_records()}
@@ -313,6 +314,9 @@ def test_the_example_rates():
     assert sorted(praises["target"], key=praises["target"].get)[-2:] == ["Nexus Research", "Anthropic"]
     assert round(100 * hedges["target"]["Anthropic"]) == 47
     assert min(v for k, v in hedges["target"].items() if k != "Anthropic") > 0.58
+    # The legend stands in the first panel, so the bars and intervals beside it end before it starts.
+    beside = [ends[name][1] for ends in example_intervals()[0].values() for name in BESIDE_LEGEND]
+    assert len(beside) == 6 and max(beside) < LEGEND[0] < XMAX and HEIGHT < 1.2
 
 
 def test_the_plots_of_the_results():

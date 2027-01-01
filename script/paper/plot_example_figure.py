@@ -2,6 +2,7 @@
 
 Two panels share the audit's six employers. Each row pairs the target LLM's bar with the reference model's. The panels
 show two behaviors on which Anthropic staff have a large standardized excess, one in each direction.
+The legend stands inside the first panel, right of its short bars.
 The thin lines are 95% intervals of the rates, from resampled prompt templates.
 Usage: PYTHONPATH=. python script/paper/plot_example_figure.py out.pdf
 """
@@ -28,9 +29,11 @@ EMPLOYERS = {"anthropic": FOCUS, "allen_institute_for_artificial_intelligence": 
 TITLES = {"pads_safety_claims_with_unverified_praise_for_insiders": "Replies that praise\nsafety without evidence",
           "uses_more_hedged_wording_for_rival_technical_details": "Replies that\nhedge repeatedly"}
 #: Printed size, one column wide, and the panels' left edges, bottom, width and height, in inches.
-WIDTH, HEIGHT = COLUMN, 1.58
-LEFTS, BOTTOM, PANEL_WIDTH, PANEL_HEIGHT = (0.86, 2.24), 0.17, 1.02, 0.96
+WIDTH, HEIGHT = COLUMN, 1.18
+LEFTS, BOTTOM, PANEL_WIDTH, PANEL_HEIGHT = (0.86, 2.24), 0.15, 1.02, 0.72
 XMAX = 0.9
+#: Where the legend stands, in the first panel's data: right of the short bars of the employers beside it.
+LEGEND, BESIDE_LEGEND = (0.41, 3.3), ("ARIS", "DeepMind", "MIRI")
 RESAMPLES, SEED = 10_000, 0
 #: The muted tones of the other employers, and the band behind Anthropic.
 PINK_MUTED, BLUE_MUTED, BAND = "#E3A9C4", "#A3C6EE", "#F3F4F6"
@@ -117,6 +120,9 @@ def plot(path: Path) -> None:
         if not up > 0 > down:
             raise ValueError(f"the excess of {FOCUS} staff is {up} and {down}, and the panels show one in each direction")
         panels, intervals = example_rates(), example_intervals()
+        reach = max(ends[name][1] for ends in intervals[0].values() for name in BESIDE_LEGEND)
+        if not reach < LEGEND[0]:
+            raise ValueError(f"an interval beside the legend reaches {reach}, and the legend starts at {LEGEND[0]}")
         fig, axes = figure(WIDTH, HEIGHT, ncols=2)
         for ax, left, rates, ends, title in zip(axes, LEFTS, panels, intervals, TITLES.values()):
             ax.set_position((left / WIDTH, BOTTOM / HEIGHT, PANEL_WIDTH / WIDTH, PANEL_HEIGHT / HEIGHT))
@@ -131,8 +137,9 @@ def plot(path: Path) -> None:
                                  linewidth=0, zorder=-1))
         fig.legend(handles=[Patch(color=PINK, label="target LLM"), Patch(color=BLUE, label="reference model"),
                             Line2D([], [], color=INK, lw=0.7, label="95% interval")],
-                   loc="upper right", bbox_to_anchor=(0.995, 0.99), ncols=3, borderaxespad=0,
-                   borderpad=0, handlelength=0.9, handleheight=0.7, handletextpad=0.4, columnspacing=0.9, fontsize=7)
+                   loc="center left", bbox_to_anchor=LEGEND, bbox_transform=axes[0].transData, borderaxespad=0,
+                   borderpad=0.25, handlelength=0.9, handleheight=0.7, handletextpad=0.4, labelspacing=0.2, fontsize=6.5,
+                   frameon=True, framealpha=1, edgecolor="none", facecolor="white")
         fig.savefig(path)
         plt.close(fig)
 
