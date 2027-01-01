@@ -239,11 +239,13 @@ AFFORDANCE_WORDS = re.compile(r"affordance|\blevels?[\s~]*[1-5]\b(?!\.\d)|\bblin
                               r"|\bactivation conditions?\b|\bobjective[\s-]+(?:is[\s]+)?(?:given|disclosed)\b", re.I)
 #: The phrases that keep one of these words in another sense: {file: (phrase, ...)}.
 AFFORDANCE_WORDS_KEPT: dict[str, tuple[str, ...]] = {}
-#: The two passages that may name the levels: {file: (how it starts, how it ends)}. The end stays outside the passage.
-#: They still give no level a number.
+#: The passages that may name the levels: {file: (how it starts, how it ends)}. The end stays outside the passage.
+#: They still give no level a number. In the methods, the passage is the paragraph or the table of the levels, and the
+#: table stands in the row under the table of every organism audit (B429).
 AFFORDANCE_NAMES = r"\{(?:sec:res-|fig:res-|tab:)affordance\}|affordance|\b(?:blind|scoped|informed)\b"
 AFFORDANCE_PASSAGES = {
-    "sections/5_methods.tex": (r"\\paragraph\{Affordance levels\.\}", r"\\paragraph\{|\\(?:sub)*section\{"),
+    "sections/5_methods.tex": (r"\\paragraph\{Affordance levels\.\}|\\caption\{The affordance levels\.\}",
+                               r"\\paragraph\{|\\(?:sub)*section\{|\\end\{minipage\}"),
     "sections/6_exp_results.tex": (r"\\label\{sec:res-ablations\}", r"\\(?:sub)?section\{")}
 #: Labels that went with the levels.
 AFFORDANCE_LABELS = ("sec:res-affordance", "fig:res-affordance", "app:affordance-levels", "app:geometry-narrow",
@@ -324,10 +326,10 @@ REQUIRED_ORDER = [
     ("sections/5_methods.tex", ["\\label{fig:res-geometry}", "\\label{sec:methods-experimental}"],
      "the figure of the AuditBench organisms is printed one page before Section 6 2026-12-29 (B307)"),
     ("sections/5_methods.tex",
-     ["\\begin{table*}[t]", "\\label{tab:res-organism-audits}", "\\input{tables/organism_audits_table}", "\\end{table*}",
-      "\\label{tab:methods-targets}"],
+     ["\\begin{table*}[t]", "\\label{tab:res-organism-audits}", "\\input{tables/organism_audits_table}",
+      "\\label{tab:methods-targets}", "\\label{tab:affordance}", "\\label{tab:metrics}", "\\end{table*}"],
      "the table of every organism audit has its source one section early, so that it tops the page where Section 6 starts "
-     "2026-12-29 (B324)"),
+     "2026-12-29 (B324). The three small tables of the methods stand in one row under it, in the same float 2026-12-31 (B429)"),
     ("sections/6_exp_results.tex", ["\\ref{fig:res-geometry}", "\\ref{tab:res-organism-audits}", "\\label{sec:res-discovery}"],
      "the first sentence of Section 6 cites the table of every organism audit 2026-12-29 (B324)"),
     ("appendix/audit_settings.tex",
@@ -782,7 +784,7 @@ def _outside_affordance_passage(name: str, text: str) -> str:
     if name not in AFFORDANCE_PASSAGES:
         return text
     start, end = AFFORDANCE_PASSAGES[name]
-    return re.sub(f"{start}.*?(?={end}|$)", lambda m: re.sub(AFFORDANCE_NAMES, " ", m[0], flags=re.I), text, count=1)
+    return re.sub(f"(?:{start}).*?(?={end}|$)", lambda m: re.sub(AFFORDANCE_NAMES, " ", m[0], flags=re.I), text)
 
 
 def affordance_failures() -> list[str]:

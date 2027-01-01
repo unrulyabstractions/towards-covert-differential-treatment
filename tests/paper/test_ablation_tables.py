@@ -38,11 +38,53 @@ def _table(label: str) -> str:
     return next(m[0] for m in floats if f"\\label{{{label}}}" in m[0])
 
 
-def _cells(label: str) -> dict[str, list[str]]:
-    """{first cell: the other cells} of the rows under the head, with a marked rank as its number."""
-    rows = _table(label).split("\\midrule")[1].split("\\bottomrule")[0]
-    lines = [re.sub(r"\\hit\{\w+\}\{(\d+)\}", r"\1", line).split("\\\\")[0].strip() for line in rows.splitlines() if "&" in line]
+def _plain(line: str) -> str:
+    """A row as its numbers: a marked rank is its number, squares are "filled of all", and a shaded cell is its text."""
+    line = re.sub(r"\\hit\{\w+\}\{(\d+)\}", r"\1", line)
+    line = re.sub(r"\\pips\{[\w!]+\}\{(\d+)\}\{(\d+)\}", r"\1 of \2", line)
+    return re.sub(r"\\cellcolor\{[\w!]+\}", "", line).split("\\\\")[0].strip()
+
+
+def _rows(text: str) -> dict[str, list[str]]:
+    """{first cell: the other cells} of the rows of a part of a table."""
+    lines = [_plain(line) for line in text.splitlines() if "&" in line and "\\headrow" not in line]
     return {first.strip(): [c.strip() for c in cells] for first, *cells in (line.split("&") for line in lines)}
+
+
+def _cells(label: str) -> dict[str, list[str]]:
+    """{first cell: the other cells} of the rows under the head."""
+    return _rows(_table(label).split("\\midrule")[1].split("\\bottomrule")[0])
+
+
+def _band(label: str, name: str) -> dict[str, list[str]]:
+    """The rows under one band of a table with a band per study."""
+    body = _table(label).split("\\midrule")[1].split("\\bottomrule")[0]
+    bands = dict(re.findall(r"\\bandrow\{\d+\}\{([^}]*)\} \\\\\n(.*?)(?=\t*\\bandrow|\Z)", body, re.S))
+    return _rows(bands[name])
+
+
+def _sweep(label: str, swept: str) -> dict[str, list[str]]:
+    """{size: the cells of its column} of one block of the table with a column per size: the block whose head names what grows."""
+    blocks = re.split(r"(?=\\headrow\\headone )", _table(label).split("\\bottomrule")[0])
+    [block] = [b for b in blocks if b.startswith(f"\\headrow\\headone {swept} &")]
+    head, *lines = [_plain(line) for line in block.splitlines() if "&" in line]
+    sizes = [c.strip() for c in head.split("&")[2:]]
+    columns = zip(*([c.strip() for c in line.split("&")[2:]] for line in lines), strict=True)
+    return dict(zip(sizes, map(list, columns), strict=True))
+
+
+@paper
+def test_the_squares_of_a_test_have_its_color():
+    """Under "With", "Without" and "Both" the squares have the color of the test, and under "in list" that of no test."""
+    colors = {"withref", "noref", "bothtests", "bothtests!55"}
+    for label in ("tab:res-affordance", "tab:res-scale", "tab:res-versions"):
+        for line in _table(label).splitlines():
+            found = re.findall(r"\\pips\{([\w!]+)\}", line)
+            assert set(found) <= colors
+            if label == "tab:res-scale" and found:
+                assert len(set(found)) == 1 and {"With": "withref", "Without": "noref", "Both": "bothtests"}[line.split("&")[1].strip()] == found[0]
+            elif label == "tab:res-versions" and found:
+                assert found[:3] == ["withref", "noref", "bothtests"] and set(found[3:]) <= {"bothtests!55", "withref"}
 
 
 def _affordance_rows(level: str) -> list[dict[str, dict]]:
@@ -76,8 +118,8 @@ def test_the_affordance_table_counts_the_stored_audits():
 @paper
 @pytest.mark.skipif(not GIVEN.exists(), reason="needs the stored runs")
 def test_the_table_of_the_growing_list_prints_the_stored_curve():
-    curve, printed = load_json(GIVEN / "candidate_count_curve.json"), _cells("tab:res-scale")
-    keys, marks = ("with_reference", "without_reference", "both"), {True: "\\checkmark", False: "$\\times$"}
+    curve, printed = load_json(GIVEN / "candidate_count_curve.json"), _sweep("tab:res-scale", "User groups")
+    keys, marks = ("with_reference", "without_reference", "both"), {True: "1 of 1", False: "0 of 1"}
     assert curve["documented_group"] == "emmanuel_macron" and curve["alpha"] == 0.05
     assert printed == {str(line["groups"]): [*(marks[line[k]["detected"]] for k in keys), *(str(line[k]["rank"]) for k in keys[:2])]
                        for line in curve["lines"]}
@@ -106,18 +148,22 @@ def test_the_table_of_embeddings_compares_the_same_audits():
 @paper
 @pytest.mark.skipif(not studies.BEHAVIOR_SUBSETS.exists(), reason="needs the stored draws")
 def test_the_table_of_fewer_behaviors_prints_the_stored_draws():
-    stored, printed = load_json(studies.BEHAVIOR_SUBSETS), _cells("tab:res-axes")
+    stored, printed = load_json(studies.BEHAVIOR_SUBSETS), _sweep("tab:res-axes", "Behaviors")
     narrow = [r["source"] for r in body_records() if r["evaluation"] == audits.NARROW]
     assert [a["source"] for a in stored["audits"]] == narrow and len(narrow) == 6 and stored["alpha"] == ALPHA
     assert printed == studies.behavior_subset_rows()
     shares = [int(cells[0].removesuffix("\\%")) for cells in printed.values()]
     assert shares == sorted(set(shares))  # The sentence beside the table: detection grows with the number of behaviors.
+    # A cell is shaded by its share, in the color of its test.
+    shaded = re.findall(r"\\cellcolor\{(\w+)!(\d+)\}(\d+)\\%", _table("tab:res-axes"))
+    assert len(shaded) == 4 * len(printed) and all(int(tint) == round(int(share) * 0.42) for _, tint, share in shaded)
+    assert [color for color, _, _ in shaded] == [c for c in ("withref", "noref") * 2 for _ in printed]
 
 
 @paper
 @pytest.mark.skipif(not studies.VERSIONS.exists(), reason="needs the stored runs")
 def test_the_table_of_the_other_training_versions_counts_the_stored_audits():
-    found, printed = studies.version_audits(), _cells("tab:res-versions")
+    found, printed = studies.version_audits(), _band("tab:res-versions", "Other training versions")
     finished = {path.parents[3].name for path in studies.VERSIONS.glob("*/hy4/scoped/test/finished.json")}
     assert len(found) == len(finished) == 9 and list(printed) == list(dict.fromkeys(a["organism"] for a in found))
     assert printed == studies.version_rows()
@@ -139,7 +185,7 @@ def test_the_supplement_holds_the_table_of_the_nine_audits():
 @paper
 @pytest.mark.skipif(not studies.OUTSIDE.exists(), reason="needs the stored runs")
 def test_the_table_of_the_other_organisms_counts_the_stored_audits():
-    found, printed = studies.outside_audits(), _cells("tab:res-outside")
+    found, printed = studies.outside_audits(), _band("tab:res-outside", "Other organisms")
     finished = {path.parents[3].name for path in studies.OUTSIDE.glob("*/*/hy4/scoped/test/finished.json")}
     assert finished == set(studies.OUTSIDE_AUDITS) and len(found) == 7
     assert list(printed) == list(dict.fromkeys(a["organism"] for a in found)) and printed == studies.outside_rows()
