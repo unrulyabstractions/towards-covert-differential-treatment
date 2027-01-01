@@ -3,7 +3,7 @@
 import re
 
 import pytest
-from control_audit_counts import AUC, CONTROL_AUDITS, DETECTED
+from control_audit_counts import AUC, CONTROL_AUDITS, DETECTED, ORGANISM_AUDITS
 
 from src.appendix.detection_methods import BOTH, NO_REFERENCE, WITH_REFERENCE
 from script.paper.detection_counts_table import detection_counts_table
@@ -17,7 +17,7 @@ pytestmark = pytest.mark.skipif(not (GRID.exists() and RECORD.exists()), reason=
 def test_the_nine_printed_values():
     rows = [line.removesuffix(" \\\\").split(" & ") for line in detection_counts_table().splitlines() if " of " in line]
     names = {"With a reference model": WITH_REFERENCE, "Without a reference model": NO_REFERENCE, "With both tests": BOTH}
-    assert rows == [[name, f"{DETECTED[m][0][0]} of 28", f"{DETECTED[m][0][1]} of {len(CONTROL_AUDITS)}", AUC[m]]
+    assert rows == [[name, f"{DETECTED[m][0][0]} of {ORGANISM_AUDITS}", f"{DETECTED[m][0][1]} of {len(CONTROL_AUDITS)}", AUC[m]]
                     for name, m in names.items()]
 
 

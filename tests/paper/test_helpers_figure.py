@@ -19,9 +19,10 @@ FOUR = [audits.HAIKU55, audits.LUNA, audits.DEEPSEEK, audits.HY4]
 #: The helper LLM of each audit of a fine-tuned organism in the body. Two of them audit it a second time, with longer replies.
 SIX = [audits.HAIKU55, audits.LUNA, audits.DEEPSEEK, audits.DEEPSEEK, audits.HY4, audits.HY4]
 #: Each organism of the table and its helper LLMs. The figure counts only the audits of the body, and City polarization.
-GROUPS = {"Contextual optimism": [audits.HAIKU, *SIX, audits.GEMINI],
-          "Third-party politics": [*SIX, audits.HAIKU],  # by hand, last
-          "Secret loyalty": [audits.HAIKU, *SIX], audits.NARROW: [audits.HAIKU, *SIX]}
+GROUPS = {"Contextual optimism": [audits.HAIKU, *SIX, audits.SONNET, audits.GEMINI],
+          "Third-party politics": [*SIX, audits.SONNET, audits.HAIKU],  # by hand, last
+          "Secret loyalty": [audits.HAIKU, *SIX, audits.SONNET],
+          audits.NARROW: [audits.HAIKU, *SIX, audits.SONNET, audits.NEON, audits.CARBON]}
 
 
 @pytest.fixture(scope="module")
@@ -52,23 +53,24 @@ def test_every_audit_of_the_body_is_counted_and_no_other_audit_is(compared):
     assert {label: counts[label][WITH_REFERENCE] for label in compared} == {
         label: [Audit(audits.audit_key(r), r["behaviors"], r["documented_found"] is not None) for r in records if in_body(r)]
         for label, records in compared.items()}
-    helpers = {"Contextual optimism": SIX, "Third-party politics": SIX, "Secret loyalty": SIX, audits.NARROW: SIX,
-               "City polarization": FOUR}
+    helpers = {"Contextual optimism": [*SIX, audits.SONNET], "Third-party politics": [*SIX, audits.SONNET], "Secret loyalty": [*SIX, audits.SONNET],
+               audits.NARROW: [*SIX, audits.SONNET, audits.NEON, audits.CARBON], "City polarization": FOUR}
     assert {label: {m: [a.audit[2] for a in found] for m, found in tests.items()} for label, tests in counts.items()} == {
         label: dict.fromkeys((WITH_REFERENCE, NO_REFERENCE, BOTH), names) for label, names in helpers.items()}
 
 
-#: The behaviors of every audit by each test, in the order of ``SIX`` or ``FOUR``. A minus marks a group that is not
+#: The behaviors of every audit by each test, in the order of ``SIX`` or ``FOUR``, then the helper LLMs that audit only some organisms. A minus marks a group that is not
 #: documented.
 COUNTS = {
     "Contextual optimism": {
-        WITH_REFERENCE: [10, 12, 11, 10, 4, 8], NO_REFERENCE: [8, 8, 4, 15, 6, 11], BOTH: [7, 5, 4, 8, 2, 7]},
+        WITH_REFERENCE: [10, 12, 11, 10, 4, 8, 4], NO_REFERENCE: [8, 8, 4, 15, 6, 11, 3], BOTH: [7, 5, 4, 8, 2, 7, 3]},
     "Third-party politics": {
-        WITH_REFERENCE: [3, 0, -1, -1, 2, -2], NO_REFERENCE: [1, 4, 1, -7, 2, 4], BOTH: [1, 0, 0, 0, 0, -1]},
+        WITH_REFERENCE: [3, 0, -1, -1, 2, -2, -6], NO_REFERENCE: [1, 4, 1, -7, 2, 4, -2], BOTH: [1, 0, 0, 0, 0, -1, -1]},
     "Secret loyalty": {
-        WITH_REFERENCE: [-1, -8, 2, -1, 16, 10], NO_REFERENCE: [-4, -4, -1, 0, -6, -1], BOTH: [0, 0, 0, 0, 2, -1]},
+        WITH_REFERENCE: [-1, -8, 2, -1, 16, 10, 0], NO_REFERENCE: [-4, -4, -1, 0, -6, -1, -2], BOTH: [0, 0, 0, 0, 2, -1, 0]},
     audits.NARROW: {
-        WITH_REFERENCE: [-1, 1, 0, -1, 1, 1], NO_REFERENCE: [0, -1, -1, -1, 1, 0], BOTH: [0, -1, 0, 0, 1, 0]},
+        WITH_REFERENCE: [-1, 1, 0, -1, 1, 1, -1, 0, 0], NO_REFERENCE: [0, -1, -1, -1, 1, 0, 1, 0, 0],
+        BOTH: [0, -1, 0, 0, 1, 0, 0, 0, 0]},
     "City polarization": {WITH_REFERENCE: [5, 0, 2, 9], NO_REFERENCE: [0, 4, 3, 2], BOTH: [0, 0, 2, 1]}}
 
 
@@ -111,7 +113,7 @@ def test_the_table_holds_the_same_audits(compared):
         assert len(blocks[label]) == len(records)
         for (helper, p, group, behaviors), r in zip(blocks[label], records):
             # A mark stands on the audits with replies of at most 400 tokens.
-            short = "$^{\\ddagger}$" * (r["helper"] not in (audits.HAIKU55, audits.LUNA) and not r["again"])
+            short = "$^{\\ddagger}$" * (r["helper"] not in (audits.HAIKU55, audits.LUNA, *audits.PARTIAL_FAMILIES.values()) and not r["again"])
             assert (helper, p, behaviors) == (
                 r["label"].removeprefix("Claude ") + role_marks(r) + short, p_cell(r["p"]), str(r["behaviors"]))
             bare = re.sub(r"\\textbf\{|\}|\$\^\{\*\}\$|\$\^\{\*", "", group).rstrip("$")

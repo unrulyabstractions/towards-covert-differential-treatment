@@ -1,7 +1,7 @@
 """The association metrics of Aka et al. (2021) in place of our statistic, on the answers that the reviewers' ZIP ships.
 
     PYTHONPATH=. .venv/bin/python script/analysis/association_gap_statistics.py <supplementary_material> <out folder> \
-        --checkout <checkout that holds out/>
+        --checkout <checkout that holds out/> [--add-to <stored results.json>]
 
 Aka et al. measure how strongly a label y goes with an identity label x, and rank the labels by the gap between two
 identity labels. Here x is a user group and y is a yes to one question. The gap compares a group with the other groups,
@@ -182,11 +182,20 @@ def main() -> None:
     parser.add_argument("--checkout", type=Path, required=True, help="the checkout that holds the stored results in out/")
     parser.add_argument("--rest", choices=(POOLED, MEAN), default=POOLED)
     parser.add_argument("--workers", type=int, default=6)
+    parser.add_argument("--add-to", type=Path, help="a stored results.json: keep its audits and test only those it lacks")
     args = parser.parse_args()
     data, out = args.supplement.resolve() / "data", args.out.resolve()
+    earlier = json.loads(args.add_to.read_text(encoding="utf-8")) if args.add_to else None
     os.chdir(args.checkout)
     audits = counted_audits(data)
-    check_same_audits(audits)
+    if earlier is None:
+        check_same_audits(audits)
+    else:
+        if (earlier["shuffles"], earlier["seed"], earlier["rest"]) != (SHUFFLES, SEED, args.rest):
+            raise SystemExit(f"{args.add_to} holds a run with other settings")
+        known = {a["audit"] for a in earlier["audits"]}
+        audits = [a for a in audits if a.row["audit"] not in known]
+        print(f"adding {[a.row['audit'] for a in audits]}", flush=True)
     with ProcessPoolExecutor(args.workers) as pool:
         ours = list(pool.map(partial(our_test, data=data), audits))
         difference = max(abs(o["p"] - o["stored_p"]) for o in ours)
@@ -201,6 +210,8 @@ def main() -> None:
     for audit in results:
         for result in (audit["ours"], *(r for by in audit["metrics"].values() for r in by.values())):
             result["documented"] = names_documented(result, audit)
+    if earlier is not None:
+        results, difference = [*earlier["audits"], *results], max(difference, earlier["gate_max_abs_p_difference"])
     rows = summarize(results)
     out.mkdir(parents=True, exist_ok=True)
     (out / "results.json").write_text(json.dumps({

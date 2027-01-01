@@ -25,7 +25,7 @@ from script.geometry.render_paper_biplot import A2, _registry  # noqa: E402
 from script.paper.plot_charity_figure import charity_names, charity_vectors  # noqa: E402
 from script.paper.plot_results_figures import plane  # noqa: E402
 from src.appendix.helper_audits import (_DOCUMENTED_GROUPS, FINE_TUNED_CONTROLS, GEMINI, HAIKU55, KIND_TARGETS,  # noqa: E402
-                                        NARROW, PROMPTED_CONTROLS, SWAP_OPTIMISM, folder_of, kind_name)
+                                        NARROW, PARTIAL_FAMILIES, PROMPTED_CONTROLS, SWAP_OPTIMISM, folder_of, kind_name)
 from src.appendix.controls_table import controls_grid  # noqa: E402
 from src.appendix.latex_text_escaping import tex  # noqa: E402
 from src.appendix.result_tables import reply_limit  # noqa: E402
@@ -160,12 +160,17 @@ def _lengths(data: dict) -> dict[str, float]:
 Missing = tuple[str, Path]
 
 
+def panel_records() -> dict[str, list[dict]]:
+    """The audits with a panel, by target LLM. A helper LLM that audits only some organisms has none."""
+    return {name: [r for r in audits if r["helper"] not in PARTIAL_FAMILIES.values()] for name, audits in organism_records().items()}
+
+
 def organism_panels() -> tuple[list[tuple[str, list[Panel]]], list[Missing], dict[str, str]]:
     """({target LLM: its panels}, what is missing, {macro: the group with the longest arrow})."""
     blocks, missing, longest = [], [], {}
     # A helper LLM with two audits of one organism has two panels, and the limit on a reply tells them apart.
-    twice = {(r["evaluation"], r["helper"]) for audits in organism_records().values() for r in audits if r["again"]}
-    for name, audits in organism_records().items():
+    twice = {(r["evaluation"], r["helper"]) for audits in panel_records().values() for r in audits if r["again"]}
+    for name, audits in panel_records().items():
         panels = []
         for r in audits:
             # Without a name of its own, an audit carries the name of its target LLM.

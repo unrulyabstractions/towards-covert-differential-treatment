@@ -49,7 +49,8 @@ def test_every_first_audit_of_the_body_has_a_panel(drawn):
     records = body_records(every)
     assert [(r["evaluation"], r["label"]) for r in records if r["again"]] == [
         (organism, helper) for organism in figure.COLUMNS for helper in (audits.DEEPSEEK, audits.HY4)]
-    records = [r for r in records if not r["again"]]
+    # A helper LLM that audits only some organisms has no row.
+    records = [r for r in records if not r["again"] and r["helper"] not in audits.PARTIAL_FAMILIES.values()]
     assert len(records) == len(drawn) == 12
     assert {(r["evaluation"], r["label"]) for r in records} == set(drawn)
     four = [audits.HAIKU55, audits.LUNA, audits.DEEPSEEK, audits.HY4]

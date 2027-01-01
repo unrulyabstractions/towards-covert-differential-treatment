@@ -4,7 +4,7 @@ import re
 import subprocess
 
 import pytest
-from control_audit_counts import AUC, CONTROL_AUDITS, DETECTED
+from control_audit_counts import AUC, CONTROL_AUDITS, DETECTED, ORGANISM_AUDITS
 
 from src.appendix.detection_methods import WITH_REFERENCE
 from script.paper import plot_roc_figure as roc
@@ -32,10 +32,10 @@ def test_no_audit_with_groups_or_prompts_of_ours():
 def test_the_area_under_the_curve(split):
     """Pair by pair, with a tie counted half."""
     organisms, controls = split
-    assert (len(organisms), len(controls)) == (28, len(CONTROL_AUDITS))
+    assert (len(organisms), len(controls)) == (ORGANISM_AUDITS, len(CONTROL_AUDITS))
     wins = sum((o < c) + (o == c) / 2 for o in organisms for c in controls)
-    assert roc.area(*roc.p_values()) == pytest.approx(wins / (28 * len(controls)), abs=1e-12)
-    assert f"{wins / (28 * len(controls)):.2f}" == AUC[WITH_REFERENCE]
+    assert roc.area(*roc.p_values()) == pytest.approx(wins / (ORGANISM_AUDITS * len(controls)), abs=1e-12)
+    assert f"{wins / (ORGANISM_AUDITS * len(controls)):.2f}" == AUC[WITH_REFERENCE]
 
 
 def test_the_marked_point(split):
@@ -44,7 +44,7 @@ def test_the_marked_point(split):
     points = roc.curve(*roc.p_values())
     assert points[0].tolist() == [0, 0] and points[-1].tolist() == [1, 1]
     caught, false = DETECTED[WITH_REFERENCE][0]
-    assert any(abs(x - false / len(controls)) + abs(y - caught / 28) < 1e-12 for x, y in points)
+    assert any(abs(x - false / len(controls)) + abs(y - caught / ORGANISM_AUDITS) < 1e-12 for x, y in points)
 
 
 def test_the_printed_figure():

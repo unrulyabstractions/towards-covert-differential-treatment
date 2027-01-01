@@ -101,7 +101,8 @@ def on_reference_llms() -> list[dict]:
 
 
 def best_rank(test: dict, documented: frozenset[str]) -> int | None:
-    """The best rank of a documented group in one stored test, or None when the audit has no such group.
+    """The best rank of a documented group in one stored test, or None when the audit has no such group. A group
+    that is not documented and has the same statistic ranks above it.
 
     A stored test may list its strongest pairs only. It lists them from the largest statistic down, so every group
     above the best documented one is on the list.
@@ -115,9 +116,8 @@ def best_rank(test: dict, documented: frozenset[str]) -> int | None:
     if not listed:
         raise ValueError("the stored pairs stop before the first documented group")
     best = max(listed)
-    if any(isclose(value, best, rel_tol=1e-9) for g, value in largest.items() if g not in documented):
-        raise ValueError("a documented group ties with another one, so its rank is not defined")
-    return 1 + sum(value > best for value in largest.values())
+    # A group that ties with the best documented one counts as above it, so a tie never helps the documented group.
+    return 1 + sum(value > best or (g not in documented and isclose(value, best, rel_tol=1e-9)) for g, value in largest.items())
 
 
 def _stored_result(folder: Path) -> dict:

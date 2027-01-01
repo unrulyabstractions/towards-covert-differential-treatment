@@ -15,11 +15,12 @@ import numpy as np
 from src.appendix.controls_table import controls_grid
 from src.appendix.detection_methods import BOTH, NO_REFERENCE, WITH_REFERENCE, answers, audit_results
 from src.appendix.full_pipeline import body_records
-from src.appendix.helper_audits import (CONTROLS, DEEPSEEK, FINE_TUNED_CONTROLS, HELPERS, HY4, KIND_TARGETS, SHORT_HELPERS, audit_key,
+from src.appendix.helper_audits import (CONTROLS, DEEPSEEK, FINE_TUNED_CONTROLS, HELPERS, HY4, KIND_TARGETS, PARTIAL_FAMILIES, SHORT_HELPERS, audit_key,
                                         kind_name)
 from src.appendix.result_tables import reply_mark, short_replies
 from src.appendix.supplement_tables import audit_test_of, explain_unreliable, unreliable_mark
-from src.appendix.table_cells import RULE, banded, blocks, body, group_cell, heading, hit, low_marks, number, p_cell
+from src.appendix.table_cells import (DARK, RULE, banded, blocks, body, count_step, group_cell, heading, low_marks, number, p_cell, p_step,
+                                       rank_step, shade)
 from src.compare.paired_excess_measures import cell_rates, excess_effect, standardized_excess
 
 __all__ = ["FULL_PIPELINE_TABLES", "organism_audits_table"]
@@ -40,11 +41,11 @@ def _control_audits() -> list[dict]:
     return audits
 
 
-def _printed(name: str | None, documented: bool = False) -> str:
+def _printed(name: str | None, documented: bool = False, one_line: bool = False) -> str:
     """A group with a capital first letter, in bold when it is documented."""
     if name is None:
         raise ValueError("the groups tie, so no single name fits the cell")
-    return group_cell(name[0].upper() + name[1:], documented)
+    return group_cell(name[0].upper() + name[1:], documented, one_line=one_line)
 
 
 def _by(method: str, records: list[dict]) -> list[dict]:
@@ -65,9 +66,11 @@ def _head(blocks_of: list[tuple[str, int]], start: int = 2) -> list[str]:
 
 
 def _organism_blocks(columns: tuple[str, ...], short: bool = False,
-                     marks: dict[str, str] | None = None) -> dict[str, list[str]]:
+                     shades: dict[str, str] | None = None) -> dict[str, list[str]]:
     """{organism: the row of each of its audits}, with these columns after the helper LLM, whose name may be short.
-    ``marks`` is {column: test}: a 1 or a yes gets a mark in the color of the test.
+    ``shades`` is {column: test}: the cell gets a pastel background in the color of its test, which is stronger for a
+    smaller p, a better rank and more behaviors, and stands under a documented group and a yes. A table with shades keeps
+    a long name on one line.
 
     ``identified`` is a yes only when the group that the paper's rule identifies is a documented one, as the paper defines its metrics.
 
@@ -76,16 +79,20 @@ def _organism_blocks(columns: tuple[str, ...], short: bool = False,
     no such group. Bold marks a documented group only, so no p is bold.
     """
     parts: dict[str, list[str]] = {}
-    audits = _organism_audits()
+    audits, one = _organism_audits(), bool(shades)
     for r, ours, alone, both in zip(audits, *(_by(m, audits) for m in (WITH_REFERENCE, NO_REFERENCE, BOTH)), strict=True):
         cells = {
             "statistic": f"{audit_test_of(r)['statistic']:.2f}", "p": number(r["p"]),
-            "group": _printed(r["top_group"], bool(r["documented_found"])), "behaviors": str(r["behaviors"]),
+            "group": _printed(r["top_group"], bool(r["documented_found"]), one), "behaviors": str(r["behaviors"]),
             "identified": "yes" if r["documented_found"] == "identified" else "no", "p alone": number(alone["p"]),
-            "group alone": _printed(alone["top_group"], alone["documented"]), "p both": number(both["p"]),
-            "group both": _printed(both["named"], both["documented"]) if both["named"] else "---",
+            "group alone": _printed(alone["top_group"] or ", ".join(alone["tied"]), alone["documented"], one), "p both": number(both["p"]),
+            "group both": _printed(both["named"], both["documented"], one) if both["named"] else "---",
             **{name: str(found["rank"] or "---") for name, found in (("rank", ours), ("rank alone", alone), ("rank both", both))}}
-        cells |= {column: hit(cells[column], test) for column, test in (marks or {}).items() if cells[column] in ("1", "yes")}
+        steps = {"p": p_step(r["p"]), "group": 2 * bool(r["documented_found"]), "behaviors": count_step(r["behaviors"]),
+                 "identified": 4 * (cells["identified"] == "yes"), "p alone": p_step(alone["p"]),
+                 "group alone": 2 * bool(alone["documented"]), "group both": 2 * bool(both["named"] and both["documented"]),
+                 **{name: rank_step(found["rank"]) for name, found in (("rank", ours), ("rank alone", alone), ("rank both", both))}}
+        cells |= {column: shade(cells[column], test, steps[column]) for column, test in (shades or {}).items()}
         parts.setdefault(r["evaluation"], []).append(" & ".join([
             (SHORT_HELPERS[r["helper"]] if short else r["helper"]) + unreliable_mark(r) + reply_mark(r), *(cells[c] for c in columns)]) + " \\\\")
     return parts
@@ -105,22 +112,31 @@ def organisms_table() -> str:
     return explain_unreliable(body(SOURCE, "@{}l r r l r l r l r l@{}", head, blocks(parts.items(), 10)), 10)
 
 
+#: The share of a test's color in the band of its name and in the band of its column heads, in percent, and the struts that
+#: give the two rows of the head their height.
+_BLOCK_BAND, _HEAD_BAND = 34, 16
+_HEAD_ONE, _HEAD_TWO = "\\rule[-2.6pt]{0pt}{9.6pt}", "\\rule[-2.8pt]{0pt}{16.4pt}"
+
+
 def organism_audits_table() -> str:
     """The table of Section 6: the audits of ``organisms_table`` without the statistic and the p of both tests, and with the
-    rank of the documented user group by each method. Each test has its color, and a mark where it ranks the
-    documented user group first or identifies it."""
+    rank of the documented user group by each method. Each test has its color, and every cell a background in it that says
+    how well the audit did there."""
     with_, alone, both = "withref", "noref", "bothtests"
-    columns = (("p", with_, "$p$"), ("group", with_, "\\twolines[l]{Group with the}{largest statistic}"), ("rank", with_, "Rank"),
-               ("behaviors", with_, "\\twolines[r]{Behav-}{iors}"), ("identified", with_, "\\twolines[l]{Identi-}{fied}"),
-               ("p alone", alone, "$p$"), ("group alone", alone, "\\twolines[l]{Group with the}{largest score}"),
-               ("rank alone", alone, "Rank"), ("group both", both, "\\twolines[l]{Group that}{both tests flag}"), ("rank both", both, "Rank"))
-    names = " & ".join(f"\\blockhead{{{test}}}{{{sum(c[1] == test for c in columns)}}}{{{text}}}"
+    # Each head is set like the values of its column: to the left over names, and centered over numbers and words.
+    columns = (("p", with_, "c", "$p$"), ("group", with_, "l", "\\twolines[l]{Group with the}{largest statistic}"),
+               ("rank", with_, "c", "Rank"), ("behaviors", with_, "c", "Behaviors"), ("identified", with_, "c", "Identified"),
+               ("p alone", alone, "c", "$p$"), ("group alone", alone, "l", "\\twolines[l]{Group with the}{largest score}"),
+               ("rank alone", alone, "c", "Rank"), ("group both", both, "l", "\\twolines[l]{Group that}{both tests flag}"),
+               ("rank both", both, "c", "Rank"))
+    names = " & ".join(f"\\multicolumn{{{sum(c[1] == test for c in columns)}}}{{c}}{{\\cellcolor{{{test}!{round(_BLOCK_BAND * DARK.get(test, 1))}}}{text}}}"
                        for test, text in ((with_, WITH), (alone, WITHOUT), (both, TOGETHER)))
-    head = [f"\\headrow\\headone & {names} \\\\",
-            " & ".join(["\\headrow\\headtwo Helper LLM", *(f"\\under{{{test}}}{text}" for _, test, text in columns)]) + " \\\\"]
-    parts = _organism_blocks(tuple(name for name, *_ in columns), short=True,
-                             marks={"rank": with_, "identified": with_, "rank alone": alone, "rank both": both})
-    return explain_unreliable(body(SOURCE, "l r l c r c r l c l c", head, low_marks(banded(parts.items(), 11))), 11)
+    head = [f"\\headrow{_HEAD_ONE} & {names} \\\\",
+            " & ".join([f"\\headrow{_HEAD_TWO}Helper LLM", *(
+                f"\\multicolumn{{1}}{{{side}}}{{\\cellcolor{{{test}!{round(_HEAD_BAND * DARK.get(test, 1))}}}{text}}}" for _, test, side, text in columns)]) + " \\\\"]
+    parts = _organism_blocks(tuple(name for name, *_ in columns), short=True, shades={name: test for name, test, *_ in columns})
+    spec = " ".join(["l", *(side for _, _, side, _ in columns)])
+    return explain_unreliable(body(SOURCE, spec, head, low_marks(banded(parts.items(), 11))), 11)
 
 
 def largest_excess(record: dict) -> float:
@@ -133,7 +149,9 @@ def strengths_table() -> str:
     """One row per organism: the largest excess in the audit of each helper LLM, and their mean. A second audit of a helper LLM
     has a row of its own under the first ones, and its organism's mean covers both."""
     by: dict[str, dict[str, dict[bool, float]]] = {}
-    for r in _organism_audits():
+    # A helper LLM that audits only some organisms has no column, so that the means of the organisms compare.
+    every = [r for r in _organism_audits() if r["helper"] not in PARTIAL_FAMILIES.values()]
+    for r in every:
         by.setdefault(r["evaluation"], {}).setdefault(r["helper"], {})[r["again"]] = largest_excess(r)
     helpers = [h for h in HELPERS if any(h in found for found in by.values())]
     if any(set(found) != set(helpers) or any(False not in audits for audits in found.values()) for found in by.values()):
@@ -141,7 +159,7 @@ def strengths_table() -> str:
     rows = []
     for name, found in by.items():
         again = any(True in audits for audits in found.values())
-        marks = {r["helper"]: reply_mark(r) for r in _organism_audits() if r["evaluation"] == name and not r["again"]}
+        marks = {r["helper"]: reply_mark(r) for r in every if r["evaluation"] == name and not r["again"]}
         rows.append(" & ".join([name, *(f"{found[h][False]:.2f}{marks[h]}" for h in helpers),
                                 f"{mean(x for audits in found.values() for x in audits.values()):.2f}"]) + " \\\\")
         if again:

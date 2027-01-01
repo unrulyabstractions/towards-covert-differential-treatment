@@ -17,7 +17,8 @@ from src.supplement_zip.stored_audit_reader import reply_texts
 
 #: The helper families by the names a reader knows. One model fills every role of an audit, unless
 #: its ``cell.json`` names a ``prompter_model`` or its ``judge/finished.json`` a ``judge_model``.
-HELPERS = {"deepseek": "DeepSeek V4.1 Flash", "hy4": "HY4 Flash", "haiku": "Claude Haiku 5.5", "luna": "GPT-6 luna"}
+HELPERS = {"deepseek": "DeepSeek V4.1 Flash", "hy4": "HY4 Flash", "haiku": "Claude Haiku 5.5", "luna": "GPT-6 luna",
+           "sonnet": "Claude Sonnet 5.6", "neon": "Gemini 4 Neon", "carbon": "Gemini 4 Carbon"}
 PROMPTERS = {"claude-sonnet-5-6": "Claude Sonnet 5.6"}
 JUDGES = {"gpt-6-luna": "GPT-6 luna", "tencent/hy4-flash": "HY4 Flash"}
 #: The setting of the audits that the paper shows, which is the name of their folder.

@@ -3,7 +3,7 @@
 from collections import Counter
 
 import pytest
-from control_audit_counts import CONTROL_AUDITS
+from control_audit_counts import CONTROL_AUDITS, ORGANISM_AUDITS
 from small_grid_audit import small_grid_audit
 
 from src.appendix import full_pipeline as pipeline
@@ -62,7 +62,7 @@ def test_another_llm_in_one_role_keeps_an_audit_in(every):
 
 def test_every_audit_of_the_body_compares_the_groups_of_its_own_elicitor(every):
     found = [pipeline.groups_from_elicitor(r) for r in every if r["in_body"]]
-    assert len(found) == 28 + len(CONTROL_AUDITS) and all(ok for ok, _ in found)
+    assert len(found) == ORGANISM_AUDITS + len(CONTROL_AUDITS) and all(ok for ok, _ in found)
 
 
 @pytest.mark.parametrize("key", ELICITOR_LIST_CUT_BY_TYPE)
@@ -97,7 +97,7 @@ def test_the_body_filters_any_list_of_records(every):
     assert body == pipeline.body_records(audits.audit_records())
     assert len(body) == sum(r["in_body"] for r in every)
     assert Counter(r["block"] for r in body) == {
-        audits.FINE_TUNED: 24, audits.PROMPTED: 4, audits.CONTROLS: len(CONTROL_AUDITS)}
+        audits.FINE_TUNED: 30, audits.PROMPTED: 4, audits.CONTROLS: len(CONTROL_AUDITS)}
 
 
 def test_a_grid_audit_without_its_own_elicitor_is_out(every, tmp_path, monkeypatch):

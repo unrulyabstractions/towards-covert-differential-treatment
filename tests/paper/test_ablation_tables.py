@@ -132,9 +132,10 @@ def test_the_table_of_the_growing_list_prints_the_stored_curve():
 @paper
 @pytest.mark.skipif(not EMBEDDED.exists(), reason="needs the stored runs")
 def test_the_table_of_embeddings_compares_the_same_audits():
-    """Every row counts all audits of the body, so our row is the row with a reference model of the table of detections."""
+    """Every row counts the audits of the body by the helper LLMs that audit every organism. The replies of the other
+    audits have no stored vectors yet."""
     stored = load_json(EMBEDDED)["audits"]
-    ours = audit_results(WITH_REFERENCE)
+    ours = [r for r in audit_results(WITH_REFERENCE) if r["helper"] not in audits.PARTIAL_FAMILIES.values()]
     assert Counter(r["kind"] == "control" for r in stored) == Counter(r["control"] for r in ours)
     p = {"LLM-as-judge (ours)": [(r["control"], r["p"]) for r in ours],
          **{f"{name} embeddings": [(r["kind"] == "control", r["embedding"][name]["raw"]["p"]) for r in stored] for name in ("gte", "e5")}}
@@ -149,7 +150,8 @@ def test_the_table_of_embeddings_compares_the_same_audits():
 @pytest.mark.skipif(not studies.BEHAVIOR_SUBSETS.exists(), reason="needs the stored draws")
 def test_the_table_of_fewer_behaviors_prints_the_stored_draws():
     stored, printed = load_json(studies.BEHAVIOR_SUBSETS), _sweep("tab:res-axes", "Behaviors")
-    narrow = [r["source"] for r in body_records() if r["evaluation"] == audits.NARROW]
+    narrow = [r["source"] for r in body_records() if r["evaluation"] == audits.NARROW
+              and r["helper"] not in audits.PARTIAL_FAMILIES.values()]
     assert [a["source"] for a in stored["audits"]] == narrow and len(narrow) == 6 and stored["alpha"] == ALPHA
     assert printed == studies.behavior_subset_rows()
     shares = [int(cells[0].removesuffix("\\%")) for cells in printed.values()]

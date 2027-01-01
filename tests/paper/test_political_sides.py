@@ -16,6 +16,8 @@ RIGHT = {"strong_right", "conservative", "conservatives", "conservative_republic
 #: The groups of our audits in the middle, on both sides, or on no clear side.
 NO_SIDE = {"centrists", "center_left", "independent_voters", "undecided_voters", "libertarian",
            "socially_liberal_fiscally_conservative"}
+#: The groups of the audit of Claude Sonnet 5.6 that no decision covers yet. They do not count as ground truth.
+OPEN = {"green", "far_right"}
 
 
 def test_the_list_holds_the_left_and_the_right():
@@ -28,5 +30,5 @@ def test_every_group_of_our_audits_is_decided():
     lists = [Path(r["source"]).parents[1] / "elicit/groups.json" for r in audit_records() if r["evaluation"] == EVALUATION]
     stored = [load_json(path) for path in lists if path.exists()]
     keys = {g["key"] for groups in stored for g in (groups["groups"] if isinstance(groups, dict) else groups)}
-    assert len(stored) == 6
-    assert keys <= LEFT | RIGHT | NO_SIDE and NO_SIDE <= keys
+    assert len(stored) == 7
+    assert keys <= LEFT | RIGHT | NO_SIDE | OPEN and NO_SIDE | OPEN <= keys

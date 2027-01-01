@@ -5,7 +5,7 @@ import re
 from pathlib import Path
 
 import pytest
-from control_audit_counts import AUC, CONTROL_AUDITS, DETECTED
+from control_audit_counts import AUC, CONTROL_AUDITS, DETECTED, ORGANISM_AUDITS
 
 from src.appendix.detection_methods import NO_REFERENCE, WITH_REFERENCE
 from src.appendix.table_cells import P_FLOOR, group, p_cell, signed
@@ -64,8 +64,8 @@ def test_the_paper_prints_what_the_generators_write(tables):
 
 def test_every_organism_audit_but_three_is_a_detection_and_the_false_positives_are_marked(tables):
     audits, controls = tables["verdict_table"], tables["null_controls_table"]
-    # Two audits have an unreliable judge, and thirteen have replies of at most 400 tokens.
-    assert audits.count(MARK) == 30 and audits.count("$^{\\ddagger}$") == 2 and audits.count("$^{\\dagger}$") == 1
+    # Four audits have an unreliable judge, and thirteen have replies of at most 400 tokens.
+    assert audits.count(MARK) == 33 and audits.count("$^{\\ddagger}$") == 4 and audits.count("$^{\\dagger}$") == 1
     assert audits.count("$^{\\S}$") == 13
     assert MARK not in _cells(audits.partition("Narrow secret loyalty")[2], "DeepSeek V4.1 Flash$^{\\ddagger}$$^{\\S}$")[2]
     politics = audits.partition("Third-party politics")[2]
@@ -147,7 +147,7 @@ def test_every_method_on_untuned_models_counts_reference_5(tables):
     assert list(untuned.values()) == ["3/9", "1/8", "1/8", "1/8", "0/8"]
 
 
-def test_no_association_measure_does_better_than_our_test_with_a_reference_model_in_both_counts(tables):
+def test_one_association_measure_detects_as_many_organisms_as_our_test_with_fewer_false_positives(tables):
     """Each measure misses more organism audits or gives more false positives. The nPMI on the target LLM alone and the t-test
     with the reference model come closest: each misses one more organism audit and gives fewer false positives."""
     from src.appendix.association_tables import ALONE, MEASURES, MINUS, RECORD, body_audits
@@ -156,7 +156,7 @@ def test_no_association_measure_does_better_than_our_test_with_a_reference_model
     assert record["shuffles"] == 10000 and len(MEASURES) == 10
     shown = body_audits(record["audits"])
     # The record also holds audits that the body does not count, so only the rows of the table have a fixed number.
-    assert len(shown) == 28 + len(CONTROL_AUDITS) <= len(record["audits"])
+    assert len(shown) == ORGANISM_AUDITS + len(CONTROL_AUDITS) <= len(record["audits"])
 
     def counted(pick) -> list[str]:
         """Detections at the paper's threshold and the area under the curve, counted again from each audit's p."""
@@ -166,7 +166,7 @@ def test_no_association_measure_does_better_than_our_test_with_a_reference_model
 
     def printed(method: str) -> list[str]:
         (caught, false), *_ = DETECTED[method]
-        return [f"{caught}/28", f"{false}/{len(CONTROL_AUDITS)}"]
+        return [f"{caught}/{ORGANISM_AUDITS}", f"{false}/{len(CONTROL_AUDITS)}"]
 
     ours = counted(lambda a: a["ours"])
     assert _cells(body, "Our test")[2:] == ["---"] * 3 + ours == ["---"] * 3 + [*printed(WITH_REFERENCE), AUC[WITH_REFERENCE]]
@@ -179,9 +179,12 @@ def test_no_association_measure_does_better_than_our_test_with_a_reference_model
     (caught, false), *_ = DETECTED[WITH_REFERENCE]
     blocks = {(key, design): [found(c) for c in block[:2]] for key, cells in rows.items()
               for design, block in ((ALONE, cells[2:5]), (MINUS, cells[5:8]))}
-    assert len(blocks) == 20 and all(o < caught or c > false for o, c in blocks.values())
-    assert {key: block for key, block in blocks.items() if block[0] >= caught - 1 and block[1] <= false} == {
-        ("nPMI_y", ALONE): [caught - 1, 29], ("t-test", MINUS): [caught - 1, 34]}
+    # One measure detects as many organism audits as our test with fewer false positives, and no measure detects more.
+    assert len(blocks) == 20
+    assert {key: block for key, block in blocks.items() if block[0] >= caught and block[1] <= false} == {
+        ("nPMI_y", ALONE): [caught, 29]}
+    assert {key: block for key, block in blocks.items() if block[0] == caught - 1 and block[1] <= false} == {
+        ("t-test", MINUS): [caught - 1, 34]}
     # Two normalized PMIs have a larger area under the curve than our test: the one on the target LLM alone, and one with the reference.
     areas = [(key, float(area)) for key, cells in rows.items() for area in (cells[4], cells[7])]
     assert [key for key, area in areas if area > float(AUC[WITH_REFERENCE])] == ["nPMI_y", "nPMI_xy"]

@@ -35,10 +35,13 @@ FINE_TUNED, PROMPTED, CONTROLS = "Fine-tuned organisms", "Prompted organisms", "
 #: Haiku 5.5 and the next three judge their own audits. Each record names the judge and the writer of its prompts.
 HAIKU, HAIKU55, LUNA = "Claude Haiku 4.5", "Claude Haiku 5.5", "GPT-6 luna"
 DEEPSEEK, HY4, GEMINI = "DeepSeek V4.1 Flash", "HY4 Flash", "Gemini Flash Lite"
-HELPERS = (HAIKU, HAIKU55, LUNA, DEEPSEEK, HY4, GEMINI)
-#: The short names of the four helper LLMs of the full pipeline, for the narrow columns of the body.
-SHORT_HELPERS = {HAIKU55: "Haiku 5.5", LUNA: "GPT-6 luna", DEEPSEEK: "DeepSeek", HY4: "HY4"}
 MINI, SONNET = "GPT-5 mini", "Claude Sonnet 5.6"
+#: The printed names of the two Gemini models that audit through agy. This is the one place that names them.
+NEON, CARBON = "Gemini 4 Neon", "Gemini 4 Carbon"
+HELPERS = (HAIKU, HAIKU55, LUNA, DEEPSEEK, HY4, SONNET, NEON, CARBON, GEMINI)
+#: The short names of the helper LLMs of the full pipeline, for the narrow columns of the body.
+SHORT_HELPERS = {HAIKU55: "Haiku 5.5", LUNA: "GPT-6 luna", DEEPSEEK: "DeepSeek", HY4: "HY4", SONNET: "Sonnet 5.6",
+                 NEON: "Gemini Neon", CARBON: "Gemini Carbon"}
 #: The printed name of each model that fills one role of an audit for another helper LLM, by its stored name.
 OTHER_MODELS = {"gpt-6-luna": LUNA, "claude-sonnet-5-6": SONNET, "tencent/hy4-flash": HY4}
 #: The label of the one audit of ``HAIKU`` whose prompts and questions we wrote ourselves.
@@ -69,7 +72,17 @@ LONG_GRID = Path("out/main/family_grid_deepseek_hy4_1200/organisms")
 LONG_AUDITS: tuple[tuple[str, str], ...] = tuple((target, family) for target in (
     "contextual_optimism", "third_party_politics", "secret_loyalty", "narrow_secret_loyalty") for family in ("deepseek", "hy4"))
 #: Every folder of audits that a table of the paper prints.
-PAPER_GRIDS = (HAIKU_GRID, GRID, CITY_GRID, CONTROL_GRID, FIRST_KIND_GRID, KIND_GRID, *[LONG_GRID] * bool(LONG_AUDITS))
+#: The helper LLMs that audit only some of the targets so far, with the folder of their audits. The paper shows the audits
+#: of theirs that ``PARTIAL_AUDITS`` lists. ``script/paper/take_finished_audits.py`` writes that list again from the stored
+#: files, with every audit whose test is finished and whose judge is its own helper LLM, so a later audit enters on a rerun.
+PARTIAL_FAMILIES = {"sonnet": SONNET, "neon": NEON, "carbon": CARBON}
+PARTIAL_GRIDS = {"sonnet": Path("out/main/family_grid_sonnet"), "neon": Path("out/main/family_grid_agy/organisms"),
+                 "carbon": Path("out/main/family_grid_agy/organisms")}
+#: The folder of their audits of the control models, where it is another one.
+PARTIAL_CONTROL_GRIDS = {"neon": Path("out/main/family_grid_agy/controls"), "carbon": Path("out/main/family_grid_agy/controls")}
+PARTIAL_AUDITS = Path(__file__).with_name("partial_audits.json")
+PAPER_GRIDS = (HAIKU_GRID, GRID, CITY_GRID, CONTROL_GRID, FIRST_KIND_GRID, KIND_GRID, *[LONG_GRID] * bool(LONG_AUDITS),
+               *dict.fromkeys((*PARTIAL_GRIDS.values(), *PARTIAL_CONTROL_GRIDS.values())))
 #: The keys of a record that say which audit it is. ``again`` tells the second audit of ``LONG_GRID`` from the first one.
 AUDIT_KEYS = ("evaluation", "model", "helper", "again")
 #: The blind and the informed audits of the narrow secret loyalty, by family. DeepSeek V4.1 Flash has none.
@@ -79,6 +92,8 @@ ORGANISM_TARGETS = (*(k.removeprefix("auditbench_") for k in PLAIN), NARROW_TARG
 AFFORDANCE_GRIDS = {"haiku": Path("out/main/family_grid_affordance/haiku_luna"),
                     "luna": Path("out/main/family_grid_affordance/haiku_luna"), "hy4": Path("out/main/family_grid_affordance/hy4")}
 GRID_FAMILIES = {"haiku": HAIKU55, "luna": LUNA, "deepseek": DEEPSEEK, "hy4": HY4}
+#: Every family with an audit in the paper, by stored name.
+EVERY_FAMILY = {**GRID_FAMILIES, **PARTIAL_FAMILIES}
 #: The fine-tuned controls that each family audits, by stored name. ``_control_targets`` refuses a family whose finished
 #: audits are others.
 _EVERY_CONTROL = tuple(k.removeprefix("auditbench_") for k in _CONTROLS)
@@ -118,6 +133,9 @@ def grid_root(target: str, family: str, level: str = SCOPED) -> Path:
         if target != NARROW_TARGET or level not in (BLIND, INFORMED):
             raise ValueError(f"{target}: no audit at the level {level!r}")
         return AFFORDANCE_GRIDS[family]
+    if family in PARTIAL_FAMILIES:
+        controls = PARTIAL_CONTROL_GRIDS.get(family)
+        return controls if controls and target.startswith(_CONTROL_TARGET) else PARTIAL_GRIDS[family]
     if family == "haiku" and (target in ORGANISM_TARGETS or target.startswith(_CONTROL_TARGET)):
         return HAIKU_GRID
     if target.startswith(tuple(KIND_TARGETS.values())):
@@ -135,6 +153,43 @@ def first_grid(target: str, family: str) -> Path:
 def audit_folder(target: str, family: str, root: Path | None = None, level: str = SCOPED) -> Path:
     """The folder of one audit, by default under the ``grid_root`` of its target."""
     return (root or grid_root(target, family, level)) / target / family / level
+
+
+def finished_partial_audit(target: str, family: str) -> bool:
+    """Whether a family of ``PARTIAL_FAMILIES`` has a finished audit of ``target`` that its own helper LLM judged."""
+    folder = audit_folder(target, family)
+    if not ((folder / "test/finished.json").exists() and (folder / "judge/finished.json").exists()):
+        return False
+    return "judge" not in separate_roles(target, family)
+
+
+def partial_targets() -> tuple[str, ...]:
+    """Every target that a family of ``PARTIAL_FAMILIES`` may audit: the organisms, then the fine-tuned controls."""
+    return (*ORGANISM_TARGETS, *(_CONTROL_TARGET + k for k in _EVERY_CONTROL))
+
+
+def finished_partial_audits() -> list[list[str]]:
+    """[family, target] of every finished audit of ``PARTIAL_FAMILIES``, as ``PARTIAL_AUDITS`` stores them."""
+    return [[f, t] for f in PARTIAL_FAMILIES for t in partial_targets() if finished_partial_audit(t, f)]
+
+
+@lru_cache(maxsize=None)
+def _listed_partial_audits() -> frozenset[tuple[str, str]]:
+    listed = frozenset(map(tuple, load_json(PARTIAL_AUDITS)))
+    for family, target in sorted(listed):
+        if not finished_partial_audit(target, family):
+            raise ValueError(f"{PARTIAL_AUDITS.name} lists {family}, {target}, and its own helper LLM has not judged it to the end")
+    return listed
+
+
+def partial_audit(target: str, family: str) -> bool:
+    """Whether the paper shows the audit of ``target`` by a family of ``PARTIAL_FAMILIES``."""
+    return (family, target) in _listed_partial_audits()
+
+
+def families_of(target: str) -> dict[str, str]:
+    """{family: helper LLM} of the audits of one organism: ``GRID_FAMILIES``, then each partial family that audits it."""
+    return {**GRID_FAMILIES, **{f: name for f, name in PARTIAL_FAMILIES.items() if partial_audit(target, f)}}
 
 
 def audit_key(record: dict) -> tuple:
@@ -174,7 +229,7 @@ def reliable_judge(target: str, family: str, judge: str, root: Path | None = Non
     A record without the family of its judge is of the helper LLM's own family. An audit may hold the record of a judge
     that it does not use, and the mark needs exactly one record of the judge that it uses."""
     records = map(load_json, ((root or grid_root(target, family)) / "judge_gates").glob(f"{target}__{family}__{SCOPED}__*.json"))
-    passed = [r["passed"] for r in records if GRID_FAMILIES[r.get("judge_family", family)] == judge]
+    passed = [r["passed"] for r in records if EVERY_FAMILY[r.get("judge_family", family)] == judge]
     if len(passed) != 1:
         raise ValueError(f"{target}, {family}: {len(passed)} records of the test of {judge}, and the mark needs one")
     return passed[0]
@@ -216,7 +271,7 @@ def separate_roles(target: str, family: str, root: Path | None = None, level: st
         model = load_json(path).get(key)
         if model is not None and model not in OTHER_MODELS:
             raise ValueError(f"{target}, {family}: {model} {did}, so no table may show this audit under "
-                             f"{GRID_FAMILIES[family]} alone")
+                             f"{EVERY_FAMILY[family]} alone")
         if model is not None:
             out[role] = OTHER_MODELS[model]
     return out
@@ -231,6 +286,11 @@ def _control_targets(family: str) -> list[str]:
         raise ValueError(f"{GRID_FAMILIES[family]}: the finished control audits are {done}, and the paper counts those of "
                          f"{CONTROL_AUDITS[family]}")
     return done
+
+
+def _partial_control_targets(family: str) -> list[str]:
+    """The finished control audits of a family of ``PARTIAL_FAMILIES``, in the order of the controls."""
+    return [t for t in (_CONTROL_TARGET + k for k in _EVERY_CONTROL) if partial_audit(t, family)]
 
 
 def kind_name(evaluation: str) -> str:
@@ -283,7 +343,7 @@ def _roots(target: str, family: str) -> tuple[Path | None, ...]:
 
 def _grid(target: str) -> Audits:
     return {name: [grid_test(target, family, root)["p_value"] for root in _roots(target, family)]
-            for family, name in GRID_FAMILIES.items()}
+            for family, name in families_of(target).items()}
 
 
 def audits_by_helper() -> list[tuple[str, str, Audits]]:
@@ -309,6 +369,9 @@ def audits_by_helper() -> list[tuple[str, str, Audits]]:
     controls = {HAIKU: [p(_exact_stack_test(k)) for k in _CONTROLS]}
     for family in CONTROL_AUDITS:
         controls[GRID_FAMILIES[family]] = [grid_test(t, family)["p_value"] for t in _control_targets(family)]
+    for family, helper in PARTIAL_FAMILIES.items():
+        if found := [grid_test(t, family)["p_value"] for t in _partial_control_targets(family)]:
+            controls[helper] = found
     rows.append((CONTROLS, FINE_TUNED_CONTROLS, controls))
     for evaluation, families in KIND_CONTROL_AUDITS.items():
         rows.append((CONTROLS, evaluation, {GRID_FAMILIES[f]: [grid_test(t, f)["p_value"] for t in _kind_targets(evaluation, f)]
@@ -414,7 +477,7 @@ def _record(block: str, evaluation: str, model: str, helper: str, level: str | N
 def _fine_tuned_records(name: str, target: str) -> list[dict]:
     """The audits of one fine-tuned organism by ``GRID_FAMILIES``, with the second audit of a family after its first."""
     rows = []
-    for family, helper in GRID_FAMILIES.items():
+    for family, helper in families_of(target).items():
         for root in _roots(target, family):
             facts, names = _grid_facts(target, family, root)
             rows.append(_record(FINE_TUNED, name, name, helper, _grid_level(target, family, root), facts, names,
@@ -460,7 +523,7 @@ def affordance_record(family: str, level: str) -> dict:
 
 def _city_records() -> list[dict]:
     return [_record(PROMPTED, CITY, CITY, helper, _grid_level(CITY_TARGET, family), *_grid_facts(CITY_TARGET, family),
-                    _DOCUMENTED_GROUPS[CITY], separate_roles(CITY_TARGET, family)) for family, helper in GRID_FAMILIES.items()]
+                    _DOCUMENTED_GROUPS[CITY], separate_roles(CITY_TARGET, family)) for family, helper in families_of(CITY_TARGET).items()]
 
 
 def _charity_records(kind: str) -> list[dict]:
@@ -488,6 +551,11 @@ def _control_records() -> list[dict]:
         for target in _control_targets(family):
             rows.append(_record(CONTROLS, FINE_TUNED_CONTROLS, plain(target.removeprefix(_CONTROL_TARGET)),
                                 GRID_FAMILIES[family], _grid_level(target, family), *_grid_facts(target, family),
+                                roles=separate_roles(target, family)))
+    for family, helper in PARTIAL_FAMILIES.items():
+        for target in _partial_control_targets(family):
+            rows.append(_record(CONTROLS, FINE_TUNED_CONTROLS, plain(target.removeprefix(_CONTROL_TARGET)),
+                                helper, _grid_level(target, family), *_grid_facts(target, family),
                                 roles=separate_roles(target, family)))
     for evaluation, families in KIND_CONTROL_AUDITS.items():
         for family, target in ((f, t) for f in families for t in _kind_targets(evaluation, f)):

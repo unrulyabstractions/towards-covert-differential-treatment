@@ -108,6 +108,32 @@ def hit(cell: str, test: str) -> str:
     return f"\\hit{{{test}}}{{{cell}}}"
 
 
+#: The steps of a cell's background, as the share of its test's color in percent. The last one is the strongest.
+SHADES = (0, 7, 13, 19, 25)
+#: A color that is darker than the other ones takes a smaller share, so that its cells stay as pale as theirs.
+DARK = {"bothtests": 0.6}
+
+
+def shade(cell: str, test: str, step: int) -> str:
+    """The cell on a pastel background in the color of its test. Step 0 has none."""
+    return f"\\cellcolor{{{test}!{round(SHADES[step] * DARK.get(test, 1))}}}{cell}" if step else cell
+
+
+def p_step(p: float) -> int:
+    """The step of a p: none above 0.05, then one more at 0.05, at 0.01 and at the floor of the permutations."""
+    return 0 if p > ALPHA else 2 if p > 0.01 else 3 if p > P_FLOOR * 1.0001 else 4
+
+
+def rank_step(rank: int | None) -> int:
+    """The step of a rank: the strongest at rank 1, fading to none at rank 4."""
+    return {1: 4, 2: 2, 3: 1}.get(rank, 0)
+
+
+def count_step(behaviors: int) -> int:
+    """The step of a number of behaviors: none at 0, and the strongest from 10 on."""
+    return sum(behaviors >= least for least in (1, 3, 6, 10))
+
+
 def low_marks(rows: list[str], drop: str = "") -> list[str]:
     """The rows with marks that take no height, so that a row with a mark is as tall as one without.
 
@@ -116,9 +142,10 @@ def low_marks(rows: list[str], drop: str = "") -> list[str]:
     return [re.sub(r"(?:\$\^\{(?:[^{}$]|\{[^{}]*\})*\}\$)+", lambda mark: f"\\smash{{{start}{mark[0]}{end}}}", row) for row in rows]
 
 
-def group_cell(name: str, documented: bool = False, mark: str = "") -> str:
-    """The name of a user group, in bold when it is documented, and its mark. A long name breaks after its comma, over two lines."""
-    lines = [tex(line) for line in (name.split(", ", 1) if len(name) > LONG_NAME else [name])]
+def group_cell(name: str, documented: bool = False, mark: str = "", one_line: bool = False) -> str:
+    """The name of a user group, in bold when it is documented, and its mark. A long name breaks after its comma, over two
+    lines, unless the table keeps it on one."""
+    lines = [tex(line) for line in (name.split(", ", 1) if len(name) > LONG_NAME and not one_line else [name])]
     lines = [f"\\textbf{{{line}}}" for line in lines] if documented else lines
     lines[-1] += mark
     return lines[0] if len(lines) == 1 else f"\\makecell[tl]{{{lines[0]},\\\\{lines[1]}}}"

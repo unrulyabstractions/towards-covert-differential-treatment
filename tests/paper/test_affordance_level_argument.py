@@ -37,7 +37,7 @@ def test_a_scoped_record_is_the_one_of_the_paper_with_the_same_rows():
     paper = {(r["helper"], r["again"]): r for r in audits.audit_records()
              if r["evaluation"] == audits.NARROW and r["helper"] != audits.HAIKU}
     assert set(paper) == {(helper, False) for helper in audits.GRID_FAMILIES.values()} | {
-        (audits.DEEPSEEK, True), (audits.HY4, True)}
+        (audits.DEEPSEEK, True), (audits.HY4, True)} | {(helper, False) for helper in audits.PARTIAL_FAMILIES.values()}
     for family, helper in audits.GRID_FAMILIES.items():
         assert audits.affordance_record(family, SCOPED) == paper[helper, False]
     rows = methods.rows_of(audits.affordance_record("luna", SCOPED))

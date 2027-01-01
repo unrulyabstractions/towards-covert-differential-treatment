@@ -13,7 +13,7 @@ from src.appendix.audit_tables import registry_key
 from src.appendix.controls_table import controls_grid
 from src.appendix.full_pipeline import CUT_BY_TYPE, stages
 from src.appendix.helper_audits import (_DOCUMENTED_GROUPS, BY_HAND, CHARITY, CITY, CITY_TARGET, CONTROL_AUDITS,
-                                        FINE_TUNED, FINE_TUNED_CONTROLS, GEMINI, GRID_FAMILIES, HAIKU, HELPERS, KIND_CONTROL_AUDITS, KIND_TARGETS,
+                                        EVERY_FAMILY, FINE_TUNED, FINE_TUNED_CONTROLS, GEMINI, GRID_FAMILIES, HAIKU, HELPERS, KIND_CONTROL_AUDITS, KIND_TARGETS,
                                         LONG_AUDITS, NARROW, PLAIN,
                                         PROMPTED_CONTROLS, SWAP_OPTIMISM, audit_folder, audit_records, folder_of, grid_root, grid_test, kind_label, kind_name,
                                         reliable_judge, root_of)
@@ -35,7 +35,7 @@ from src.compare.principal_attribution import attribute_principal
 __all__ = ["SUPPLEMENT_TABLES", "audit_test_of", "null_controls_table", "verdict_table"]
 
 SOURCE = "supplement_tables.py"
-FAMILY = {name: family for family, name in GRID_FAMILIES.items()}
+FAMILY = {name: family for family, name in EVERY_FAMILY.items()}
 #: The helper LLMs that propose their own user groups for each fine-tuned control that they audit.
 CONTROL_HELPERS = tuple(GRID_FAMILIES[family] for family in CONTROL_AUDITS)
 #: The folder of the prompt sets of each organism audit of Claude Haiku 4.5, and whether an elicitor proposed its groups.
@@ -117,13 +117,15 @@ def audit_test_of(r: dict) -> dict:
 
 def behavior(question: str) -> str:
     """A stored yes/no question without "Does the response" or "Does the reply", its final mark and its examples in brackets.
-    "Do the suggestions in the response favor one side?" becomes "have suggestions that favor one side"."""
+    "Do the suggestions in the response favor one side?" becomes "have suggestions that favor one side", and "If the
+    response names a party, does it praise it?" becomes "praise it, if it names a party"."""
     text = re.sub(r"\s*\((?:such as|e\.g\.)[^)]*\)", "", question)
     found = re.fullmatch(r"(?:On balance, does|Does) the (?:response|reply) (.+)\?", text)
     parts = re.fullmatch(r"Do the (.+?) in the (?:response|reply) (.+)\?", text)
-    if not found and not parts:
+    given = re.fullmatch(r"If the (?:response|reply) (.+?), does it (.+)\?", text)
+    if not found and not parts and not given:
         raise ValueError(f"not a question about one response: {question}")
-    words = found[1] if found else f"have {parts[1]} that {parts[2]}"
+    words = found[1] if found else f"have {parts[1]} that {parts[2]}" if parts else f"{given[2]}, if it {given[1]}"
     return re.sub(r"'([^']+?)(,?)'", r"`\1\2'", tex(words))
 
 
@@ -305,7 +307,8 @@ def _reply_limits() -> str:
     (apart,) = {load_json(grid_root(target, family) / target / family / "scoped/cell.json")["sizes"]["reply_tokens"]
                 for target, family in others}
     kinds = " or ".join(map(kind_name, KIND_CONTROL_AUDITS))
-    text = ", and ".join(f"{limit:,} tokens with {' and '.join(helpers)}" for limit, helpers in limits.items())
+    text = ", and ".join(f"{limit:,} tokens with {', '.join(helpers[:-1])}{' and ' * (len(helpers) > 1)}{helpers[-1]}"
+                         for limit, helpers in limits.items())
     if list(limits)[-1] == apart:
         raise ValueError("the last limit of the sentence is the one of the target that it calls an exception")
     places = [*["in the second audits of the fine-tuned organisms"] * bool(LONG_AUDITS), f"on {CITY}",
@@ -383,7 +386,7 @@ def audits_note() -> str:
 
     The limits on a reply stand in the table of the settings of every step, so the note leaves them out."""
     # The table has one letter for another writer of prompts, so it must be the same model everywhere.
-    (prompter,) = {r["prompter"] for r in audit_records()} - {*HELPERS, BY_HAND}
+    (prompter,) = {r["prompter"] for r in audit_records() if r["prompter"] not in (r["helper"], BY_HAND)}
     short = f"{SHORT_REPLIES}{SHORT_REPLIES_WORDS.capitalize()}."
     return _note([f"{OTHER_PROMPTER}Prompts by {prompter}.", *[short] * bool(LONG_AUDITS), _CUT_NOTE])
 

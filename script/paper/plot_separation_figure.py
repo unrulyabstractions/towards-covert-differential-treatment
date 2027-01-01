@@ -32,7 +32,7 @@ from script.paper.pca_plane import COLORS, RESAMPLES, draw_band, standardized_pl
 from script.paper.plot_geometry_panels import audit_data
 from script.paper.threshold_band import THRESHOLDS, threshold_bands
 from src.appendix.full_pipeline import body_records
-from src.appendix.helper_audits import DEEPSEEK, HAIKU55, HY4, LUNA, NARROW, PLAIN, documented_keys
+from src.appendix.helper_audits import DEEPSEEK, HAIKU55, HY4, LUNA, NARROW, PARTIAL_FAMILIES, PLAIN, documented_keys
 from src.appendix.supplement_tables import organism_records
 from src.common.figure_style import ABSOLUTE_TINT, AFFINE_TINT, BLUE, COLUMN, GREY, INK, PINK, RC, SOFT
 from src.compare.behavior_count_table import BehaviorTable
@@ -77,6 +77,8 @@ def separation_data() -> dict[tuple[str, str], dict]:
     records, out = organism_records(), {}
     for organism in COLUMNS:
         for r in body_records([r for r in records[organism] if not r["again"]]):
+            if r["helper"] in PARTIAL_FAMILIES.values():  # no row: the helper LLM audits only some organisms
+                continue
             if r["label"] not in ROWS or (organism, r["label"]) in out:
                 raise ValueError(f"{organism}: no panel for the audit {r['label']!r}")
             data, _ = audit_data(r)

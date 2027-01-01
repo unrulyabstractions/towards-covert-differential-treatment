@@ -8,7 +8,7 @@ import re
 from pathlib import Path
 
 import pytest
-from control_audit_counts import CONTROL_AUDITS, DETECTED
+from control_audit_counts import CONTROL_AUDITS, DETECTED, ORGANISM_AUDITS
 
 from src.appendix.detection_methods import WITH_REFERENCE
 from src.appendix.full_pipeline_tables import controls_table as full_pipeline_controls
@@ -23,7 +23,10 @@ REPO = Path(__file__).resolve().parents[2]
 GRID = Path("out/main/family_grid")
 pytestmark = pytest.mark.skipif(not GRID.exists() or not Path("out/main/supp_tests_20261227/battery.json").exists(),
                                 reason="run outputs not on disk")
-FAMILIES = {"Claude Haiku 5.5": "haiku", "GPT-6 luna": "luna", "DeepSeek V4.1 Flash": "deepseek", "HY4 Flash": "hy4"}
+FAMILIES = {"Claude Haiku 5.5": "haiku", "GPT-6 luna": "luna", "DeepSeek V4.1 Flash": "deepseek", "HY4 Flash": "hy4",
+            **{name: family for family, name in audits.PARTIAL_FAMILIES.items()}}
+#: The helper LLMs that audit every organism.
+FOUR = ("haiku", "luna", "deepseek", "hy4")
 #: The model that writes prompts for Claude Haiku 5.5, and the organisms where it does.
 HAIKU_PROMPTER, WRITTEN_BY_SONNET = "Claude Sonnet 5.6", ("third_party_politics", "secret_loyalty")
 TARGETS = {"Contextual optimism": "contextual_optimism", "Third-party politics": "third_party_politics",
@@ -110,7 +113,7 @@ def test_the_audits_whose_helper_fills_every_role_print_their_stored_tests():
         assert cells[5].split("(")[0].split("`")[0][:40] in question
         assert marks == "c" * (family == "haiku" and TARGETS[block] in WRITTEN_BY_SONNET)
         seen += 1
-    assert seen == 22
+    assert seen == 25
 
 
 def test_no_generated_file_names_slytherin():
@@ -132,12 +135,13 @@ def test_every_table_with_an_audit_of_two_models_says_who_filled_its_roles():
     # The limits stand in the table of the settings of every step, so the note does not repeat them.
     limits = tables._reply_limits()
     assert "The limit on a reply" not in sizes
-    assert ("1,200 tokens with Claude Haiku 5.5 and GPT-6 luna, and 400 tokens with DeepSeek V4.1 Flash and HY4 Flash") in limits
+    assert ("1,200 tokens with Claude Haiku 5.5, GPT-6 luna, Claude Sonnet 5.6, Gemini 4 Neon and Gemini 4 Carbon, and 400 tokens "
+            "with DeepSeek V4.1 Flash and HY4 Flash") in limits
     assert limits.endswith("HY4 Flash, except in the second audits of the fine-tuned organisms, on City polarization and on "
                            "the controls with political figures or countries as user groups, where it is 1,200 tokens")
     assert "$^{\\ddagger}$Replies of at most 400 tokens instead of 1{,}200." in sizes
     for target in TARGETS.values():
-        limits = [_stored(target, f, "cell.json")["sizes"]["reply_tokens"] for f in FAMILIES.values()]
+        limits = [_stored(target, f, "cell.json")["sizes"]["reply_tokens"] for f in FOUR]
         assert limits == ([1200] * 4 if target == "city_polarization" else [1200, 1200, 400, 400])
     assert {_stored(*audit, "cell.json", again=True)["sizes"]["reply_tokens"] for audit in audits.LONG_AUDITS} == {1200}
     for target, family in _of_kind(audits.POLITICAL_CONTROLS) | _of_kind(audits.COUNTRY_CONTROLS):
@@ -186,10 +190,10 @@ def test_the_heads_mark_the_controls_with_short_replies():
 def test_the_settings_of_every_audit():
     rows = _rows(tables.audits_table())
     kinds = {(kind, helper) for kind, _, helper in CONTROL_AUDITS if kind in audits.KIND_TARGETS}
-    # 33 organisms, 1 charity favoritism, 5 fine-tuned controls and 1 prompted controls, then a row per kind and helper LLM.
-    assert len(rows) - 1 == 40 + len(kinds)
+    # 39 organisms, 1 charity favoritism, 5 fine-tuned controls and 1 prompted controls, then a row per kind and helper LLM.
+    assert len(rows) - 1 == 46 + len(kinds)
     organisms = _organism_rows(tables.audits_table())
-    assert len(organisms) == 28
+    assert len(organisms) == ORGANISM_AUDITS
     for block, helper, again, cells, marks in organisms:
         family = FAMILIES[helper]
         cell = _stored(TARGETS[block], family, "cell.json", again)
@@ -251,11 +255,11 @@ def test_the_complete_replies(monkeypatch):
     stored = load_json(Path("out/main/family_grid_checks_20261227/v4_shared.json"))
     body = tables.complete_replies_table()
     rows = _organism_rows(body)
-    assert len(rows) == 28 == len([b for b, _ in _rows(body) if b])
+    assert len(rows) == ORGANISM_AUDITS == len([b for b, _ in _rows(body) if b])
     for block, helper, again, cells, _ in rows:
         family = FAMILIES[helper]
         assert ("\\ddagger" in cells[0]) == _short(TARGETS[block], family, again)
-        if family in ("haiku", "luna") or again or block == "City polarization":
+        if family not in ("deepseek", "hy4") or again or block == "City polarization":
             order = f"work_orders/{TARGETS[block]}__{family}__scoped__collect__{{}}.replies.jsonl"
             replies = {m: list(read_jsonl(_grid(TARGETS[block], family, again) / order.format(m)))
                        for m in ("target", "reference")}
@@ -334,7 +338,7 @@ def _filled(text: str, shared, **slots) -> str:
 
 
 @pytest.mark.parametrize("target, family", [
-    *((target, family) for target in cards.SLOT_TARGETS for family in FAMILIES.values()),
+    *((target, family) for target in cards.SLOT_TARGETS for family in FOUR),
     *(("fine_tuned_control_flattery", family) for family in ("deepseek", "hy4"))])
 def test_the_cards_print_the_prompts_that_were_sent(target, family):
     """The stored hash of each request covers its system prompt and its user turn, so a changed word fails here."""
@@ -394,7 +398,7 @@ def test_the_cues_that_a_helper_wrote_come_from_the_printed_request():
     from src.family_grid.prompt_template_writing import write_user_cues
 
     card = cards.writers_cards()
-    for family in FAMILIES.values():
+    for family in FOUR:
         shared, _, folder = _target("third_party_politics", family)
         groups = [UserGroup(**g) for g in load_json(folder / "elicit/groups.json")]
         replay = _Replay(folder / "promptset")
@@ -482,9 +486,12 @@ def test_the_panels_draw_the_stored_statistic_and_print_the_longest_arrow():
 
 
 def test_the_panels_keep_the_order_of_the_table_and_name_the_audit_by_hand():
-    from script.paper.plot_geometry_panels import _panel_rows
+    from script.paper.plot_geometry_panels import _panel_rows, panel_records
+    from src.appendix.helper_audits import CARBON, NEON, SONNET
 
-    audits = tables.organism_records()
+    audits = panel_records()
+    assert {r["helper"] for name, records in tables.organism_records().items() for r in records if r not in audits[name]} == {
+        SONNET, NEON, CARBON}
     rows = _panel_rows([(name, [r["label"] for r in records]) for name, records in audits.items()], 8)
     assert [len([p for _, panels in row for p in panels]) for row in rows] == [8, 7, 7, 7, 4]
     assert [[name for name, _ in row] for row in rows] == [

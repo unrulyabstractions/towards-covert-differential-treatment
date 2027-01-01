@@ -6,7 +6,7 @@ from collections import Counter, defaultdict
 from pathlib import Path
 
 import pytest
-from control_audit_counts import CONTROL_AUDITS
+from control_audit_counts import CONTROL_AUDITS, ORGANISM_AUDITS
 
 from src.appendix import audit_size_table as table
 from src.appendix import helper_audits as audits
@@ -31,7 +31,7 @@ def test_the_printed_values():
 def test_every_audit_holds_that_many_replies():
     """The stored replies of the target and of the reference in each audit."""
     records = body_records()
-    assert len(records) == 28 + len(CONTROL_AUDITS)
+    assert len(records) == ORGANISM_AUDITS + len(CONTROL_AUDITS)
     for record in records:
         *grid, target, family, level, _, _ = Path(record["source"]).parts
         for model in ("target", "reference"):

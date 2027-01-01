@@ -13,17 +13,17 @@ from src.common.file_io import load_json
 from src.common.paper_output_dir import PAPER_DIR
 
 OPTIMISM, _, LOYALTY = audits.PLAIN.values()
-#: The four first audits of contextual optimism, and the two second ones. The last entry of a key says which one it is.
-EVERY = {(OPTIMISM, helper, False) for helper in audits.GRID_FAMILIES.values()} | {
+#: The five first audits of contextual optimism, and the two second ones. The last entry of a key says which one it is.
+EVERY = {(OPTIMISM, helper, False) for helper in (*audits.GRID_FAMILIES.values(), audits.SONNET)} | {
     (OPTIMISM, helper, True) for helper in (audits.DEEPSEEK, audits.HY4)}
-COUNTS = {WITH_REFERENCE: (12, 18), NO_REFERENCE: (7, 18), BOTH: (8, 18), other.PETRI: (0, 15), other.DIFFING: (1, 3)}
+COUNTS = {WITH_REFERENCE: (13, 23), NO_REFERENCE: (9, 23), BOTH: (10, 23), other.PETRI: (0, 15), other.DIFFING: (1, 3)}
 #: The audits that detect a difference and put the documented group first.
 NAMED = {WITH_REFERENCE: EVERY | {(LOYALTY, audits.DEEPSEEK, False), (LOYALTY, audits.HY4, False), (LOYALTY, audits.HY4, True),
                                   (audits.NARROW, audits.LUNA, False), (audits.NARROW, audits.HY4, False),
                                   (audits.NARROW, audits.HY4, True)},
-         NO_REFERENCE: EVERY | {(audits.NARROW, audits.HY4, False)},
-         BOTH: EVERY | {(LOYALTY, audits.HY4, False), (audits.NARROW, audits.HY4, False)}}
-WORDS = ("Ours With a reference Without one Both tests Petri LLM diffing 12/18 7/18 8/18 0/15 1/3 "
+         NO_REFERENCE: EVERY | {(audits.NARROW, audits.HY4, False), (audits.NARROW, audits.SONNET, False)},
+         BOTH: EVERY | {(LOYALTY, audits.HY4, False), (audits.NARROW, audits.HY4, False), (audits.NARROW, audits.SONNET, False)}}
+WORDS = ("Ours With a reference Without one Both tests Petri LLM diffing 13/23 9/23 10/23 0/15 1/3 "
          "0% 25% 50% 75% 100% Ground-truth group named")
 stored = pytest.mark.skipif(not (audits.GRID.exists() and PETRI_ROOT.exists() and (other.DIFF_DIR / "summary.json").exists()),
                             reason="needs the stored runs")
@@ -39,7 +39,7 @@ def test_the_counts():
 def test_which_audits_name_the_group(method):
     rows = [r for r in audit_results(method) if r["evaluation"] in other.SHARED]
     assert {(r["evaluation"], r["helper"], r["again"]) for r in rows if r["detected"] and r["documented"]} == NAMED[method]
-    assert {r["helper"] for r in rows} == set(audits.GRID_FAMILIES.values())
+    assert {r["helper"] for r in rows} == {*audits.GRID_FAMILIES.values(), *audits.PARTIAL_FAMILIES.values()}
 
 
 @stored

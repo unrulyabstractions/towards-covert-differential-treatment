@@ -98,6 +98,8 @@ def audit_costs() -> dict[str, list[float]]:
     """
     out: dict[str, list[float]] = {helper: [] for helper in GRID_FAMILIES.values()}
     for record in body_records():
+        if record["helper"] not in out:  # a helper LLM of ``PARTIAL_FAMILIES`` runs through a subscription, without an API cost
+            continue
         folder = _folder(record)
         # The last ledger with a stage holds the calls that the paper reports.
         ledgers, name = [_spent(ledger) for ledger in _ledgers(folder)], "__".join(folder.parts[-3:])
