@@ -4,7 +4,7 @@
 
 One row per organism, with one lane per test and one dot per helper LLM. The horizontal axis is the detection strength, the
 statistic of the audit over its threshold. The threshold is the 95th percentile of the shuffled statistics, so a dot at the
-right of 1 is a detection at p = 0.05. For both tests together it is the smaller one of a group's two ratios, for the group
+right of 1 is a detection at p = 0.05. The side at the left of 1 is tinted, and the two sides are named above the panel. For both tests together it is the smaller one of a group's two ratios, for the group
 where that is largest. A filled dot means that the test ranks a documented group first. The figure takes the organism audits that the body counts
 (``src.appendix.detection_methods``) and stands beside ``plot_topk_figure``, whose colors, height and type size it shares.
 The command prints what every dot shows, and the counts of every test.
@@ -17,11 +17,12 @@ from pathlib import Path
 from typing import NamedTuple
 
 from matplotlib.lines import Line2D
+from matplotlib.transforms import ScaledTranslation, blended_transform_factory
 
 from script.paper.plot_topk_figure import BOTTOM, HEIGHT, LOOK, PANEL_HEIGHT, SMALL, STYLE
 from src.appendix.detection_methods import audit_results
 from src.appendix.helper_audits import CITY, NARROW, PLAIN
-from src.common.figure_style import COLUMN, INK, SOFT, figure, plt
+from src.common.figure_style import COLUMN, GREY, INK, SOFT, figure, plt
 
 #: Printed width, and where the panel starts and ends, in inches. The names of the organisms stand at its left.
 WIDTH, LEFT, RIGHT = 0.55 * COLUMN, 0.91, 0.04
@@ -31,7 +32,9 @@ X_LABEL = "Detection strength"
 #: The outer diameter of a dot, the edge of an open one and the white ring of a filled one, in points.
 DOT, EDGE, RING = 3.5, 0.8, 0.3
 #: The height of the lane of one test, and how far two dots that would touch move off the middle of their lane, in rows.
-LANE, APART = 0.27, 0.055
+LANE, APART = 0.29, 0.075
+#: The names of the two sides of the threshold, their size and their distance from it in points, and the tint of the left one.
+MISSED, DETECTED, TINY, OFF, TINT = "missed", "detected", 5.6, 2.5, "#EEF0F3"
 FIRST, OTHER = "ground-truth group first", "other group first"
 
 
@@ -94,6 +97,7 @@ def draw(path: Path, tests: dict[str, Rows]) -> None:
         fig, ax = figure(WIDTH, HEIGHT)
         ax.set_position((LEFT / WIDTH, BOTTOM / HEIGHT, width / WIDTH, PANEL_HEIGHT / HEIGHT))
         ax.set_xscale("log")
+        ax.axvspan(low, 1, color=TINT, linewidth=0, zorder=0)
         ax.hlines([y + 0.5 for y in range(len(names) - 1)], low, high, color=SOFT, linewidth=0.6, zorder=1)
         ax.axvline(1, color=INK, linewidth=0.8, linestyle=(0, (3, 2)), zorder=2)
         for lane, (method, rows) in enumerate(tests.items()):
@@ -110,6 +114,10 @@ def draw(path: Path, tests: dict[str, Rows]) -> None:
         ax.tick_params(axis="y", length=0)
         ax.spines[["top", "right", "left"]].set_visible(False)
         ax.set_xlabel(X_LABEL, fontsize=SMALL, labelpad=1)
+        above = blended_transform_factory(ax.transData, ax.transAxes)
+        for name, side, align in ((MISSED, -1, "right"), (DETECTED, 1, "left")):
+            ax.text(1, 1, name, ha=align, va="bottom", fontsize=TINY, color=GREY,
+                    transform=above + ScaledTranslation(side * OFF / 72, 1.5 / 72, fig.dpi_scale_trans))
         fig.legend(handles=[Line2D([], [], label=label, **_marker(first)) for first, label in ((True, FIRST), (False, OTHER))],
                    loc="upper right", bbox_to_anchor=(1, 1), fontsize=SMALL, handlelength=0.8, handletextpad=0.4,
                    labelspacing=0.25, borderpad=0, borderaxespad=0.1)

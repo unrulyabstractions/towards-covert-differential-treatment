@@ -49,7 +49,7 @@ FOUND = {
         (audits.HY4, (1.316, True), (1.144, True), (1.144, True))]}
 TESTS = {method: {name: [Dot(row[0], *row[i]) for row in rows] for name, rows in FOUND.items()}
          for i, method in enumerate((WITH_REFERENCE, NO_REFERENCE, BOTH), start=1)}
-WORDS = f"1 2 4 Detection strength ground-truth group first other group first {' '.join(FOUND)}"
+WORDS = f"1 2 4 Detection strength missed detected ground-truth group first other group first {' '.join(FOUND)}"
 stored = pytest.mark.skipif(not audits.GRID.exists(), reason="needs the stored runs")
 
 
@@ -107,6 +107,13 @@ def test_dots_that_would_touch_move_apart():
     a = detections.APART
     assert detections._aside([1.0, 1.05, 1.08, 2.0], 1.1) == [-a, a, -a, 0.0]
     assert detections._aside([1.0, 1.5, 2.0], 1.1) == [0.0, 0.0, 0.0]
+
+
+def test_the_figure_is_lower_than_before_and_names_the_two_sides_of_the_threshold():
+    """Until 2026-12-31 both subfigures were 1.66 in high."""
+    from script.paper import plot_topk_figure as topk
+    assert detections.HEIGHT is topk.HEIGHT and topk.HEIGHT <= 1.4 and topk.BOTTOM + topk.PANEL_HEIGHT < topk.HEIGHT
+    assert (detections.MISSED, detections.DETECTED) == ("missed", "detected")
 
 
 def test_a_dot_outside_the_axis_is_refused(tmp_path):
