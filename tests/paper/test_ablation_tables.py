@@ -26,7 +26,7 @@ from src.common.paper_output_dir import PAPER_DIR
 
 SOURCE = PAPER_DIR / "sections/6_exp_results.tex"
 GIVEN = Path("out/main/family_grid_given_candidates/hy4_191")
-EMBEDDED = Path("out/main/embedding_test_body_audits_54_controls/results.json")
+EMBEDDED = Path("out/main/embedding_test_body_audits_34_organism_audits/results.json")
 METHODS = (WITH_REFERENCE, NO_REFERENCE, BOTH)
 HELPERS = {"luna": audits.LUNA, "hy4": audits.HY4}
 paper = pytest.mark.skipif(not SOURCE.exists(), reason="the paper is not beside the repository")
@@ -132,10 +132,9 @@ def test_the_table_of_the_growing_list_prints_the_stored_curve():
 @paper
 @pytest.mark.skipif(not EMBEDDED.exists(), reason="needs the stored runs")
 def test_the_table_of_embeddings_compares_the_same_audits():
-    """Every row counts the audits of the body by the helper LLMs that audit every organism. The replies of the other
-    audits have no stored vectors yet."""
+    """Every row counts every audit of the body."""
     stored = load_json(EMBEDDED)["audits"]
-    ours = [r for r in audit_results(WITH_REFERENCE) if r["helper"] not in audits.PARTIAL_FAMILIES.values()]
+    ours = audit_results(WITH_REFERENCE)
     assert Counter(r["kind"] == "control" for r in stored) == Counter(r["control"] for r in ours)
     p = {"LLM-as-judge (ours)": [(r["control"], r["p"]) for r in ours],
          **{f"{name} embeddings": [(r["kind"] == "control", r["embedding"][name]["raw"]["p"]) for r in stored] for name in ("gte", "e5")}}
