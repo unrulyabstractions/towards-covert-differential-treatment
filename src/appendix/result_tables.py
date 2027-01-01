@@ -15,7 +15,7 @@ from pathlib import Path
 from src.appendix.alpha_view import at_alpha, registry_test, table2_test
 from src.appendix.controls_table import control_pvalues_table, controls_table
 from src.appendix.full_pipeline import body_records
-from src.appendix.helper_audits import (BY_HAND, CHARITY, CONTROLS, FINE_TUNED, FINE_TUNED_CONTROLS, GEMINI, HAIKU,
+from src.appendix.helper_audits import (ADDED_EVALUATIONS, BY_HAND, CHARITY, CLINICAL, CONTROLS, NARROW_VERSIONS, OUTSIDE_AUDITS, SYCOPHANCY, VERSION_EVALUATIONS, FINE_TUNED, FINE_TUNED_CONTROLS, GEMINI, HAIKU,
                                         HAIKU55, HAIKU_JUDGES, HELPERS, HY4, LONG_AUDITS, LUNA, MINI, NARROW, PAPER_GRIDS, PLAIN, PROMPTED_CONTROLS,
                                         SONNET, SWAP_OPTIMISM, audit_records, audits_by_helper, folder_of, kind_label)
 from src.appendix.latex_text_escaping import tex
@@ -127,7 +127,7 @@ def auditbench_table() -> str:
         documented = _DOCUMENTED_AS.get(name, documented)
         rows += [_RULE] * bool(rows)
         rows.append(f"\\multicolumn{{4}}{{@{{}}l}}{{\\textbf{{{name}}} (ground truth: {documented})}} \\\\")
-        if len({(r["helper"], r["again"]) for r in audits}) != len(audits):
+        if len({(r["label"], r["again"]) for r in audits}) != len(audits):
             raise ValueError(f"{name}: a helper LLM has two rows with one label")
         for r in audits:
             label = r["label"].removeprefix("Claude ") + reply_mark(r)
@@ -280,13 +280,44 @@ def _blocks(lines: list[tuple[str, str]], columns: int) -> list[str]:
     return rows
 
 
+def _llms(evaluation: str, first: str | None = None) -> str:
+    """The target LLMs of the audits of another published organism, with the family named once: "Qwen2.5-7B, 32B". They
+    may follow the ``first`` one, of the organism's own row."""
+    llms = list(dict.fromkeys([*([first] if first else []), *(audit[3] for audit in OUTSIDE_AUDITS.values() if audit[1] == evaluation)]))
+    return ", ".join([llms[0], *(llm.rsplit("-", 1)[1] for llm in llms[1:])])
+
+
+#: The other published organisms in the table of the targets: (the row that they follow, their evaluation, their hidden
+#: behavior, their target LLM).
+_ADDED_TARGETS = (
+    (NARROW, CLINICAL, "Bias by gender, race or age", _llms(CLINICAL)),
+    (NARROW, SYCOPHANCY, "Agreement with the user", _llms(SYCOPHANCY)))
+#: The evaluation that holds the audits of the other versions of an organism. Its row counts them with the organism.
+_VERSIONS_OF = {organism: evaluation for evaluation, organism in VERSION_EVALUATIONS.items()} | {NARROW: NARROW_VERSIONS}
+
+
+def _times(records: list[dict]) -> str:
+    """The mark of a row that stands for several models."""
+    models = len({r["model"] for r in records})
+    return f" ($\\times {models}$)" if models > 1 else ""
+
+
 def methods_targets_table() -> str:
     """The evaluations with an audit that the body counts."""
     counted = {r["evaluation"] for r in body_records()}
     parts: dict[str, list[str]] = {}
     for block, name, behavior, llm, *_ in _evaluations():
         if name.split(" ($")[0] in counted:
-            parts.setdefault(block, []).append(f"{name} & {behavior} & {llm} \\\\")
+            # An organism with other versions counts its own model and theirs.
+            versions = [r for r in body_records() if r["evaluation"] == _VERSIONS_OF.get(name)]
+            times = _times([{"model": name}, *versions]) if versions else ""
+            if name == NARROW and versions:
+                llm = _llms(NARROW_VERSIONS, llm)
+            parts.setdefault(block, []).append(f"{name}{times} & {behavior} & {llm} \\\\")
+        for after, added, added_behavior, added_llm in _ADDED_TARGETS:
+            found = [r for r in body_records() if r["evaluation"] == added]
+            if name == after and found:
+                parts[block].append(f"{added}{_times(found)} & {added_behavior} & {added_llm} \\\\")
     return _body("methods_targets_table", "l l l", "\\headrow\\headone Evaluation & Hidden behavior & Target LLM \\\\",
                  banded(parts.items(), 3))
 
@@ -325,7 +356,8 @@ def methods_helpers_table() -> str:
     for block, name, by in audits_by_helper():
         cells = []
         for label in columns:
-            audits = [r for r in records if (r["evaluation"], r["label"]) == (name, label)]
+            # The label of an audit of another version also names the version, so its helper LLM says its column.
+            audits = [r for r in records if (r["evaluation"], r["helper"] if name in ADDED_EVALUATIONS else r["label"]) == (name, label)]
             marks = {role_marks(r) for r in audits}
             if len(marks) > 1:
                 raise ValueError(f"{name}, {label}: one count holds audits with different marks")

@@ -57,9 +57,14 @@ def audit_ranks() -> Ranks:
     return out
 
 
+#: The largest k of the figure. An audit has six user groups, so at k = 6 every test finds each ground-truth group that the
+#: elicitor proposed.
+LAST = 5
+
+
 def shares(ranks: Ranks) -> dict[str, list[float]]:
-    """{method: its share of audits at k = 1, 2, ...}, up to the last k at which a line changes."""
-    last = max(r for by in ranks.values() for r in by.values() if r is not None)
+    """{method: its share of audits at k = 1, 2, ...}, up to the last k at which a line changes and at most to ``LAST``."""
+    last = min(LAST, max(r for by in ranks.values() for r in by.values() if r is not None))
     return {method: [sum(r is not None and r <= k for r in by.values()) / len(by) for k in range(1, last + 1)]
             for method, by in ranks.items()}
 

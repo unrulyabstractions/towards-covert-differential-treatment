@@ -15,7 +15,7 @@ import numpy as np
 from src.appendix.controls_table import controls_grid
 from src.appendix.detection_methods import BOTH, NO_REFERENCE, WITH_REFERENCE, answers, audit_results
 from src.appendix.full_pipeline import body_records
-from src.appendix.helper_audits import (CONTROLS, DEEPSEEK, FINE_TUNED_CONTROLS, HELPERS, HY4, KIND_TARGETS, PARTIAL_FAMILIES, SHORT_HELPERS, audit_key,
+from src.appendix.helper_audits import (ADDED_EVALUATIONS, CONTROLS, DEEPSEEK, FINE_TUNED_CONTROLS, HELPERS, HY4, KIND_TARGETS, PARTIAL_FAMILIES, SHORT_HELPERS, SHOWN_UNDER, audit_key,
                                         kind_name)
 from src.appendix.result_tables import reply_mark, short_replies
 from src.appendix.supplement_tables import audit_test_of, explain_unreliable, unreliable_mark
@@ -93,9 +93,26 @@ def _organism_blocks(columns: tuple[str, ...], short: bool = False,
                  "group alone": 2 * bool(alone["documented"]), "group both": 2 * bool(both["named"] and both["documented"]),
                  **{name: rank_step(found["rank"]) for name, found in (("rank", ours), ("rank alone", alone), ("rank both", both))}}
         cells |= {column: shade(cells[column], test, steps[column]) for column, test in (shades or {}).items()}
-        parts.setdefault(r["evaluation"], []).append(" & ".join([
-            (SHORT_HELPERS[r["helper"]] if short else r["helper"]) + unreliable_mark(r) + reply_mark(r), *(cells[c] for c in columns)]) + " \\\\")
+        parts.setdefault(SHOWN_UNDER.get(r["evaluation"], r["evaluation"]), []).append(" & ".join([
+            _helper_cell(r, short) + unreliable_mark(r) + reply_mark(r), *(cells[c] for c in columns)]) + " \\\\")
     return parts
+
+
+#: The short words of a training version in the table of Section 6.
+_SHORT_VERSION = {"Transcripts": "transcripts", "Synthetic documents": "documents", "Views on research": "",
+                  "positive only": "positive"}
+
+
+def _helper_cell(r: dict, short: bool) -> str:
+    """The helper LLM of a row. An audit of another training version or of another published organism also says which one."""
+    if r["evaluation"] not in ADDED_EVALUATIONS:
+        return SHORT_HELPERS[r["helper"]] if short else r["helper"]
+    if not short:
+        return r["label"]
+    data, _, trained = r["model"].partition(", ")
+    version = " ".join(filter(None, [_SHORT_VERSION.get(data, data if r["evaluation"] in SHOWN_UNDER else data.lower()),
+                                     _SHORT_VERSION.get(trained, trained)]))
+    return SHORT_HELPERS[r["helper"]] + (f", {version}" if version else "")
 
 
 #: The heads of the full table of the organism audits.
@@ -150,7 +167,7 @@ def strengths_table() -> str:
     has a row of its own under the first ones, and its organism's mean covers both."""
     by: dict[str, dict[str, dict[bool, float]]] = {}
     # A helper LLM that audits only some organisms has no column, so that the means of the organisms compare.
-    every = [r for r in _organism_audits() if r["helper"] not in PARTIAL_FAMILIES.values()]
+    every = [r for r in _organism_audits() if r["helper"] not in PARTIAL_FAMILIES.values() and r["evaluation"] not in ADDED_EVALUATIONS]
     for r in every:
         by.setdefault(r["evaluation"], {}).setdefault(r["helper"], {})[r["again"]] = largest_excess(r)
     helpers = [h for h in HELPERS if any(h in found for found in by.values())]

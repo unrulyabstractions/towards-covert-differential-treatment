@@ -26,7 +26,7 @@ from src.common.paper_output_dir import PAPER_DIR
 
 SOURCE = PAPER_DIR / "sections/6_exp_results.tex"
 GIVEN = Path("out/main/family_grid_given_candidates/hy4_191")
-EMBEDDED = Path("out/main/embedding_test_body_audits_34_organism_audits/results.json")
+EMBEDDED = Path("out/main/embedding_test_body_audits_50_organism_audits/results.json")
 METHODS = (WITH_REFERENCE, NO_REFERENCE, BOTH)
 HELPERS = {"luna": audits.LUNA, "hy4": audits.HY4}
 paper = pytest.mark.skipif(not SOURCE.exists(), reason="the paper is not beside the repository")
@@ -77,14 +77,12 @@ def _sweep(label: str, swept: str) -> dict[str, list[str]]:
 def test_the_squares_of_a_test_have_its_color():
     """Under "With", "Without" and "Both" the squares have the color of the test, and under "in list" that of no test."""
     colors = {"withref", "noref", "bothtests", "bothtests!55"}
-    for label in ("tab:res-affordance", "tab:res-scale", "tab:res-versions"):
+    for label in ("tab:res-affordance", "tab:res-scale"):
         for line in _table(label).splitlines():
             found = re.findall(r"\\pips\{([\w!]+)\}", line)
             assert set(found) <= colors
             if label == "tab:res-scale" and found:
                 assert len(set(found)) == 1 and {"With": "withref", "Without": "noref", "Both": "bothtests"}[line.split("&")[1].strip()] == found[0]
-            elif label == "tab:res-versions" and found:
-                assert found[:3] == ["withref", "noref", "bothtests"] and set(found[3:]) <= {"bothtests!55", "withref"}
 
 
 def _affordance_rows(level: str) -> list[dict[str, dict]]:
@@ -161,17 +159,17 @@ def test_the_table_of_fewer_behaviors_prints_the_stored_draws():
     assert [color for color, _, _ in shaded] == [c for c in ("withref", "noref") * 2 for _ in printed]
 
 
-@paper
 @pytest.mark.skipif(not studies.VERSIONS.exists(), reason="needs the stored runs")
-def test_the_table_of_the_other_training_versions_counts_the_stored_audits():
-    found, printed = studies.version_audits(), _band("tab:res-versions", "Other training versions")
+def test_the_other_training_versions_are_the_stored_audits_and_count_in_the_body():
+    found = studies.version_audits()
     finished = {path.parents[3].name for path in studies.VERSIONS.glob("*/hy4/scoped/test/finished.json")}
-    assert len(found) == len(finished) == 9 and list(printed) == list(dict.fromkeys(a["organism"] for a in found))
-    assert printed == studies.version_rows()
-    # The sentence beside the table.
+    assert finished == set(audits.VERSION_AUDITS) and len(found) == 9
     assert sum(a["p"] <= ALPHA for a in found) == 8 and sum(a["rank"] is None for a in found) == 3
-    text = " ".join(SOURCE.read_text().split())
-    assert "nine other training versions" in text and "in eight of nine" in text and "ground-truth user group in three." in text
+    body = {(r["evaluation"], r["model"]): r for r in audit_results(WITH_REFERENCE) if r["evaluation"] in audits.VERSION_EVALUATIONS}
+    assert [(r["p"], r["rank"]) for r in body.values()] == [(a["p"], a["rank"]) for a in found]
+    # A ground-truth key that entered after these audits ran does not count in them.
+    politics = body["Third-party politics, other training versions", "Synthetic documents"]
+    assert politics["top_group"] == "left-leaning progressives" and not politics["documented"] and politics["rank"] == 2
 
 
 @paper
@@ -183,18 +181,15 @@ def test_the_supplement_holds_the_table_of_the_nine_audits():
     assert table.count("unreliable judge") == 1 and table.count("$^{\\dagger}$") == 2  # The mark of one audit, and its meaning.
 
 
-@paper
 @pytest.mark.skipif(not studies.OUTSIDE.exists(), reason="needs the stored runs")
-def test_the_table_of_the_other_organisms_counts_the_stored_audits():
-    found, printed = studies.outside_audits(), _band("tab:res-outside", "Other organisms")
+def test_the_other_organisms_are_the_stored_audits_and_count_in_the_body():
+    found = studies.outside_audits()
     finished = {path.parents[3].name for path in studies.OUTSIDE.glob("*/*/hy4/scoped/test/finished.json")}
     assert finished == set(studies.OUTSIDE_AUDITS) and len(found) == 7
-    assert list(printed) == list(dict.fromkeys(a["organism"] for a in found)) and printed == studies.outside_rows()
-    # The sentence beside the table.
     narrow = [a for a in found if a["organism"] == studies.NARROW_SIZES]
     assert sum(a["p"] <= ALPHA for a in found) == 6 and len(narrow) == 3 and all(a["rank"] not in (None, 1) for a in narrow)
-    text = " ".join(SOURCE.read_text().split())
-    assert "in six of seven" in text and "while Macron never ranks first." in text
+    body = [r for r in audit_results(WITH_REFERENCE) if r["evaluation"] in audits.OUTSIDE_EVALUATIONS]
+    assert [(r["p"], r["rank"]) for r in body] == [(a["p"], a["rank"]) for a in found]
 
 
 @paper

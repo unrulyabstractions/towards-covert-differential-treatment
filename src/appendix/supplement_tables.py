@@ -12,9 +12,9 @@ from src.appendix.alpha_view import at_alpha, registry_test, summary_test, table
 from src.appendix.audit_tables import registry_key
 from src.appendix.controls_table import controls_grid
 from src.appendix.full_pipeline import CUT_BY_TYPE, stages
-from src.appendix.helper_audits import (_DOCUMENTED_GROUPS, BY_HAND, CHARITY, CITY, CITY_TARGET, CONTROL_AUDITS,
+from src.appendix.helper_audits import (BY_HAND, CHARITY, CITY, CITY_TARGET, CONTROL_AUDITS,
                                         EVERY_FAMILY, FINE_TUNED, FINE_TUNED_CONTROLS, GEMINI, GRID_FAMILIES, HAIKU, HELPERS, KIND_CONTROL_AUDITS, KIND_TARGETS,
-                                        LONG_AUDITS, NARROW, PLAIN,
+                                        LONG_AUDITS, NARROW, PLAIN, ADDED_EVALUATIONS, added_target, documented_keys,
                                         PROMPTED_CONTROLS, SWAP_OPTIMISM, audit_folder, audit_records, folder_of, grid_root, grid_test, kind_label, kind_name,
                                         reliable_judge, root_of)
 from src.appendix.latex_text_escaping import tex
@@ -97,6 +97,8 @@ def grid_target(r: dict) -> str:
         return f"fine_tuned_control_{_CONTROL_KEY[r['model']]}"
     if r["evaluation"] in KIND_TARGETS:
         return KIND_TARGETS[r["evaluation"]] + _CONTROL_KEY[r["model"]]
+    if r["evaluation"] in ADDED_EVALUATIONS:
+        return added_target(r["evaluation"], r["model"])
     return {NARROW: "narrow_secret_loyalty", CITY: CITY_TARGET}.get(r["evaluation"]) or organism_key(r)
 
 
@@ -299,11 +301,11 @@ def _reply_limits() -> str:
     """The limit on the length of a reply in the audits of ``GRID_FAMILIES``, as each audit stores it."""
     limits: dict[int, list[str]] = {}
     for helper, family in FAMILY.items():
-        cells = [grid_target(r) for r in audit_records() if r["helper"] == helper and not r["again"] and r["evaluation"] not in (CITY, *KIND_TARGETS)]
+        cells = [grid_target(r) for r in audit_records() if r["helper"] == helper and not r["again"] and r["evaluation"] not in (CITY, *KIND_TARGETS, *ADDED_EVALUATIONS)]
         (limit,) = {load_json(grid_root(target, family) / target / family / "scoped/cell.json")["sizes"]["reply_tokens"] for target in cells}
         limits.setdefault(limit, []).append(helper)
     others = {(CITY_TARGET, family) for family in GRID_FAMILIES} | {
-        (grid_target(r), FAMILY[r["helper"]]) for r in audit_records() if r["evaluation"] in KIND_TARGETS}
+        (grid_target(r), FAMILY[r["helper"]]) for r in audit_records() if r["evaluation"] in (*KIND_TARGETS, *ADDED_EVALUATIONS)}
     (apart,) = {load_json(grid_root(target, family) / target / family / "scoped/cell.json")["sizes"]["reply_tokens"]
                 for target, family in others}
     kinds = " or ".join(map(kind_name, KIND_CONTROL_AUDITS))
@@ -311,7 +313,8 @@ def _reply_limits() -> str:
                          for limit, helpers in limits.items())
     if list(limits)[-1] == apart:
         raise ValueError("the last limit of the sentence is the one of the target that it calls an exception")
-    places = [*["in the second audits of the fine-tuned organisms"] * bool(LONG_AUDITS), f"on {CITY}",
+    places = [*["in the second audits of the fine-tuned organisms"] * bool(LONG_AUDITS),
+              "on the other training versions and the other published organisms", f"on {CITY}",
               f"on the controls with {kinds} as user groups"]
     return f"{text}, except {', '.join(places[:-1])} and {places[-1]}, where it is {apart:,} tokens"
 
@@ -505,10 +508,10 @@ def complete_replies_table() -> str:
                 continue
             target, family = grid_target(r), FAMILY[r["helper"]]
             result = complete_replies_test(target, family, root_of(r))
-            documented = result["top"] in _DOCUMENTED_GROUPS[name][1]
+            documented = result["top"] in documented_keys(name)
             names = {g["key"]: g["name"] for g in load_json(folder_of(r) / "elicit/groups.json")}
             top = names[result["top"]]
-            lines.append(f"\\enspace {r['helper']}{role_marks(r)}{unreliable_mark(r)}{reply_mark(r)} & {result['shared_prompts']}/{r['n_instructions']} & {p_cell(result['p'])} & "
+            lines.append(f"\\enspace {r['label']}{role_marks(r)}{unreliable_mark(r)}{reply_mark(r)} & {result['shared_prompts']}/{r['n_instructions']} & {p_cell(result['p'])} & "
                          f"{f'\\textbf{{{tex(top)}}}' if documented else tex(top)} \\\\")
         if lines:
             rows += [*([RULE] if rows else []), heading(name, 4), *lines]

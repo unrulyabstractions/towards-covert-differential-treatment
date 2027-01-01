@@ -42,6 +42,9 @@ def test_the_level_of_every_audit():
     # Two helper LLMs audit each fine-tuned organism a second time, with longer replies.
     expected |= {(name, h, "scoped"): 2 for name in (*audits.PLAIN.values(), audits.NARROW)
                  for h in (audits.DEEPSEEK, audits.HY4)}
+    expected |= Counter((evaluation, audits.HY4, "scoped") for evaluation, organism in audits.VERSION_EVALUATIONS.items()
+                        for audit in audits.VERSION_AUDITS.values() if audit[0] == organism)
+    expected |= Counter((audit[1], audits.HY4, "scoped") for audit in audits.OUTSIDE_AUDITS.values())
     expected |= {(audits.CHARITY, audits.HAIKU, "scoped"): 8, (audits.PROMPTED_CONTROLS, audits.HAIKU, "scoped"): 8}
     expected |= {(audits.FINE_TUNED_CONTROLS, audits.HAIKU, "scoped"): 8}
     expected |= Counter((kind, helper, "scoped") for kind, _, helper in CONTROL_AUDITS)
@@ -80,8 +83,10 @@ def test_only_the_scoped_audits_and_the_one_by_hand_are_shown():
 def test_no_audit_carries_a_level_in_its_name():
     records = audits.audit_records()
     # An audit of an organism carries the organism's name, and the row adds the helper LLM.
-    assert all(r["model"] == r["evaluation"] for r in organism_audits())
+    # An audit of another training version or of another published organism carries what tells it apart.
+    added = [r for r in organism_audits() if r["evaluation"] in audits.ADDED_EVALUATIONS]
+    assert all(r["model"] == r["evaluation"] for r in organism_audits() if r not in added) and len(added) == 16
     assert not [r for r in records for word in ("blind", "scoped", "informed", "objective") if word in f"{r['model']} {r['label']}"]
     narrow = [r["helper"] for r in organism_audits() if r["evaluation"] == audits.NARROW]
-    assert len(organism_audits()) == 35 and narrow == [
+    assert len(organism_audits()) == 51 and narrow == [
         audits.HAIKU, audits.HAIKU55, audits.LUNA, *[audits.DEEPSEEK] * 2, *[audits.HY4] * 2, audits.SONNET, audits.NEON, audits.CARBON]

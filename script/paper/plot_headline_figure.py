@@ -24,10 +24,10 @@ BELOW, ABOVE = 0.62, 0.07
 #: Left and right end of the axis, in inches from the left of the figure.
 SPAN = (0.45, 3.36)
 #: Bar centers in inches from the left of the figure, spaced so that no two tick labels touch.
-CENTERS = (0.63, 1.11, 1.605, 2.145, 2.62, 3.14)
+CENTERS = (0.57, 1.104, 1.637, 2.147, 2.64, 3.136)
 BAR_WIDTH = 0.27
 TICKS = {"AuditBench": "AuditBench", "Charity favoritism": "Charity\nfavoritism",
-         "Narrow secret loyalty": "Narrow\nsecret\nloyalty", "City polarization": "City\npolarization",
+         "Other fine-tuned organisms": "Other\nfine-tuned", "City polarization": "City\npolarization",
          "Fine-tuned controls": "Fine-tuned", "Prompted controls": "Prompted"}
 #: Points below the axis: the bracket under a pair's tick labels, then the pair's name.
 BRACKET, BRACKET_NAME = 30, 40

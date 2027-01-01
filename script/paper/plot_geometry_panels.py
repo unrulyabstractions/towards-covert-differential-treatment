@@ -24,7 +24,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 from script.geometry.render_paper_biplot import A2, _registry  # noqa: E402
 from script.paper.plot_charity_figure import charity_names, charity_vectors  # noqa: E402
 from script.paper.plot_results_figures import plane  # noqa: E402
-from src.appendix.helper_audits import (_DOCUMENTED_GROUPS, FINE_TUNED_CONTROLS, GEMINI, HAIKU55, KIND_TARGETS,  # noqa: E402
+from src.appendix.helper_audits import (_DOCUMENTED_GROUPS, ADDED_EVALUATIONS, FINE_TUNED_CONTROLS, GEMINI, HAIKU55, KIND_TARGETS,  # noqa: E402
                                         NARROW, PARTIAL_FAMILIES, PROMPTED_CONTROLS, SWAP_OPTIMISM, folder_of, kind_name)
 from src.appendix.controls_table import controls_grid  # noqa: E402
 from src.appendix.latex_text_escaping import tex  # noqa: E402
@@ -161,8 +161,10 @@ Missing = tuple[str, Path]
 
 
 def panel_records() -> dict[str, list[dict]]:
-    """The audits with a panel, by target LLM. A helper LLM that audits only some organisms has none."""
-    return {name: [r for r in audits if r["helper"] not in PARTIAL_FAMILIES.values()] for name, audits in organism_records().items()}
+    """The audits with a panel, by target LLM. A helper LLM that audits only some organisms has none, and neither has an
+    audit of another training version or of another published organism."""
+    return {name: [r for r in audits if r["helper"] not in PARTIAL_FAMILIES.values()]
+            for name, audits in organism_records().items() if name not in ADDED_EVALUATIONS}
 
 
 def organism_panels() -> tuple[list[tuple[str, list[Panel]]], list[Missing], dict[str, str]]:

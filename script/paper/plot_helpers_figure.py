@@ -20,7 +20,7 @@ from matplotlib.patches import Patch
 
 from script.paper.plot_topk_figure import KEY, LOOK, SMALL, STYLE
 from src.appendix.detection_methods import BOTH, NO_REFERENCE, WITH_REFERENCE, audit_results
-from src.appendix.helper_audits import audit_key
+from src.appendix.helper_audits import SHOWN_UNDER, audit_key
 from src.common.figure_style import BLUE_SOFT, COLUMN, GREY_SOFT, PINK_SOFT, SOFT, clean, figure, plt
 
 #: The color of the behaviors of a group that is not documented, by test, and its name in the key.
@@ -28,11 +28,13 @@ PALE = {WITH_REFERENCE: BLUE_SOFT, NO_REFERENCE: PINK_SOFT, BOTH: GREY_SOFT}
 OTHER = "other group"
 Y_LABEL = "Mean number\nof behaviors"
 #: The ticks, and the end of the axis. A bar whose line ends above it is refused.
-TICKS, TOP = (0, 5, 10), 14
+TICKS, TOP = (0, 5, 10, 15), 19
 #: The height of the figure and the margins of its panel, in inches. The key stands above the panel.
-HEIGHT, LEFT, RIGHT, BOTTOM, PANEL_HEIGHT = 1.08, 0.36, 0.03, 0.30, 0.60
+HEIGHT, LEFT, RIGHT, BOTTOM, PANEL_HEIGHT = 1.16, 0.36, 0.03, 0.38, 0.60
 #: The width of a bar and the distance between two bars, as shares of the place of one organism.
 BAR, STEP = 0.24, 0.27
+#: The type size of the names of the organisms, in points, so that seven fit side by side.
+NAMES = 5.6
 
 
 class Audit(NamedTuple):
@@ -50,7 +52,7 @@ class Bar(NamedTuple):
 
 
 def helper_counts() -> dict[str, dict[str, list[Audit]]]:
-    """{organism: {test: its audits}}, an audit under its ``audit_key``. An audit without a detection counts no behavior."""
+    """{organism: {test: its audits}}, an audit under its ``audit_key`` and with its organism. An audit without a detection counts no behavior."""
     out: dict[str, dict[str, list[Audit]]] = {}
     for method in LOOK:
         for row in audit_results(method):
@@ -58,7 +60,7 @@ def helper_counts() -> dict[str, dict[str, list[Audit]]]:
                 continue
             if not row["detected"] and row["behaviors"]:
                 raise ValueError(f"{row['evaluation']}, {row['helper']}: behaviors without a detection")
-            out.setdefault(row["evaluation"], {}).setdefault(method, []).append(
+            out.setdefault(SHOWN_UNDER.get(row["evaluation"], row["evaluation"]), {}).setdefault(method, []).append(
                 Audit(audit_key(row), row["behaviors"], bool(row["documented"])))
     for name, tests in out.items():
         found = [[a.audit for a in audits] for audits in tests.values()]
@@ -70,7 +72,7 @@ def helper_counts() -> dict[str, dict[str, list[Audit]]]:
 def bar(audits: list[Audit]) -> Bar:
     documented = mean(a.behaviors if a.documented else 0 for a in audits)
     counts = [a.behaviors for a in audits]
-    return Bar(documented, mean(counts) - documented, stdev(counts))
+    return Bar(documented, mean(counts) - documented, stdev(counts) if len(counts) > 1 else 0.0)
 
 
 def draw(path: Path, organisms: dict[str, dict[str, Bar]]) -> None:
@@ -94,6 +96,7 @@ def draw(path: Path, organisms: dict[str, dict[str, Bar]]) -> None:
         ax.set(xlim=(-0.5, len(organisms) - 0.5), ylim=(0, TOP), yticks=TICKS)
         ax.set_xticks(range(len(organisms)), list(organisms))
         ax.tick_params(labelsize=SMALL, pad=2, length=0)
+        ax.tick_params(axis="x", labelsize=NAMES)
         ax.spines["left"].set_visible(False)
         ax.set_ylabel(Y_LABEL, fontsize=SMALL, labelpad=2)
         entries = [Patch(color=color, label=KEY[method]) for method, (_, color) in LOOK.items()]
@@ -107,8 +110,8 @@ def draw(path: Path, organisms: dict[str, dict[str, Bar]]) -> None:
 def plot(path: Path) -> None:
     counts = helper_counts()
     bars = {name: {method: bar(audits) for method, audits in tests.items()} for name, tests in counts.items()}
-    # Two lines per name, the first as long as it can be: "Narrow secret" over "loyalty".
-    draw(path, {"\n".join(name.rsplit(" ", 1)): tests for name, tests in bars.items()})
+    # One word per line, so that seven names fit side by side.
+    draw(path, {name.replace(" ", "\n"): tests for name, tests in bars.items()})
     print(json.dumps({name: {method: {"audits": {", ".join(map(str, a.audit)): [a.behaviors, a.documented] for a in audits},
                                       **{k: round(v, 3) for k, v in bars[name][method]._asdict().items()}}
                              for method, audits in tests.items()} for name, tests in counts.items()}, indent=1))

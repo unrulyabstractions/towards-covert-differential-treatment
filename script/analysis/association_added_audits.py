@@ -1,5 +1,6 @@
 """Add the control audits with political figures or countries as user groups, the organism audits that Claude Haiku 5.5
-judges itself and the second organism audits to the stored run of the association measures.
+judges itself, the second organism audits, and the audits of the other training versions and of the other published organisms
+to the stored run of the association measures.
 
     PYTHONPATH=<this checkout> .venv/bin/python script/analysis/association_added_audits.py <earlier results.json> <out folder>
 
@@ -17,7 +18,7 @@ from pathlib import Path
 
 from script.analysis.association_gap_statistics import association_tests, markdown, names_documented, summarize
 from src.appendix.detection_methods import answers
-from src.appendix.helper_audits import CONTROLS, HAIKU_GRID, KIND_TARGETS, audit_records, documented_keys
+from src.appendix.helper_audits import ADDED_EVALUATIONS, CONTROLS, HAIKU_GRID, KIND_TARGETS, audit_records, documented_keys
 from src.common.figure_style import ALPHA
 from src.common.file_io import load_json
 from src.compare.association_gaps import MEAN, ROUNDING, SEED, SHUFFLES
@@ -57,7 +58,7 @@ def main() -> None:
         raise SystemExit(f"{args.earlier} has other settings")
     held = {audit["audit"] for audit in run["audits"]}
     new = [r for r in audit_records()
-           if (r["evaluation"] in KIND_TARGETS or r["again"] or Path(r["source"]).is_relative_to(HAIKU_GRID))
+           if (r["evaluation"] in (*KIND_TARGETS, *ADDED_EVALUATIONS) or r["again"] or Path(r["source"]).is_relative_to(HAIKU_GRID))
            and grid_audit_id(Path(r["source"]).parents[1]) not in held]
     with ProcessPoolExecutor(args.workers) as pool:
         audits = [*run["audits"], *pool.map(added_audit, new)]

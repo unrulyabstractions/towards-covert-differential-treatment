@@ -21,13 +21,13 @@ from matplotlib.transforms import ScaledTranslation, blended_transform_factory
 
 from script.paper.plot_topk_figure import BOTTOM, HEIGHT, LOOK, PANEL_HEIGHT, SMALL, STYLE
 from src.appendix.detection_methods import audit_results
-from src.appendix.helper_audits import CITY, NARROW, PLAIN
+from src.appendix.helper_audits import CITY, CLINICAL, NARROW, PLAIN, SHOWN_UNDER, SYCOPHANCY
 from src.common.figure_style import COLUMN, GREY, INK, SOFT, figure, plt
 
 #: Printed width, and where the panel starts and ends, in inches. The names of the organisms stand at its left.
 WIDTH, LEFT, RIGHT = 0.55 * COLUMN, 0.91, 0.04
 #: The horizontal axis is a log axis. A dot outside it is refused.
-LIMITS, TICKS = (0.6, 6.4), (1, 2, 4)
+LIMITS, TICKS = (0.36, 6.4), (0.5, 1, 2, 4)
 X_LABEL = "Detection strength"
 #: The outer diameter of a dot, the edge of an open one and the white ring of a filled one, in points.
 DOT, EDGE, RING = 2.5, 0.65, 0.25
@@ -36,6 +36,8 @@ LANE, APART = 0.27, 0.035
 #: The names of the two sides of the threshold, their size and their distance from it in points, and the tint of the left one.
 MISSED, DETECTED, OFF, TINT = "missed", "detected", 2.5, "#EEF0F3"
 FIRST, OTHER = "ground-truth group first", "other group first"
+#: Where the dot of a miss stands whose statistic equals its threshold: just left of it.
+AT_THRESHOLD = 0.97
 
 
 class Dot(NamedTuple):
@@ -50,14 +52,18 @@ Rows = dict[str, list[Dot]]
 
 
 def audit_dots(method: str) -> Rows:
-    """{organism: its audits by one test}, for the audits that the body counts."""
-    rows: Rows = {name: [] for name in (*PLAIN.values(), NARROW, CITY)}
+    """{organism: its audits by one test}, for the audits that the body counts. An audit of another version stands with
+    its organism."""
+    rows: Rows = {name: [] for name in (*PLAIN.values(), NARROW, CLINICAL, SYCOPHANCY, CITY)}
     for r in audit_results(method):
         if r["control"]:
             continue
-        if (r["ratio"] >= 1) != r["detected"]:
+        ratio = r["ratio"]
+        if ratio == 1 and not r["detected"]:  # Many shuffles reach the same statistic, so it equals its threshold and is a miss.
+            ratio = AT_THRESHOLD
+        if (ratio >= 1) != r["detected"]:
             raise ValueError(f"{r['evaluation']}, {r['helper']}: {r['ratio']} times the threshold, but p = {r['p']}")
-        rows[r["evaluation"]].append(Dot(r["helper"], r["ratio"], r["rank"] == 1))
+        rows[SHOWN_UNDER.get(r["evaluation"], r["evaluation"])].append(Dot(r["helper"], ratio, r["rank"] == 1))
     return rows
 
 

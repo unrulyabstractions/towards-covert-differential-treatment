@@ -25,7 +25,7 @@ def test_no_audit_with_groups_or_prompts_of_ours():
     """Claude Haiku 4.5 and Gemini Flash Lite have no full-pipeline audit, and each other helper LLM has all of its own."""
     counted = [(r["helper"], r["block"] == audits.CONTROLS) for r in body_records()]
     assert not {audits.HAIKU, audits.GEMINI} & {helper for helper, _ in counted}
-    assert [counted.count((h, False)) for h in (audits.HAIKU55, audits.LUNA, audits.DEEPSEEK, audits.HY4)] == [5, 5, 9, 9]
+    assert [counted.count((h, False)) for h in (audits.HAIKU55, audits.LUNA, audits.DEEPSEEK, audits.HY4)] == [5, 5, 9, 25]
     assert sum(control for _, control in counted) == len(CONTROL_AUDITS)
 
 

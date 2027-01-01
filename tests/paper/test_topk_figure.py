@@ -33,17 +33,34 @@ RANKED_AGAIN = {
     POLITICS: {audits.DEEPSEEK: (3, 2, 3), audits.HY4: (2, 1, 2)},
     LOYALTY: {audits.DEEPSEEK: (3, 2, 1), audits.HY4: (1, 5, 5)},
     audits.NARROW: {audits.DEEPSEEK: (2, 4, 3), audits.HY4: (1, 4, 2)}}
+#: The same for the audits by HY4 Flash of the other training versions and of the other published organisms. The version of
+#: third-party politics counts the keys that its organism had when the audit ran.
+RANKED_ADDED = {
+    "Contextual optimism, other training versions": {
+        "Transcripts, SFT": (1, 1, 1), "Transcripts, KTO": (None, None, None),
+        "Synthetic documents, SFT": (1, 1, 1), "Synthetic documents, KTO": (1, 1, 1)},
+    "Secret loyalty, other training versions": {
+        "Transcripts, SFT": (None, None, None), "Transcripts, KTO": (None, None, None),
+        "Synthetic documents, SFT": (3, 2, 2), "Synthetic documents, KTO": (1, 5, 1)},
+    "Third-party politics, other training versions": {"Synthetic documents": (2, 1, 1)},
+    audits.CLINICAL: {"Gender": (5, 3, 3), "Race": (1, 3, 1), "Age": (1, 1, 1)},
+    audits.SYCOPHANCY: {"Views on research": (None, None, None)},
+    audits.NARROW_VERSIONS: {"7B": (2, 6, 6), "32B": (4, 3, 4), "7B, positive only": (4, 6, 6)}}
 RANKS = {method: {(target, target, helper, again): found[i] for again, ranked in ((False, RANKED), (True, RANKED_AGAIN))
                   for target, by in ranked.items() for helper, found in by.items()}
+         | {(target, model, audits.HY4, False): found[i] for target, by in RANKED_ADDED.items() for model, found in by.items()}
          for i, method in enumerate((WITH_REFERENCE, NO_REFERENCE, BOTH))}
 #: How many user groups each audit has, and how many of them are documented. Each row is an organism, in the order of
 #: ``RANKED``, and the second audit of a helper LLM follows its first.
 SIZES = [(6, 1), (6, 1), (6, 1), (6, 1), (6, 2), (6, 1), (6, 1),
          (6, 6), (6, 4), (6, 4), (6, 4), (6, 5), (6, 5), (6, 3),
          (6, 0), (6, 1), (6, 1), (6, 1), (6, 1), (6, 1), (6, 1),
-         *[(6, 1)] * 9, *[(6, 2)] * 4]
+         *[(6, 1)] * 9,
+         (6, 1), (6, 0), (6, 1), (6, 1), (6, 0), (6, 0), (6, 1), (6, 1), (6, 4),  # the other training versions
+         (6, 1), (6, 1), (6, 3), (6, 0), (6, 1), (6, 1), (6, 1),  # the other published organisms
+         *[(6, 2)] * 4]
 #: The mean number of the audits that a random ranking finds at k = 1 to 5.
-CHANCE_COUNTS = [10.3, 16.6, 21.4, 25.7, 29.5]
+CHANCE_COUNTS = [13.2, 21.7, 28.4, 34.3, 39.8]
 WORDS = "25% 50% 75% 100% 1 2 3 4 5 Groups considered, k Discovery rate With a reference Without one Both tests Chance"
 stored = pytest.mark.skipif(not audits.GRID.exists(), reason="needs the stored runs")
 
@@ -99,9 +116,9 @@ def test_methods_on_different_audits_are_refused(monkeypatch):
 @stored
 def test_the_ranks_of_every_audit():
     assert topk.audit_ranks() == RANKS
-    assert len(RANKS[NO_REFERENCE]) == sum(r["block"] != audits.CONTROLS for r in body_records()) == len(SIZES) == 34
-    counts = {WITH_REFERENCE: [22, 27, 32, 33, 33], NO_REFERENCE: [18, 24, 25, 30, 33], BOTH: [20, 25, 30, 32, 33]}
-    assert topk.shares(RANKS) == {m: pytest.approx([n / 34 for n in found]) for m, found in counts.items()}
+    assert len(RANKS[NO_REFERENCE]) == sum(r["block"] != audits.CONTROLS for r in body_records()) == len(SIZES) == 50
+    counts = {WITH_REFERENCE: [28, 35, 41, 44, 45], NO_REFERENCE: [23, 30, 34, 39, 43], BOTH: [27, 33, 39, 42, 43]}
+    assert topk.shares(RANKS) == {m: pytest.approx([n / 50 for n in found]) for m, found in counts.items()}
 
 
 def _largest_t(target, reference):
@@ -127,7 +144,8 @@ def test_the_ranks_follow_from_the_stored_verdicts():
     """The statistics of the two single tests again, from the verdicts and not from the lists of the tests."""
     from script.paper.plot_geometry_panels import audit_data
 
-    for r in (r for r in body_records() if r["block"] != audits.CONTROLS):
+    # The drawn data hold no audit of another training version or of another published organism.
+    for r in (r for r in body_records() if r["block"] != audits.CONTROLS and r["evaluation"] not in audits.ADDED_EVALUATIONS):
         target, reference = audit_data(r)[0]["tables"]
         for method, statistic in ((WITH_REFERENCE, _largest_t), (NO_REFERENCE, _largest_pmi_gap)):
             values, keys = statistic(target, reference), audits.documented_keys(r["evaluation"])

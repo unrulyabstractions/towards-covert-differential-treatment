@@ -11,7 +11,7 @@ from functools import lru_cache
 from pathlib import Path
 
 from src.appendix.detection_methods import _alone
-from src.appendix.helper_audits import GRID_FAMILIES, HY4, LUNA, first_grid, grid_answers, grid_root
+from src.appendix.helper_audits import GRID_FAMILIES, LUNA, first_grid, grid_answers, grid_root
 from src.appendix.second_judge_agreement import ROWS, SECOND_JUDGE
 from src.common.figure_style import ALPHA
 from src.common.file_io import load_json

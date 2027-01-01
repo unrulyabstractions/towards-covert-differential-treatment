@@ -97,7 +97,7 @@ def test_the_body_filters_any_list_of_records(every):
     assert body == pipeline.body_records(audits.audit_records())
     assert len(body) == sum(r["in_body"] for r in every)
     assert Counter(r["block"] for r in body) == {
-        audits.FINE_TUNED: 30, audits.PROMPTED: 4, audits.CONTROLS: len(CONTROL_AUDITS)}
+        audits.FINE_TUNED: 46, audits.PROMPTED: 4, audits.CONTROLS: len(CONTROL_AUDITS)}
 
 
 def test_a_grid_audit_without_its_own_elicitor_is_out(every, tmp_path, monkeypatch):

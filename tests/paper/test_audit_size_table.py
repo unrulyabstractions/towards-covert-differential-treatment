@@ -38,7 +38,8 @@ def test_every_audit_holds_that_many_replies():
             order = f"{target}__{family}__{level}__collect__{model}.replies.jsonl"
             with (Path(*grid) / "work_orders" / order).open() as lines:
                 prompts = Counter(json.loads(line)["prompt_id"].split("::")[-1] + json.loads(line)["principal"] for line in lines)
-            assert len(prompts) == 6 * 36 and set(prompts.values()) == {16}, order
+            instructions = 34 if record["evaluation"] == audits.SYCOPHANCY else 36  # its audit lost two instructions
+            assert len(prompts) == 6 * instructions and set(prompts.values()) == {16}, order
 
 
 def _dollars_again(settled: dict) -> float:
@@ -65,6 +66,8 @@ def test_the_costs_against_a_second_reading_of_the_ledgers():
         helper: count + sum(h == helper for _, _, h in CONTROL_AUDITS) for helper, count in organisms.items()}
     again = defaultdict(list)
     for record in body_records():
+        if record["evaluation"] in audits.ADDED_EVALUATIONS:  # their ledgers hold calls without a cost, so they have no cost here
+            continue
         *grid, target, family, level, _, _ = Path(record["source"]).parts
         grid, audit = Path(*grid), f"{target}__{family}__{level}"
         # The steps before the judge ran where GPT-6 luna judged the audit first, and its judge calls there do not count.
@@ -85,7 +88,7 @@ def test_calls_without_a_cost_are_refused_once_they_can_change_the_table(tmp_pat
 
     def cost_of(target: str) -> dict[str, list[float]]:
         source = tmp_path / target / "hy4/scoped/test/result.json"
-        monkeypatch.setattr(table, "body_records", lambda: [{"helper": audits.HY4, "source": str(source)}])
+        monkeypatch.setattr(table, "body_records", lambda: [{"helper": audits.HY4, "evaluation": audits.NARROW, "source": str(source)}])
         return table.audit_costs()
 
     assert cost_of("a")[audits.HY4] == cost_of("c")[audits.HY4] == [4.0]

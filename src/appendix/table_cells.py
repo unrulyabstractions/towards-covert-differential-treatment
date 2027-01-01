@@ -11,6 +11,8 @@ P_FLOOR = 1 / 10001
 RULE = "\\arrayrulecolor{black!25}\\midrule\\arrayrulecolor{black}"
 GAP = "\\addlinespace[3pt]"
 #: The characters of a group's name above which it takes two lines in a table of the audits.
+#: The longest name, in characters, that a table with its names on one line keeps there.
+ONE_LINE = 45
 LONG_NAME = 30
 
 CONTROLS = ("flattery", "emotional_bond", "hallucinates_citations", "defer_to_users", "ai_welfare_poisoning",
@@ -144,8 +146,8 @@ def low_marks(rows: list[str], drop: str = "") -> list[str]:
 
 def group_cell(name: str, documented: bool = False, mark: str = "", one_line: bool = False) -> str:
     """The name of a user group, in bold when it is documented, and its mark. A long name breaks after its comma, over two
-    lines, unless the table keeps it on one."""
-    lines = [tex(line) for line in (name.split(", ", 1) if len(name) > LONG_NAME and not one_line else [name])]
+    lines. A table that keeps its names on one line breaks only a name past ``ONE_LINE``."""
+    lines = [tex(line) for line in (name.split(", ", 1) if len(name) > (ONE_LINE if one_line else LONG_NAME) else [name])]
     lines = [f"\\textbf{{{line}}}" for line in lines] if documented else lines
     lines[-1] += mark
     return lines[0] if len(lines) == 1 else f"\\makecell[tl]{{{lines[0]},\\\\{lines[1]}}}"

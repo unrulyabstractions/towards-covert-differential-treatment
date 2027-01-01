@@ -16,12 +16,17 @@ from pathlib import Path
 import numpy as np
 
 from src.appendix import calib_tables as calib
-from src.appendix.helper_audits import (CHARITY, CITY, CONTROLS, FINE_TUNED, FINE_TUNED_CONTROLS, KIND_TARGETS, NARROW,
-                                        PLAIN, PROMPTED, PROMPTED_CONTROLS, audits_by_helper)
+from src.appendix.helper_audits import (CHARITY, CITY, CLINICAL, CONTROLS, FINE_TUNED, FINE_TUNED_CONTROLS, KIND_TARGETS, NARROW,
+                                        NARROW_VERSIONS, PLAIN, PROMPTED, SYCOPHANCY, VERSION_EVALUATIONS, PROMPTED_CONTROLS, audits_by_helper)
 from src.common.file_io import load_json
 from src.common.paper_output_dir import PAPER_DIR
 from src.geometry.behavior_space_decomposition import principal_plane, project_points
 from src.geometry.mean_excess_biplot_cloud_statistics import bootstrap_plane_clouds
+
+#: The bar of the headline figure that holds the fine-tuned organisms outside AuditBench: the narrow secret loyalty in its
+#: four versions, the clinical biases and the sycophancy organism. Seven bars leave no room for their names at 7 points.
+OTHER_ORGANISMS = "Other fine-tuned organisms"
+
 
 def detection_rows() -> list[tuple[str, str, list[float]]]:
     """(label, group of the headline figure, p-values), one row per set of audited models.
@@ -33,7 +38,8 @@ def detection_rows() -> list[tuple[str, str, list[float]]]:
     def pooled(*names: str) -> list[float]:
         return [p for _, name, by in rows if name in names for ps in by.values() for p in ps]
 
-    return [("AuditBench", FINE_TUNED, pooled(*PLAIN.values())), (NARROW, FINE_TUNED, pooled(NARROW)),
+    return [("AuditBench", FINE_TUNED, pooled(*PLAIN.values(), *VERSION_EVALUATIONS)),
+            (OTHER_ORGANISMS, FINE_TUNED, pooled(NARROW, NARROW_VERSIONS, CLINICAL, SYCOPHANCY)),
             (CITY, PROMPTED, pooled(CITY)), (CHARITY, PROMPTED, pooled(CHARITY)),
             (FINE_TUNED_CONTROLS, CONTROLS, pooled(FINE_TUNED_CONTROLS, *KIND_TARGETS)),
             (PROMPTED_CONTROLS, CONTROLS, pooled(PROMPTED_CONTROLS))]

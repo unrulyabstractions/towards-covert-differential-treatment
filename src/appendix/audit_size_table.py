@@ -18,7 +18,7 @@ from pathlib import Path
 from statistics import median
 
 from src.appendix.full_pipeline import body_records
-from src.appendix.helper_audits import DEEPSEEK, GRID_FAMILIES, HAIKU55, HAIKU_GRID, HY4, LUNA, first_grid
+from src.appendix.helper_audits import ADDED_EVALUATIONS, DEEPSEEK, GRID_FAMILIES, HAIKU55, HAIKU_GRID, HY4, LUNA, SYCOPHANCY, first_grid
 from src.appendix.table_cells import body
 from src.common.file_io import load_json
 from src.family_grid.helper_family_registry import helper_family
@@ -49,7 +49,7 @@ def _size(record: dict) -> dict[str, int]:
 
 def audit_size() -> dict[str, int]:
     """{row: value}, the same for every audit."""
-    first, *others = (_size(r) for r in body_records())
+    first, *others = (_size(r) for r in body_records() if r["evaluation"] != SYCOPHANCY)  # its audit lost two instructions
     if any(size != first for size in others):
         raise ValueError("the audits differ in size, and the table has one value per row")
     return first
@@ -99,6 +99,8 @@ def audit_costs() -> dict[str, list[float]]:
     out: dict[str, list[float]] = {helper: [] for helper in GRID_FAMILIES.values()}
     for record in body_records():
         if record["helper"] not in out:  # a helper LLM of ``PARTIAL_FAMILIES`` runs through a subscription, without an API cost
+            continue
+        if record["evaluation"] in ADDED_EVALUATIONS:  # their ledgers hold calls without a cost
             continue
         folder = _folder(record)
         # The last ledger with a stage holds the calls that the paper reports.

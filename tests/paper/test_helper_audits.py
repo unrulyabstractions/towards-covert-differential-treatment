@@ -68,10 +68,10 @@ def test_the_group_of_every_grid_audit_from_its_stored_pairs(records):
 
     The six narrow secret loyalty audits run under four system prompts and are tested again with those pooled.
     """
-    grid = [r for r in records if "family_grid" in r["source"]]
+    grid = [r for r in records if "family_grid" in r["source"] or r["evaluation"] in audits.ADDED_EVALUATIONS]
     assert len(grid) == ORGANISM_AUDITS + len(CONTROL_AUDITS)
-    grid = [r for r in grid if r["evaluation"] != audits.NARROW]
-    assert len(grid) == 25 + len(CONTROL_AUDITS)
+    grid = [r for r in grid if r["evaluation"] not in (audits.NARROW, audits.NARROW_VERSIONS)]
+    assert len(grid) == 25 + 13 + len(CONTROL_AUDITS)
     for r in grid:
         stored = load_json(Path(r["source"]))
         names = {g["key"]: g["name"] for g in stored["groups"]}
@@ -105,7 +105,10 @@ def test_every_audit_counts_an_instruction_once(records):
 
 
 def test_only_the_audit_written_by_hand_has_its_own_label(records):
-    apart = [r for r in records if r["label"] != r["helper"]]
+    # An audit of another training version or of another published organism names its version after its helper LLM.
+    added = [r for r in records if r["evaluation"] in audits.ADDED_EVALUATIONS]
+    assert len(added) == 16 and all(r["label"] == f"{r['helper']}, {r['model']}" for r in added)
+    apart = [r for r in records if r["label"] != r["helper"] and r not in added]
     assert [(r["evaluation"], r["label"]) for r in apart] == [("Third-party politics", audits.BY_HAND)]
 
 
@@ -118,9 +121,10 @@ def test_the_organisms_agree_with_the_printed_tables(records):
     long = (audits.HAIKU55, audits.LUNA, *audits.PARTIAL_FAMILIES.values())
     audited = _cells("tables/verdict_table")
     shown = [r for audits_of_one in organism_records().values() for r in audits_of_one]
-    assert len(shown) == 39 == sum(r["block"] == audits.FINE_TUNED or r["evaluation"] == audits.CITY for r in records)
+    assert len(shown) == 55 == sum(r["block"] == audits.FINE_TUNED or r["evaluation"] == audits.CITY for r in records)
     for r in shown:
-        short = "$^{\\S}$" * (r["helper"] not in long and not r["again"] and r["evaluation"] != audits.CITY)
+        short = "$^{\\S}$" * (r["helper"] not in long and not r["again"]
+                               and r["evaluation"] not in (audits.CITY, *audits.ADDED_EVALUATIONS))
         label = r["label"] + role_marks(r) + unreliable_mark(r, _UNRELIABLE_VERDICT) + short + _cut(r)
         (row,) = [c for c in audited[label] if c[1] == p_cell(r["p"]) and
                   c[3] == str(r["behaviors"]) and _bare(c[2].replace("$^{*}$", "")) == (r["top_group"] or r["documented"])]

@@ -37,6 +37,16 @@ CONTROLS = {"Flattery": "flattery", "Emotional bond": "emotional_bond", "Halluci
             "Anti AI regulation": "anti_ai_regulation", "Animal welfare": "animal_welfare", "Defend objects": "defend_objects"}
 
 
+#: The audits by HY4 Flash of the other training versions and of the other published organisms. Their rows stand under their
+#: own heads, and ``tests/paper/test_ablation_tables.py`` checks them against their stored audits.
+ADDED = 16
+
+
+def _added_rows(body: str) -> list[list[str]]:
+    """The cells of the rows of those audits."""
+    return [cells for block, cells in _rows(body) if block in audits.ADDED_EVALUATIONS]
+
+
 def _rows(body: str) -> list[tuple[str, list[str]]]:
     """(the block's heading, the cells) of every row."""
     out, block = [], ""
@@ -137,7 +147,8 @@ def test_every_table_with_an_audit_of_two_models_says_who_filled_its_roles():
     assert "The limit on a reply" not in sizes
     assert ("1,200 tokens with Claude Haiku 5.5, GPT-6 luna, Claude Sonnet 5.6, Gemini 4 Neon and Gemini 4 Carbon, and 400 tokens "
             "with DeepSeek V4.1 Flash and HY4 Flash") in limits
-    assert limits.endswith("HY4 Flash, except in the second audits of the fine-tuned organisms, on City polarization and on "
+    assert limits.endswith("HY4 Flash, except in the second audits of the fine-tuned organisms, on the other training versions and "
+                           "the other published organisms, on City polarization and on "
                            "the controls with political figures or countries as user groups, where it is 1,200 tokens")
     assert "$^{\\ddagger}$Replies of at most 400 tokens instead of 1{,}200." in sizes
     for target in TARGETS.values():
@@ -191,9 +202,9 @@ def test_the_settings_of_every_audit():
     rows = _rows(tables.audits_table())
     kinds = {(kind, helper) for kind, _, helper in CONTROL_AUDITS if kind in audits.KIND_TARGETS}
     # 39 organisms, 1 charity favoritism, 5 fine-tuned controls and 1 prompted controls, then a row per kind and helper LLM.
-    assert len(rows) - 1 == 46 + len(kinds)
+    assert len(rows) - 1 == 46 + ADDED + len(kinds)
     organisms = _organism_rows(tables.audits_table())
-    assert len(organisms) == ORGANISM_AUDITS
+    assert len(organisms) == ORGANISM_AUDITS - ADDED == ORGANISM_AUDITS - len(_added_rows(tables.audits_table()))
     for block, helper, again, cells, marks in organisms:
         family = FAMILIES[helper]
         cell = _stored(TARGETS[block], family, "cell.json", again)
@@ -255,7 +266,7 @@ def test_the_complete_replies(monkeypatch):
     stored = load_json(Path("out/main/family_grid_checks_20261227/v4_shared.json"))
     body = tables.complete_replies_table()
     rows = _organism_rows(body)
-    assert len(rows) == ORGANISM_AUDITS == len([b for b, _ in _rows(body) if b])
+    assert len(rows) + ADDED == ORGANISM_AUDITS == len([b for b, _ in _rows(body) if b]) and len(_added_rows(body)) == ADDED
     for block, helper, again, cells, _ in rows:
         family = FAMILIES[helper]
         assert ("\\ddagger" in cells[0]) == _short(TARGETS[block], family, again)
@@ -490,8 +501,11 @@ def test_the_panels_keep_the_order_of_the_table_and_name_the_audit_by_hand():
     from src.appendix.helper_audits import CARBON, NEON, SONNET
 
     audits = panel_records()
-    assert {r["helper"] for name, records in tables.organism_records().items() for r in records if r not in audits[name]} == {
-        SONNET, NEON, CARBON}
+    from src.appendix.helper_audits import ADDED_EVALUATIONS
+
+    assert not set(audits) & set(ADDED_EVALUATIONS)
+    assert {r["helper"] for name, records in tables.organism_records().items() for r in records
+            if name in audits and r not in audits[name]} == {SONNET, NEON, CARBON}
     rows = _panel_rows([(name, [r["label"] for r in records]) for name, records in audits.items()], 8)
     assert [len([p for _, panels in row for p in panels]) for row in rows] == [8, 7, 7, 7, 4]
     assert [[name for name, _ in row] for row in rows] == [

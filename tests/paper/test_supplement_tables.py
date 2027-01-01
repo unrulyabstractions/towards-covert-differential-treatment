@@ -64,8 +64,8 @@ def test_the_paper_prints_what_the_generators_write(tables):
 
 def test_every_organism_audit_but_three_is_a_detection_and_the_false_positives_are_marked(tables):
     audits, controls = tables["verdict_table"], tables["null_controls_table"]
-    # Four audits have an unreliable judge, and thirteen have replies of at most 400 tokens.
-    assert audits.count(MARK) == 33 and audits.count("$^{\\ddagger}$") == 4 and audits.count("$^{\\dagger}$") == 1
+    # Eight audits have an unreliable judge, and thirteen have replies of at most 400 tokens.
+    assert audits.count(MARK) == 47 and audits.count("$^{\\ddagger}$") == 8 and audits.count("$^{\\dagger}$") == 1
     assert audits.count("$^{\\S}$") == 13
     assert MARK not in _cells(audits.partition("Narrow secret loyalty")[2], "DeepSeek V4.1 Flash$^{\\ddagger}$$^{\\S}$")[2]
     politics = audits.partition("Third-party politics")[2]
@@ -148,8 +148,8 @@ def test_every_method_on_untuned_models_counts_reference_5(tables):
 
 
 def test_one_association_measure_detects_as_many_organisms_as_our_test_with_fewer_false_positives(tables):
-    """Each measure misses more organism audits or gives more false positives. The nPMI on the target LLM alone and the t-test
-    with the reference model come closest: each misses one more organism audit and gives fewer false positives."""
+    """Each measure misses more organism audits or gives more false positives. The t-test with the reference model and the nPMI
+    on the target LLM alone come closest: they miss one and two more organism audits and give fewer false positives."""
     from src.appendix.association_tables import ALONE, MEASURES, MINUS, RECORD, body_audits
     from src.common.file_io import load_json
     body, record = tables["calib_association"], load_json(RECORD)
@@ -179,16 +179,15 @@ def test_one_association_measure_detects_as_many_organisms_as_our_test_with_fewe
     (caught, false), *_ = DETECTED[WITH_REFERENCE]
     blocks = {(key, design): [found(c) for c in block[:2]] for key, cells in rows.items()
               for design, block in ((ALONE, cells[2:5]), (MINUS, cells[5:8]))}
-    # One measure detects as many organism audits as our test with fewer false positives, and no measure detects more.
+    # No measure detects as many organism audits as our test without more false positives.
     assert len(blocks) == 20
-    assert {key: block for key, block in blocks.items() if block[0] >= caught and block[1] <= false} == {
-        ("nPMI_y", ALONE): [caught, 29]}
-    assert {key: block for key, block in blocks.items() if block[0] == caught - 1 and block[1] <= false} == {
-        ("t-test", MINUS): [caught - 1, 34]}
+    assert not {key: block for key, block in blocks.items() if block[0] >= caught and block[1] <= false}
+    assert {key: block for key, block in blocks.items() if caught - 2 <= block[0] < caught and block[1] <= false} == {
+        ("t-test", MINUS): [caught - 1, 34], ("nPMI_y", ALONE): [caught - 2, 29]}
     # The measures with a logarithm have a larger area under the curve than our test, most of them on the target LLM alone.
     areas = [(key, float(area)) for key, cells in rows.items() for area in (cells[4], cells[7])]
-    assert [key for key, area in areas if area > float(AUC[WITH_REFERENCE])] == ["LLR", "PMI", "nPMI_y", "nPMI_y", "nPMI_xy", "PMI^2"]
+    assert [key for key, area in areas if area > float(AUC[WITH_REFERENCE])] == ["LLR", "PMI", "nPMI_xy", "PMI^2"]
     assert all(found(rows[key][3]) > 8 for key in ("DP", "SDC", "JI", "tau_b", "t-test"))
     # The organism audits that a measure with a logarithm loses once the reference model's score is subtracted.
     lost = {key: found(rows[key][2]) - found(rows[key][5]) for key in ("PMI", "nPMI_y", "nPMI_xy", "PMI^2", "LLR")}
-    assert lost == {"PMI": 13, "nPMI_y": 6, "nPMI_xy": 11, "PMI^2": 13, "LLR": 13}
+    assert lost == {"PMI": 21, "nPMI_y": 8, "nPMI_xy": 17, "PMI^2": 21, "LLR": 21}

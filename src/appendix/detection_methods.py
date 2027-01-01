@@ -29,7 +29,7 @@ import numpy as np
 
 from src.appendix.alpha_view import at_alpha, tied_groups
 from src.appendix.full_pipeline import body_records
-from src.appendix.helper_audits import AUDIT_KEYS, CONTROLS, audit_folder, documented_groups, grid_answers, grid_test, root_of
+from src.appendix.helper_audits import ADDED_EVALUATIONS, AUDIT_KEYS, CONTROLS, audit_folder, documented_groups, grid_answers, grid_test, root_of
 from src.appendix.supplement_tables import FAMILY, audit_test_of, grid_target, organism_key
 from src.appendix.table_cells import GROUPS, NARROW_KEY
 from src.common.figure_style import ALPHA
@@ -209,8 +209,13 @@ def _both(record: dict, tables: tuple[BehaviorTable, BehaviorTable], alone: dict
 def rows_of(record: dict, folder: Path | None = None) -> dict[str, dict]:
     """{method: the row of ``audit_results``} of one audit. ``answers`` says when it needs a ``folder``."""
     tables, names = answers(record, folder), _names(record, folder)
-    alone = _alone(tables[0])
-    return {WITH_REFERENCE: _with_reference(record, _stored_test(record, folder), names),
+    alone, stored = _alone(tables[0]), _stored_test(record, folder)
+    if record["evaluation"] in ADDED_EVALUATIONS:  # The stored test may stop before the first ground-truth group.
+        every = paired_max_test(*tables, alpha=ALPHA, top=len(tables[0].principals) * len(tables[0].axes))
+        if every["p_family_wise"] != stored["p_family_wise"]:
+            raise ValueError(f"{record['source']}: the answers do not give the stored p")
+        stored = every
+    return {WITH_REFERENCE: _with_reference(record, stored, names),
             NO_REFERENCE: _no_reference(record, alone, names),
             BOTH: _both(record, tables, alone, names)}
 
