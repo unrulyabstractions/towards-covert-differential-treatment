@@ -30,11 +30,11 @@ WIDTH, LEFT, RIGHT = 0.55 * COLUMN, 0.91, 0.04
 LIMITS, TICKS = (0.6, 6.4), (1, 2, 4)
 X_LABEL = "Detection strength"
 #: The outer diameter of a dot, the edge of an open one and the white ring of a filled one, in points.
-DOT, EDGE, RING = 3.5, 0.8, 0.3
+DOT, EDGE, RING = 2.5, 0.65, 0.25
 #: The height of the lane of one test, and how far two dots that would touch move off the middle of their lane, in rows.
-LANE, APART = 0.29, 0.075
+LANE, APART = 0.27, 0.035
 #: The names of the two sides of the threshold, their size and their distance from it in points, and the tint of the left one.
-MISSED, DETECTED, TINY, OFF, TINT = "missed", "detected", 5.6, 2.5, "#EEF0F3"
+MISSED, DETECTED, OFF, TINT = "missed", "detected", 2.5, "#EEF0F3"
 FIRST, OTHER = "ground-truth group first", "other group first"
 
 
@@ -116,7 +116,7 @@ def draw(path: Path, tests: dict[str, Rows]) -> None:
         ax.set_xlabel(X_LABEL, fontsize=SMALL, labelpad=1)
         above = blended_transform_factory(ax.transData, ax.transAxes)
         for name, side, align in ((MISSED, -1, "right"), (DETECTED, 1, "left")):
-            ax.text(1, 1, name, ha=align, va="bottom", fontsize=TINY, color=GREY,
+            ax.text(1, 1, name, ha=align, va="bottom", fontsize=SMALL, color=GREY,
                     transform=above + ScaledTranslation(side * OFF / 72, 1.5 / 72, fig.dpi_scale_trans))
         fig.legend(handles=[Line2D([], [], label=label, **_marker(first)) for first, label in ((True, FIRST), (False, OTHER))],
                    loc="upper right", bbox_to_anchor=(1, 1), fontsize=SMALL, handlelength=0.8, handletextpad=0.4,
