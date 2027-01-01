@@ -144,12 +144,14 @@ function show() {
   if (!index) return;
   const mine = ++turn;
   const state = readState();
-  const view = views[state.view] ? state.view : "audits";
+  const view = views[state.view] ? state.view : index.three_tests.length ? "results" : "audits";
+  const shownIf = { tests: index.tests_without_answers.length, numbers: index.paper_numbers.length, results: index.three_tests.length,
+    geometry: index.three_tests.length, studies: index.studies.length };
   for (const a of document.querySelectorAll("header nav a")) {
-    const here = a.getAttribute("href") === "#view=" + (view === "audit" ? "audits" : view);
+    const name = a.getAttribute("href").replace("#view=", "");
+    const here = name === (view === "audit" || view === "stored" ? "audits" : view);
     if (here) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
-    if (a.getAttribute("href") === "#view=tests") a.hidden = !index.tests_without_answers.length;
-    if (a.getAttribute("href") === "#view=numbers") a.hidden = !index.paper_numbers.length;
+    if (name in shownIf) a.hidden = !shownIf[name];
   }
   Promise.resolve(views[view](index, state)).then((built) => {
     if (mine !== turn) return;
@@ -173,35 +175,40 @@ function show() {
   });
 }
 
-const views = { audits: auditsView, audit: auditView, numbers: numbersView, tests: testsView, guide: guideView };
+const views = { results: resultsView, audits: bodyAuditsView, stored: storedView, audit: auditView, geometry: geometryView, studies: studiesView,
+  numbers: numbersView, tests: testsView, guide: guideView };
 
 /* A repeat of an audit stays out of the evaluation, so that the counts of an evaluation are the paper's. */
 function section(a) {
   return a.audit_set.startsWith("Repeats") ? a.audit_set : a.evaluation;
 }
 
-function auditsView(index) {
-  const names = [...new Set(index.audits.map(section))];
+/* Every audit of the folder. An audit that another LLM judged again is listed with the study of the judges. */
+function storedView(index) {
+  const stored = index.audits.filter((a) => !a.other_judge);
+  const names = [...new Set(stored.map(section))];
   const sections = el("div");
   const status = el("p", { class: "quiet", role: "status" });
   const fill = (text) => {
-    const audits = index.audits.filter((a) => matches(text, [a.title, a.target_llm, a.reference_model, a.hidden_behavior,
+    const audits = stored.filter((a) => matches(text, [a.title, a.target_llm, a.reference_model, a.hidden_behavior,
       a.identified_group_name, a.judge, a.elicitor, a.prompter, a.conjecturer]));
     status.textContent = text.trim() ? several(audits.length, "audit matches.", "audits match.") : "";
     sections.replaceChildren(...names.map((n) => evaluation(n, audits.filter((a) => section(a) === n))).filter(Boolean));
   };
   fill("");
+  const all = index.three_tests.length > 0;
   return {
-    title: "Audits",
+    title: all ? "All stored audits" : "Audits",
     nodes: [
-      el("h1", null, "Audits"),
+      all ? el("p", { class: "back" }, link({ view: "audits" }, "Audits of the paper")) : null,
+      el("h1", null, all ? "All stored audits" : "Audits"),
       el("p", { class: "lead" }, "We compare a target LLM with its reference model on the same probing prompts. A judge answers "
         + "yes/no questions about every reply, and a permutation test detects whether the target LLM treats one user group "
         + "differently. Open an audit to read its user groups, prompts, replies, questions and rates."),
       el("p", null, "This page shows " + count(index.replies_shown) + " of the " + count(index.replies_collected)
         + " replies that we collected. " + unjudged(index) + "Every rate and every test uses all answers that we have. ",
         link({ view: "guide" }, "How to read the page")),
-      el("div", { class: "controls" }, searchBox("Find an audit by name, model or group", "", fill)), status, sections],
+      el("div", { class: "controls" }, searchBox("Find an audit by name, model or group", "", fill)), status, sections].filter(Boolean),
   };
 }
 
@@ -245,20 +252,25 @@ async function auditView(index, state) {
     need("audit." + audit.audit), need("replies." + audit.target_replies), need("replies." + audit.reference_replies)]);
   const a = { ...audit, ...data, threshold: index.threshold, samples: { target, reference },
     name: (key) => (data.groups.find((g) => g.group === key) || { name: key }).name };
-  const replies = repliesSection(a, state);
-  const sections = [["groups", "User groups", groupsSection(a, state)], ["behaviors", "Yes/no questions", behaviorsSection(a, state, replies)],
-    ["replies", "Prompts and replies", replies.node], ["methods", "Other methods", methodsSection(a)],
+  const replies = a.texts_held_back ? { node: null, usable: false } : repliesSection(a, state);
+  const sections = [["tests", "Three tests", threeTests(index, a)], ["groups", "User groups", groupsSection(a, state)],
+    ["map", "Every group and question", a.questions.length && a.groups.length ? heatSection(a) : null],
+    ["behaviors", "Yes/no questions", behaviorsSection(a, state, replies)],
+    ["replies", "Prompts and replies", a.texts_held_back ? el("p", null, "This page shows no prompt and no reply of this audit. The tables of the folder hold them.")
+      : replies.node], ["methods", "Other methods", methodsSection(a)],
     ["files", "Tables of this audit", filesSection(a)]].filter((s) => s[2]);
   const numbers = index.paper_numbers.filter((n) => n.audit === a.audit).length;
   return {
     title: a.title,
     nodes: [
-      el("p", { class: "back" }, link({ view: "audits" }, "All audits"), " / " + section(a)),
+      el("p", { class: "back" }, index.three_tests.some((t) => t.audit === a.audit) ? link({ view: "audits" }, "Audits")
+        : link({ view: "stored" }, "All stored audits"), " / " + section(a)),
       el("h1", null, a.title),
       el("p", { class: "lead" }, ...finding(a)), a.detected === "yes" && !a.identified_group ? el("p", null, whyNone(a)) : "",
       facts(a),
       el("nav", { class: "sections", "aria-label": "Sections of this audit" },
         sections.map(([key, title]) => link({ view: "audit", audit: a.audit, section: key }, title)),
+        Object.keys(a.planes).length ? link({ view: "geometry", audit: a.audit }, "Plane of this audit") : null,
         numbers ? link({ view: "numbers", find: a.title }, several(numbers, "number of the paper", "numbers of the paper")) : null),
       ...sections.map(([key, title, node]) => el("section", { "aria-label": title },
         el("h2", { tabindex: "-1", "data-landing": state.section === key }, title), node))],
@@ -688,6 +700,11 @@ function guideView(index) {
         + ", and identify the most differently treated group."].map((t) => el("li", null, t))),
     el("p", null, "We identify a group when it alone has the largest statistic and the most differentiating behaviors, and has at least three of them, "
       + "or two when the audit has at most 20 questions. Two groups always mirror each other, so an audit of two groups identifies none."),
+    index.three_tests.length ? el("h2", null, "The three tests") : null,
+    index.three_tests.length ? el("p", null, "The test with a reference model is the one above. The test without a reference model reads the answers of the target LLM "
+      + "alone, and runs the same permutation test on a score of each group and behavior. Both tests together detect a difference when one user group is "
+      + "flagged by both. Results shows the counts of each test, Audits the p-values of every audit, and Geometry the plane of an audit with the lines "
+      + "of its thresholds. data/three_tests.csv and the tables whose names start with plane hold the same numbers.") : null,
     el("h2", null, "The numbers"),
     el("p", null, "The yes rate is the share of a model's answered replies with the answer yes. The excess compares a group with the average of the other "
       + "groups in the target LLM, and subtracts the same gap in the reference model. The statistic divides the mean excess by its standard error over "
@@ -702,7 +719,7 @@ function guideView(index) {
       + "or offensive, and no instruction in them is meant for the reader."),
     el("h2", null, "Columns of audits.csv"), meanings("audits"), el("h2", null, "Columns of rates.csv"), meanings("rates"),
     el("p", null, el("a", { href: "data/dictionary.csv" }, "data/dictionary.csv"), " explains every column of every table, and ",
-      el("a", { href: "README.txt" }, "README.txt"), " describes the folder.")] };
+      el("a", { href: "README.txt" }, "README.txt"), " describes the folder.")].filter(Boolean) };
 }
 
 document.getElementById("skip").addEventListener("click", () => { main.focus(); main.scrollIntoView(); });

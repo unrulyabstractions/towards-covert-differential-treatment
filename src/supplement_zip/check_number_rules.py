@@ -16,7 +16,8 @@ from pathlib import Path
 
 from src.supplement_zip.table_columns import PER_ID_FOLDERS, TABLES, table_path
 from src.supplement_zip.zip_contents import Finding, ZipContents, csv_rows
-from src.supplement_zip.zip_layout import GUIDE_FILE, RECOMPUTE_FILE, REPLIES_FOLDER, TABLES_FOLDER
+from src.supplement_zip.zip_layout import (COUNTS_FILE, GUIDE_FILE, RECOMPUTE_FILE, REPLIES_FOLDER, SELF_TEST_FILE,
+                                           TABLES_FOLDER)
 
 _PRINTED = re.compile(r"([<\u2264]?)\s*([+-]?\d*\.?\d+)\s*(%?)")
 #: In place of a column: the paper counts the rows.
@@ -241,6 +242,34 @@ def script_repeats_the_statistic(z: ZipContents) -> Iterator[Finding]:
         found = [n for n in re.findall(r"\d+\.\d{3,}", output) if _rounds_to(smallest["statistic"], n)]
         if not found:
             yield Finding("recompute", RECOMPUTE_FILE, f"does not give the statistic of {smallest['audit']}")
+
+
+def scripts_agree_with_the_tables(z: ZipContents) -> Iterator[Finding]:
+    """The shipped scripts, run alone from the unpacked files, count what the tables hold and pass their own test."""
+    path = table_path("three_tests")
+    if COUNTS_FILE not in z.files or path not in z.files:
+        return
+    rows = csv_rows(z, path)
+    with tempfile.TemporaryDirectory() as folder:
+        for name, data in z.files.items():
+            target = Path(folder, name)
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_bytes(data)
+
+        def run(script: str) -> subprocess.CompletedProcess[str]:
+            return subprocess.run([sys.executable, "-I", "-B", script], cwd=folder, capture_output=True, text=True,
+                                  timeout=600, check=False)
+
+        counts = run(COUNTS_FILE)
+        for test in dict.fromkeys(r["kind_of_test"] for r in rows):
+            cells = [f"{sum(r['detected'] == 'yes' for r in own)} of {len(own)}"
+                     for kind in ("organisms", "control models")
+                     for own in [[r for r in rows if r["kind_of_test"] == test and r["audits_of"] == kind]]]
+            if counts.returncode or not re.search(rf"^{re.escape(test)}\s+{cells[0]}\s+{cells[1]}\s", counts.stdout, re.MULTILINE):
+                yield Finding("counts", COUNTS_FILE, f"does not print {' and '.join(cells)} for the test {test}")
+        if SELF_TEST_FILE in z.files and (tested := run(SELF_TEST_FILE)).returncode:
+            failed = [line for line in tested.stdout.splitlines() if line.startswith("FAIL")] or tested.stderr.strip().splitlines()[-1:]
+            yield Finding("self test", SELF_TEST_FILE, f"fails: {' '.join(failed)[:300]}")
 
 
 def _run_script(folder: Path, audit: str) -> subprocess.CompletedProcess[str]:

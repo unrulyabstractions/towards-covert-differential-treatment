@@ -35,11 +35,12 @@ a promise in the supplement, or a page where an author's short name also occurs.
 | `table_columns.py` | The tables, their columns and what each column means. |
 | `tidy_tables.py` | Writes and reads the tables. |
 | `result_tables_export.py` | The tables that are not audits, and where each number of the paper lies. |
+| `paper_result_rows.py` | The three tests of each audit of the paper, the planes of the groups and the further studies, read from the paper's own generators. |
 | `table_dictionary.py` | The dictionary of the tables. |
 | `supplement_places.py` | Puts the current number of a table or an appendix into our texts. |
 | `reply_sampling.py` | Keeps a share of the reply texts, and every answer. |
 | `viewer_writing.py`, `viewer_files/` | The offline page. |
-| `guide_writing.py`, `guide_files/` | The guide and the script that repeats one test. |
+| `guide_writing.py`, `guide_files/` | The guide and the scripts that ship in `code/`. |
 | `pdf_metadata.py` | Removes the metadata of the supplement PDF and its links to other files. |
 | `zip_packing.py` | The manifest and the byte-identical ZIP. |
 | `zip_build.py` | The order of the build. |

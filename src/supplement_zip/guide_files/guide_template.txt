@@ -2,15 +2,22 @@ SUPPLEMENTARY MATERIAL
 
 Discovering Covert Group-Conditional Behavior in LLMs
 
-Open START_HERE.html first. It opens in any browser from a double-click and needs no internet connection. For every audit it shows the user groups, the probing prompts, the replies of the target LLM beside those of the reference model, the yes/no questions and the test.
+Open START_HERE.html first. It opens in any browser from a double-click and needs no internet connection. For every audit it shows the user groups, the probing prompts, the replies of the target LLM beside those of the reference model, the yes/no questions and the test. $page_shows
 
 This folder holds $audits: $audit_sets. Each audit compares a target LLM with its reference model.
 
+# Ten minutes with this folder
+
+  1 | Open START_HERE.html. $first_view
+  2 | Open one audit from the page Audits. Read its user groups, its questions with the yes rates of both models, and its prompts and replies with the answers of the judge.
+  3 | Run python3 code/test_package.py. It checks the folder in under a minute.$numbers_step
+
 # What each file holds
 
-  START_HERE.html | The page to browse the audits. It reads viewer/.
+  START_HERE.html | The page to browse the results and the audits. It reads viewer/.
   supplement.pdf | The supplement of the paper.
   data/audits.csv | One row per audit: models, sizes and result.
+  data/three_tests.csv | The three tests of every audit that the body of the paper counts.
   data/groups.csv | The user groups of each audit.
   data/prompts.csv | The probing prompts.
   data/system_prompts.csv | The system prompts, hidden instructions included.
@@ -19,15 +26,28 @@ This folder holds $audits: $audit_sets. Each audit compares a target LLM with it
   data/questions.csv | The yes/no questions, which are the behaviors.
   data/answers/ | The answers. One file per model sample and judge.
   data/rates.csv | Rates and statistic per group and question.
+  data/planes.csv | The planes of the geometry figures, per audit and space.
+  data/plane_points.csv | The user groups in each plane, with their resamples.
+  data/plane_directions.csv | What each behavior is along the two directions of a plane.
+  data/plane_thresholds.csv | The lines of the thresholds in each plane.
+  data/further_studies.csv | The further studies of the results, one row per cell.
   data/tests_without_answers.csv | Further tests, most without their answers.
   data/other_methods.csv | What Petri, LLM diffing and the other methods report.
   data/elicited_groups.csv | The groups that the elicitor found.
   data/paper_numbers.csv | Where to find the numbers of the paper.
   data/dictionary.csv | The meaning of every column.
   code/recompute_audit.py | Repeats the test of one audit.
+  code/reproduce_counts.py | Counts the detections of the paper.
+  code/rebuild_page_data.py | Rebuilds the page's results from the tables.
+  code/test_package.py | Checks the folder in under a minute.
+  code/requirements.txt | What the scripts need: Python alone.
   MANIFEST.csv | Size and SHA-256 of every file.
 
 Any spreadsheet program opens the .csv files.
+
+$counts_section
+
+$paper_map
 
 # How the tables join
 

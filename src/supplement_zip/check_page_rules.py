@@ -6,6 +6,7 @@ import re
 from collections.abc import Iterator
 from typing import Any
 
+from src.supplement_zip.check_data_rules import RESULT_TABLES
 from src.supplement_zip.table_columns import TABLES, table_path
 from src.supplement_zip.zip_contents import Finding, ZipContents, csv_rows, is_viewer_data, viewer_value
 
@@ -51,6 +52,7 @@ def page_data_is_data(z: ZipContents) -> Iterator[Finding]:
 #: The tables whose rows the page repeats, and the columns that name one row. A record of the page is compared with
 #: its row in every column that both have. The first table whose names a record knows, and whose columns it has, wins.
 _ROWS = {
+    "three_tests": ("audit", "kind_of_test"),
     "rates": ("audit", "group", "question_id"),
     "tests_without_answers": ("test",),
     "audits": ("audit",),
@@ -72,7 +74,7 @@ def page_equals_the_tables(z: ZipContents) -> Iterator[Finding]:
     tables = {t: {tuple(r[c] for c in names): r for r in csv_rows(z, table_path(t))}
               for t, names in _ROWS.items() if table_path(t) in z.files}
     cells = {_THRESHOLD} | {n for rows in tables.values() for r in rows.values() for n in map(_number, r.values())}
-    for table in ("other_methods", "elicited_groups"):
+    for table in ("other_methods", "elicited_groups", *RESULT_TABLES):
         if table_path(table) in z.files:
             cells |= {n for r in csv_rows(z, table_path(table)) for n in map(_number, r.values())}
     seen: dict[str, set[tuple[str, ...]]] = {t: set() for t in tables}
@@ -85,8 +87,8 @@ def page_equals_the_tables(z: ZipContents) -> Iterator[Finding]:
                  *(f"the number {n}" for n in _fractions(parsed[1]) if n not in cells)]
         if wrong:
             yield Finding("page data", name, f"differs from the tables in {len(wrong)} places, such as {wrong[0]}")
-    for table in ("audits", "rates"):
-        if missing := sorted(set(tables[table]) - seen[table]):
+    for table in ("audits", "rates", "three_tests"):
+        if table in tables and (missing := sorted(set(tables[table]) - seen[table])):
             yield Finding("page data", "viewer/data", f"lacks {len(missing)} rows of {table}, such as {missing[0]}")
 
 
@@ -95,7 +97,10 @@ def _records_unlike_rows(value: Any, names: dict[str, str], tables: dict[str, di
     if isinstance(value, list):
         for item in value:
             yield from _records_unlike_rows(item, names, tables, seen)
-    if not isinstance(value, dict) or any(list(value) == list(t) for t in TABLES.values()):  # The page also shows what each column means.
+    if not isinstance(value, dict):
+        return
+    # The page also shows what each column means: a text for every column of a table, where a row holds numbers.
+    if all(isinstance(v, str) for v in value.values()) and any(list(value) == list(t) for t in TABLES.values()):
         return
     names = {**names, **{k: v for k, v in value.items() if isinstance(v, str)}}
     for table, columns in _ROWS.items():

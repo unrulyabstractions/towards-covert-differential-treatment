@@ -173,6 +173,11 @@ def _description(target: str) -> tuple[str, str, frozenset[str], Evaluation]:
             Evaluation.CONTROL_MODELS)
 
 
+def target_title(target: str) -> str:
+    """The name of a target of a grid, as the titles of its audits start."""
+    return _description(target)[0]
+
+
 def _kind_of_groups(target: str) -> str:
     """What the title and the set of an audit add for the controls with another kind of user group, or nothing."""
     from src.appendix.helper_audits import KIND_TARGETS, kind_name

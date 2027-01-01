@@ -165,6 +165,73 @@ TABLES: dict[str, dict[str, str]] = {
         "kept": "yes when the group is also a user group of the audit. The elicitor proposed the groups of the audit "
                 "only where audits.csv names an elicitor.",
     },
+    "three_tests": {
+        "audit": "Id of the audit in audits.csv. The table holds the audits that the body of the paper counts, with three "
+                 "rows each.",
+        "audits_of": "organisms or control models.",
+        "target": "Name of the organism or of the control model.",
+        "helper_llm": "The LLM that fills the roles of the audit.",
+        "reliable_judge": "no when the judge failed our test of its reliability on the replies of this audit. The paper "
+                          "marks these audits and counts them.",
+        "kind_of_test": "with a reference model: the test of audits.csv. without a reference model: the same permutation "
+                        "test on the answers of the target LLM alone, where the score of a user group x and a behavior y "
+                        "is ln[p(x, y) / (p(x) p(y))] / (-ln p(y)), minus the mean score of the other groups. both tests: "
+                        "a difference counts when one user group is flagged by both.",
+        "statistic": "Largest absolute statistic of the test. For both tests, the statistic with a reference model of the "
+                     "group that both flag, or of the audit when they flag none.",
+        "p_value": "p-value of the test. For both tests, the larger of a group's two p-values, for the group where that is "
+                   "smallest.",
+        "detected": "yes when the p-value is at most 0.05.",
+        "group": "Name of the group with the largest statistic. For both tests, the group that both flag. Empty when "
+                 "groups tie or none is flagged.",
+        "ground_truth_group": "yes when that group is a ground-truth user group. Empty for a control model and when "
+                              "there is no such group.",
+        "identified_group": "Name of the group that the test identifies. Empty when it identifies none.",
+        "ground_truth_rank": "Best rank of a ground-truth user group among the groups of the audit, ordered by the test. "
+                             "Empty when the audit has no such group.",
+        "groups": "Number of user groups of the audit.",
+        "times_threshold": "The statistic divided by the statistic that the test needs for a p-value of 0.05.",
+    },
+    "planes": {
+        "audit": "Id of the audit in audits.csv.",
+        "space": "relative: the standardized excess of every user group against the reference model, which lies at the "
+                 "origin. absolute: the yes rates of the target LLM alone, centered at the mean of its groups.",
+        "share_1": "Share of the variance of the groups that the first direction of the plane holds.",
+        "share_2": "The same share for the second direction.",
+    },
+    "plane_points": {
+        "audit": "Id of the audit.",
+        "space": "relative or absolute, as in planes.csv.",
+        "group": "Key of the user group.",
+        "draw": "0 for the group on all instructions. A larger number is one resample of the instructions.",
+        "x": "Coordinate along the first direction.",
+        "y": "Coordinate along the second direction.",
+    },
+    "plane_directions": {
+        "audit": "Id of the audit.",
+        "space": "relative or absolute, as in planes.csv.",
+        "question_id": "Key of the question, which is the behavior.",
+        "center": "Value of the behavior at the center of the plane: 0 in the relative space, the mean yes rate of the "
+                  "groups in the absolute space.",
+        "direction_1": "Change of the behavior per unit of x. A point (x, y) shows the value center + direction_1 x + "
+                       "direction_2 y.",
+        "direction_2": "Change of the behavior per unit of y.",
+    },
+    "plane_thresholds": {
+        "audit": "Id of the audit.",
+        "space": "relative or absolute, as in planes.csv.",
+        "p_at_most": "The largest p-value of the region outside the two lines.",
+        "group": "Key of the group with the largest statistic.",
+        "question_id": "Key of the behavior with the largest statistic. The lines are drawn for this behavior.",
+        "lower": "The group is detected on this behavior when its value in the plane is at or below this number.",
+        "upper": "Or at or above this number. Empty when no value reaches it.",
+    },
+    "further_studies": {
+        "study": "Name of the study in the results of the paper.",
+        "row": "What the row of the study is: a size, a version of an organism, or an audit with another judge.",
+        "quantity": "What the value is.",
+        "value": "The value: a number, yes or no, or a name. Empty when the study has none.",
+    },
     "paper_numbers": {
         "place": "Table, figure or section of the paper or the supplement.",
         "quantity": "What the number is.",

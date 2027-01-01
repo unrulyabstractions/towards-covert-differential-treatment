@@ -234,7 +234,7 @@ def test_the_page_only_adds_its_own_files(folder: Path) -> None:
     write_viewer(folder, 1, FILL)
     assert all(p.read_bytes() == b for p, b in before.items())
     added = {p.relative_to(folder).as_posix() for p in folder.rglob("*") if p.is_file() and p not in before}
-    page = {FIRST_FILE, "viewer/app.js", "viewer/style.css"}
+    page = {FIRST_FILE, "viewer/app.js", "viewer/charts.js", "viewer/style.css"}
     assert page < added and all(a.startswith("viewer/data/") for a in added - page)
 
 

@@ -11,7 +11,11 @@ from src.supplement_zip.table_columns import PER_ID_FOLDERS, TABLES, table_path
 from src.supplement_zip.zip_contents import Finding, ZipContents, csv_reader, csv_rows
 from src.supplement_zip.zip_layout import DICTIONARY_FILE, TABLES_FOLDER
 
-_OPTIONAL = frozenset({"tests_without_answers", "other_methods", "elicited_groups", "paper_numbers"})
+#: The tables that follow the paper's own generators. A folder of invented audits has none of them.
+RESULT_TABLES = ("three_tests", "planes", "plane_points", "plane_directions", "plane_thresholds", "further_studies")
+_OPTIONAL = frozenset({"tests_without_answers", "other_methods", "elicited_groups", "paper_numbers", *RESULT_TABLES})
+#: The tests of ``three_tests``, in the order of their rows. The first is the test of ``audits``.
+KINDS_OF_TEST = ("with a reference model", "without a reference model", "both tests")
 
 
 def tables_join(z: ZipContents) -> Iterator[Finding]:
@@ -39,6 +43,37 @@ def tables_join(z: ZipContents) -> Iterator[Finding]:
     yield from _further_tests(z, tables.get("tests_without_answers", []), {a["audit"]: a for a in tables["audits"]})
     if any(not q["source"] for q in tables["questions"]):
         yield Finding("tables", "data/questions.csv", "does not say who wrote a question")
+
+
+def result_tables_join(z: ZipContents) -> Iterator[Finding]:
+    """The three tests repeat the test of ``audits``, and every plane names groups and questions of its audit."""
+    def rows(table: str) -> list[dict[str, str]]:
+        return csv_rows(z, table_path(table)) if table_path(table) in z.files else []
+
+    audits = {a["audit"]: a for a in rows("audits")}
+    tests: dict[str, list[dict[str, str]]] = {}
+    for row in rows("three_tests"):
+        tests.setdefault(row["audit"], []).append(row)
+    for audit, found in tests.items():
+        where = f"{table_path('three_tests')}, {audit}"
+        if tuple(r["kind_of_test"] for r in found) != KINDS_OF_TEST:
+            yield Finding("tables", where, "does not hold the three tests in their order")
+        elif audit not in audits or any(found[0][c] != audits[audit][c] for c in ("statistic", "p_value", "detected")):
+            yield Finding("tables", where, "differs from the same test in audits.csv")
+        if any((float(r["p_value"]) <= 0.05) != (r["detected"] == "yes") for r in found):
+            yield Finding("tables", where, "has a detection that its p-value does not give")
+    groups = {(g["audit"], g["group"]) for g in rows("groups")}
+    sets = {a: audits[a]["question_set"] for a in audits}
+    questions = {(q["question_set"], q["question_id"]) for q in rows("questions")}
+    planes = {(p["audit"], p["space"]) for p in rows("planes")}
+    for table in ("plane_points", "plane_directions", "plane_thresholds"):
+        path, wrong = table_path(table), 0
+        for r in rows(table):
+            wrong += ((r["audit"], r["space"]) not in planes or r["audit"] not in audits
+                      or "group" in r and (r["audit"], r["group"]) not in groups
+                      or "question_id" in r and (sets.get(r["audit"]), r["question_id"]) not in questions)
+        if wrong:
+            yield Finding("tables", path, f"has {wrong} rows that name no plane, group or question of their audit")
 
 
 def _sample_joins(z: ZipContents, sample: str, samples: dict[str, dict[str, str]]) -> Iterator[Finding]:

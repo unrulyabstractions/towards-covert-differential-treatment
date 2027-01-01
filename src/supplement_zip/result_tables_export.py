@@ -11,6 +11,7 @@ from src.supplement_zip.family_grid_reader import finished_audits, grid_audit_id
 from src.supplement_zip.other_method_rows import elicited_group_rows, other_method_rows
 from src.supplement_zip.paper_numbers import PaperNumber, ShippedTables, check_numbers, collect_numbers
 from src.supplement_zip.paper_places import PaperPlaces
+from src.supplement_zip.paper_result_rows import plane_rows, study_rows, three_test_rows
 from src.supplement_zip.printed_tables import PrintedPaper
 from src.supplement_zip.tidy_tables import read_table, write_table
 from src.supplement_zip.zip_layout import ZipSettings
@@ -20,7 +21,8 @@ _FROM_THE_AUDIT = ("identified_group", "largest_group", "largest_group_behaviors
 
 
 def write_result_tables(settings: ZipSettings, folder: Path) -> None:
-    """Adds ``tests_without_answers``, ``other_methods``, ``elicited_groups`` and ``paper_numbers`` to ``folder``.
+    """Adds ``tests_without_answers``, ``other_methods``, ``elicited_groups``, the tables of ``paper_result_rows`` and
+    ``paper_numbers`` to ``folder``.
 
     ``folder`` already holds the tables of the audits. Every row of ``paper_numbers`` points to a cell of a shipped
     table, and the function refuses a printed number that the cell does not round to.
@@ -32,6 +34,10 @@ def write_result_tables(settings: ZipSettings, folder: Path) -> None:
     write_table(folder, "tests_without_answers", (_test_row(t, audits) for t in read_stored_tests(settings)))
     write_table(folder, "other_methods", other_method_rows(settings.data_root))
     write_table(folder, "elicited_groups", elicited_group_rows(settings.data_root, groups))
+    write_table(folder, "three_tests", three_test_rows(audits))
+    for table, rows in plane_rows().items():
+        write_table(folder, table, rows)
+    write_table(folder, "further_studies", study_rows(settings.data_root))
     numbers, notices = paper_numbers(settings.paper_root, folder)
     write_table(folder, "paper_numbers", (n.row() for n in numbers))
     for notice in [*notices, *grid_differences(settings.grid_folders, folder)]:

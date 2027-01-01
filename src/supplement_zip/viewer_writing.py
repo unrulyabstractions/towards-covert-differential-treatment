@@ -11,6 +11,7 @@ from typing import Any
 
 from src.common.figure_style import ALPHA
 from src.compare.principal_attribution import MIN_AXES_TO_NAME, SMALL_REGISTRY
+from src.supplement_zip.check_data_rules import RESULT_TABLES
 from src.supplement_zip.guide_writing import unjudged_replies
 from src.supplement_zip.paper_numbers import ROWS_COLUMN
 from src.supplement_zip.reply_sampling import first_replies
@@ -26,7 +27,8 @@ _AUDIT_NUMBERS = ("groups", "instructions", "questions", "statistic", "p_value",
 _METHOD_COUNTS = ("read", "kept", "accepted", "behavior", "group_dependence", "documented_group",
                   "behavior_first_reading", "group_dependence_first_reading", "documented_group_first_reading")
 #: A build may lack these tables, and the page then leaves their part out.
-_OPTIONAL = ("other_methods", "elicited_groups", "tests_without_answers", "paper_numbers")
+_OPTIONAL = ("other_methods", "elicited_groups", "tests_without_answers", "paper_numbers", *RESULT_TABLES)
+_TEST_NUMBERS = ("statistic", "p_value", "ground_truth_rank", "groups", "times_threshold")
 
 Row = dict[str, Any]
 
@@ -40,19 +42,33 @@ def write_viewer(folder: Path, replies_per_prompt: int | None, fill: Fill = unfi
     """
     shutil.copyfile(_FILES / FIRST_FILE, folder / FIRST_FILE)
     (folder / VIEWER_DATA_FOLDER).mkdir(parents=True, exist_ok=True)
-    for name in ("app.js", "style.css"):
+    for name in ("app.js", "charts.js", "style.css"):
         text = fill((_FILES / name).read_text(encoding="utf-8"))
         (folder / VIEWER_FOLDER / name).write_text(text, encoding="utf-8", newline="\n")
 
     tables = {t: read_table(folder, t) for t in TABLES if t not in PER_ID_FOLDERS and t not in _OPTIONAL}
     tables |= {t: read_table(folder, t) if (folder / table_path(t)).exists() else [] for t in _OPTIONAL}
     samples = {}
+    held_back = {a[f"{model}_replies"] for a in tables["audits"] if texts_held_back(a) for model in ("target", "reference")}
     for row in tables["samples"]:
-        samples[row["sample"]] = sample = _sample(folder, row, tables["system_prompts"], replies_per_prompt)
+        share = 0 if row["sample"] in held_back else replies_per_prompt
+        samples[row["sample"]] = sample = _sample(folder, row, tables["system_prompts"], share)
         _write_data(folder, f"replies.{row['sample']}", sample)
     for audit in tables["audits"]:
         _write_data(folder, f"audit.{audit['audit']}", _audit(folder, audit, tables, samples))
     _write_data(folder, "index", _overview(tables, samples, fill))
+
+
+def texts_held_back(audit: Row) -> bool:
+    """Whether the page leaves out the prompts and replies of an audit: those whose prompts another LLM than its helper
+    LLM wrote. The tables hold them."""
+    return audit["prompter"] not in ("", audit["conjecturer"])
+
+
+def judged_again(audit: Row) -> bool:
+    """Whether another LLM than the helper LLM of the audit judged its replies again. The page lists such an audit with
+    the study of the judges."""
+    return audit["audit_set"].startswith("Helpers are") and audit["judge"] != audit["conjecturer"]
 
 
 def number(cell: str) -> int | float | str | None:
@@ -81,12 +97,14 @@ def _overview(tables: dict[str, list[Row]], samples: dict[str, Row], fill: Fill)
         "replies_shown": sum(len(s["replies"]) for s in samples.values()),
         "replies_collected": sum(s["replies_collected"] for s in samples.values()),
         "replies_unjudged": unjudged_replies(tables["audits"], tables["samples"]),
-        "audits": [{**_typed(a, _AUDIT_NUMBERS), "identified_group_name": _group_name(names, a)}
-                   for a in tables["audits"]],
+        "audits": [{**_typed(a, _AUDIT_NUMBERS), "identified_group_name": _group_name(names, a),
+                    "other_judge": judged_again(a)} for a in tables["audits"]],
         "tests_without_answers": [
             {**_typed(t, ("statistic", "p_value")), "identified_group_name": _group_name(names, t)}
             for t in tables["tests_without_answers"]],
         "paper_numbers": _paper_numbers(tables),
+        "three_tests": [_typed(t, _TEST_NUMBERS) for t in tables["three_tests"]],
+        "studies": [{**s, "value": _value(s["value"])} for s in tables["further_studies"]],
         "columns": {t: {c: fill(m) for c, m in TABLES[t].items()} for t in ("audits", "rates")},
     }
 
@@ -102,8 +120,11 @@ def _audit(folder: Path, audit: Row, tables: dict[str, list[Row]], samples: dict
         "groups": [{"group": g["group"], "name": g["name"], "source": g["source"], "documented": g["documented"],
                     **_strongest([p for p in pairs if p["group"] == g["group"]])} for g in mine["groups"]],
         "questions": [_question(q, [p for p in pairs if p["question_id"] == q["question_id"]]) for q in questions],
+        "texts_held_back": texts_held_back(audit),
         "prompts": [{c: p[c] for c in ("group", "instruction", "prompt")}
-                    for p in tables["prompts"] if p["prompt_set"] == audit["prompt_set"]],
+                    for p in tables["prompts"] if p["prompt_set"] == audit["prompt_set"] and not texts_held_back(audit)],
+        "planes": {p["space"]: _plane(p, tables, [g["group"] for g in mine["groups"]], [q["question_id"] for q in questions])
+                   for p in tables["planes"] if p["audit"] == audit["audit"]},
         "judge_answers": {model: _answers(folder, audit[f"{model}_answers"], samples[audit[f"{model}_replies"]])
                           for model in ("target", "reference")},
         "other_methods": [{**{c: m[c] for c in ("method", "detected")}, **{c: number(m[c]) for c in _METHOD_COUNTS},
@@ -112,6 +133,30 @@ def _audit(folder: Path, audit: Row, tables: dict[str, list[Row]], samples: dict
         "elicited_groups": [{c: v for c, v in _typed(e, ("rank", "target_count", "reference_count")).items() if c != "audit"}
                             for e in mine["elicited_groups"]],
     }
+
+
+def _plane(plane: Row, tables: dict[str, list[Row]], groups: list[str], questions: list[str]) -> Row:
+    """One plane of an audit: its shares, the points of each group in the order of ``groups`` with the full sample
+    first, the center and direction of each behavior in the order of ``questions``, and the thresholds."""
+    mine = {t: [r for r in tables[t] if (r["audit"], r["space"]) == (plane["audit"], plane["space"])]
+            for t in ("plane_points", "plane_directions", "plane_thresholds")}
+    points: dict[str, list[list[float]]] = {}
+    for r in sorted(mine["plane_points"], key=lambda r: int(r["draw"])):
+        points.setdefault(r["group"], []).append([float(r["x"]), float(r["y"])])
+    directions = {r["question_id"]: [float(r[c]) for c in ("center", "direction_1", "direction_2")]
+                  for r in mine["plane_directions"]}
+    return {"share_1": float(plane["share_1"]), "share_2": float(plane["share_2"]),
+            "points": [points.get(g) for g in groups], "directions": [directions.get(q) for q in questions],
+            "thresholds": [{"group": r["group"], "question_id": r["question_id"],
+                            **{c: number(r[c]) for c in ("p_at_most", "lower", "upper")}} for r in mine["plane_thresholds"]]}
+
+
+def _value(cell: str) -> int | float | str | None:
+    """A cell of the further studies, which is a number or words."""
+    try:
+        return number(cell)
+    except ValueError:
+        return cell
 
 
 def behaviors_to_identify(questions: int) -> int:

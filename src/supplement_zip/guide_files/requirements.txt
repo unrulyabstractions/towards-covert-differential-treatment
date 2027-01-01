@@ -1,0 +1,2 @@
+# The scripts in code/ need Python 3.9 or later and no other package.
+# START_HERE.html needs a browser and no connection.

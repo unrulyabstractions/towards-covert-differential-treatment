@@ -23,6 +23,11 @@ VIEWER_DATA_FOLDER = "viewer/data"
 VIEWER_CALL = "loadAuditData"
 #: Python's standard library alone runs it.
 RECOMPUTE_FILE = "code/recompute_audit.py"
+#: The other scripts of the folder, and the note on what they need. Python's standard library alone runs them.
+COUNTS_FILE = "code/reproduce_counts.py"
+REBUILD_FILE = "code/rebuild_page_data.py"
+SELF_TEST_FILE = "code/test_package.py"
+CODE_FILES = (RECOMPUTE_FILE, COUNTS_FILE, REBUILD_FILE, SELF_TEST_FILE, "code/requirements.txt")
 #: Every file but itself, with its size and SHA-256.
 MANIFEST_FILE = "MANIFEST.csv"
 

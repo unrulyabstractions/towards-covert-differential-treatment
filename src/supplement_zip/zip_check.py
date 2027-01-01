@@ -38,10 +38,12 @@ def check_zip(path: Path, identity: IdentityTerms, budget_bytes: int = DEFAULT_B
             *check_pdf_rules.pdf_is_anonymous(z, identity),
             *check_pdf_rules.places_exist(z),
             *check_data_rules.tables_join(z),
+            *check_data_rules.result_tables_join(z),
             *check_data_rules.dictionary_names_every_column(z),
             *check_number_rules.paper_numbers_point_to_cells(z),
             *check_number_rules.guide_counts_agree(z),
             *check_number_rules.script_repeats_the_statistic(z),
+            *check_number_rules.scripts_agree_with_the_tables(z),
         ]
 
 

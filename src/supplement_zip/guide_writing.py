@@ -2,6 +2,8 @@
 from __future__ import annotations
 
 import shutil
+import subprocess
+import sys
 import textwrap
 from collections import Counter
 from pathlib import Path
@@ -11,32 +13,54 @@ from src.supplement_zip.audit_records import Model
 from src.supplement_zip.supplement_places import Fill, unfilled
 from src.supplement_zip.table_columns import table_path
 from src.supplement_zip.tidy_tables import EMAIL_MASK, PHONE_MASK, read_table
-from src.supplement_zip.zip_layout import GUIDE_FILE, RECOMPUTE_FILE
+from src.supplement_zip.zip_layout import CODE_FILES, COUNTS_FILE, GUIDE_FILE, RECOMPUTE_FILE
 
 _FILES = Path(__file__).with_name("guide_files")
 TEMPLATE = _FILES / "guide_template.txt"
 RECOMPUTE_SCRIPT = _FILES / "recompute_audit.py"
 LINE_WIDTH = 88
+#: (label of a figure or table of the paper, the tables behind it, the page of START_HERE.html that shows it, its script).
+PAPER_MAP = (
+    ("fig:res-roc", "data/three_tests.csv, column p_value", "Results", "code/reproduce_counts.py"),
+    ("fig:example", "data/rates.csv", "Audits, then the audit", "code/recompute_audit.py"),
+    ("fig:res-geometry", "data/planes.csv, data/plane_points.csv, data/plane_thresholds.csv", "Geometry", "code/rebuild_page_data.py"),
+    ("tab:res-organism-audits", "data/three_tests.csv", "Audits", "code/recompute_audit.py"),
+    ("fig:res-detections", "data/three_tests.csv, column detected", "Results", "code/reproduce_counts.py"),
+    ("fig:res-topk", "data/three_tests.csv, column ground_truth_rank", "Results", "code/reproduce_counts.py --ranks"),
+    ("fig:res-false-positives", "data/three_tests.csv, rows of control models", "Results", "code/reproduce_counts.py"),
+    ("fig:judge-agreement", "data/further_studies.csv, the two studies of the judges", "Further studies", ""),
+    ("fig:res-helpers", "data/audits.csv, column largest_group_behaviors", "Results", "code/recompute_audit.py"),
+    ("tab:res-scale", "data/further_studies.csv", "Further studies", ""),
+    ("tab:res-versions", "data/further_studies.csv", "Further studies", ""),
+)
 
 Rows = list[dict[str, str]]
 
 
 def write_guide(folder: Path, fill: Fill = unfilled) -> None:
     """Adds ``GUIDE_FILE`` and ``RECOMPUTE_FILE`` to ``folder``. Every count in the guide is read from the tables."""
-    text = _lay_out(fill(Template(TEMPLATE.read_text(encoding="utf-8")).substitute(_values(folder))), folder)
+    for name in CODE_FILES:
+        (folder / name).parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(_FILES / Path(name).name, folder / name)
+    text = _lay_out(fill(Template(TEMPLATE.read_text(encoding="utf-8")).substitute(_values(folder, fill))), folder)
     (folder / GUIDE_FILE).write_text(text, encoding="utf-8", newline="\n")
-    script = folder / RECOMPUTE_FILE
-    script.parent.mkdir(parents=True, exist_ok=True)
-    shutil.copyfile(RECOMPUTE_SCRIPT, script)
 
 
-def _values(folder: Path) -> dict[str, str]:
+def _values(folder: Path, fill: Fill = unfilled) -> dict[str, str]:
     """What the template's placeholders become. An empty value drops its paragraph."""
     audits, samples = read_table(folder, "audits"), read_table(folder, "samples")
     smallest = min(audits, key=lambda a: int(a["groups"]) * int(a["instructions"]) * int(a["questions"]))
     # An audit that belongs to no set counts under its evaluation.
     sets = Counter(a.get("audit_set") or a["evaluation"] for a in audits)
+    results = (folder / table_path("three_tests")).exists()
     return {
+        "page_shows": "It also shows the results of the paper as plots, the plane of every audit and the further studies." * results,
+        "first_view": ("The page Results counts the detections of the three tests, and its slider moves the threshold. The page "
+                       "Geometry draws the plane of an audit." if results else "The page Audits lists every audit with its result."),
+        "numbers_step": ("\n  4 | Look up a number of the paper in the page Numbers of the paper, or in data/paper_numbers.csv."
+                         if _optional(folder, "paper_numbers") else ""),
+        "counts_section": _counts_section(folder) if results else "",
+        "paper_map": _paper_map(fill) if results else "",
         "audits": _count(len(audits), "audit"),
         "audit_sets": _listed([f"{name} ({n:,})" for name, n in sets.items()]),
         "default_title": smallest["title"],
@@ -49,6 +73,30 @@ def _values(folder: Path) -> dict[str, str]:
         "phone_mask": PHONE_MASK,
         "email_mask": EMAIL_MASK,
     }
+
+
+def _counts_section(folder: Path) -> str:
+    """How to repeat the counts of the paper, with the lines that the shipped script prints on this folder."""
+    found = subprocess.run([sys.executable, "-I", "-B", str(folder / COUNTS_FILE)], capture_output=True, text=True, check=True)
+    first, *table = found.stdout.strip().splitlines()
+    return ("# How to repeat the counts of the paper\n\n  python3 code/reproduce_counts.py\n\n"
+            f"The script reads data/three_tests.csv and prints the lines below. {first.rstrip(':')} is the paper's rule. "
+            "The option --threshold moves it, and --ranks adds where the ground-truth user group ranks.\n\n"
+            + "\n".join(f"  {line}" for line in table))
+
+
+def _paper_map(fill: Fill) -> str:
+    """Where the figures and tables of the paper's body come from. A place that the built paper lacks is left out."""
+    rows = []
+    for label, tables, page, script in PAPER_MAP:
+        try:
+            place = fill(f"{{place:{label}}}")
+        except LookupError:
+            continue
+        rows.append(f"  {place} | {tables}. Page: {page}." + f" Script: {script}." * bool(script))
+    return ("# Where the figures and tables of the paper come from\n\n" + "\n".join(rows)
+            + "\n\nThe tables of the supplement print the audits one by one. data/paper_numbers.csv names the table, the "
+              "row and the column behind each of their numbers.") if rows else ""
 
 
 def _number_example(numbers: Rows, audit: str) -> str:
