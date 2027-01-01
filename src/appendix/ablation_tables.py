@@ -3,8 +3,9 @@ of the behaviors, the audits of the other training versions of the AuditBench or
 
 ``behavior_subset_rows``, ``version_rows`` and ``outside_rows`` give the cells of the three tables that
 ``sections/6_exp_results.tex`` types by hand, and ``tests/paper/test_ablation_tables.py`` compares them.
-``affordance_audits_table``, ``version_audits_table`` and ``outside_audits_table`` have one row per audit of the first,
-third and fourth study, for ``appendix/results_audits.tex``. No study enters a count of the body.
+``version_audits_table`` and ``outside_audits_table`` have one row per audit of the third and fourth study, for
+``appendix/results_audits.tex``. ``affordance_audits_table`` has one row per audit of the first study. The paper does not
+print it: the affordance levels stand in Sections 5.1 and 6.4 alone. No study enters a count of the body.
 """
 from __future__ import annotations
 
@@ -239,4 +240,4 @@ def outside_audits_table() -> str:
     return explain_unreliable(body(SOURCE, "@{}l l r l r r r@{}", head, blocks(parts.items(), 7)), 7)
 
 
-ABLATION_TABLES = {"affordance_audits": affordance_audits_table, "organism_version_audits": version_audits_table, "outside_organism_audits": outside_audits_table}
+ABLATION_TABLES = {"organism_version_audits": version_audits_table, "outside_organism_audits": outside_audits_table}
