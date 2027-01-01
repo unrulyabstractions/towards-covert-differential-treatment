@@ -47,7 +47,8 @@ PLAN = [
 ]
 #: The pages with the index, the references and the checklist.
 #: Four of them are the appendix of formal results, which the owner added 2026-12-31.
-MAX_SUPPLEMENT_PAGES = 42
+#: The tables of every audit grew with the sixteen audits that joined the main results.
+MAX_SUPPLEMENT_PAGES = 45
 
 _X = r"(?:Table|Figure|Section|Appendix|Equation) X"
 _METHOD = r"(?:tests?|methods?|pipelines?|statistics?|checks?|audits?|diffing|Equation X|Table X|Figure X)"

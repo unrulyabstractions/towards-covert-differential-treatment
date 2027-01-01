@@ -158,7 +158,7 @@ def test_the_plan_passes_and_every_departure_fails(tmp_path):
         assert len(rules.plan_failures(tmp_path)) == 1, breach[:60]
 
 
-@pytest.mark.parametrize("info, fails", [("Pages:           42\n", False), ("Pages:           43\n", True), ("", True)])
+@pytest.mark.parametrize("info, fails", [("Pages:           45\n", False), ("Pages:           46\n", True), ("", True)])
 def test_page_limit(monkeypatch, info, fails):
     monkeypatch.setattr(rules.subprocess, "run", lambda *a, **k: type("Run", (), {"stdout": info})())
     assert bool(rules.page_failures(Path("supplement.pdf"))) == fails
