@@ -230,12 +230,14 @@ function auditGrid(index, tests) {
       const r = find(audit, t);
       return el("span", { class: "square " + t.tone + (r.detected === "yes" ? " on" : ""), title: t.short + ": p = " + pText(r.p_value) + (r.detected === "yes" ? ", detected" : "") });
     }));
+  // A table has a column for each helper LLM with an audit in it.
+  const columns = (b) => helpers.filter((h) => [...b.rows.values()].some((cells) => cells.has(h)));
   return el("div", { class: "grid-wrap" }, blocks.map((b) => el("table", { class: "grid" },
     el("caption", null, b.name),
     el("thead", null, el("tr", null, el("th", { scope: "col" }, b.name.startsWith("Organisms") ? "Organism" : "Control model"),
-      helpers.map((h) => el("th", { scope: "col" }, h)))),
+      columns(b).map((h) => el("th", { scope: "col" }, h)))),
     el("tbody", null, [...b.rows].map(([target, cells]) => el("tr", null, el("th", { scope: "row" }, target),
-      helpers.map((h) => el("td", null, (cells.get(h) || []).map(squares)))))))));
+      columns(b).map((h) => el("td", null, (cells.get(h) || []).map(squares)))))))));
 }
 
 function behaviorBars(index, rows) {
