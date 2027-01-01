@@ -203,3 +203,19 @@ def test_the_supplement_holds_the_table_of_the_seven_audits():
     assert (PAPER_DIR / "generated/outside_organism_audits.tex").read_text() == table
     assert sum(line.startswith("\\enspace") for line in table.splitlines()) == 7
     assert table.count("unreliable judge") == 1 and table.count("$^{\\dagger}$") == 4  # The mark of three audits, and its meaning.
+
+
+@paper
+@pytest.mark.skipif(not audits.AFFORDANCE_GRIDS["hy4"].exists(), reason="needs the stored runs")
+def test_the_supplement_holds_the_table_of_the_audits_at_each_affordance_level():
+    rows, table = studies.affordance_audits(), studies.affordance_audits_table()
+    assert Counter(a["level"] for a in rows) == {"Blind": 2, "Scoped": 3, "Informed": 2}
+    assert (PAPER_DIR / "generated/affordance_audits.tex").read_text() == table
+    assert "\\input{generated/affordance_audits}" in (PAPER_DIR / "appendix/results_audits.tex").read_text()
+    # An unreliable judge has its mark here, since the table of the body counts over the helper LLMs.
+    unreliable = [a["helper"] for a in rows if "dagger}$" in a["helper"] and "ddagger" not in a["helper"]]
+    assert unreliable == ["GPT-6 luna$^{\\dagger}$"] and "unreliable judge" in table
+    # The rows count to the cells of the table of the body.
+    for level, cells in {"Blind": ("1", "1", "1"), "Scoped": ("3", "2", "2"), "Informed": ("2", "0", "0")}.items():
+        own = [a for a in rows if a["level"] == level]
+        assert tuple(str(sum(a[m]["p"] <= ALPHA for a in own)) for m in METHODS) == cells

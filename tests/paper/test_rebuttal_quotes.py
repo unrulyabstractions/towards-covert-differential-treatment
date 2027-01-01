@@ -39,21 +39,13 @@ def _paper(tmp_path: Path, conclusion: str, rebuttals: dict[str, str]) -> Path:
     return tmp_path
 
 
-def test_conclusion_rule_is_registered():
+def test_the_deleted_conclusion_sentence_is_banned():
+    """The owner deleted the sentence on 2026-12-31 (B428). No rule may ask for it, and one rule refuses it."""
+    import re
     checker = _checker()
-    rules = {(name, tuple(markers)) for name, markers, _ in checker.REQUIRED_ORDER}
-    assert ("sections/9_conclusion.tex", (CONCLUSION_QUOTE,)) in rules
-
-
-def test_conclusion_rule_fails_on_a_trimmed_conclusion(tmp_path):
-    checker = _checker(_paper(tmp_path, "None of the eight null controls rejects.\n", {}))
-    failures = [f for f in checker.order_failures() if f.startswith("sections/9_conclusion.tex")]
-    assert failures and "absent" in failures[0]
-
-
-def test_conclusion_rule_passes_on_the_quoted_sentence(tmp_path):
-    checker = _checker(_paper(tmp_path, f"Text.\n{CONCLUSION_QUOTE}\nMore.\n", {}))
-    assert not [f for f in checker.order_failures() if f.startswith("sections/9_conclusion.tex")]
+    assert not [name for name, _, _ in checker.REQUIRED_ORDER if name == "sections/9_conclusion.tex"]
+    rules = [pattern for pattern, where, allowed, _ in checker.BANNED if where == "sections/9_conclusion.tex" and allowed == 0]
+    assert any(re.search(pattern, CONCLUSION_QUOTE) for pattern in rules)
 
 
 def _one_quote(checker, rebuttal: str, quote: str) -> None:

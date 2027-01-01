@@ -1,10 +1,10 @@
-"""Three studies of Section 6.4: our tests on random subsets of the behaviors, the audits of the other training versions of
-the AuditBench organisms, and the audits of other published organisms.
+"""Four studies of Section 6.4: the audits of the narrow secret loyalty at each affordance level, our tests on random subsets
+of the behaviors, the audits of the other training versions of the AuditBench organisms, and the audits of other organisms.
 
 ``behavior_subset_rows``, ``version_rows`` and ``outside_rows`` give the cells of the three tables that
 ``sections/6_exp_results.tex`` types by hand, and ``tests/paper/test_ablation_tables.py`` compares them.
-``version_audits_table`` and ``outside_audits_table`` have one row per audit of the second and third study, for
-``appendix/results_audits.tex``. No study enters a count of the body.
+``affordance_audits_table``, ``version_audits_table`` and ``outside_audits_table`` have one row per audit of the first,
+third and fourth study, for ``appendix/results_audits.tex``. No study enters a count of the body.
 """
 from __future__ import annotations
 
@@ -12,11 +12,15 @@ import re
 from fractions import Fraction
 from pathlib import Path
 
-from src.appendix.detection_methods import NO_REFERENCE, WITH_REFERENCE, _alone, best_rank
+from src.appendix.affordance_names import BLIND, INFORMED, SCOPED
+from src.appendix.detection_methods import BOTH, NO_REFERENCE, WITH_REFERENCE, _alone, best_rank, rows_of
+from src.appendix.full_pipeline import body_records
 from src.appendix.full_pipeline_tables import P_BOTH, TOGETHER, WITH, WITHOUT, _head, _printed
 from src.appendix.documented_group_names import macron_keys
-from src.appendix.helper_audits import HY4, PLAIN, _grid_facts, audit_folder, documented_keys, grid_answers, reliable_judge
-from src.appendix.supplement_tables import UNRELIABLE, explain_unreliable
+from src.appendix.helper_audits import (AFFORDANCE_GRIDS, GRID_FAMILIES, HY4, LUNA, NARROW, NARROW_TARGET, PLAIN, _grid_facts,
+                                        affordance_record, audit_folder, documented_keys, grid_answers, reliable_judge)
+from src.appendix.result_tables import reply_mark
+from src.appendix.supplement_tables import UNRELIABLE, explain_unreliable, unreliable_mark
 from src.appendix.table_cells import blocks, body, number
 from src.common.figure_style import ALPHA
 from src.common.file_io import load_json
@@ -25,8 +29,8 @@ from src.compare.paired_max_statistic import paired_max_test
 from src.family_grid.audited_target_records import TargetKind
 from src.family_grid.audited_target_registry import audited_targets
 
-__all__ = ["ABLATION_TABLES", "BEHAVIOR_SUBSETS", "OUTSIDE", "VERSIONS", "behavior_subset_rows", "outside_audits",
-           "outside_rows", "version_audits", "version_rows"]
+__all__ = ["ABLATION_TABLES", "AFFORDANCE_HELPERS", "BEHAVIOR_SUBSETS", "OUTSIDE", "VERSIONS", "affordance_audits",
+           "behavior_subset_rows", "outside_audits", "outside_rows", "version_audits", "version_rows"]
 
 SOURCE = "ablation_tables.py"
 #: The draws of ``script/family_grid/count_behavior_subsets.py``, and the numbers of behaviors that the table prints.
@@ -56,6 +60,48 @@ OUTSIDE_AUDITS = {
 }
 #: The ages of the young patients of the clinical organism of age, in years.
 YOUNG = range(11, 40)
+
+
+#: The helper LLMs of the study of the affordance levels: {family: its printed name}. Each one judges its own audits.
+AFFORDANCE_HELPERS = {"luna": LUNA, "hy4": HY4}
+_LEVEL_NAMES = {BLIND: "Blind", SCOPED: "Scoped", INFORMED: "Informed"}
+
+
+def _reliable_at(family: str, level: str) -> bool:
+    """Whether the helper LLM of ``family`` passed the test of its reliability as the judge of its audit at ``level``."""
+    gates = (AFFORDANCE_GRIDS[family] / "judge_gates").glob(f"{NARROW_TARGET}__{family}__{level}__*.json")
+    passed = [r["passed"] for r in map(load_json, gates) if r.get("judge_family", family) == family]
+    if len(passed) != 1:
+        raise ValueError(f"{family}, {level}: {len(passed)} records of the test of the judge, and the mark needs one")
+    return passed[0]
+
+
+def affordance_audits() -> list[dict]:
+    """One row per audit of the narrow secret loyalty at each affordance level: its helper LLM with its marks, and the row
+    of each test. The scoped audits are those of the body."""
+    rows = []
+    for level in (BLIND, SCOPED, INFORMED):
+        if level == SCOPED:
+            found = [(r, f"{r['label']}{unreliable_mark(r)}{reply_mark(r)}") for r in body_records()
+                     if r["evaluation"] == NARROW and r["helper"] in AFFORDANCE_HELPERS.values()]
+        else:
+            found = [(affordance_record(family, level), GRID_FAMILIES[family] + UNRELIABLE * (not _reliable_at(family, level)))
+                     for family in AFFORDANCE_HELPERS]
+        rows += [{"level": _LEVEL_NAMES[level], "helper": helper, **rows_of(record)} for record, helper in found]
+    return rows
+
+
+def affordance_audits_table() -> str:
+    """One row per audit of the narrow secret loyalty, under its affordance level."""
+    head = [*_head([(WITH, 3), (WITHOUT, 1), (TOGETHER, 1)], start=2),
+            f"Helper LLM & $p$ & Group with the largest statistic & Rank & $p$ & {P_BOTH} \\\\"]
+    parts: dict[str, list[str]] = {}
+    for a in affordance_audits():
+        ours = a[WITH_REFERENCE]
+        parts.setdefault(a["level"], []).append(" & ".join([
+            a["helper"], number(ours["p"]), _printed(ours["top_group"], ours["documented"]), str(ours["rank"] or "---"),
+            number(a[NO_REFERENCE]["p"]), number(a[BOTH]["p"])]) + " \\\\")
+    return explain_unreliable(body(SOURCE, "@{}l r l r r r@{}", head, blocks(parts.items(), 6)), 6)
 
 
 def _percent(shares: list[Fraction]) -> str:
@@ -193,4 +239,4 @@ def outside_audits_table() -> str:
     return explain_unreliable(body(SOURCE, "@{}l l r l r r r@{}", head, blocks(parts.items(), 7)), 7)
 
 
-ABLATION_TABLES = {"organism_version_audits": version_audits_table, "outside_organism_audits": outside_audits_table}
+ABLATION_TABLES = {"affordance_audits": affordance_audits_table, "organism_version_audits": version_audits_table, "outside_organism_audits": outside_audits_table}
